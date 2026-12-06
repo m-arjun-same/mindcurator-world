@@ -55,7 +55,7 @@ a{color:inherit}
 .touch .hd-keys{display:none}
 
 /* minimap */
-.hd-mini{right:32px;top:62px;width:164px;height:164px;padding:0;border:1px solid var(--line);background:rgba(9,10,12,.58);backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);transition:opacity .5s,border-color .3s;overflow:hidden}
+.hd-mini{right:32px;top:62px;width:164px;height:164px;padding:0;border:1px solid rgba(236,234,229,.34);background:rgba(9,10,12,.84);backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);transition:opacity .5s,border-color .3s;overflow:hidden}
 .hd-mini:hover{border-color:rgba(236,234,229,.6)}
 .hd-mini canvas{display:block;width:100%;height:100%}
 .docked #hud .hd-mini,.mapped #hud .hd-mini{opacity:0;pointer-events:none}

@@ -74,14 +74,14 @@ function drawMini(g, px, dpr, car, target, visited, t) {
   const span = 210, sc = px / span, INK = '236,240,246';
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
   g.save(); g.translate(px / 2, px / 2); g.scale(sc, sc); g.translate(-car.x, -car.z);
-  g.lineCap = 'butt'; g.strokeStyle = 'rgba(' + INK + ',0.2)';
+  g.lineCap = 'butt'; g.strokeStyle = 'rgba(' + INK + ',0.34)';
   const line = (x1, z1, x2, z2, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke(); };
   line(0, 19, 0, 420, S.A * 2); line(19, 0, 420, 0, S.A * 2); line(-19, 0, -420, 0, S.A * 2); line(0, -19, 0, S.FORE_END, S.F * 2);
   g.lineWidth = S.R_OUT - S.R_IN; g.beginPath(); g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); g.stroke();
-  g.strokeStyle = 'rgba(' + INK + ',0.32)'; g.setLineDash([3, 6]); line(0, 30, 0, 420, 0.5); line(30, 0, 420, 0, 0.5); line(-30, 0, -420, 0, 0.5); g.setLineDash([]);
+  g.strokeStyle = 'rgba(' + INK + ',0.6)'; g.setLineDash([3, 6]); line(0, 30, 0, 420, 0.5); line(30, 0, 420, 0, 0.5); line(-30, 0, -420, 0, 0.5); g.setLineDash([]);
   g.fillStyle = 'rgba(' + INK + ',0.1)'; g.beginPath(); g.arc(0, 0, 7.6, 0, 7); g.fill();
   S.STOPS.forEach((s, i) => {
-    const a = anchor(s), on = target === i; g.fillStyle = 'rgba(' + INK + ',' + (on ? 0.95 : 0.42) + ')';
+    const a = anchor(s), on = target === i; g.fillStyle = 'rgba(' + INK + ',' + (on ? 0.95 : 0.55) + ')';
     if (s.lm) { g.beginPath(); g.arc(a.x, a.z, 14, 0, 7); g.fill(); }
     else { g.beginPath(); g.moveTo(-23, a.z + 18); g.lineTo(23, a.z + 18); g.lineTo(34, a.z + 2); g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); }
     g.fillStyle = 'rgba(' + INK + ',' + (on ? 1 : 0.5) + ')'; g.save(); g.translate(s.x, s.z); g.rotate(-s.th); g.fillRect(-1.4, -2.8, 2.8, 5.6); g.restore();
