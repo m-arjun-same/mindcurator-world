@@ -26,7 +26,7 @@ function planPaths() {
 const PLAN = planPaths();
 function drawPlan(g, w, h, t, o) {
   o = o || {}; const dpr = o.dpr || 1, port = h > w;
-  const scale = Math.min(w / (port ? 150 : 370), h / 300), cx = w / 2 + (o.dx || 0), cy = h / 2 + 28 * scale;
+  const scale = Math.min(w / (port ? 262 : 380), h / 384), cx = w / 2 + (o.dx || 0), cy = h / 2 - 18 * scale;
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.clearRect(0, 0, w, h);
   /* drafting grid */
@@ -53,7 +53,55 @@ function drawPlan(g, w, h, t, o) {
     const nx = X(port ? 52 : 120), ny = Y(port ? -150 : -130); g.beginPath(); g.moveTo(nx, ny + 14 * dpr); g.lineTo(nx, ny - 14 * dpr); g.lineTo(nx - 4 * dpr, ny - 6 * dpr); g.stroke(); g.fillText('N', nx - 3.5 * dpr, ny - 24 * dpr);
     g.globalAlpha = 1;
   }
+  /* the stops: each landmark's plot, its name, and the next one picked out */
+  if (note > 0) {
+    g.globalAlpha = note; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
+    S.STOPS.forEach((s, i) => {
+      const a = anchor(s), px = X(a.x), py = Y(a.z), next = o.target === i, seen = o.visited && o.visited[i];
+      if (s.lm) { g.lineWidth = dpr; g.strokeStyle = 'rgba(236,240,246,0.75)'; g.beginPath(); g.arc(px, py, 15 * scale, 0, 7); g.stroke(); g.strokeRect(px - 24 * scale, py - 24 * scale, 48 * scale, 48 * scale); g.fillStyle = 'rgba(236,240,246,0.72)'; g.fillText(s.name.toUpperCase(), px - 24 * scale, py + 24 * scale + 11 * dpr); }
+      if (next) { g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); g.fillText('NEXT', px + 15 * dpr, py); }
+      else if (seen) { g.fillStyle = 'rgba(236,240,246,0.55)'; g.fillText('SEEN', px + 8 * dpr, py); }
+    });
+    g.globalAlpha = 1;
+  }
   if (o.car) { const c = o.car; g.save(); g.translate(X(c.x), Y(c.z)); g.rotate(-c.th + Math.PI); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -9 * dpr); g.lineTo(5.5 * dpr, 7 * dpr); g.lineTo(0, 3.5 * dpr); g.lineTo(-5.5 * dpr, 7 * dpr); g.closePath(); g.fill(); g.restore(); }
+  return { cx, cy, scale };
+}
+const anchor = (s) => s.lm || S.STUDIO;
+
+/* ---------- the minimap: north up, centred on the car. Roads as they are built, landmarks as plots, the next stop lit ---------- */
+function drawMini(g, px, dpr, car, target, visited, t) {
+  const span = 210, sc = px / span, INK = '236,240,246';
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
+  g.save(); g.translate(px / 2, px / 2); g.scale(sc, sc); g.translate(-car.x, -car.z);
+  g.lineCap = 'butt'; g.strokeStyle = 'rgba(' + INK + ',0.2)';
+  const line = (x1, z1, x2, z2, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke(); };
+  line(0, 19, 0, 420, S.A * 2); line(19, 0, 420, 0, S.A * 2); line(-19, 0, -420, 0, S.A * 2); line(0, -19, 0, S.FORE_END, S.F * 2);
+  g.lineWidth = S.R_OUT - S.R_IN; g.beginPath(); g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(' + INK + ',0.32)'; g.setLineDash([3, 6]); line(0, 30, 0, 420, 0.5); line(30, 0, 420, 0, 0.5); line(-30, 0, -420, 0, 0.5); g.setLineDash([]);
+  g.fillStyle = 'rgba(' + INK + ',0.1)'; g.beginPath(); g.arc(0, 0, 7.6, 0, 7); g.fill();
+  S.STOPS.forEach((s, i) => {
+    const a = anchor(s), on = target === i; g.fillStyle = 'rgba(' + INK + ',' + (on ? 0.95 : 0.42) + ')';
+    if (s.lm) { g.beginPath(); g.arc(a.x, a.z, 14, 0, 7); g.fill(); }
+    else { g.beginPath(); g.moveTo(-23, a.z + 18); g.lineTo(23, a.z + 18); g.lineTo(34, a.z + 2); g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); }
+    g.fillStyle = 'rgba(' + INK + ',' + (on ? 1 : 0.5) + ')'; g.save(); g.translate(s.x, s.z); g.rotate(-s.th); g.fillRect(-1.4, -2.8, 2.8, 5.6); g.restore();
+  });
+  g.restore();
+  /* labels and the pointer to the next stop, in screen space so the type stays crisp */
+  g.font = '500 ' + (8.5 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  const m = 9 * dpr;
+  S.STOPS.forEach((s, i) => {
+    const a = anchor(s), x = px / 2 + (a.x - car.x) * sc, y = px / 2 + (a.z - car.z) * sc, on = target === i, inside = x > m && x < px - m && y > m && y < px - m;
+    if (inside) { g.fillStyle = on ? '#0a0b0d' : 'rgba(' + INK + ',0.85)'; if (on || px > 130 * dpr) g.fillText(s.name.toUpperCase(), x, y + (s.lm ? 0 : 0), 60 * dpr);
+      if (on) { g.strokeStyle = 'rgba(255,255,255,' + (0.9 - 0.9 * ((t * 0.7) % 1)) + ')'; g.lineWidth = 1.2 * dpr; g.beginPath(); g.arc(x, y, (16 + 14 * ((t * 0.7) % 1)) * sc, 0, 7); g.stroke(); } }
+    else if (on) { /* off the map: a mark on the edge in its direction */
+      const dx = x - px / 2, dy = y - px / 2, k = (px / 2 - m) / Math.max(Math.abs(dx), Math.abs(dy)), ex = px / 2 + dx * k, ey = px / 2 + dy * k, an = Math.atan2(dy, dx);
+      g.save(); g.translate(ex, ey); g.rotate(an); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(5 * dpr, 0); g.lineTo(-4 * dpr, -4.5 * dpr); g.lineTo(-4 * dpr, 4.5 * dpr); g.closePath(); g.fill(); g.restore();
+    }
+  });
+  /* the car */
+  g.save(); g.translate(px / 2, px / 2); g.rotate(-car.th + Math.PI); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(10,11,13,0.9)'; g.lineWidth = 1.5 * dpr;
+  g.beginPath(); g.moveTo(0, -7 * dpr); g.lineTo(4.6 * dpr, 5.5 * dpr); g.lineTo(0, 2.8 * dpr); g.lineTo(-4.6 * dpr, 5.5 * dpr); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
 
 export function createUI() {
@@ -99,8 +147,10 @@ export function createUI() {
   /* ---------- HUD ---------- */
   api.hud = (on) => { $('hud').hidden = !on; if (on) requestAnimationFrame(() => $('hud').classList.add('on')); };
   let lastD = '', lastS = '';
-  api.readout = (dist, kmh, near, docked) => {
-    const d = docked ? 'Docked' : dist < 8 ? 'Stop in the bay' : (dist >= 100 ? Math.round(dist / 10) * 10 : Math.round(dist)) + ' m';
+  let lastN = '';
+  api.readout = (name, dist, kmh, near, docked) => {
+    if (name !== lastN) { $('nxn').textContent = name || 'Free drive'; $('nxk').textContent = name ? 'Next' : 'All stops seen'; lastN = name; }
+    const d = !name ? '' : docked ? 'Docked' : dist < 8 ? 'Stop in the bay' : (dist >= 100 ? Math.round(dist / 10) * 10 : Math.round(dist)) + ' m';
     if (d !== lastD) { $('nxd').textContent = d; lastD = d; }
     const s = String(Math.round(kmh)); if (s !== lastS) { $('spd').textContent = s; lastS = s; }
     $('hud').classList.toggle('near', near > 0.45 && !docked);
@@ -113,16 +163,37 @@ export function createUI() {
       '<p class="lead">' + esc(MC.FACTS[0]) + ' ' + esc(MC.FACTS[1]) + '</p>' +
       '<ul class="facts">' + MC.FACTS.slice(2).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
       '<h3>The eight steps</h3><ol class="steps">' + MC.STEPS.map((s, i) => '<li><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s.full) + '<i>' + esc(s.nick) + '</i></span></li>').join('') + '</ol>' +
-      '<p class="note">Each step gets its own landmark on these streets. They are being built now.</p>' +
+      '<p class="note">Understand, Build and Go-Live stand on these streets now. The other steps get their landmarks next.</p>' +
       '<h3>Live work</h3><div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
       '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">Instagram</a></div>';
   }
-  api.openDock = (onClose) => { const el = $('dock'); $('dockin').innerHTML = studioHTML(); $('dockin').scrollTop = 0; el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); $('dockx').onclick = onClose; };
+  function stepHTML(stop) {
+    const s = MC.STEPS[stop.step], w = (MC.WORK || []).slice(stop.step * 3 % 30, stop.step * 3 % 30 + 4);
+    return '<p class="kick">Step ' + String(stop.step + 1).padStart(2, '0') + ' of 08 \u00b7 ' + esc(s.nick) + '</p><h2>' + esc(s.full) + '</h2>' +
+      '<p class="lead">' + esc(s.about[0]) + '</p>' + s.about.slice(1).map(a => '<p class="more">' + esc(a) + '</p>').join('') +
+      '<ul class="chips">' + s.stops.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+      (s.papers ? '<h3>' + esc(s.papersTitle || 'Papers') + '</h3><ul class="facts">' + s.papers.map(p => '<li><b>' + esc(p.name) + '</b> ' + esc(p.text) + '</li>').join('') + '</ul>' : '') +
+      '<h3>Live work</h3><p class="note">' + esc(s.storiesIntro || '') + '</p><div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
+      '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a></div>';
+  }
+  api.openDock = (stop, onClose) => { const el = $('dock'); $('dockin').innerHTML = stop.step < 0 ? studioHTML() : stepHTML(stop); $('dockin').scrollTop = 0; el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); $('dockx').onclick = onClose; };
   api.closeDock = () => { const el = $('dock'); el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 600); };
 
   /* ---------- plan on demand ---------- */
   const mc = $('mapc'), mg = mc.getContext('2d'); let mapOn = false, mapCar = null;
-  api.map = (on, car) => { mapOn = on; mapCar = car; $('map').hidden = !on; if (on) { const d = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * d; mc.height = innerHeight * d; drawPlan(mg, mc.width, mc.height, 1, { dpr: d, car }); } };
+  let mapT = null, mapD = 1;
+  api.map = (on, car, info) => { mapOn = on; mapCar = car; $('map').hidden = !on; document.body.classList.toggle('mapped', on); if (on) { mapD = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * mapD; mc.height = innerHeight * mapD; mapT = drawPlan(mg, mc.width, mc.height, 1, Object.assign({ dpr: mapD, car }, info || {})); } };
+  /* which stop a tap on the plan lands on, or -1 */
+  api.mapPick = (e) => { if (!mapT) return -1; const x = (e.clientX * mapD - mapT.cx) / mapT.scale, z = (e.clientY * mapD - mapT.cy) / mapT.scale; let k = -1, best = 34;
+    S.STOPS.forEach((s, i) => { const a = anchor(s), d = Math.hypot(a.x - x, a.z - z); if (d < best) { best = d; k = i; } }); return k; };
+  /* the minimap in the corner, redrawn about twelve times a second */
+  const mini = $('mini'), mng = mini.getContext('2d'); let miniAt = 0, miniPx = 0;
+  api.mini = (car, target, visited, now) => {
+    if (now - miniAt < 80) return; miniAt = now;
+    const d = Math.min(2, devicePixelRatio || 1), px = Math.round(mini.clientWidth * d); if (!px) return;
+    if (px !== miniPx) { mini.width = mini.height = miniPx = px; }
+    drawMini(mng, px, d, car, target, visited, now / 1000);
+  };
   api.mapOpen = () => mapOn;
 
   /* ---------- the plain page ---------- */
@@ -156,7 +227,7 @@ export function createUI() {
       const hold = (id, key) => { const b = $(id); b.addEventListener('pointerdown', (e) => { input[key] = 1; b.classList.add('on'); b.setPointerCapture(e.pointerId); e.preventDefault(); }); const up = () => { input[key] = 0; b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
       hold('tgas', 'gas'); hold('tbrake', 'brake');
     }
-    $('hmap').onclick = h.map; $('hpage').onclick = h.page; $('map').onclick = h.map; $('nx').onclick = h.open;
+    $('hmap').onclick = h.map; $('hpage').onclick = h.page; $('map').onclick = h.mapTap; $('nx').onclick = h.open; $('minib').onclick = h.map;
   };
   return api;
 }

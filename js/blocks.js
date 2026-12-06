@@ -43,7 +43,7 @@ export function buildBlocks(env, g, mats, KERB) {
   row((a, c) => [a, c, 0], S.R_OUT + 62, 320, -1, 22); row((a, c) => [-a, c, 0], S.R_OUT + 62, 320, -1, 22);
   for (let i = 0; i < 46; i++) { const an = R() * Math.PI * 2, rr = 360 + R() * 520, x = Math.cos(an) * rr, z = Math.sin(an) * rr; if (Math.abs(x) < 60 && z < 0 && z > -300) continue; lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
   const kept = [];
-  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (l.reserved) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
+  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.STOPS.some(t => t.lm && Math.abs(l.x - t.lm.x) < 44 + l.w / 2 && Math.abs(l.z - t.lm.z) < 44 + l.d / 2)) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
 
   const BH = 5.4;
   kept.forEach((l, n) => {

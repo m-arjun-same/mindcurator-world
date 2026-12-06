@@ -10,7 +10,16 @@ export const SITE = {
   R_IN: 12, R_OUT: 23, A: 6.5, F: 4.6, FAR: 1300, FILLET: 7,
   BAY: { x: 0, z: -52, r: 3.7 }, FORE_END: -57.2,
   STUDIO: { x: 0, z: -98 }, START: { x: -3.25, z: 86, th: Math.PI }
+  ,
+  /* the stops, in the order of the journey. arm: which street; along: distance from the centre; lat: offset to the left of the outbound lane's kerb side */
+  STOPS: [
+    { id: 'studio', name: 'Studio', step: -1, x: 0, z: -52, th: Math.PI, arm: 'N', along: 52, lat: 0, turn: true },
+    { id: 'understand', name: 'Understand', step: 0, x: -112, z: 4.9, th: -Math.PI / 2, arm: 'W', along: 112, lat: 4.9, lm: { x: -112, z: 48, rot: Math.PI } },
+    { id: 'build', name: 'Build', step: 3, x: 112, z: -4.9, th: Math.PI / 2, arm: 'E', along: 112, lat: 4.9, lm: { x: 112, z: -42, rot: 0 } },
+    { id: 'go-live', name: 'Go-Live', step: 5, x: 4.9, z: 152, th: 0, arm: 'S', along: 152, lat: 4.9, lm: { x: 60, z: 152, rot: -Math.PI / 2 } }
+  ]
 };
+SITE.READY = 1; SITE.STOPS = SITE.STOPS.slice(0, SITE.READY); /* stops whose landmark is standing */
 const S = SITE, KERB = 0.15;
 
 /* ---------- where the car may be: signed distance to the edge of the carriageway (negative = on the road) ---------- */
@@ -128,32 +137,36 @@ export function buildCity(env) {
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 
-  /* ---- the turntable bay at the head of the forecourt: brushed steel disc set flush in the asphalt ---- */
-  const bay = new THREE.Group(); bay.position.set(S.BAY.x, 0, S.BAY.z); g.add(bay);
-  {
-    const steel = new THREE.MeshStandardMaterial({ color: 0x4a4d52, roughness: 0.36, metalness: 1 });
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(S.BAY.r, S.BAY.r, 0.04, 96), steel); disc.position.y = 0.012; disc.receiveShadow = true; bay.add(disc);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(S.BAY.r + 0.05, 0.035, 8, 120), new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.4, metalness: 1 })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.03; bay.add(lip);
-    /* the bay itself, drawn in light: a hairline outline and bars that fill as the car rolls in */
-    const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0.35, toneMapped: true });
+  /* ---- parking bays, one per stop. You dock by parking: the bay is drawn in light and fills as the car rolls in.
+     The Studio's bay sits on a steel turntable, because its forecourt is a dead end. ---- */
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a8d92, roughness: 0.34, metalness: 1 });
+  function makeBay(stop) {
+    const bay = new THREE.Group(); bay.position.set(stop.x, 0, stop.z); bay.rotation.y = stop.th - Math.PI; g.add(bay);
+    if (stop.turn) {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(S.BAY.r, S.BAY.r, 0.04, 96), steel); disc.position.y = 0.012; disc.receiveShadow = true; bay.add(disc);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(S.BAY.r + 0.05, 0.035, 8, 120), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.4, metalness: 1 })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.03; bay.add(lip);
+    }
+    const y = stop.turn ? 0.04 : 0.016, off = { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 };
+    const lineMat = new THREE.MeshBasicMaterial(Object.assign({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0.35 }, off));
     const o = [], hw = 1.38, hl = 2.75, w = 0.045;
     strip(o, -hw, -hl, hw, -hl, w); strip(o, -hw, hl, -hw + 0.7, hl, w); strip(o, hw - 0.7, hl, hw, hl, w); strip(o, -hw, -hl, -hw, hl, w); strip(o, hw, -hl, hw, hl, w);
-    const outline = new THREE.Mesh(paintGeo(o, 0.04), lineMat); bay.add(outline);
+    bay.add(new THREE.Mesh(paintGeo(o, y), lineMat));
     const bars = [];
     for (let i = 0; i < 14; i++) {
-      const bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0 });
-      const b = new THREE.Mesh(paintGeo((() => { const a = []; const z = hl - 0.28 - i * (2 * hl - 0.56) / 13; strip(a, -hw + 0.22, z, hw - 0.22, z, 0.05); return a; })(), 0.04), bm); bay.add(b); bars.push(bm);
+      const bm = new THREE.MeshBasicMaterial(Object.assign({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0 }, off));
+      const a = [], z = hl - 0.28 - i * (2 * hl - 0.56) / 13; strip(a, -hw + 0.22, z, hw - 0.22, z, 0.05);
+      bay.add(new THREE.Mesh(paintGeo(a, y), bm)); bars.push(bm);
     }
-    bay.userData = { disc, outline: lineMat, bars };
+    let fillNow = 0;
+    /* fill 0..1 as the car arrives, lit when docked */
+    function set(fill, docked, t) {
+      fillNow += (fill - fillNow) * 0.12;
+      lineMat.opacity = 0.3 + 0.5 * fillNow + (docked ? 0.2 : 0); lineMat.color.setScalar(1 + 1.6 * fillNow);
+      for (let i = 0; i < bars.length; i++) { const k = THREE.MathUtils.clamp(fillNow * bars.length - i, 0, 1); bars[i].opacity = k * (docked ? 0.55 + 0.25 * Math.sin(t * 2 - i * 0.5) : 0.85); bars[i].color.setScalar(1 + 1.4 * k); }
+    }
+    return { group: bay, set };
   }
-  /* state: fill 0..1 as the car arrives, lit when docked */
-  let fillNow = 0;
-  function setBay(fill, docked, t) {
-    fillNow += (fill - fillNow) * 0.12;
-    const u = bay.userData; u.outline.opacity = 0.3 + 0.5 * fillNow + (docked ? 0.2 : 0);
-    u.outline.color.setScalar(1 + 1.6 * fillNow);
-    for (let i = 0; i < u.bars.length; i++) { const k = THREE.MathUtils.clamp(fillNow * u.bars.length - i, 0, 1); u.bars[i].opacity = k * (docked ? 0.55 + 0.25 * Math.sin(t * 2 - i * 0.5) : 0.85); u.bars[i].color.setScalar(1 + 1.4 * k); }
-  }
+  const bays = S.STOPS.map(makeBay);
 
   /* ---- stainless bollards closing the head of the forecourt ---- */
   {
@@ -187,5 +200,5 @@ export function buildCity(env) {
   /* ---- the surrounding city: glazed office blocks on stone bases ---- */
   const blockMats = buildBlocks(env, g, { granite }, KERB);
 
-  return { group: g, tick, setBay, bayGroup: bay, mats: Object.assign({ asphalt, pavers, granite }, blockMats) };
+  return { group: g, tick, bays, mats: Object.assign({ asphalt, pavers, granite }, blockMats) };
 }

@@ -54,6 +54,12 @@ a{color:inherit}
 @keyframes fade{to{opacity:0}}
 .touch .hd-keys{display:none}
 
+/* minimap */
+.hd-mini{right:32px;top:62px;width:164px;height:164px;padding:0;border:1px solid var(--line);background:rgba(9,10,12,.58);backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);transition:opacity .5s,border-color .3s;overflow:hidden}
+.hd-mini:hover{border-color:rgba(236,234,229,.6)}
+.hd-mini canvas{display:block;width:100%;height:100%}
+.docked #hud .hd-mini,.mapped #hud .hd-mini{opacity:0;pointer-events:none}
+
 /* touch: a steering line and two slim keys */
 #touch{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:11;pointer-events:none;opacity:0;transition:opacity .8s}
 .touch #hud.on~#touch{opacity:1}.docked #touch{opacity:0!important}
@@ -75,6 +81,10 @@ a{color:inherit}
 #dock h2{font-weight:200;font-size:40px;letter-spacing:-.03em;line-height:1.02}
 .lead{margin-top:16px;font-size:15px;line-height:1.55;color:var(--ink)}
 .facts{list-style:none;margin-top:18px;border-top:1px solid var(--line)}
+.more{margin-top:10px;font-size:14px;line-height:1.55;color:var(--dim)}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips li{font-size:12px;padding:7px 11px;border:1px solid var(--line);color:var(--dim)}
+.facts b{color:var(--ink);font-weight:500}
 .facts li{padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45;color:var(--dim)}
 #dock h3{margin-top:34px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:var(--dim)}
 .steps{list-style:none;margin-top:12px}
@@ -93,7 +103,7 @@ a{color:inherit}
 /* plan */
 #map{position:fixed;inset:0;z-index:18;background:rgba(9,11,14,.93);backdrop-filter:blur(10px);cursor:pointer}
 #mapc{width:100%;height:100%;display:block}
-#map p{position:absolute;left:32px;bottom:30px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+#map p{position:absolute;left:32px;right:32px;bottom:30px;font-family:var(--mono);font-size:12px;color:var(--dim)}
 
 /* plain page */
 #page{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;user-select:text;-webkit-user-select:text;outline:0}
@@ -116,6 +126,7 @@ a{color:inherit}
   .st-go{left:18px;right:18px;bottom:22px;align-items:stretch}
   #ignite{padding:16px 0 12px;text-align:left}#ignite i{width:100%}
   #aspage{align-self:flex-start}
+  .hd-mini{right:18px;top:46px;width:98px;height:98px}
   .hd-next{left:18px;top:44px}.hd-nav{right:18px;top:8px;gap:16px}.hd-nav button{font-size:11px}
   #dock{top:auto;left:0;width:100%;height:60vh;border-left:0;border-top:1px solid var(--line);clip-path:inset(100% 0 0 0)}
   #dockin{padding:54px 18px 30px}#dock h2{font-size:32px}#dockx{right:18px;top:10px}

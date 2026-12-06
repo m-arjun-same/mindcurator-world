@@ -4,6 +4,7 @@ import { pickQuality, createEnv } from './env.js';
 import { buildCity, SITE } from './city.js';
 import { buildStudio } from './studio.js';
 import { buildCar } from './car.js';
+import { buildLandmarks } from './landmarks.js';
 import { createDrive } from './drive.js';
 import { createUI } from './ui.js';
 
@@ -26,9 +27,12 @@ async function boot() {
   const city = buildCity(env); env.scene.add(city.group);
   await stage(0.45, 'Raising the studio');
   const studio = await buildStudio(env, manager, city.mats); env.scene.add(studio.group);
-  await stage(0.7, 'Building the car');
+  await stage(0.6, 'Setting out the landmarks');
+  const looks = await buildLandmarks(env, manager, city.mats);
+  looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
+  await stage(0.75, 'Building the car');
   const car = buildCar(env); env.scene.add(car.group);
-  const drive = createDrive(env, car, city, studio);
+  const drive = createDrive(env, car, city, looks);
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const chk = () => (loaded >= total ? res() : setTimeout(chk, 80)); chk(); });
@@ -41,20 +45,20 @@ async function boot() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (ui.pageOpen()) return;
     if (drive.docked && drive.input.gas > 0 && W.state === 'docked') leave();
-    drive.update(dt, driving);
+    drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     env.render(); frames++;
-    if (driving) ui.readout(drive.remaining, drive.speed, drive.near, drive.docked);
+    if (driving) { const t = drive.target; ui.mini(drive.st, drive.stops.indexOf(t), drive.visited, now); ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */
     if (!q.soft && frames > 90) { slow = dt > 1 / 30 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5) { env.stepDown(); slow = 0; } }
   }
   requestAnimationFrame(loop);
 
   function leave() { drive.leave(); }
-  drive.on(() => { W.state = 'docked'; document.body.classList.add('docked'); ui.openDock(leave); }, () => { W.state = 'driving'; document.body.classList.remove('docked'); ui.closeDock(); });
+  drive.on((stop) => { W.state = 'docked'; document.body.classList.add('docked'); ui.openDock(stop, leave); }, () => { W.state = 'driving'; document.body.classList.remove('docked'); ui.closeDock(); });
   ui.bindInput(drive.input, {
-    map: () => { if (W.state === 'start' || W.state === 'loading') return; ui.map(!ui.mapOpen(), { x: drive.st.x, z: drive.st.z, th: drive.st.th }); },
-    page: () => ui.page(true), esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
-    open: () => { if (drive.canOpen()) drive.forceDock(); }
+    map: () => { if (W.state === 'start' || W.state === 'loading') return; ui.map(!ui.mapOpen(), { x: drive.st.x, z: drive.st.z, th: drive.st.th }, { visited: drive.visited, target: drive.stops.indexOf(drive.target) }); },
+    page: () => ui.page(true), mapTap: (e) => { const k = ui.mapPick(e); if (k >= 0 && !drive.docked) drive.setTarget(k); ui.map(false); }, esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
+    open: () => drive.forceDock()
   });
 
   await ui.reveal();
