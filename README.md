@@ -53,3 +53,11 @@ The Poly Haven texture sets are the 1k JPG maps (colour, OpenGL normal, and the 
 ## Contact
 
 Mind Curator Studio, Hyderabad. WhatsApp +91 93983 59538 · themindcuratorstudio@gmail.com
+
+## Added after the first push
+
+- `js/landmarks.js`: the Understand shell, the Build container stack with its crane and phone, and the Go-Live tower.
+- Poly Haven `white_plaster_02` (CC0, https://polyhaven.com/a/white_plaster_02), 1k normal and ARM maps, re-encoded; used on the Go-Live tower under white paint.
+- Derived files made here from Poly Haven CC0 maps: `metal_plate_02_grey_diff.jpg` (desaturated `metal_plate_02`), and `container_side_orange/teal/char/grey_diff.jpg` (recoloured `container_side`).
+- The sky HDR's lower half is overwritten in code at load with a paving-coloured bounce so undersides are lit.
+- A minimap is always on screen while driving; tap it or press M for the full plan, and tap a place there to make it the next stop.

@@ -19,7 +19,7 @@ export const SITE = {
     { id: 'go-live', name: 'Go-Live', step: 5, x: 4.9, z: 152, th: 0, arm: 'S', along: 152, lat: 4.9, lm: { x: 60, z: 152, rot: -Math.PI / 2 } }
   ]
 };
-SITE.READY = 1; SITE.STOPS = SITE.STOPS.slice(0, SITE.READY); /* stops whose landmark is standing */
+SITE.READY = 4; SITE.STOPS = SITE.STOPS.slice(0, SITE.READY); /* stops whose landmark is standing */
 const S = SITE, KERB = 0.15;
 
 /* ---------- where the car may be: signed distance to the edge of the carriageway (negative = on the road) ---------- */

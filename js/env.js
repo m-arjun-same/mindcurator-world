@@ -53,6 +53,7 @@ export async function createEnv(canvas, q, manager) {
   /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ---- */
   const hdr = await new HDRLoader(manager).loadAsync('assets/sky_1k.hdr' + V);
   hdr.mapping = THREE.EquirectangularReflectionMapping;
+  groundBounce(hdr);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromEquirectangular(hdr).texture;
   scene.environmentIntensity = 0.85;
@@ -138,6 +139,19 @@ export async function createEnv(canvas, q, manager) {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
   return { renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, canvasTex, aniso, q, HAZE };
+}
+
+/* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half
+   with the light sunlit paving would bounce back, eased in across the horizon. */
+function groundBounce(hdr) {
+  const d = hdr.image.data, w = hdr.image.width, h = hdr.image.height, half = d instanceof Uint16Array;
+  const enc = half ? THREE.DataUtils.toHalfFloat : (v) => v, dec = half ? THREE.DataUtils.fromHalfFloat : (v) => v;
+  const G = [0.52, 0.47, 0.41], y0 = Math.floor(h * 0.485);
+  for (let y = y0; y < h; y++) {
+    const k = Math.min(1, (y - y0) / (h * 0.04)), dim = 1 - 0.35 * Math.min(1, (y - h / 2) / (h / 2));
+    for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = enc(dec(d[i + c]) * (1 - k) + G[c] * dim * k); }
+  }
+  hdr.needsUpdate = true;
 }
 
 /* brightest patch of the HDR = the sun. Returns the unit vector pointing at it. */
