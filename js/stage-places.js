@@ -202,11 +202,97 @@
   }
   var LANDMARK = {};
 
+  /* ---------- Go-Live: a white tower wound by three rising bands, ending in a rocket tip ---------- */
+  LANDMARK['go-live'] = function (pl) {
+    var b = new K.Bag(), tb = new TB(), grp = new T.Group(), W = 0xf1f0ec, Z = -9, H0 = 6.2, H1 = 43, i, N = 96, M = 10;
+    function rc(t) { return K.lerp(6.4, 3.3, Math.pow(t, 0.8)); }
+    function fr(i, ph) { var t = i / N; return [ph + t * PI * 2 * 1.3, K.lerp(2.3, 46, t), K.lerp(12.9, 3.75, Math.pow(t, 0.62)), K.lerp(2.5, 0.8, t), K.lerp(0.7, 0.3, t)]; }
+    var drum = new T.CylinderGeometry(9.6, 9.6, 4.4, 40, 1, true), u = drum.attributes.uv; for (i = 0; i < u.count; i++) u.setX(i, u.getX(i) * 20); tb.add('shop', drum, 0xffffff, [0, 2.3, Z]);
+    var pts = []; for (i = 0; i <= 8; i++) pts.push(new T.Vector2(rc(i / 8), K.lerp(H0, H1, i / 8))); var core = new T.LatheGeometry(pts, 36); u = core.attributes.uv; for (i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * (H1 - H0) / 14.4); tb.add('curtain', core, 0xe6ecef, [0, 0, Z]);
+    b.push([0, 0, Z]);
+    b.add('satin', K.cyl(13.4, 13.8, 0.3, 48), 0xdcdad4, [0, 0.15, 0]);
+    b.add('satin', K.lathe([[9.7, 4.3], [13.2, 4.9], [13.5, 5.35], [12.7, 5.8], [7.6, 6.4], [0.01, 6.4]], 48), W);
+    for (i = 0; i < 12; i++) { var a = (i + 0.5) / 12 * PI * 2; b.add('satin', K.rbox(0.6, 4.8, 2.6, 0.2), W, [Math.sin(a) * 11.3, 2.5, Math.cos(a) * 11.3], [0, a, 0]); }
+    for (i = 0; i < 10; i++) { var y = H0 + 3.4 + i * 3.7, t = (y - H0) / (H1 - H0), rt = rc(t) + K.lerp(3.4, 0.8, t); b.add('satin', K.cyl(rt, rt - 0.3, 0.42, 40), W, [0, y, 0]); if (i < 5) b.add('matte', K.tor(rt - 0.75, 0.4, 6, 30), 0x3f7a45, [0, y + 0.45, 0], [PI / 2, 0, 0]); }
+    [0, 1, 2].forEach(function (k) { var ph = k * PI * 2 / 3 + 0.5; b.add('satin', tube(N, M, function (i, j) { var f = fr(i, ph), q = j / M * PI * 2, rr = f[2] + Math.cos(q) * f[4]; return [Math.sin(f[0]) * rr, f[1] + Math.sin(q) * f[3], Math.cos(f[0]) * rr]; }, function (i) { var f = fr(i, ph); return [Math.sin(f[0]) * f[2], f[1], Math.cos(f[0]) * f[2]]; }, true), W); });
+    b.add('paint', K.lathe([[3.4, 42.5], [3.7, 44.5], [3.5, 49], [2.7, 53], [1.6, 56.3], [0.6, 58.2], [0.01, 58.8]], 32), 0xf7f7f5);
+    b.add('metal', K.cyl(3.78, 3.78, 0.5, 32), 0x9aa0a6, [0, 44.6, 0]); b.add('metal', K.cyl(2.75, 2.75, 0.3, 32), 0x9aa0a6, [0, 53, 0]);
+    [0, 1, 2].forEach(function (k) { var a = k * PI * 2 / 3 + 1; b.add('paint', tetra([3.3, 43, 0.2], [3.3, 43, -0.2], [3.4, 50.5, 0], [6.6, 41, 0]), 0xf7f7f5, [0, 0, 0], [0, a, 0]); b.add('glow', K.sph(0.16, 8, 6), 0xbfe6ff, [Math.cos(a) * 6.6, 41, -Math.sin(a) * 6.6]); });
+    b.add('glow', K.sph(0.22, 8, 6), 0xff5544, [0, 59, 0]);
+    b.pop();
+    put(label('Go-Live', 7.4, 2.0, { color: '#14323b' }), grp, 0, 7.0, Z + 12.75);
+    solid(pl, 0, Z, 14); pl.pinH = 66; finish(pl, b, tb, grp);
+  };
+
+  /* ---------- Understand: a cafe for the first conversation, inside a giant sandstone spiral shell ---------- */
+  LANDMARK.understand = function (pl) {
+    var b = new K.Bag(), tb = new TB(), grp = new T.Group(), SX = -1.5, SY = 12.4, SZ = -8, S = 1.15, w = 2.6, bb = Math.log(w) / (2 * PI), TE = 4 * PI + 1.1, r0 = 6 / (w * w), N = 170, M = 14, i;
+    function fr(i) { var th = i / N * TE, r = r0 * Math.exp(bb * th) * S; return [th, r, r * 0.5 * (1 + 0.16 * Math.abs(Math.sin(th * 9)))]; }
+    var sh = tube(N, M, function (i, j) { var f = fr(i), q = j / M * PI * 2, rr = f[1] + Math.cos(q) * f[2]; return [Math.cos(f[0]) * rr, -Math.sin(f[0]) * rr, Math.sin(q) * f[2] * 0.8]; }, function (i) { var f = fr(i); return [Math.cos(f[0]) * f[1], -Math.sin(f[0]) * f[1], 0]; }, true);
+    K.vcol(sh, function (x, y, z) { var th = Math.atan2(-y, x), k = 0.6 + 0.5 * K.fbm(x * 0.6 + z, y * 0.6, 3) + 0.3 * Math.abs(Math.sin(th * 9)) - 0.25; return [0.62 * k, 0.5 * k, 0.36 * k]; });
+    b.add('matte', sh, null, [SX, SY, SZ]);
+    tb.add('concrete', tbox(25, 1, 17, 2.4), 0xe4d9c3, [0, 0.5, -4.5]); [0, 1, 2].forEach(function (k) { tb.add('concrete', tbox(9, 0.25, 0.6, 2.4), 0xe4d9c3, [1.5, 0.125 + k * 0.25, 5.5 - k * 0.6]); tb.add('concrete', tbox(9, 0.25 * (k + 1), 0.02, 2.4), 0xe4d9c3, [1.5, 0.125 * (k + 1), 5.2 - k * 0.6]); });
+    tb.add('timber', tbox(13, 3.4, 5.2, 2), 0xffffff, [1.5, 2.7, -0.6]); tb.add('shop', tquad(12.2, 2.9, 3.05, 2.9), 0xffffff, [1.5, 2.5, 2.02]);
+    for (i = 0; i < 5; i++) b.add('satin', K.box(0.28, 3.4, 0.28), 0x5d3d22, [1.5 - 6.1 + i * 3.05, 2.7, 2.12]);
+    tb.add('timber', tbox(13.6, 0.9, 0.4, 2), 0xb89a74, [1.5, 4.35, 2.2]); put(label('UNDERSTAND', 6.6, 0.74, { color: '#fff1d6', font: ANTON }), grp, 1.5, 4.35, 2.42);
+    tb.add('timber', tbox(14.4, 0.3, 6.6, 2), 0xd4bc98, [1.5, 4.95, -0.3]);
+    rail(b, -5.6, 2.9, 8.6, 2.9, 5.1, true); rail(b, -5.6, 2.9, -5.6, -1.5, 5.1, true);
+    tb.add('timber', tbox(7, 3, 3.6, 2), 0xffffff, [-0.5, 6.6, -2.2]); tb.add('shop', tquad(6.4, 2.5, 3.2, 2.5), 0xffffff, [-0.5, 6.5, -0.38]); tb.add('timber', tbox(9, 0.3, 5.6, 2), 0xb89a74, [-0.5, 8.25, -1.8]);
+    for (i = 0; i < 13; i++) b.add('satin', K.box(2.2, 0.14, 0.54), 0x8a6a48, [10.1, 1.3 + i * 0.3, 3.6 - i * 0.5]); b.add('satin', K.box(2.2, 0.14, 1.6), 0x8a6a48, [10.1, 5.03, -3.3]); b.add('satin', K.box(1.6, 0.14, 1.6), 0x8a6a48, [9.2, 5.03, -1.9]);
+    [[-1, 0x1d1e20], [1, 0x1d1e20]].forEach(function (q) { b.add('satin', K.box(0.07, 0.07, 7.6), q[1], [10.1 + q[0] * 1.08, 4.15, 0.3], [Math.atan(0.6), 0, 0]); b.add('satin', K.box(0.1, 3.7, 0.1), q[1], [10.1 + q[0] * 1.05, 3.1, -2.6]); });
+    [[-8, 1.6], [-10, -1.6]].forEach(function (q) { b.add('satin', K.cyl(0.04, 0.04, 2.5, 8), 0x3a2a1c, [q[0], 2.25, q[1]]); b.add('matte', K.cone(1.8, 0.7, 12), 0xefe2c6, [q[0], 3.7, q[1]]); b.add('satin', K.cyl(0.55, 0.55, 0.06, 14), 0x8a6a48, [q[0], 1.75, q[1]]); b.add('satin', K.cyl(0.05, 0.2, 0.75, 8), 0x3a2a1c, [q[0], 1.38, q[1]]); });
+    [-4.4, 7.4].forEach(function (x) { tb.add('concrete', tbox(2.2, 0.8, 1.3, 2.4), 0xe4d9c3, [x, 1.4, 3.1]); b.add('matte', K.shade(K.rbox(2, 0.9, 1.1, 0.4, 3), 0.7, 1.1), 0x4c8a4a, [x, 2.1, 3.1]); });
+    solid(pl, SX, SZ, 9.6); solid(pl, 1.5, -0.6, 7.6); solid(pl, 10.1, 0.5, 2.6); solid(pl, -9, 0, 2.6); pl.pinH = 26; finish(pl, b, tb, grp);
+  };
+
+  /* ---------- Build: shipping containers stacked block by block, a tower crane on top, a phone-shaped screen ---------- */
+  LANDMARK.build = function (pl) {
+    var b = new K.Bag(), tb = new TB(), grp = new T.Group(), CH = 3.4, CD = 3.1, DK2 = 0x1d1e20, YL = 0xE9B21A, i;
+    function con(len, x, y, z, ry, col, ends, side) {
+      tb.add('corr', tbox(len, CH, CD, 1, CH), col, [x, y + CH / 2, z], [0, ry, 0]); var fc = K.mix(col, 0x000000, 0.4);
+      b.push([x, y + CH / 2, z], [0, ry, 0]);
+      [-1, 1].forEach(function (s) { b.add('satin', K.box(len + 0.08, 0.18, CD + 0.08), fc, [0, s * (CH / 2 - 0.09), 0]); [-1, 1].forEach(function (t) { b.add('satin', K.box(0.2, CH, 0.2), fc, [s * (len / 2 - 0.06), 0, t * (CD / 2 - 0.06)]); }); });
+      if (ends) [-1, 1].forEach(function (s) { b.add('glass', K.box(0.06, CH - 0.5, CD - 0.4), 0x22323c, [s * (len / 2 + 0.02), 0, 0]); b.add('satin', K.box(0.08, CH - 0.5, 0.1), DK2, [s * (len / 2 + 0.04), 0, 0]); b.add('glow', K.box(0.04, 0.12, CD - 0.9), 0xFFD9A0, [s * (len / 2 + 0.06), CH / 2 - 0.5, 0]); });
+      if (side) { b.add('satin', K.box(len * 0.56, CH - 0.8, 0.08), DK2, [0, 0, CD / 2 + 0.02]); b.add('glass', K.box(len * 0.56 - 0.24, CH - 1.04, 0.1), 0x22323c, [0, 0, CD / 2 + 0.04]); b.add('glow', K.box(len * 0.5, 0.1, 0.04), 0xFFD9A0, [0, CH / 2 - 0.66, CD / 2 + 0.1]); [-1, 0, 1].forEach(function (s) { b.add('satin', K.box(0.09, CH - 1.0, 0.13), DK2, [s * len * 0.14, 0, CD / 2 + 0.05]); }); }
+      b.pop();
+    }
+    tb.add('concrete', tbox(19, 0.5, 11.5, 2.4), 0xd6d4ce, [0.5, 0.25, -4.5]); tb.add('concrete', tbox(13, 4, 7.4, 2.4), 0xd0cec8, [0.5, 2.5, -5]);
+    tb.add('shop', tquad(9, 3.2, 3, 3.2), 0xffffff, [2, 2.3, -1.28]); b.add('metal', K.box(9.8, 0.9, 1.9), 0x8d9296, [2, 4.5, -0.6]); put(label('Build', 3.0, 1.0), grp, 0.4, 4.5, 0.37);
+    con(12, -0.5, 4.5, -6.6, 0, 0xb9bcbf, false, false); con(6.5, -4.2, 4.95, -2.9, PI / 2, 0x1f6f78, true, false);
+    con(12, 2.4, 7.9, -4.2, 0, 0xc4552d, false, true); con(6.5, -5.6, 7.9, -7.4, 0, 0x4b5058, true, false); con(6.5, -8.6, 8.35, -2.6, PI / 2, 0x4b5058, true, false);
+    con(12, -1.2, 11.3, -5.4, 0, 0x565b63, true, true); con(6.5, 5.6, 11.3, -5.0, PI / 2, 0xb9bcbf, true, false);
+    con(6.5, 0.2, 14.7, -5.8, 0, 0x565b63, true, true);
+    b.add('satin', K.box(12.4, 0.18, 1.7), DK2, [2.4, 7.86, -1.85]); rail(b, -3.8, -1.1, 8.6, -1.1, 7.95); b.add('satin', K.box(12.4, 0.18, 1.7), DK2, [-1.2, 11.26, -3.05]); rail(b, -7.4, -2.3, 5, -2.3, 11.35);
+    [[-2.2, -1.3], [2.2, -1.3], [-2.2, 1.3], [2.2, 1.3]].forEach(function (q) { b.add('satin', K.box(0.14, 3, 0.14), DK2, [-5.4 + q[0], 16.2, -5.6 + q[1]]); }); for (i = 0; i < 9; i++) b.add('satin', K.box(0.07, 0.12, 3), 0xb89a74, [-7.5 + i * 0.52, 17.75, -5.6]); [-1.3, 1.3].forEach(function (z) { b.add('satin', K.box(4.6, 0.14, 0.14), DK2, [-5.4, 17.65, -5.6 + z]); });
+    // outside stair, three flights
+    [[0.5, 4.5, 1], [4.5, 7.9, -1], [7.9, 11.3, 1]].forEach(function (f, n) { var rise = f[1] - f[0], L = Math.hypot(5, rise), x = 11.3 + (n % 2) * 1.5; b.add('satin', K.box(1.3, 0.14, L), DK2, [x, (f[0] + f[1]) / 2, -2.6], [f[2] * Math.atan(rise / 5), 0, 0]); b.add('satin', K.box(0.05, 0.05, L), DK2, [x + 0.62, (f[0] + f[1]) / 2 + 1, -2.6], [f[2] * Math.atan(rise / 5), 0, 0]); b.add('satin', K.box(3, 0.14, 1.4), DK2, [12.05, f[1], f[2] > 0 ? -5.8 : 0.6]); });
+    [[10.6, 0.9], [13.5, 0.9], [10.6, -6.1], [13.5, -6.1]].forEach(function (q) { b.add('satin', K.box(0.14, 12.4, 0.14), DK2, [q[0], 6.2, q[1]]); });
+    // tower crane
+    b.push([5.6, 14.7, -5]);
+    [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]].forEach(function (q) { b.add('paint', K.box(0.13, 12, 0.13), YL, [q[0], 6, q[1]]); });
+    for (i = 0; i < 8; i++) { var y = 0.75 + i * 1.5, s = i % 2 ? 1 : -1, an = Math.atan(1.5 / 1.1); [-0.55, 0.55].forEach(function (z) { b.add('paint', K.box(1.86, 0.07, 0.07), YL, [0, y, z], [0, 0, s * an]); b.add('paint', K.box(0.07, 0.07, 1.86), YL, [z, y, 0], [s * an, 0, 0]); }); }
+    b.add('paint', K.box(1.5, 1.4, 1.5), 0xf2f2ee, [0, 12.7, 0.2]); b.add('glass', K.box(1.3, 0.7, 0.06), 0x22323c, [0, 12.9, 0.97]); b.add('paint', K.box(0.13, 3.2, 0.13), YL, [0, 15, 0]);
+    [-0.45, 0.45].forEach(function (z) { b.add('paint', K.box(22, 0.12, 0.12), YL, [-5, 13.5, z]); }); b.add('paint', K.box(15.5, 0.12, 0.12), YL, [-8, 14.6, 0]);
+    for (i = 0; i < 20; i++) b.add('paint', K.box(1.34, 0.06, 0.06), YL, [-15.4 + i * 0.775, 14.05, 0], [0, 0, (i % 2 ? 1 : -1) * 0.96]);
+    b.add('paint', K.box(0.06, 0.06, 15.8), 0x2a2b2e, [-7.6, 15.55, 0], [0, PI / 2, 0], 1); b.add('satin', K.box(15.6, 0.04, 0.04), 0x2a2b2e, [-7.7, 15.6, 0], [0, 0, -0.127]); b.add('satin', K.box(6, 0.04, 0.04), 0x2a2b2e, [3, 15.3, 0], [0, 0, 0.5]);
+    b.add('matte', K.box(1.8, 1.5, 1.3), 0x8f8f8c, [5.2, 12.9, 0]);
+    b.add('satin', K.cyl(0.03, 0.03, 6.4, 6), 0x2a2b2e, [-12, 10.3, 0]); b.add('paint', K.box(0.5, 0.6, 0.3), YL, [-12, 6.9, 0]); b.add('metal', K.tor(0.2, 0.05, 6, 12, PI * 1.4), 0x55585c, [-12, 6.4, 0]);
+    b.pop();
+    // the phone
+    b.add('paint', K.rbox(4.7, 9.8, 0.5, 0.24), 0x0b0c0e, [-8.0, 8.9, 1.25]); b.add('satin', K.box(0.3, 4.2, 0.3), DK2, [-8.0, 2.1, 1.1]); b.add('satin', K.box(0.3, 0.3, 2.4), DK2, [-8.0, 9, 0.1]);
+    var ph = screen(4.2, 9.2, 256, 560, function (g, w, h) {
+      g.fillStyle = '#f3f4f6'; g.fillRect(0, 0, w, h); g.fillStyle = '#16181c'; g.fillRect(0, 0, w, 92); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#FFC72C'; g.font = ANTON.replace('%', 30); g.fillText(MC.STEPS[3].full.toUpperCase(), 16, 40, w - 32); g.fillStyle = '#fff'; g.font = SANS.replace('%', 16); g.fillText(MC.STEPS[3].nick, 16, 72);
+      [[108, 120, '#c9d3dc'], [240, 54, '#fff'], [304, 54, '#fff'], [368, 96, '#dfe5ea'], [476, 46, '#FFC72C']].forEach(function (q, n) { g.fillStyle = q[2]; rr(g, 14, q[0], w - 28, q[1], 10); g.fill(); if (n === 1 || n === 2) { g.fillStyle = '#9aa3ad'; g.fillRect(28, q[0] + 16, 120, 7); g.fillRect(28, q[0] + 32, 170, 7); } });
+    });
+    put(ph, grp, -8.0, 8.9, 1.52);
+    solid(pl, 0.5, -4.8, 9.6); solid(pl, 12, -2.5, 3.2); solid(pl, -8, -1, 3.8); pl.pinH = 34; finish(pl, b, tb, grp);
+  };
+
   /* ---------- the skyline: towers well behind the ring, one merged mesh ---------- */
   function skyline() {
-    var tb = new TB(), grp = new T.Group(), r = K.rnd(97), n = D.q.lite ? 30 : 46, tint = [0x9fb0bd, 0x74858f, 0xb4bcc0, 0x55626d, 0xbdb2a0, 0x8497a8], i;
+    var tb = new TB(), grp = new T.Group(), r = K.rnd(97), n = D.q.lite ? 30 : 46, tint = [0xc3d0da, 0xa3b2bd, 0xd4dadd, 0x8996a0, 0xd8cfc0, 0xb1c0cd], i;
     for (i = 0; i < n; i++) {
-      var a = (i + r() * 0.7) / n * PI * 2, rad = 168 + r() * 110, x = Math.cos(a) * rad, z = Math.sin(a) * rad, w = 18 + r() * 16, d = 18 + r() * 14, h = 34 + r() * r() * 96; if (Math.abs(x) < 26 || Math.abs(z) < 26) continue;
+      var a = (i + r() * 0.7) / n * PI * 2, rad = 195 + r() * 120, x = Math.cos(a) * rad, z = Math.sin(a) * rad, w = 18 + r() * 16, d = 18 + r() * 14, h = 34 + r() * r() * 96; if (Math.abs(x) < 26 || Math.abs(z) < 26) continue;
       var ry = Math.round(r() * 3) * 0.26; tb.add('curtain', tbox(w, h, d, 6, 14.4), tint[i % 6], [x, h / 2, z], [0, ry, 0]);
       tb.add('concrete', tbox(w * 0.5, 3.2, d * 0.5, 2.4), 0x9a9a98, [x, h + 1.6, z], [0, ry, 0]);
       if (h > 70) tb.add('curtain', tbox(w * 0.62, h * 0.22, d * 0.62, 6, 14.4), tint[(i + 2) % 6], [x, h + h * 0.11, z], [0, ry, 0]);

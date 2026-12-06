@@ -312,7 +312,7 @@
     function tree(rad, a, sc) { var tx = Math.cos(a) * rad, tz = Math.sin(a) * rad; trees.push([tx, 0, tz, sc * (0.9 + r1() * 0.3), r1() * 6.28, _c.setHSL(0.27 + r1() * 0.05, 0.5, 0.36 + r1() * 0.08).getHex()]); D.colliders.push({ x: tx, z: tz, r: 0.45 }); }
     function clear(a, list, gap) { for (var k = 0; k < list.length; k++) { var dd = Math.abs(((a - list[k] + PI) % TAU + TAU) % TAU - PI); if (dd < gap) return false; } return true; }
     var armA = [0, PI / 2, PI, PI * 1.5], stepA = P.slice(0, 8).map(function (pl) { return pl.ang; }), sideA = P.slice(8).map(function (pl) { return pl.ang; });
-    for (s = 0; s < 44; s++) { var ta = (s + 0.5) / 44 * TAU; if (clear(ta, armA, 0.15)) { if (clear(ta, stepA, 0.13)) tree(R + HW + 2.4, ta, 1.7); if (clear(ta, sideA, 0.17)) tree(R - HW - 2.4, ta, 1.7); } }
+    for (s = 0; s < 44; s++) { var ta = (s + 0.5) / 44 * TAU; if (clear(ta, armA, 0.15)) { if (clear(ta, stepA, 0.22)) tree(R + HW + 2.4, ta, 1.7); if (clear(ta, sideA, 0.17)) tree(R - HW - 2.4, ta, 1.7); } }
     for (s = 0; s < 18; s++) { var tb = (s + 0.5) / 18 * TAU; if (clear(tb, [0], 0.7)) tree(23.1, tb, 1.5); }
     D.lawns.forEach(function (l) { var n = Math.max(1, Math.round((l[1] - l[0]) / 0.14)); for (var k = 0; k < n; k++) tree(R + HW + 9.5 + (k % 2) * 2, l[0] + (l[1] - l[0]) * (k + 0.5) / n, 2); });
 
