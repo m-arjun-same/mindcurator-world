@@ -1,0 +1,191 @@
+/* Mind Curator World — the ground the city stands on: asphalt, kerbed paving, the roundabout, road paint,
+   street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
+   photo textures keep their true scale everywhere. */
+import * as THREE from 'three';
+import { merge as mergeGeometries } from './env.js';
+import { buildBlocks } from './blocks.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+export const SITE = {
+  R_IN: 12, R_OUT: 23, A: 6.5, F: 4.6, FAR: 1300, FILLET: 7,
+  BAY: { x: 0, z: -52, r: 3.7 }, FORE_END: -57.2,
+  STUDIO: { x: 0, z: -98 }, START: { x: -3.25, z: 86, th: Math.PI }
+};
+const S = SITE, KERB = 0.15;
+
+/* ---------- where the car may be: signed distance to the edge of the carriageway (negative = on the road) ---------- */
+function sdBox(px, pz, cx, cz, hx, hz) { const dx = Math.abs(px - cx) - hx, dz = Math.abs(pz - cz) - hz; return Math.min(Math.max(dx, dz), 0) + Math.hypot(Math.max(dx, 0), Math.max(dz, 0)); }
+export function roadSD(x, z) {
+  const r = Math.hypot(x, z);
+  let d = Math.max(S.R_IN - r, r - S.R_OUT);
+  const L = 400, m = S.R_OUT - 3;
+  d = Math.min(d, sdBox(x, z, 0, m + L / 2, S.A, L / 2));            // south arm
+  d = Math.min(d, sdBox(x, z, m + L / 2, 0, L / 2, S.A));            // east arm
+  d = Math.min(d, sdBox(x, z, -m - L / 2, 0, L / 2, S.A));           // west arm
+  d = Math.min(d, sdBox(x, z, 0, (-m + S.FORE_END) / 2, S.F, (S.FORE_END + m) / -2)); // forecourt
+  return d;
+}
+
+/* ---------- outline of one quadrant block, first-quadrant coordinates (u = |x|, w = |z|) ---------- */
+function quadPts(av, ah) {
+  const R = S.R_OUT, r = S.FILLET, P = [], N = 14;
+  const c1 = { u: av + r, w: Math.sqrt((R + r) ** 2 - (av + r) ** 2) }, c2 = { u: Math.sqrt((R + r) ** 2 - (ah + r) ** 2), w: ah + r };
+  P.push([av, S.FAR]);
+  const t1 = Math.PI + Math.atan2(c1.w, c1.u);
+  for (let i = 0; i <= N; i++) { const a = Math.PI + (t1 - Math.PI) * i / N; P.push([c1.u + r * Math.cos(a), c1.w + r * Math.sin(a)]); }
+  const a1 = Math.atan2(c1.w, c1.u), a2 = Math.atan2(c2.w, c2.u), M = 40;
+  for (let i = 1; i < M; i++) { const a = a1 + (a2 - a1) * i / M; P.push([R * Math.cos(a), R * Math.sin(a)]); }
+  const t2 = Math.PI + Math.atan2(c2.w, c2.u);
+  for (let i = 0; i <= N; i++) { const a = t2 + (Math.PI * 1.5 - t2) * i / N; P.push([c2.u + r * Math.cos(a), c2.w + r * Math.sin(a)]); }
+  P.push([S.FAR, ah]);
+  return P;
+}
+function slab(pts, h, mats) {
+  const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: h - 0.025, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 2, curveSegments: 24 });
+  g.rotateX(Math.PI / 2); g.translate(0, h - 0.025, 0);
+  const m = new THREE.Mesh(g, mats); m.receiveShadow = true; return m;
+}
+
+/* ---------- small geometry helpers ---------- */
+/* a box whose UVs are in metres, so tiled textures keep their scale. Faces: 0 sides, 1 top/bottom. */
+export function boxM(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i));
+    if (ny > 0.5) uv.setXY(i, p.getX(i), p.getZ(i));
+    else if (nx > 0.5) uv.setXY(i, p.getZ(i), p.getY(i) + h / 2);
+    else uv.setXY(i, p.getX(i), p.getY(i) + h / 2);
+  }
+  g.clearGroups(); g.addGroup(0, 12, 0); g.addGroup(12, 12, 1); g.addGroup(24, 12, 0);
+  return g;
+}
+function strip(out, x1, z1, x2, z2, w) { /* flat painted quad between two points */
+  const dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
+  out.push(x1 + nx, z1 + nz, x1 - nx, z1 - nz, x2 - nx, z2 - nz, x1 + nx, z1 + nz, x2 - nx, z2 - nz, x2 + nx, z2 + nz);
+}
+function paintGeo(q, y) {
+  const n = q.length / 2, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = q[i * 2]; pos[i * 3 + 1] = y; pos[i * 3 + 2] = q[i * 2 + 1]; uv[i * 2] = q[i * 2]; uv[i * 2 + 1] = q[i * 2 + 1]; nor[i * 3 + 1] = 1; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  /* keep the faces pointing up whichever way the strip was drawn */
+  for (let i = 0; i < n; i += 3) {
+    const ax = pos[i * 3 + 3] - pos[i * 3], az = pos[i * 3 + 5] - pos[i * 3 + 2], bx = pos[i * 3 + 6] - pos[i * 3], bz = pos[i * 3 + 8] - pos[i * 3 + 2];
+    if (az * bx - ax * bz < 0) for (const a of [pos, uv]) { const k = a === pos ? 3 : 2; for (let c = 0; c < k; c++) { const t = a[(i + 1) * k + c]; a[(i + 1) * k + c] = a[(i + 2) * k + c]; a[(i + 2) * k + c] = t; } }
+  }
+  return g;
+}
+function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+export function buildCity(env) {
+  const g = new THREE.Group(), tick = [];
+  const asphalt = env.pbr('asphalt_04', 2.6, { metalness: 0 }); asphalt.color.set(0xa9a9a9);
+  const pavers = env.pbr('concrete_pavers_02', 1.3, { metalness: 0 });
+  const granite = env.pbr('granite_tile_04', 3, { metalness: 0 });
+  const kerbMat = env.pbr('concrete_wall_008', 2.2, { metalness: 0 }); kerbMat.color.set(0xd6d6d2);
+
+  /* ---- carriageway: one sheet of asphalt under everything ---- */
+  const rg = new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2); rg.rotateX(-Math.PI / 2);
+  { const uv = rg.attributes.uv, p = rg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i), p.getZ(i)); }
+  const road = new THREE.Mesh(rg, asphalt); road.receiveShadow = true; g.add(road);
+
+  /* ---- kerbed paving blocks ---- */
+  const south = (sx) => { const q = quadPts(S.A, S.A).map(p => [sx * p[0], p[1]]); q.push([sx * S.FAR, S.FAR]); return q; };
+  g.add(slab(south(1), KERB, [pavers, kerbMat]), slab(south(-1), KERB, [pavers, kerbMat]));
+  { /* the north half is one block wrapping the forecourt */
+    const q = quadPts(S.F, S.A), ne = q.map(p => [p[0], -p[1]]), nw = q.map(p => [-p[0], -p[1]]);
+    const pts = ne.slice(1).reverse(); pts.push([S.F, S.FORE_END + 1.2]);
+    for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; pts.push([S.F * Math.cos(a), S.FORE_END + 1.2 - Math.sin(a) * 1.2]); } // gently rounded head of the forecourt
+    pts.push([-S.F, S.FORE_END + 1.2]); nw.slice(1).forEach(p => pts.push(p));
+    pts.push([-S.FAR, -S.FAR], [S.FAR, -S.FAR]);
+    g.add(slab(pts, KERB, [pavers, kerbMat]));
+  }
+
+  /* ---- the roundabout island: granite ring around a still, dark pool ---- */
+  {
+    const c = []; for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2; c.push([Math.cos(a) * S.R_IN, Math.sin(a) * S.R_IN]); }
+    g.add(slab(c, 0.22, [granite, kerbMat]));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.16, 12, 120), new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.35, metalness: 0.9 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.3; rim.castShadow = true; g.add(rim);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x0b1216, roughness: 0.03, metalness: 0.55, envMapIntensity: 1.25 }));
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.36; g.add(pool);
+  }
+
+  /* ---- road paint ---- */
+  {
+    const q = [], y = 0.012, A = S.A, R0 = S.R_OUT;
+    const arm = (f) => { /* f maps (along, across) to world x,z */
+      for (let a = R0 + 12; a < 330; a += 9) { const p1 = f(a, 0), p2 = f(a + 3, 0); strip(q, p1[0], p1[1], p2[0], p2[1], 0.14); }   // centre dashes
+      for (const s of [-1, 1]) { const p1 = f(R0 + 9.5, s * (A - 0.45)), p2 = f(330, s * (A - 0.45)); strip(q, p1[0], p1[1], p2[0], p2[1], 0.12); } // edge lines
+      for (let c = -A + 0.85; c <= A - 0.8; c += 1.05) { const p1 = f(R0 + 6, c), p2 = f(R0 + 9, c); strip(q, p1[0], p1[1], p2[0], p2[1], 0.5); } // crossing
+      for (let c = -A + 0.5; c < -0.2; c += 0.9) { const p1 = f(R0 + 3.6, c), p2 = f(R0 + 3.6, c + 0.5); strip(q, p1[0], p1[1], p2[0], p2[1], 0.3); } // give-way line, entry lane
+    };
+    arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
+    const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
+    ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
+    const paint = new THREE.MeshStandardMaterial({ color: 0xcfd0cb, roughness: 0.62, metalness: 0, normalMap: env.tex('asphalt_04_nor.jpg', false, 3.2), normalScale: new THREE.Vector2(0.6, 0.6), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
+  }
+
+  /* ---- the turntable bay at the head of the forecourt: brushed steel disc set flush in the asphalt ---- */
+  const bay = new THREE.Group(); bay.position.set(S.BAY.x, 0, S.BAY.z); g.add(bay);
+  {
+    const steel = new THREE.MeshStandardMaterial({ color: 0x4a4d52, roughness: 0.36, metalness: 1 });
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(S.BAY.r, S.BAY.r, 0.04, 96), steel); disc.position.y = 0.012; disc.receiveShadow = true; bay.add(disc);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(S.BAY.r + 0.05, 0.035, 8, 120), new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.4, metalness: 1 })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.03; bay.add(lip);
+    /* the bay itself, drawn in light: a hairline outline and bars that fill as the car rolls in */
+    const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0.35, toneMapped: true });
+    const o = [], hw = 1.38, hl = 2.75, w = 0.045;
+    strip(o, -hw, -hl, hw, -hl, w); strip(o, -hw, hl, -hw + 0.7, hl, w); strip(o, hw - 0.7, hl, hw, hl, w); strip(o, -hw, -hl, -hw, hl, w); strip(o, hw, -hl, hw, hl, w);
+    const outline = new THREE.Mesh(paintGeo(o, 0.04), lineMat); bay.add(outline);
+    const bars = [];
+    for (let i = 0; i < 14; i++) {
+      const bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0 });
+      const b = new THREE.Mesh(paintGeo((() => { const a = []; const z = hl - 0.28 - i * (2 * hl - 0.56) / 13; strip(a, -hw + 0.22, z, hw - 0.22, z, 0.05); return a; })(), 0.04), bm); bay.add(b); bars.push(bm);
+    }
+    bay.userData = { disc, outline: lineMat, bars };
+  }
+  /* state: fill 0..1 as the car arrives, lit when docked */
+  let fillNow = 0;
+  function setBay(fill, docked, t) {
+    fillNow += (fill - fillNow) * 0.12;
+    const u = bay.userData; u.outline.opacity = 0.3 + 0.5 * fillNow + (docked ? 0.2 : 0);
+    u.outline.color.setScalar(1 + 1.6 * fillNow);
+    for (let i = 0; i < u.bars.length; i++) { const k = THREE.MathUtils.clamp(fillNow * u.bars.length - i, 0, 1); u.bars[i].opacity = k * (docked ? 0.55 + 0.25 * Math.sin(t * 2 - i * 0.5) : 0.85); u.bars[i].color.setScalar(1 + 1.4 * k); }
+  }
+
+  /* ---- stainless bollards closing the head of the forecourt ---- */
+  {
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.22, metalness: 1 });
+    const bg = new THREE.CylinderGeometry(0.075, 0.075, 0.95, 20); bg.translate(0, 0.475 + KERB, 0);
+    const pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; pts.push([(S.F + 0.6) * Math.cos(a), S.FORE_END + 0.9 - Math.sin(a) * 1.9]); }
+    for (let z = -30; z > S.FORE_END + 2; z -= 3) pts.push([S.F + 0.6, z], [-S.F - 0.6, z]);
+    const im = new THREE.InstancedMesh(bg, steel, pts.length), d = new THREE.Object3D();
+    pts.forEach((p, i) => { d.position.set(p[0], 0, p[1]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+    im.castShadow = true; g.add(im);
+  }
+
+  /* ---- street lighting: slim tapered columns with a flat LED head ---- */
+  {
+    const col = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.45, metalness: 0.9 });
+    const pole = new THREE.CylinderGeometry(0.06, 0.11, 9, 16); pole.translate(0, 4.5 + KERB, 0);
+    const armG = new THREE.CylinderGeometry(0.045, 0.05, 2.4, 12); armG.rotateZ(Math.PI / 2); armG.translate(1.15, 9 + KERB - 0.05, 0);
+    const head = new RoundedBoxGeometry(1.1, 0.09, 0.34, 3, 0.04); head.translate(2.1, 9 + KERB - 0.06, 0);
+    const base = new THREE.CylinderGeometry(0.16, 0.18, 0.5, 16); base.translate(0, 0.25 + KERB, 0);
+    const lamp = mergeGeometries([pole, armG, head, base]);
+    const led = new THREE.PlaneGeometry(0.95, 0.24); led.rotateX(Math.PI / 2); led.translate(2.1, 9 + KERB - 0.11, 0);
+    const spots = [];
+    for (let a = S.R_OUT + 16; a < 330; a += 34) for (const s of [-1, 1]) {
+      spots.push([s * (S.A + 1.1), a, s > 0 ? Math.PI : 0], [a, s * (S.A + 1.1), s > 0 ? Math.PI / 2 : -Math.PI / 2], [-a, s * (S.A + 1.1), s > 0 ? Math.PI / 2 : -Math.PI / 2]);
+    }
+    const im = new THREE.InstancedMesh(lamp, col, spots.length), il = new THREE.InstancedMesh(led, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), spots.length), d = new THREE.Object3D();
+    spots.forEach((p, i) => { d.position.set(p[0], 0, p[1]); d.rotation.y = p[2]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); il.setMatrixAt(i, d.matrix); });
+    im.castShadow = true; g.add(im, il);
+  }
+
+  /* ---- the surrounding city: glazed office blocks on stone bases ---- */
+  const blockMats = buildBlocks(env, g, { granite }, KERB);
+
+  return { group: g, tick, setBay, bayGroup: bay, mats: Object.assign({ asphalt, pavers, granite }, blockMats) };
+}

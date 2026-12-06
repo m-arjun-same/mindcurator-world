@@ -1,0 +1,173 @@
+/* Mind Curator World — renderer, sky, light and materials. Written new for this project.
+   Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
+   HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const V = '?v=' + (window.MC && MC.V || 1);
+
+/* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
+export function pickQuality() {
+  const qs = new URLSearchParams(location.search), force = qs.get('q');
+  const c = document.createElement('canvas'), gl = c.getContext('webgl2');
+  if (!gl) return null;
+  let name = ''; const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  if (ext) name = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '';
+  const soft = /swiftshader|llvmpipe|software|basic render/i.test(name);
+  const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+  let tier = soft ? 0 : mobile ? ((mem >= 6 && cores >= 8) ? 1 : 0) : (cores >= 6 ? 2 : 1);
+  if (force && { low: 0, mid: 1, high: 2 }[force] != null) tier = { low: 0, mid: 1, high: 2 }[force];
+  const dpr = window.devicePixelRatio || 1;
+  const q = { tier, soft, mobile, lock: !!force, gpu: name, maxAniso: gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 ? 16 : 4 };
+  return Object.assign(q, tierValues(tier, { soft, mobile, dpr }));
+}
+function tierValues(tier, o) {
+  const dpr = o.dpr;
+  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 2), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 130, composer: true, ao: false, sky: '4k', aniso: 8 };
+  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 110, composer: false, ao: false, sky: '2k', aniso: 4 };
+}
+
+export async function createEnv(canvas, q, manager) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  renderer.setPixelRatio(q.dpr);
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.92;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.25, 2600);
+  const HAZE = new THREE.Color(0x9fa6b6);
+  scene.fog = new THREE.Fog(HAZE, 260, 1500);
+
+  /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ---- */
+  const hdr = await new HDRLoader(manager).loadAsync('assets/sky_1k.hdr' + V);
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromEquirectangular(hdr).texture;
+  scene.environmentIntensity = 0.85;
+  const sunDir = findSun(hdr);
+  hdr.dispose(); pm.dispose();
+  const bg = await new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V);
+  bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.anisotropy = aniso;
+  bg.minFilter = THREE.LinearFilter; bg.generateMipmaps = false;
+  scene.background = bg; scene.backgroundIntensity = 1.25;
+
+  /* ---- sun: direction read from the HDR so cast shadows agree with the lighting ---- */
+  const sun = new THREE.DirectionalLight(0xfff1dc, 3.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(q.shadow, q.shadow);
+  const sc = sun.shadow.camera; sc.near = 20; sc.far = 760;
+  sc.left = -q.span; sc.right = q.span; sc.top = q.span; sc.bottom = -q.span; sc.updateProjectionMatrix();
+  sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.06 + (q.span * 2 / q.shadow) * 0.9; sun.shadow.radius = 2.2;
+  scene.add(sun, sun.target);
+  const texel = q.span * 2 / q.shadow;
+  const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
+  _r.crossVectors(new THREE.Vector3(0, 1, 0), sunDir).normalize(); _u.crossVectors(sunDir, _r).normalize();
+  function aimSun(x, z) { /* snapped to shadow texels so the shadow edge does not crawl */
+    _f.set(x, 0, z); const a = Math.round(_f.dot(_r) / texel) * texel, b = Math.round(_f.dot(_u) / texel) * texel;
+    sun.target.position.copy(_r).multiplyScalar(a).addScaledVector(_u, b);
+    sun.position.copy(sun.target.position).addScaledVector(sunDir, 380);
+  }
+  aimSun(0, 0);
+
+  /* ---- image pipeline ---- */
+  let composer = null, aoPass = null;
+  function buildComposer() {
+    const rt = new THREE.WebGLRenderTarget(innerWidth * q.dpr, innerHeight * q.dpr, { type: THREE.HalfFloatType, samples: q.soft ? 0 : 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.setPixelRatio(q.dpr); composer.setSize(innerWidth, innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    if (q.ao) {
+      aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight);
+      aoPass.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
+      aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 2, rings: 2, samples: 12 });
+      composer.addPass(aoPass);
+    }
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.55, 1.15));
+    composer.addPass(new OutputPass());
+  }
+  if (q.composer) buildComposer();
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(q.dpr); renderer.setSize(w, h, false);
+    if (composer) { composer.setPixelRatio(q.dpr); composer.setSize(w, h); }
+  }
+  addEventListener('resize', resize);
+  function render() { if (composer) composer.render(); else renderer.render(scene, camera); }
+  /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
+  function stepDown() {
+    if (q.lock) return false;
+    if (q.ao && aoPass) { q.ao = false; aoPass.enabled = false; return true; }
+    if (composer) { composer.dispose(); composer = null; q.composer = false; return true; }
+    if (q.dpr > 1.25) { q.dpr = Math.max(1.25, q.dpr - 0.25); resize(); return true; }
+    return false;
+  }
+
+  /* ---- materials ---- */
+  const tl = new THREE.TextureLoader(manager);
+  function tex(file, srgb, size) {
+    const t = tl.load('assets/' + file + V);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    if (size) t.repeat.set(1 / size, 1 / size);
+    return t;
+  }
+  /* a photo-scanned surface: colour, normal and the packed occlusion/roughness/metal map. size = metres one tile covers */
+  function pbr(name, size, o) {
+    const arm = tex(name + '_arm.jpg', false, size);
+    return new THREE.MeshStandardMaterial(Object.assign({
+      map: tex(name + '_diff.jpg', true, size), normalMap: tex(name + '_nor.jpg', false, size),
+      aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1
+    }, o || {}));
+  }
+  function canvasTex(cv, srgb, rx, ry) {
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
+  }
+  return { renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, canvasTex, aniso, q, HAZE };
+}
+
+/* brightest patch of the HDR = the sun. Returns the unit vector pointing at it. */
+function findSun(hdr) {
+  const d = hdr.image.data, w = hdr.image.width, h = hdr.image.height, half = d instanceof Uint16Array;
+  let best = -1, bi = 0, bj = 0;
+  for (let j = 0; j < h / 2; j++) for (let i = 0; i < w; i++) {
+    const k = (j * w + i) * 4; const v = half ? (d[k] & 0x7fff) + (d[k + 1] & 0x7fff) : d[k] + d[k + 1];
+    if (v > best) { best = v; bi = i; bj = j; }
+  }
+  /* average the neighbours that are nearly as bright, so the centre of the disc is used */
+  let sx = 0, sy = 0, n = 0;
+  for (let j = Math.max(0, bj - 6); j < Math.min(h, bj + 7); j++) for (let i = bi - 6; i <= bi + 6; i++) {
+    const ii = (i + w) % w, k = (j * w + ii) * 4; const v = half ? (d[k] & 0x7fff) + (d[k + 1] & 0x7fff) : d[k] + d[k + 1];
+    if (v > best * 0.97) { sx += i; sy += j; n++; }
+  }
+  const u = (sx / n + 0.5) / w, vv = (sy / n + 0.5) / h;
+  const el = (0.5 - vv) * Math.PI, ph = (u - 0.5) * Math.PI * 2;
+  return new THREE.Vector3(Math.cos(el) * Math.cos(ph), Math.sin(el), Math.cos(el) * Math.sin(ph)).normalize();
+}
+
+/* merge any mix of geometries: everything is made non-indexed with position, normal and uv only */
+import { mergeGeometries as _merge } from 'three/addons/utils/BufferGeometryUtils.js';
+export function merge(list, groups = false) {
+  const out = list.map((g0) => {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    g.morphAttributes = {}; return g;
+  });
+  return _merge(out, groups);
+}
