@@ -1,5 +1,5 @@
 /* Mind Curator World — the step landmarks. Each is a building whose form says what its step is:
-   Understand, a stone shell you step inside to talk; Build, steel modules stacked by a crane, phone first; Go-Live, a white tower winding up to a launch. */
+   Understand, a timber pavilion under one long roof; Build, steel modules stacked by a crane, phone first; Go-Live, a white tower winding up to a launch. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { merge } from './env.js';
@@ -37,47 +37,71 @@ function sign(text, w, h, env, weight = 300) {
 }
 const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager.itemStart(src); im.onload = () => { manager.itemEnd(src); res(im); }; im.onerror = () => { manager.itemEnd(src); res(null); }; im.src = src; });
 
-/* ================= Understand: the shell ================= */
-function shellGeometry(R, b, turns, k, thEnd) {
-  const NT = 700, NP = 44, T = turns * TAU, pos = [], uv = [], idx = []; let arc = 0, px = 0, py = 0;
-  for (let i = 0; i <= NT; i++) {
-    const t = T * i / NT, th = thEnd - (T - t), rho = R * Math.exp(b * (t - T)), cx = rho * Math.cos(th), cy = rho * Math.sin(th);
-    if (i) arc += Math.hypot(cx - px, cy - py); px = cx; py = cy;
-    const groove = 1 - 0.055 * Math.pow(1 - Math.abs(Math.sin(t * 7)), 4), r = k * rho * groove;
-    for (let j = 0; j <= NP; j++) {
-      const ph = TAU * j / NP, c = Math.cos(ph), s = Math.sin(ph);
-      pos.push(cx + r * c * Math.cos(th), cy + r * c * Math.sin(th), r * s * 0.86); uv.push(arc / 3, ph * r / 3);
-    }
-  }
-  for (let i = 0; i < NT; i++) for (let j = 0; j < NP; j++) { const a = i * (NP + 1) + j, c = a + NP + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
+/* ================= Understand: a timber pavilion under one long roof, where the first conversation happens ================= */
 function understand(env, M, G) {
-  const K = kit(M), R = 9.5, kk = 0.5, r = R * kk, cy = R + r - 0.35, cx = -4;
-  K.box('granite', 46, 0.45, 30, 2, 0.225, 0); for (let i = 0; i < 2; i++) K.box('granite', 46.8 + i * 0.8, 0.15 * (2 - i), 0.4, 2, 0.075 * (2 - i), 15.2 + i * 0.4);
-  const Y = 0.45;
-  /* the shell: a logarithmic spiral in stone, ribbed where each chamber meets the next */
-  const sm = M.stone.clone(); sm.side = THREE.DoubleSide;
-  const shell = new THREE.Mesh(shellGeometry(R, Math.log(3) / TAU, 2.7, kk, -Math.PI / 2), sm); shell.position.set(cx, Y + cy, 0); shell.castShadow = true; shell.receiveShadow = true; G.add(shell);
-  /* the mouth: a stone lip, and a wall of glass in a timber frame set just inside it */
-  const my = Y + cy - R, lip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.99, 0.34, 18, 96), M.stone); lip.scale.set(0.86, 1, 1); lip.rotation.y = Math.PI / 2; lip.position.set(cx + 0.1, my, 0); lip.castShadow = true; G.add(lip);
-  const gl = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 72), M.glassD); gl.scale.set(0.86, 1, 1); gl.rotation.y = Math.PI / 2; gl.position.set(cx - 0.5, my, 0); G.add(gl);
-  const chord = (o, rad) => Math.sqrt(Math.max(0, rad * rad - o * o));
-  for (let z = -3.2; z <= 3.21; z += 1.6) { const h = chord(z / 0.86, r * 0.96); K.bar('timber', V(cx - 0.42, my - h, z), V(cx - 0.42, my + h, z), 0.16, 0.24); }
-  for (let y = -2.4; y <= 3.7; y += 2.0) { const w = chord(y, r * 0.96) * 0.86; K.bar('timber', V(cx - 0.42, my + y, -w), V(cx - 0.42, my + y, w), 0.24, 0.14); }
-  /* the door, and a terrace of boards on a stone base in front of it */
-  const dk = Y + 0.95, x0 = cx + 0.4, x1 = cx + 15.5;
-  K.box('stone', x1 - x0, 0.8, 11, (x0 + x1) / 2, Y + 0.4, 0); K.box('timber', x1 - x0 + 0.3, 0.16, 11.3, (x0 + x1) / 2, dk - 0.08, 0);
-  K.box('dark', 0.12, 2.5, 2.2, cx - 0.36, dk + 1.25, 0); K.box('timber', 0.2, 2.7, 0.14, cx - 0.3, dk + 1.35, -1.15); K.box('timber', 0.2, 2.7, 0.14, cx - 0.3, dk + 1.35, 1.15); K.box('timber', 0.2, 0.16, 2.44, cx - 0.3, dk + 2.7, 0);
-  for (let i = 0; i < 4; i++) { const h = 0.76 - i * 0.19; K.box('stone', 8, h, 0.36, cx + 8, Y + h / 2, 5.83 + i * 0.36); }
-  K.rail(V(x0 + 0.4, dk, -5.5), V(x1, dk, -5.5)); K.rail(V(x1, dk, -5.5), V(x1, dk, 5.5)); K.rail(V(x1, dk, 5.5), V(cx + 12.1, dk, 5.5)); K.rail(V(cx + 3.9, dk, 5.5), V(x0 + 0.4, dk, 5.5));
-  /* benches of the same boards on stone blocks */
-  for (const bx of [cx + 4.5, cx + 11.5]) { K.box('stone', 0.5, 0.42, 0.5, bx - 1.2, dk + 0.21, -3.6); K.box('stone', 0.5, 0.42, 0.5, bx + 1.2, dk + 0.21, -3.6); K.box('timber', 3.2, 0.09, 0.6, bx, dk + 0.465, -3.6); }
-  /* the name, on boards between two posts */
-  K.box('timber', 0.22, 2.5, 0.22, -17.2, Y + 1.25, 12.2); K.box('timber', 0.22, 2.5, 0.22, -8.8, Y + 1.25, 12.2); K.box('timber', 8.6, 1.5, 0.12, -13, Y + 1.7, 12.2);
-  const s = sign('Understand', 7.4, 1.05, env, 400); s.position.set(-13, Y + 1.7, 12.27); G.add(s);
-  K.done(G);
-  return { x: cx + 3, y: Y + cy - 2, z: 0 };
+  M = Object.assign({}, M, { timber: M.cedar }); const SX = 0.72, G0 = G; G = new THREE.Group(); G.scale.x = SX; G0.add(G); const K = kit(M), KT = kit(M), Y = 0.45, FL = Y + 2.7, ZB = -4.6, ZF = 4.6;
+  KT.box('granite', 46, 0.45, 30, 0, 0.225, 0); for (let i = 0; i < 2; i++) KT.box('granite', 46.8 + i * 0.8, 0.15 * (2 - i), 0.4, 0, 0.075 * (2 - i), 15.2 + i * 0.4);
+  const ry = (x) => FL + 2.5 + 7.4 * Math.pow(Math.max(0, (16 - x) / 34), 1.7); /* underside of the roof */
+  /* the roof: one sweep from the high tip down to the eaves; steel seams above, boards below, rafters showing at the edge */
+  const N = 56, x0 = -18.5, x1 = 16.5;
+  for (let i = 0; i < N; i++) {
+    const xa = x0 + (x1 - x0) * i / N, xb = x0 + (x1 - x0) * (i + 1) / N + 0.02, a = V(xa, ry(xa), 0), b = V(xb, ry(xb), 0), up = (p, d) => p.clone().setY(p.y + d);
+    K.bar('timber', up(a, 0.06), up(b, 0.06), 13.4, 0.12); K.bar('seam', up(a, 0.3), up(b, 0.3), 13.9, 0.14); K.bar('dark', up(a, 0.19), up(b, 0.19), 13.7, 0.14);
+    for (const z of [-6.92, 6.92]) K.bar('timber', up(a, 0.17).setZ(z), up(b, 0.17).setZ(z), 0.1, 0.42);
+  }
+  for (let x = x0 + 0.5; x < x1; x += 1.25) K.box('timber', 0.14, 0.3, 13.2, x, ry(x) - 0.15, 0);
+  for (const z of [-5.2, 5.2]) for (let i = 0; i < N; i += 2) { const xa = x0 + (x1 - x0) * i / N, xb = x0 + (x1 - x0) * (i + 2) / N + 0.02; K.bar('timber', V(xa, ry(xa) - 0.42, z), V(xb, ry(xb) - 0.42, z), 0.22, 0.36); }
+  K.box('timber', 0.16, 0.5, 13.9, x0 - 0.05, ry(x0) + 0.16, 0); K.box('timber', 0.16, 0.5, 13.9, x1 + 0.05, ry(x1) + 0.16, 0);
+  /* raking props under the tip */
+  for (const z of [-5.2, 5.2]) { K.bar('timber', V(-14.2, Y, z + Math.sign(z) * 1.6), V(-15.4, ry(-15.4) - 0.6, z), 0.3); K.box('dark', 0.6, 0.12, 0.6, -14.2, Y + 0.06, z + Math.sign(z) * 1.6); }
+  /* plinth and the body: vertical boards, dark-framed openings */
+  const XA = -8, XB = 14.4;
+  K.box('timber', XB - XA + 0.3, FL - Y - 0.14, ZF - ZB + 0.3, (XA + XB) / 2, (FL - 0.14 + Y) / 2, 0); K.box('wall', XB - XA + 0.7, 0.35, ZF - ZB + 0.7, (XA + XB) / 2, Y + 0.175, 0);
+  K.box('glassD', 8.2, FL - Y - 0.3, 8.6, -12.6, (FL - 0.3 + Y) / 2, 0.4); for (const x of [-16.7, -14.65, -12.6, -10.55, -8.5]) for (const z of [-3.9, 4.7]) K.box('dark', 0.1, FL - Y - 0.3, 0.1, x, (FL - 0.3 + Y) / 2, z); for (let z = -3.9; z < 4.8; z += 2.15) K.box('dark', 0.1, FL - Y - 0.3, 0.1, -16.7, (FL - 0.3 + Y) / 2, z);
+  const wall = (xa, xb, z, thick) => { for (let x = xa; x < xb - 0.01; x += 0.8) { const w = Math.min(0.8, xb - x), h = Math.min(ry(x), ry(x + w)) - 0.42 - FL; K.box('timber', w, h, thick, x + w / 2, FL + h / 2, z); } };
+  wall(XA, XB, ZB, 0.3);
+  wall(-1.4, 0.2, ZF, 0.3); wall(3.4, XB, ZF, 0.3);
+  { const h = ry(XB) - 0.42 - FL; K.box('timber', 0.3, h, ZF - ZB, XB, FL + h / 2, 0); }
+  const frame = (xa, xb, ya, yb, z, bars) => { K.box('glassW', xb - xa, yb - ya, 0.08, (xa + xb) / 2, (ya + yb) / 2, z); for (const x of [xa, xb]) K.box('timber', 0.12, yb - ya + 0.12, 0.2, x, (ya + yb) / 2, z); for (const y of [ya, yb]) K.box('timber', xb - xa + 0.12, 0.12, 0.2, (xa + xb) / 2, y, z);
+    for (let i = 1; i < bars; i++) K.box('timber', 0.07, yb - ya, 0.16, xa + (xb - xa) * i / bars, (ya + yb) / 2, z); };
+  /* the tall glazed corner by the deck, the door, and windows along the low end */
+  frame(XA, -1.4, FL + 0.1, ry(-1.4) - 0.6, ZF - 0.05, 4); K.box('dark', 6.6, 0.1, 0.2, (XA - 1.4) / 2, FL + 2.5, ZF - 0.05);
+  { const h = ry(XA) - 0.42 - FL; K.box('glassW', 0.08, h - 0.3, ZF - ZB - 0.4, XA, FL + h / 2, 0); for (let z = ZB; z <= ZF + 0.01; z += 2.3) K.box('dark', 0.2, h, 0.12, XA, FL + h / 2, z); K.box('dark', 0.2, 0.12, ZF - ZB, XA, FL + 2.5, 0); K.box('dark', 0.2, 0.14, ZF - ZB, XA, FL + h - 0.07, 0); }
+  frame(0.2, 3.4, FL + 0.05, FL + 2.6, ZF - 0.05, 2); K.box('timber', 3.2, ry(3.4) - 0.42 - FL - 2.66, 0.3, 1.8, FL + 2.66 + (ry(3.4) - 0.42 - FL - 2.66) / 2, ZF);
+  frame(9.6, 12.4, FL + 1.0, FL + 2.1, ZF + 0.12, 2);
+  /* the tall gable: a second roof curving up the other way, timber-framed glass to the street */
+  { const ga = 3.0, gb = 13.4, z0 = -3.4, z1 = 3.4, gy = (x) => { const t = Math.min(1, Math.max(0, (x - ga) / (gb - ga))); return FL + 3.6 + 7.4 * (1 - Math.pow(1 - t, 1.9)); };
+    for (let x = ga; x < gb - 0.01; x += 0.8) { const lo = ry(x + 0.4) - 0.3, h = gy(x) - lo; if (h > 0.05) K.box('timber', 0.8, h, 0.26, x + 0.4, lo + h / 2, z0); }
+    { const lo = ry(gb) - 0.3, h = gy(gb) - lo; K.box('glassW', 0.08, h - 0.2, z1 - z0 - 0.3, gb, lo + h / 2, 0); for (let z = z0; z <= z1 + 0.01; z += 1.7) K.box('timber', 0.3, h, 0.2, gb, lo + h / 2, z); for (const y of [lo + 0.1, lo + h * 0.5, lo + h - 0.08]) K.box('timber', 0.3, 0.2, z1 - z0, gb, y, 0); }
+    const sh = new THREE.Shape(); sh.moveTo(ga, ry(ga) - 0.2); for (let x = ga; x <= gb + 0.01; x += 0.8) sh.lineTo(x, ry(x) - 0.2); for (let x = gb; x >= ga - 0.01; x -= 0.4) sh.lineTo(x, gy(x));  sh.closePath();
+    const gl = new THREE.Mesh(new THREE.ShapeGeometry(sh), M.glassW); gl.position.z = z1; G.add(gl);
+    for (let x = ga + 2.6; x <= gb + 0.01; x += 2.6) K.bar('timber', V(x, ry(x) - 0.2, z1 + 0.05), V(x, gy(x), z1 + 0.05), 0.22, 0.2);
+    for (const f of [0.5]) { const pts = []; for (let x = ga + 2.6; x <= gb + 0.01; x += 1.3) pts.push(V(x, ry(x) - 0.2 + (gy(x) - ry(x) + 0.2) * f, z1 + 0.05)); for (let k = 0; k + 1 < pts.length; k++) K.bar('timber', pts[k], pts[k + 1], 0.2, 0.18); }
+    const NG = 14; for (let k = 0; k < NG; k++) { const xa = ga - 0.9 + (gb - ga + 1.8) * k / NG, xb = ga - 0.9 + (gb - ga + 1.8) * (k + 1) / NG + 0.02, a = V(xa, gy(xa), 0), b = V(xb, gy(xb), 0);
+      K.bar('timber', a, b, z1 - z0 + 1.5, 0.14); K.bar('seam', a.clone().setY(a.y + 0.2), b.clone().setY(b.y + 0.2), z1 - z0 + 1.9, 0.14);
+      for (const z of [z0 - 0.75, z1 + 0.75]) K.bar('timber', a.clone().setZ(z), b.clone().setZ(z), 0.14, 0.46); } }
+  /* the deck: boards on steel legs, a steel balustrade, tables */
+  const DX0 = -17.4, DX1 = XA - 0.3, DZ0 = -5.6, DZ1 = 7.4;
+  K.box('timber', DX1 - DX0, 0.14, DZ1 - DZ0, (DX0 + DX1) / 2, FL - 0.07, (DZ0 + DZ1) / 2); K.box('timber', XB - XA + 0.6, 0.14, DZ1 - ZF - 0.3, (XA + XB) / 2, FL - 0.07, (DZ1 + ZF + 0.3) / 2);
+  for (const z of [DZ0, DZ1]) K.box('dark', DX1 - DX0, 0.3, 0.14, (DX0 + DX1) / 2, FL - 0.29, z); K.box('dark', 0.14, 0.3, DZ1 - DZ0, DX0, FL - 0.29, (DZ0 + DZ1) / 2);
+  for (let x = DX0 + 0.6; x < DX1; x += 2.9) for (const z of [DZ0 + 0.5, 0.9, DZ1 - 0.5]) K.box('dark', 0.16, FL - Y - 0.14, 0.16, x, (FL - 0.14 + Y) / 2, z);
+  K.rail(V(DX0, FL, DZ0), V(DX1, FL, DZ0)); K.rail(V(DX0, FL, DZ0), V(DX0, FL, DZ1)); K.rail(V(DX0, FL, DZ1), V(-3.2, FL, DZ1)); K.rail(V(6.4, FL, DZ1), V(XB + 0.3, FL, DZ1)); K.rail(V(XB + 0.3, FL, DZ1), V(XB + 0.3, FL, ZF + 0.2));
+  for (let [tx, tz] of [[-14.6, 4.6], [-11, 1.2], [-14.4, -2.6], [-10.6, 5.2], [9.5, 6.1]]) {
+    tx *= SX; const top = new THREE.CylinderGeometry(0.55, 0.55, 0.05, 40); top.translate(tx, FL + 0.74, tz); KT.add('timber', top);
+    const leg = new THREE.CylinderGeometry(0.04, 0.04, 0.72, 12); leg.translate(tx, FL + 0.36, tz); KT.add('dark', leg); const ft = new THREE.CylinderGeometry(0.26, 0.28, 0.03, 28); ft.translate(tx, FL + 0.015, tz); KT.add('dark', ft);
+    for (const an of [0.6, 2.7, 4.6]) { const sx = tx + Math.cos(an) * 0.95, sz = tz + Math.sin(an) * 0.95, st = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 24); st.translate(sx, FL + 0.46, sz); KT.add('timber', st); const sl = new THREE.CylinderGeometry(0.03, 0.03, 0.45, 10); sl.translate(sx, FL + 0.225, sz); KT.add('dark', sl); }
+  }
+  /* wide timber steps down to the plaza: two flights and a landing */
+  { const n = Math.round((FL - Y) / 0.18), rz = 0.32, half = Math.ceil(n / 2); let z = DZ1 + 0.1;
+    for (let i = 1; i <= n; i++) { const top = FL - i * (FL - Y) / n, wide = i > half ? 12.4 : 8.4, cx = i > half ? 3.4 : 1.6, d = i === half ? 1.7 : rz;
+      if (top - Y > 0.02) { K.box('timber', wide, top - Y, d, cx, Y + (top - Y) / 2, z + d / 2); } z += d; }
+    K.rail(V(-2.7, FL, DZ1), V(-2.7, Y + (FL - Y) / 2, DZ1 + half * rz + 0.4), 0.95); }
+  /* planters of dark steel either side, and the name on a low boarded wall by the steps */
+  K.box('dark', 7.5, 0.7, 2.2, 14.6, Y + 0.35, 9.4); K.box('soil', 7.3, 0.04, 2.0, 14.6, Y + 0.71, 9.4); K.box('dark', 5.2, 0.6, 2.0, -18.6, Y + 0.3, 12.6); K.box('soil', 5.0, 0.04, 1.8, -18.6, Y + 0.61, 12.6);
+  K.box('timber', 3.6, 1.5, 0.3, -5.0, Y + 0.75, DZ1 + 0.3);
+  const s = sign('Understand', 1.9, 0.32, env, 500); s.material.color.set(0x1a1410); s.position.set(-5.0 * SX, Y + 0.95, DZ1 + 0.47); G0.add(s); { const pl = boxM(2.9, 0.62, 0.04); pl.translate(-5.0, Y + 0.95, DZ1 + 0.45); K.add('cream', pl); }
+  K.done(G); KT.done(G0);
+  return { x: -1 * SX, y: FL + 2.4, z: 0 };
 }
 
 /* ================= Build: stacked steel modules, a crane still on the roof, a phone on the front ================= */
@@ -225,6 +249,10 @@ export async function buildLandmarks(env, manager, mats) {
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
   M.white = env.pbr('white_plaster_02', 3, { metalness: 0, map: null, color: 0xf1efea }); /* the scan's relief and roughness, painted white */
+  M.seam = env.pbr('box_profile_metal_sheet', 2.4); M.seam.color.set(0x55585c);
+  M.cedar = env.pbr('brown_planks_09', 2.2, { metalness: 0 }); M.cedar.color.setRGB(1.75, 1.0, 0.52); for (const k of ['map', 'normalMap', 'aoMap']) { M.cedar[k].rotation = Math.PI / 2; M.cedar[k].repeat.set(1 / 1.6, 1 / 1.6); }
+  M.glassW = new THREE.MeshStandardMaterial({ color: 0x4a443e, metalness: 1, roughness: 0.08, emissive: 0x7a4418, emissiveIntensity: 0.3, envMapIntensity: 1.1 }); /* glass with a warm room behind it */
+  M.soil = new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1 }); M.cream = new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.7 });
   M.yellow = new THREE.MeshStandardMaterial({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 });
   M.glassPlain = new THREE.MeshStandardMaterial({ color: 0x8fa3b3, metalness: 1, roughness: 0.07, envMapIntensity: 1.2 });
   const looks = {}, made = { understand: (G) => understand(env, M, G), build: (G) => build(env, manager, M, G), 'go-live': (G) => goLive(env, M, G) };
