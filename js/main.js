@@ -62,7 +62,7 @@ async function boot() {
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st);
     env.render(); frames++;
-    if (driving) { const t = drive.target; ui.foot(foot.active, life.hint() || foot.hint); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
+    if (driving) { const t = drive.target; ui.foot(foot.active, life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */
     if (!q.soft && frames > 90) { slow = dt > 1 / 30 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5) { env.stepDown(); slow = 0; } }
   }

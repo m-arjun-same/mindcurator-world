@@ -9,7 +9,7 @@ import { mouthfuls, HOLD } from './acts.js';
 export { mouthfuls };
 import { createVoice } from './voice.js';
 
-const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1 };
+const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
 export const FULL = !/[?&]life=min/.test(location.search);
 const V = THREE.Vector3, UP = new V(0, 1, 0);

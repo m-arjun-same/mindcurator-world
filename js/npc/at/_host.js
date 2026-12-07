@@ -40,20 +40,25 @@ export async function hostScene({ host, place, people, voice, player, solids }, 
 
   /* the people at work: seated, a laptop in front of them, the hands on its keys */
   const mDark = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.45, metalness: 0.6 }), mKeys = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.8 });
-  const mLit = new THREE.MeshStandardMaterial({ color: 0x0c0d10, emissive: 0xcfd8e6, emissiveIntensity: 0.55, roughness: 0.4 }); own.push(mDark, mKeys, mLit);
+  const page = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#f3f1ec'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#16181c'; g.fillRect(0, 0, 256, 14);
+    g.fillStyle = '#c9a36a'; g.fillRect(14, 30, 70, 8); g.fillStyle = '#23262b'; g.fillRect(14, 46, 120, 12); g.fillRect(14, 62, 92, 12); g.fillStyle = '#9a9ea6'; for (let i = 0; i < 4; i++) g.fillRect(14, 86 + i * 9, 110 - i * 13, 4);
+    g.fillStyle = '#cfc8ba'; g.fillRect(150, 30, 92, 62); g.fillStyle = '#8f9aa3'; g.fillRect(150, 30, 92, 26); g.fillStyle = '#23262b'; g.fillRect(14, 130, 44, 14); for (let i = 0; i < 3; i++) { g.fillStyle = '#dedad1'; g.fillRect(150 + i * 32, 104, 28, 40); }
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; })();
+  const mLit = new THREE.MeshBasicMaterial({ map: page, color: 0xd9dde4, toneMapped: false }); own.push(mDark, mKeys, mLit, page);
   const gBase = new THREE.BoxGeometry(0.33, 0.014, 0.23), gKeys = new THREE.BoxGeometry(0.28, 0.003, 0.11), gLid = new THREE.BoxGeometry(0.33, 0.21, 0.008), gPane = new THREE.PlaneGeometry(0.305, 0.185); own.push(gBase, gKeys, gLid, gPane);
   const typists = staff.map((P, i) => { const d = desks[i], f = [Math.sin(d.face), Math.cos(d.face)], r = [-Math.cos(d.face), Math.sin(d.face)], at = (a, b) => [d.chair[0] + f[0] * b + r[0] * a, d.chair[1] + f[1] * b + r[1] * a];
-    P.seated = true; P.place(d.chair[0] + f[0] * 0.55, fy, d.chair[1] + f[1] * 0.55, d.face);
-    const sw = host.localToWorld(_v.set(P.pos.x, fy, P.pos.z)); if (place.seats) place.seats = place.seats.filter((s) => Math.hypot(s.x - sw.x, s.z - sw.z) > 0.35);
+    const dy = d.fy == null ? fy : d.fy; P.seated = !d.stand; P.place(d.chair[0] + f[0] * (d.stand ? 0 : 0.55), dy, d.chair[1] + f[1] * (d.stand ? 0 : 0.55), d.face); P.hold('R', null, { grip: 'keys' }); P.hold('L', null, { grip: 'keys' });
+    const sw = host.localToWorld(_v.set(P.pos.x, dy, P.pos.z)); if (place.seats) place.seats = place.seats.filter((s) => Math.hypot(s.x - sw.x, s.z - sw.z) > 0.35);
     const lap = new THREE.Group(), c = at(0, d.reach || 0.47); lap.position.set(c[0], d.top, c[1]); lap.rotation.y = d.face + Math.PI; G.add(lap);
     const base = new THREE.Mesh(gBase, mDark); base.position.y = 0.007; lap.add(base); const keys = new THREE.Mesh(gKeys, mKeys); keys.position.set(0, 0.0155, -0.03); lap.add(keys);
     const lid = new THREE.Group(); lid.position.set(0, 0.014, -0.115); lid.rotation.x = -0.3; lap.add(lid); const lm = new THREE.Mesh(gLid, mDark); lm.position.y = 0.105; lid.add(lm); const pane = new THREE.Mesh(gPane, mLit); pane.position.set(0, 0.105, 0.0045); lid.add(pane);
     const kR = at(0.085, (d.reach || 0.47) - 0.05), kL = at(-0.085, (d.reach || 0.47) - 0.05), ph = Math.random() * 9;
-    run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); P.look = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < 2.6 && Math.random() < 0.6 ? eye : new V(c[0], d.top + 0.12, c[1]); } });
+    run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); P.look = Math.abs(pl.y - dy) < 1 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < (d.see || 2.6) && Math.random() < 0.6 ? eye : new V(c[0], d.top + 0.12, c[1]); } });
     P.look = new V(c[0], d.top + 0.12, c[1]);
     return { P, tick() { const a = t * 7 + ph, burst = Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
-      P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.03 + 0.008 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
-      P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.03 + 0.008 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; });
+      P.held.R.tap = P.held.L.tap = burst;
+      P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
+      P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; });
 
   const can = () => greeted && !touring && !tourAsk && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G },

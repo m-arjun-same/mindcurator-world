@@ -64,13 +64,14 @@ export function palmFor(it, side, th, lip, out) {
    r (from the palm to the thing's axis), mid (how far up its axis the palm is), tilt (tipped back to the mouth), yaw, curl (0..1) }.
    th: the holder's heading (world). w: 0..1 how much of it. */
 export function holdIn(rig, side, it, th, w = 1) {
-  const a = rig[side], B = rig.B, s = side === 'R' ? 'Right' : 'Left', hand = a[2], under = it.grip === 'under', sg = side === 'R' ? 1 : -1;
+  const a = rig[side], B = rig.B, s = side === 'R' ? 'Right' : 'Left', hand = a[2], keys = it.grip === 'keys', under = it.grip === 'under' || keys, sg = side === 'R' ? 1 : -1;
   _f.set(Math.sin(th), 0, Math.cos(th)); _l.set(Math.cos(th), 0, -Math.sin(th));
   _qt.setFromAxisAngle(_l, under ? 0 : -(it.tilt || 0));
   /* how the hand should lie: under a plate the palm is up and the fingers lead across the body; round a cup the palm
      faces in and the fingers lead forward, eased towards the line of the forearm so the wrist is not broken */
   a[1].getWorldPosition(_a); hand.getWorldPosition(_b); _cfd.subVectors(_b, _a).normalize();
-  if (under) { _wn.copy(UP); _wfd.copy(_f).multiplyScalar(0.8).addScaledVector(_l, sg * 0.6).addScaledVector(_cfd, 0.5); }
+  if (keys) { _wn.copy(UP).negate(); _wfd.copy(_f).addScaledVector(_l, sg * 0.18).addScaledVector(_cfd, 0.6); }
+  else if (under) { _wn.copy(UP); _wfd.copy(_f).multiplyScalar(0.8).addScaledVector(_l, sg * 0.6).addScaledVector(_cfd, 0.5); }
   else { _wn.copy(_l).multiplyScalar(sg); _wfd.copy(_f).addScaledVector(UP, 0.3).normalize().applyQuaternion(_qt).addScaledVector(_cfd, 0.45); }
   _wfd.addScaledVector(_wn, -_wfd.dot(_wn)).normalize();
   handAxes(rig, side, _cfd, _cn);
@@ -82,9 +83,10 @@ export function holdIn(rig, side, it, th, w = 1) {
   _hu.copy(UP).applyQuaternion(_qt);
   if (under) _hc.copy(_pc).addScaledVector(_cfd, 0.025); else _hc.copy(_pc).addScaledVector(_cn, it.r || 0.035);
   /* the fingers close: each joint turns towards the axis at its own height (or, under a plate, only a little, upwards) */
-  const cu = (it.curl == null ? 1 : it.curl) * w, ang = under ? [0.1, 0.12, 0.1] : [0.5, 0.78, 0.5], tang = under ? [0.05, 0.05, 0.05] : [0.34, 0.3, 0.34];
+  const cu = (it.curl == null ? 1 : it.curl) * w, ang = keys ? [0.32, 0.5, 0.3] : under ? [0.1, 0.12, 0.1] : [0.5, 0.78, 0.5], tang = keys ? [0.12, 0.1, 0.1] : under ? [0.05, 0.05, 0.05] : [0.34, 0.3, 0.34];
+  const tap = keys ? performance.now() * 0.011 * (it.tap == null ? 1 : it.tap) : 0; let fi = 0;
   const bend = (bone, next, k) => { if (!bone || !next) return; bone.getWorldPosition(_a); next.getWorldPosition(_b); _b.sub(_a); _c.copy(_hc); if (!under) _c.addScaledVector(_hu, _d.subVectors(_a, _hc).dot(_hu)); else _c.copy(_a).addScaledVector(_cn, 1); _c.sub(_a); _d.crossVectors(_b, _c); if (_d.lengthSq() < 1e-10) return; _q3.setFromAxisAngle(_d.normalize(), k); rotWorld(bone, _q3); };
-  if (cu > 0.01) { for (const fn of FINGERS) for (let j = 1; j <= 3; j++) bend(B[s + 'Hand' + fn + j], B[s + 'Hand' + fn + (j + 1)], ang[j - 1] * cu); for (let j = 1; j <= 3; j++) bend(B[s + 'HandThumb' + j], B[s + 'HandThumb' + (j + 1)], tang[j - 1] * cu); }
+  if (cu > 0.01) { for (const fn of FINGERS) { fi++; const k = keys && it.tap !== 0 ? 1 + 0.45 * Math.sin(tap + fi * 1.9 + sg) : 1; for (let j = 1; j <= 3; j++) bend(B[s + 'Hand' + fn + j], B[s + 'Hand' + fn + (j + 1)], ang[j - 1] * cu * (j === 1 ? k : 1)); } for (let j = 1; j <= 3; j++) bend(B[s + 'HandThumb' + j], B[s + 'HandThumb' + (j + 1)], tang[j - 1] * cu); }
   /* the thing itself */
   const o = it.obj; if (!o) return;
   _qh.setFromAxisAngle(UP, th + (it.yaw || 0)).premultiply(_qt);
