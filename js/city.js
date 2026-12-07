@@ -6,6 +6,7 @@ import { merge as mergeGeometries } from './env.js';
 import { buildBlocks } from './blocks.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { boxM, materials } from './kit.js';
+import { solids } from './solids.js';
 export { boxM };
 
 export const SITE = {
@@ -184,7 +185,7 @@ export function buildCity(env) {
     const pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; pts.push([(S.F + 0.6) * Math.cos(a), S.FORE_END + 0.9 - Math.sin(a) * 1.9]); }
     for (let z = -30; z > S.FORE_END + 2; z -= 3) pts.push([S.F + 0.6, z], [-S.F - 0.6, z]);
     const im = new THREE.InstancedMesh(bg, steel, pts.length), d = new THREE.Object3D();
-    pts.forEach((p, i) => { d.position.set(p[0], 0, p[1]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+    pts.forEach((p, i) => { d.position.set(p[0], 0, p[1]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); solids.circle(p[0], p[1], 0.09); });
     im.castShadow = true; g.add(im);
   }
 
@@ -202,7 +203,7 @@ export function buildCity(env) {
       spots.push([s * (S.A + 1.1), a, s > 0 ? Math.PI : 0], [a, s * (S.A + 1.1), s > 0 ? Math.PI / 2 : -Math.PI / 2], [-a, s * (S.A + 1.1), s > 0 ? Math.PI / 2 : -Math.PI / 2]);
     }
     const im = new THREE.InstancedMesh(lamp, col, spots.length), il = new THREE.InstancedMesh(led, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), spots.length), d = new THREE.Object3D();
-    spots.forEach((p, i) => { d.position.set(p[0], 0, p[1]); d.rotation.y = p[2]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); il.setMatrixAt(i, d.matrix); });
+    spots.forEach((p, i) => { solids.circle(p[0], p[1], 0.14); d.position.set(p[0], 0, p[1]); d.rotation.y = p[2]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); il.setMatrixAt(i, d.matrix); });
     im.castShadow = true; g.add(im, il);
   }
 

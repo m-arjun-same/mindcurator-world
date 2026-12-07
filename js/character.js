@@ -11,21 +11,26 @@
      play(name)       a one-off action: 'door' | 'alight' | 'board'. Returns its length in seconds, 0 if there is none.
                       'alight' starts seated at the origin and ends standing SIDE metres to the model's left; 'board' is the reverse.
      side             that sideways distance (0 if there are no car clips)
+     'sit' starts standing at the origin and ends seated on a chair 0.55 m behind him; 'stand' is the reverse.
+     update's s may carry seated (bool): the resting pose is then the seated one.
+     blob             a soft shadow kept under his feet by the controller
      dispose()
 */
 import * as THREE from 'three';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
-const CLIPS = { idle: 'Idle', walk: 'Walk', run: 'Run', door: 'Open door', board: 'Board SUV (driver)', alight: 'Alight from SUV (driver)' };
+const CLIPS = { idle: 'Idle', walk: 'Walk', run: 'Run', door: 'Open door', board: 'Board SUV (driver)', alight: 'Alight from SUV (driver)', sit: 'Sit down (chair)', sitidle: 'Sit idle (chair)', stand: 'Stand up (chair)' };
 const PACE = { walk: 1.45, run: 4.2 };     /* ground speed (m/s) each loop was made for, so feet do not slide */
 
 /* the character the world gets: the stand-in at once, replaced by the real one as soon as its file has arrived */
 export async function createCharacter(env) {
   const g = new THREE.Group(); let cur = standIn(); g.add(cur.group);
-  const api = { group: g, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), dispose: () => cur.dispose() };
+  /* his shadow: a soft dark pool under the feet, leaning away from the sun. The sun's shadow map is far too coarse to draw a person; it made a row of blocks. */
+  const blob = softBlob(); env.scene.add(blob); const cast = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); cast(cur.group);
+  const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), dispose: () => cur.dispose() };
   api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
-    const real = rigged(env, gltf); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
+    const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
   }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; });
   return api;
 }
@@ -37,13 +42,14 @@ function rigged(env, gltf) {
   const mixer = new THREE.AnimationMixer(root), A = {};
   for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(c); }
   for (const key of ['idle', 'walk', 'run']) if (A[key]) { A[key].play(); A[key].setEffectiveWeight(key === 'idle' ? 1 : 0); }
-  for (const key of ['door', 'board', 'alight']) if (A[key]) { A[key].setLoop(THREE.LoopOnce, 1); A[key].clampWhenFinished = true; }
+  if (A.sitidle) { A.sitidle.play(); A.sitidle.setEffectiveWeight(0); }
+  for (const key of ['door', 'board', 'alight', 'sit', 'stand']) if (A[key]) { A[key].setLoop(THREE.LoopOnce, 1); A[key].clampWhenFinished = true; }
   /* how far sideways the car clips carry him, read from the clip itself */
   let side = 0; if (A.alight) { const tr = A.alight.getClip().tracks.find((t) => /Hips\.position$/.test(t.name)); if (tr) side = (tr.values[tr.values.length - 3] - tr.values[0]) * k; }
-  const w = { idle: 1, walk: 0, run: 0 }; let once = null, onceT = 0, onceW = 0;
+  const w = { idle: 1, walk: 0, run: 0, sitidle: 0 }; let once = null, onceT = 0, onceW = 0;
   function update(dt, s) {
-    const want = s.speed < 0.25 ? 'idle' : s.run && s.speed > 2.6 ? 'run' : 'walk', f = Math.min(1, dt * 7);
-    if (once) { onceT -= dt; if (onceT <= 0) { const h = once.hard; once.stop(); once = null; if (h) { onceW = 0; for (const key in w) w[key] = key === 'idle' ? 1 : 0; } } }
+    const want = s.seated && A.sitidle ? 'sitidle' : s.speed < 0.25 ? 'idle' : s.run && s.speed > 2.6 ? 'run' : 'walk', f = s.seated || w.sitidle > 0.5 ? 1 : Math.min(1, dt * 7);
+    if (once) { onceT -= dt; if (onceT <= 0) { const h = once.hard; once.stop(); once = null; if (h) { onceW = 0; const r = s.seated && A.sitidle ? 'sitidle' : 'idle'; for (const key in w) w[key] = key === r ? 1 : 0; } } }
     onceW += ((once ? 1 : 0) - onceW) * (once && once.hard ? 1 : Math.min(1, dt * 9)); if (!once) onceW = once === null && onceW < 0.02 ? 0 : onceW;
     for (const key in w) { w[key] += ((key === want ? 1 : 0) - w[key]) * f; if (A[key]) A[key].setEffectiveWeight(w[key] * (1 - onceW)); }
     if (once) once.setEffectiveWeight(onceW);
@@ -54,6 +60,15 @@ function rigged(env, gltf) {
   update(0, { speed: 0, run: false });
   const dur = (name, speed) => (A[name] ? A[name].getClip().duration / (speed || 1.25) - 0.02 : 0);
   return { group: root, height: HEIGHT, side, update, play, dur, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
+}
+
+/* a soft shadow: a dark pool that fades to nothing at its edge, laid just above the floor */
+function softBlob() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.35, 'rgba(0,0,0,0.36)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }));
+  m.renderOrder = 2; m.visible = false; m.userData.ghost = true; return m;
 }
 
 /* ---- the stand-in: a smooth, neutral figure made in code. Used only when the character file cannot be loaded. ---- */

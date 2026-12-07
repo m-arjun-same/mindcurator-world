@@ -1,0 +1,79 @@
+/* Mind Curator World — the parts every interior is furnished from: seats a person can sit on, tables, stairs he can climb,
+   doors that open for him, and the studio's words drawn for a wall. Everything is added to a kit K (kit.js) in the place's own
+   metres; each seat is also pushed to `seats` as [x, floor y, z, facing] so the controller can find it.
+   Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { metreUV, V, screen } from './kit.js';
+
+export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+export function furniture(K, seats, keys = {}) {
+  const k = Object.assign({ fabric: 'felt', base: 'black', wood: 'oak', leg: 'black', hide: 'felt' }, keys);
+  const put = (list, x, y, z, face) => { const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [key, q] of list) { q.applyMatrix4(m); K.add(key, q); } };
+  const rb = (w, h, d, px, py, pz, r) => { const m = metreUV(r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d)); m.translate(px, py, pz); return m; };
+  const at = (x, z, face, t, f = 0.02) => [x + Math.cos(face) * t + Math.sin(face) * f, z - Math.sin(face) * t + Math.cos(face) * f];
+  return {
+    /* an upholstered sofa l long; face: the way a sitter looks (0 = +z) */
+    sofa(x, y, z, l, face = 0) { const g = [];
+      g.push([k.base, rb(l - 0.1, 0.1, 0.8, 0, 0.05, -0.02)], [k.fabric, rb(l, 0.2, 0.9, 0, 0.2, -0.02, 0.05)]); for (const sx of [-1, 1]) g.push([k.fabric, rb(0.2, 0.36, 0.9, sx * (l / 2 - 0.1), 0.46, -0.02, 0.07)]);
+      const n = Math.max(1, Math.round((l - 0.4) / 0.85)), cw = (l - 0.4) / n;
+      for (let i = 0; i < n; i++) { const c = -(l - 0.4) / 2 + (i + 0.5) * cw; g.push([k.fabric, rb(cw - 0.02, 0.16, 0.66, c, 0.36, 0.08, 0.06)]); const bk = rb(cw - 0.02, 0.5, 0.2, 0, 0, 0, 0.08); bk.rotateX(-0.16); bk.translate(c, 0.66, -0.36); g.push([k.fabric, bk]); const p = at(x, z, face, c); seats.push([p[0], y, p[1], face]); }
+      put(g, x, y, z, face); },
+    /* an armchair */
+    chair(x, y, z, face = 0) { const g = [[k.base, rb(0.7, 0.1, 0.7, 0, 0.05, 0)], [k.fabric, rb(0.78, 0.2, 0.8, 0, 0.2, 0, 0.05)], [k.fabric, rb(0.5, 0.16, 0.6, 0, 0.36, 0.06, 0.06)]]; for (const sx of [-1, 1]) g.push([k.fabric, rb(0.14, 0.34, 0.8, sx * 0.32, 0.45, 0, 0.06)]);
+      const bk = rb(0.5, 0.5, 0.18, 0, 0, 0, 0.07); bk.rotateX(-0.16); bk.translate(0, 0.66, -0.3); g.push([k.fabric, bk]); put(g, x, y, z, face); const p = at(x, z, face, 0, 0.04); seats.push([p[0], y, p[1], face]); },
+    /* a slab bench on two blade legs, l long, sat on from the side `face` looks to */
+    bench(x, y, z, l, face = 0) { const g = [[k.wood, rb(l, 0.07, 0.56, 0, 0.425, 0, 0.02)]]; for (const t of [-l / 2 + 0.35, l / 2 - 0.35]) g.push([k.leg, rb(0.05, 0.39, 0.46, t, 0.195, 0)]); put(g, x, y, z, face);
+      const n = Math.max(1, Math.floor((l - 0.4) / 0.9)); for (let i = 0; i < n; i++) { const p = at(x, z, face, (i - (n - 1) / 2) * 0.9, 0); seats.push([p[0], y, p[1], face]); } },
+    /* a round stool on a steel stem */
+    stool(x, y, z, face = 0) { K.cyl(k.hide, 0.2, 0.2, 0.06, x, y + 0.43, z, 24); K.cyl(k.leg, 0.03, 0.03, 0.4, x, y + 0.2, z, 10); K.cyl(k.leg, 0.17, 0.17, 0.02, x, y + 0.01, z, 20); seats.push([x, y, z, face]); },
+    /* a dining chair: seat, four legs, a back */
+    seat(x, y, z, face = 0) { const g = [[k.wood, rb(0.44, 0.04, 0.44, 0, 0.44, 0, 0.015)], [k.wood, rb(0.42, 0.3, 0.03, 0, 0.74, -0.21, 0.012)]]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.push([k.leg, rb(0.03, sz < 0 ? 0.88 : 0.42, 0.03, sx * 0.19, sz < 0 ? 0.44 : 0.21, sz * 0.19)]); put(g, x, y, z, face); seats.push([x, y, z, face]); },
+    /* a low table, and a table at working height on blade legs */
+    low(x, y, z, w, d) { K.rbox(k.wood, w, 0.05, d, x, y + 0.36, z, 0.02); K.box(k.leg, Math.max(0.1, w - 0.3), 0.33, 0.05, x, y + 0.17, z); },
+    table(x, y, z, w, d, h = 0.74) { K.rbox(k.wood, w, 0.05, d, x, y + h - 0.025, z, 0.02); const ax = w >= d; for (const t of [-1, 1]) K.box(k.leg, ax ? 0.05 : w - 0.3, h - 0.05, ax ? d - 0.3 : 0.05, x + (ax ? t * (w / 2 - 0.3) : 0), y + (h - 0.05) / 2, z + (ax ? 0 : t * (d / 2 - 0.3))); },
+    /* a straight flight from a (foot, at the first riser) to b (the edge of the upper floor), w wide, running along x or z. Treads of
+       `tread` on two steel strings; rail: -1, 0, 1 = a balustrade on the left, none, the right (seen going up), 2 = both */
+    stair(a, b, w, o = {}) { const tr = o.tread || k.wood, sk = o.steel || k.leg, dy = b.y - a.y, n = Math.max(2, Math.ceil(dy / 0.175)), rise = dy / n, ax = Math.abs(b.x - a.x) > Math.abs(b.z - a.z), run = ax ? b.x - a.x : b.z - a.z, go = run / (n - 1), s = Math.sign(run);
+      for (let i = 1; i < n; i++) { const t = (i - 0.5) * go, y = a.y + i * rise; K.box(tr, ax ? Math.abs(go) + 0.03 : w - 0.1, 0.05, ax ? w - 0.1 : Math.abs(go) + 0.03, a.x + (ax ? t : 0), y - 0.025, a.z + (ax ? 0 : t), ax ? 'z' : 'x'); if (!o.open) K.box(sk, ax ? 0.012 : w - 0.16, rise - 0.05, ax ? w - 0.16 : 0.012, a.x + (ax ? t + go / 2 - s * 0.01 : 0), y - 0.05 - (rise - 0.05) / 2, a.z + (ax ? 0 : t + go / 2 - s * 0.01)); }
+      const side = (q) => (ax ? [0, q * w / 2] : [q * w / 2, 0]);
+      for (const q of [-1, 1]) { const d = side(q * 0.96); K.bar(sk, V(a.x + d[0], a.y - 0.17, a.z + d[1]), V(b.x + d[0], b.y - 0.17, b.z + d[1]), 0.06, 0.32); }
+      const rl = o.rail == null ? 2 : o.rail, left = ax ? -s : s;   /* which side is the climber's left */
+      for (const q of [-1, 1]) { const isLeft = q === left; if (!(rl === 2 || (rl === -1 && isLeft) || (rl === 1 && !isLeft))) continue; const d = side(q * 0.96); K.rail(V(a.x + d[0], a.y, a.z + d[1]), V(b.x + d[0], b.y, b.z + d[1]), 1.02, sk); }
+      return { n, rise, go: Math.abs(go) }; }
+  };
+}
+
+/* a pair of glazed doors that swing inwards for whoever walks up. Built straight into group G (not the kit) because they move.
+   o: { x, y, z: the middle of the threshold, w, h, ry: turn of the doorway (0 = the door looks along +z), frame: material, glass: material }
+   returns { tick(dt, who, onFoot) } — call it from the place's tick with who in world metres */
+export function swingDoors(G, o) {
+  const root = new THREE.Group(); root.position.set(o.x, o.y, o.z); root.rotation.y = o.ry || 0; root.userData.ghost = true; G.add(root);
+  const lw = o.w / 2, leaves = [];
+  for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * lw, 0, 0); root.add(piv);
+    const fr = []; const b = (w, h, d, x, y) => { const g = metreUV(new THREE.BoxGeometry(w, h, d)); g.translate(x, y, 0); fr.push(g); };
+    b(0.07, o.h, 0.05, -s * 0.035, o.h / 2); b(0.07, o.h, 0.05, -s * (lw - 0.035), o.h / 2); b(lw, 0.08, 0.05, -s * lw / 2, o.h - 0.04); b(lw, 0.16, 0.05, -s * lw / 2, 0.08);
+    const pos = []; for (const g of fr) pos.push(...g.toNonIndexed().attributes.position.array); const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.computeVertexNormals(); metreUV(fg);
+    const fm = new THREE.Mesh(fg, o.frame); fm.castShadow = true; piv.add(fm);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.12, o.h - 0.26), o.glass); gl.position.set(-s * lw / 2, o.h / 2 + 0.04, 0); gl.renderOrder = 3; piv.add(gl);
+    const pull = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.5, 0.06), o.pull || o.frame); pull.position.set(-s * (lw - 0.1), 1.05, 0.05); piv.add(pull);
+    leaves.push([piv, s]); }
+  let open = 0; const p = new THREE.Vector3();
+  return { root, tick(dt, who, onFoot) { root.getWorldPosition(p); const near = onFoot && Math.hypot(who.x - p.x, who.z - p.z) < 3.4 && Math.abs((who.y || 0) - p.y) < 2.5; open += ((near ? 1 : 0) - open) * Math.min(1, dt * 4); const e = open * open * (3 - 2 * open); for (const [piv, s] of leaves) piv.rotation.y = s * e * 1.45; } };
+}
+
+/* a wall board of the studio's own words. kind: 'step' (one of MC.STEPS by index i), 'packages', 'contact', 'facts'. w x h metres. dark: light text on black. */
+export function board(env, kind, w, h, o = {}) {
+  const MC = window.MC || {}, C = MC.CONFIG || {}, dark = o.dark !== false, ink = dark ? '#f2f0ea' : '#111317', dim = dark ? '#8d939d' : '#5a5e66', bg = dark ? '#0b0c0f' : '#eeece6', gold = '#c9a36a';
+  return screen(env, w, h, (g, W, H) => { const u = H / 100; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+    const wrap = (t, x, y, mw, lh, max = 9) => { const words = String(t || '').split(' '); let line = '', n = 0; for (const wd of words) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, y + n * lh); n++; line = wd; if (n >= max) return n; } else line = tt; } if (line) { g.fillText(line, x, y + n * lh); n++; } return n; };
+    if (kind === 'step') { const s = (MC.STEPS || [])[o.i] || {}; g.fillStyle = gold; g.font = FONT(400, 7 * u); g.fillText('STEP ' + String((o.i || 0) + 1).padStart(2, '0'), 7 * u, 14 * u); g.fillStyle = ink; g.font = FONT(300, 17 * u); g.fillText(s.name || '', 6.5 * u, 36 * u, W - 13 * u);
+      g.fillStyle = dim; g.font = FONT(400, 6.4 * u); const n = wrap(s.full || '', 7 * u, 50 * u, W - 14 * u, 8.4 * u, 2); g.fillStyle = ink; g.font = FONT(400, 5.2 * u); wrap((s.about && s.about[0]) || '', 7 * u, 50 * u + n * 8.4 * u + 6 * u, W - 14 * u, 7.2 * u, 4); }
+    else if (kind === 'packages') { const pk = MC.PACKAGES || []; g.fillStyle = dim; g.font = FONT(500, 4.4 * u); g.fillText('PACKAGES', 6 * u, 11 * u); const rh = 80 * u / Math.max(1, pk.length);
+      pk.forEach((p, i) => { const y = 18 * u + i * rh; g.fillStyle = dark ? '#2a2d33' : '#cfccc4'; g.fillRect(6 * u, y, W - 12 * u, Math.max(1, 0.3 * u)); g.fillStyle = ink; g.font = FONT(300, rh * 0.36); g.fillText(p.name, 6 * u, y + rh * 0.5); g.fillStyle = gold; g.font = FONT(400, rh * 0.24); g.textAlign = 'right'; g.fillText(C.SHOW_PRICES && p.inr ? p.inr + '  ' + p.usd : (p.quote || ''), W - 6 * u, y + rh * 0.48); g.textAlign = 'left'; g.fillStyle = dim; g.font = FONT(400, rh * 0.15); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), 6 * u, y + rh * 0.8, W - 12 * u); }); }
+    else if (kind === 'contact') { g.fillStyle = dim; g.font = FONT(500, 4.4 * u); g.fillText('START WITH A FREE SAMPLE', 6 * u, 12 * u); g.fillStyle = ink; g.font = FONT(300, 15 * u); g.fillText('Talk to the studio.', 5.6 * u, 31 * u, W - 12 * u); let y = 46 * u;
+      for (const [kk, v] of [['WhatsApp', C.PHONE_LABEL], ['Email', C.EMAIL], ['Instagram', C.INSTAGRAM ? '@' + C.INSTAGRAM : '']]) { if (!v) continue; g.fillStyle = dim; g.font = FONT(500, 3.6 * u); g.fillText(kk.toUpperCase(), 6 * u, y); g.fillStyle = ink; g.font = FONT(400, 7.4 * u); g.fillText(v, 6 * u, y + 9 * u, W - 12 * u); y += 17 * u; } }
+    else { const f = (MC.FACTS || []).slice(o.from || 0, (o.from || 0) + (o.n || 6)); g.font = FONT(300, Math.min(9 * u, 80 * u / Math.max(1, f.length) * 0.5)); f.forEach((t, i) => { const y = 16 * u + i * (80 * u / f.length); g.fillStyle = gold; g.fillRect(6 * u, y - 2.6 * u, 3 * u, Math.max(1, 0.4 * u)); g.fillStyle = ink; g.fillText(t, 12 * u, y, W - 18 * u); }); }
+  }, { px: o.px || 1400, glow: o.glow == null ? 0.72 : o.glow });
+}

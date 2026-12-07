@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { merge } from './env.js';
 import { SITE } from './city.js';
 import { boxM } from './kit.js';
+import { solids } from './solids.js';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -35,6 +36,7 @@ export function buildBlocks(env, g, mats, KERB) {
     if (t === 3 && (l.far || floors > 8)) t = 0;
     const fh = [3.9, 3.6, 4.1, 3.6, 3.6, 3.8][t], bay = [1.5, 5.4, 1.35, 0.55, 2.7, 7.6][t];
     const w = Math.round(l.w / 2.7) * 2.7, d = Math.round(l.d / 2.7) * 2.7, H = floors * fh, top = yb + H, near = !l.far;
+    if (near) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
 
     /* street level: a recessed glass lobby behind columns, a canopy over the door */
     const colK = t === 5 ? 'dark' : t === 4 ? 'tiles' : t === 0 || t === 2 ? 'granite' : 'wall';

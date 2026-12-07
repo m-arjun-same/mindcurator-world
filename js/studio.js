@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { merge as mergeGeometries } from './env.js';
 import { SITE, boxM } from './city.js';
-import { solids } from './solids.js';
+import { places } from './places.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -74,12 +74,18 @@ export async function buildStudio(env, manager, mats) {
     /* back spur */   [[-12, 11, -12], [10, 11, -12], [0, 11, -23], [-10, 56, -11.5], [9, 58, -11.5], [2, 66, -17]]
   ];
   /* the podium is cut by hand, because its front face has the doorway in it: x -3.3..9.3, 4.2 m high */
-  const DX0 = -3.3, DX1 = 9.3, DH = 4.2;
+  const DX0 = -3.3, DX1 = 9.3, DH = 4.2, WIN = { x0: 10.9, x1: 19.2, y0: 5.7, y1: 9.1 }, ROOM = { x0: -14, x1: 20, z0: -12, z1: 13.2, h: 10.3 };
   const podium = (() => { const pos = [], ctr = V(0, 5.5, 0), n = V(), e1 = V(), e2 = V();
     const quad = (a, b, c, d) => { n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)); const out = n.dot(V().addVectors(a, c).multiplyScalar(0.5).sub(ctr)) > 0; for (const q of out ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) pos.push(q.x, q.y, q.z); };
     const A = V(-24, 0, 18), Bq = V(24, 0, 18), C = V(26, 0, -17), D = V(-26, 0, -17), E = V(-20, 11, 13.5), F = V(20, 11, 13.5), Gq = V(21, 11, -13), H = V(-21, 11, -13);
     const fr = (x, y) => V(x, y, 18 - y * 4.5 / 11), xl = -(24 - DH * 4 / 11), xr = 24 - DH * 4 / 11;
-    quad(A, fr(DX0, 0), fr(DX0, DH), fr(xl, DH)); quad(fr(DX1, 0), Bq, fr(xr, DH), fr(DX1, DH)); quad(fr(xl, DH), fr(xr, DH), F, E);
+    quad(A, fr(DX0, 0), fr(DX0, DH), fr(xl, DH)); quad(fr(DX1, 0), Bq, fr(xr, DH), fr(DX1, DH));
+    /* above the doorway the face is cut once more: a long window for the upper floor, east of the name */
+    const ex = (y) => 24 - y * 4 / 11;
+    quad(fr(-ex(DH), DH), fr(ex(DH), DH), fr(ex(WIN.y0), WIN.y0), fr(-ex(WIN.y0), WIN.y0));
+    quad(fr(-ex(WIN.y0), WIN.y0), fr(WIN.x0, WIN.y0), fr(WIN.x0, WIN.y1), fr(-ex(WIN.y1), WIN.y1));
+    quad(fr(WIN.x1, WIN.y0), fr(ex(WIN.y0), WIN.y0), fr(ex(WIN.y1), WIN.y1), fr(WIN.x1, WIN.y1));
+    quad(fr(-ex(WIN.y1), WIN.y1), fr(ex(WIN.y1), WIN.y1), F, E);
     quad(Bq, C, Gq, F); quad(C, D, H, Gq); quad(D, A, E, H); quad(E, F, Gq, H);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return planarUV(g, 1); })();
   const cm = new THREE.Mesh(mergeGeometries(parts.map(crystal).concat([podium]), false), black); cm.castShadow = true; cm.receiveShadow = true; B.add(cm);
@@ -100,7 +106,7 @@ export async function buildStudio(env, manager, mats) {
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(20, 44), screenMat); screen.position.set(-4, 36, 11.42); B.add(screen);
 
   /* ---- entrance portal and the name ---- */
-  let leaves;
+  let leaves, backdrop, clear;
   {
     /* the portal is a shell: two side walls and a roof, open through to the lobby inside the podium */
     const shell = []; const sb = (w, h, d, x, y, z) => { const q = planarUV(new THREE.BoxGeometry(w, h, d).toNonIndexed(), 1); q.translate(x, y, z); shell.push(q); };
@@ -114,15 +120,31 @@ export async function buildStudio(env, manager, mats) {
     c.fillStyle = '#060607'; for (let i = 0; i <= 8; i++) c.fillRect(i * 128 - 4, 0, 8, 320); c.fillRect(0, 0, N, 8); c.fillRect(0, 96, N, 5);
     const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
     /* the glazed front: fixed lights either side, two leaves in the middle that slide apart */
-    const doorMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.7, roughness: 0.08, metalness: 0 });
-    const clear = new THREE.MeshStandardMaterial({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.BackSide, envMapIntensity: 1.2 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0 });
+    clear = new THREE.MeshStandardMaterial({ color: 0xbfd0d6, metalness: 0.9, roughness: 0.03, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 });
     const frameM = new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.35, metalness: 0.9 });
     const pane = (u0, u1, z) => { const w = (u1 - u0) * 12.6, pg = new THREE.PlaneGeometry(w, DH), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * (u1 - u0));
-      const grp = new THREE.Group(); grp.position.set(3 - 6.3 + (u0 + u1) / 2 * 12.6, DH / 2, z); grp.add(new THREE.Mesh(pg, doorMat), new THREE.Mesh(new THREE.PlaneGeometry(w, DH), clear));
+      const grp = new THREE.Group(); grp.position.set(3 - 6.3 + (u0 + u1) / 2 * 12.6, DH / 2, z); { const gm = new THREE.Mesh(pg, clear); gm.renderOrder = 3; grp.add(gm); }
       const fr = []; for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) { const q = boxM(0.06, DH, 0.07); q.translate(x, 0, -0.04); fr.push(q); } for (const y of [-DH / 2 + 0.04, DH / 2 - 0.04, DH / 2 - 1.26]) { const q = boxM(w, 0.06, 0.07); q.translate(0, y, -0.04); fr.push(q); }
       grp.add(new THREE.Mesh(mergeGeometries(fr, false), frameM)); B.add(grp); return grp; };
     pane(0, 0.375, 19.52); pane(0.625, 1, 19.52);
     leaves = [pane(0.375, 0.5, 19.44), pane(0.5, 0.625, 19.44)];
+    for (const l of leaves) l.userData.ghost = true;
+    /* seen through the glass while the lobby is not built: a warm lit room, far back in the passage and behind the upper window */
+    backdrop = new THREE.Group(); B.add(backdrop);
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(DX1 - DX0, DH), doorMat); m.position.set((DX0 + DX1) / 2, DH / 2, 13.3); backdrop.add(m);
+      const wm = new THREE.Mesh(new THREE.PlaneGeometry(WIN.x1 - WIN.x0, WIN.y1 - WIN.y0), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc78a, emissiveIntensity: 0.5, roughness: 0.5 })); wm.position.set((WIN.x0 + WIN.x1) / 2, (WIN.y0 + WIN.y1) / 2, 13.3); backdrop.add(wm); }
+    /* the upper window: glass in the slope of the face, a deep black reveal behind it */
+    { const zf = (y) => 18 - y * 4.5 / 11, gp = [], q = (a, b, c, d) => { for (const v of [a, b, c, a, c, d]) gp.push(v[0], v[1], v[2]); };
+      q([WIN.x0, WIN.y0, zf(WIN.y0) - 0.06], [WIN.x1, WIN.y0, zf(WIN.y0) - 0.06], [WIN.x1, WIN.y1, zf(WIN.y1) - 0.06], [WIN.x0, WIN.y1, zf(WIN.y1) - 0.06]);
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.computeVertexNormals(); const gm = new THREE.Mesh(gg, clear); gm.renderOrder = 3; B.add(gm);
+      const rp = [], r = (a, b, c, d) => { for (const v of [a, b, c, a, c, d]) rp.push(v[0], v[1], v[2]); }, zb = 13.2;
+      r([WIN.x0, WIN.y0, zb], [WIN.x1, WIN.y0, zb], [WIN.x1, WIN.y0, zf(WIN.y0)], [WIN.x0, WIN.y0, zf(WIN.y0)]); r([WIN.x0, WIN.y1, zb], [WIN.x1, WIN.y1, zb], [WIN.x1, WIN.y1, zf(WIN.y1)], [WIN.x0, WIN.y1, zf(WIN.y1)]);
+      for (const x of [WIN.x0, WIN.x1]) r([x, WIN.y0, zb], [x, WIN.y0, zf(WIN.y0)], [x, WIN.y1, zf(WIN.y1)], [x, WIN.y1, zb]);
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.computeVertexNormals();
+      B.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide })));
+      const mull = []; for (let i = 0; i <= 4; i++) { const x = WIN.x0 + (WIN.x1 - WIN.x0) * i / 4, a = V(x, WIN.y0, zf(WIN.y0) - 0.03), b = V(x, WIN.y1, zf(WIN.y1) - 0.03), m = boxM(0.06, a.distanceTo(b), 0.1); m.rotateX(Math.atan2(4.5, 11)); m.translate(x, (WIN.y0 + WIN.y1) / 2, (a.z + b.z) / 2); mull.push(m); }
+      B.add(new THREE.Mesh(mergeGeometries(mull, false), frameM)); }
     const sc = document.createElement('canvas'); sc.width = 2048; sc.height = 200; const s2 = sc.getContext('2d');
     s2.fillStyle = '#fff'; s2.font = '300 132px "Helvetica Neue", Helvetica, Arial, sans-serif'; s2.textBaseline = 'middle'; s2.textAlign = 'center'; s2.fillText('Mind Curator Studio', 1024, 104);
     const tt = new THREE.CanvasTexture(sc); tt.anisotropy = env.aniso;
@@ -130,28 +152,20 @@ export async function buildStudio(env, manager, mats) {
     sign.position.set(2, 7.9, 14.95); sign.rotation.x = -Math.atan2(4.5, 11); B.add(sign);
   }
 
-  /* ---- what a person cannot walk through (world metres) ---- */
-  const ox = SITE.STUDIO.x, oz = SITE.STUDIO.z, wseg = (x0, z0, x1, z1, th) => solids.seg(ox + x0, oz + z0, ox + x1, oz + z1, th);
-  wseg(-24, 18, -4, 18, 0.5); wseg(10, 18, 24, 18, 0.5); wseg(24, 18, 26, -17, 0.5); wseg(26, -17, -26, -17, 0.5); wseg(-26, -17, -24, 18, 0.5);
-  wseg(DX0 - 0.35, 13.2, DX0 - 0.35, 19.5, 0.35); wseg(DX1 + 0.35, 13.2, DX1 + 0.35, 19.5, 0.35);
-  wseg(DX0, 19.5, 1.42, 19.5, 0.08); wseg(4.58, 19.5, DX1, 19.5, 0.08);
-  const gate = wseg(1.42, 19.5, 4.58, 19.5, 0.08);
+  const ox = SITE.STUDIO.x, oz = SITE.STUDIO.z;
   /* the lobby's own lamps: made once and left dark, so switching them on never recompiles a shader */
-  const lamps = env.q.tier > 0 ? [[-6.5, 5.4, 1], [6.5, 5.4, 1]].map((p) => { const l = new THREE.PointLight(0xffe6c8, 0, 30, 1.6); l.position.set(p[0], p[1], p[2]); B.add(l); return l; }) : [];
-  let open = 0, inner = null, loading = null, want = false;
-  /* the doors: slide apart while `on`, and the doorway is passable once they are most of the way open */
-  function door(on, dt) { open += ((on && inner ? 1 : 0) - open) * Math.min(1, dt * 3.2); const e = open * open * (3 - 2 * open); leaves[0].position.x = 3 - 0.7875 - e * 1.5; leaves[1].position.x = 3 + 0.7875 + e * 1.5; gate.off = open > 0.6;
-    for (const l of lamps) l.intensity = inner ? 45 * Math.min(1, open * 2 + (lit ? 1 : 0)) : 0; }
-  let lit = false;
-  /* the lobby is built when someone on foot comes near, and thrown away when they have gone */
-  function interior(on) { want = on;
-    if (on && !inner && !loading) loading = import('./interior-studio.js?v=' + (window.MC && MC.V || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, ox, oz })).then((it) => { loading = null; if (!want) { it.dispose(); return; } inner = it; B.add(it.group); }).catch((e) => { loading = null; console.error(e); });
-    if (!on && inner) { B.remove(inner.group); inner.dispose(); inner = null; } }
-  /* 0 outside; otherwise the clear height overhead at this spot (the doorway passage or the lobby) */
-  function roof(x, z) { const lx = x - ox, lz = z - oz; if (lx > DX0 && lx < DX1 && lz > 13.2 && lz < 19.5) return DH; if (Math.abs(lx) < 14 && lz > -12 && lz <= 13.2) return 6.5; return 0; }
+  const lamps = env.q.tier > 0 ? [[-5, 8.4, 4], [9, 8.4, 2]].map((p) => { const l = new THREE.PointLight(0xffe6c8, 0, 40, 1.5); l.position.set(p[0], p[1], p[2]); B.add(l); return l; }) : [];
+  let open = 0, inner = false;
+  /* the doors slide apart for anyone on foot who comes up to them */
+  function door(on, dt) { open += ((on && inner ? 1 : 0) - open) * Math.min(1, dt * 3.2); const e = open * open * (3 - 2 * open); leaves[0].position.x = 3 - 0.7875 - e * 1.5; leaves[1].position.x = 3 + 0.7875 + e * 1.5; }
   const doorAt = { x: ox + 3, z: oz + 19.5 };
+  /* the Studio as a place: the lobby is built when someone comes near and thrown away when they have gone; what is solid is read from the building */
+  places.add({ id: 'studio', name: 'Studio', box: { x0: ox - 43.6, x1: ox + 43.6, z0: oz - 44.6, z1: oz + 39.6 }, roots: [g], yMax: 12.5,
+    inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && MC.V || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM })) },
+    onInner(on) { inner = on; backdrop.visible = !on; for (const l of lamps) l.intensity = on ? 60 : 0; },
+    tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 
   let k = 0;
   function wake(on, dt) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.2); screenMat.emissiveIntensity = 0.8 + 0.75 * k; }
-  return { group: g, wake, door, interior, roof, doorAt, floor: PL, get ready() { return !!inner; }, set lit(v) { lit = v; }, screenCenter: V(SITE.STUDIO.x - 4, PL + 36, SITE.STUDIO.z + 11.4), height: PL + 74 };
+  return { group: g, wake, door, doorAt, floor: PL, get ready() { return inner; }, screenCenter: V(SITE.STUDIO.x - 4, PL + 36, SITE.STUDIO.z + 11.4), height: PL + 74 };
 }

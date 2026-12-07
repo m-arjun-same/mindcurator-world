@@ -155,6 +155,7 @@ export function createUI() {
   let lastD = '', lastS = '';
   let lastN = '';
   api.readout = (name, dist, kmh, near, docked) => {
+    if (dist === 'foot') { const key = 'foot:' + name; if (key !== lastN) { $('nxn').textContent = name || 'On foot'; $('nxk').textContent = name ? 'At' : ''; lastN = key; } if (lastD !== '') { $('nxd').textContent = ''; lastD = ''; } $('hud').classList.remove('near'); return; }
     if (name !== lastN) { $('nxn').textContent = name || 'Free drive'; $('nxk').textContent = name ? 'Next' : 'All stops seen'; lastN = name; }
     const d = !name ? '' : docked ? 'Docked' : dist < 8 ? 'Stop in the bay' : (dist >= 100 ? Math.round(dist / 10) * 10 : Math.round(dist)) + ' m';
     if (d !== lastD) { $('nxd').textContent = d; lastD = d; }
@@ -215,7 +216,7 @@ export function createUI() {
   };
   /* the small prompt for stepping out of the car and getting back in */
   let lastF = null;
-  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = k === 'out' ? 'Step out' : 'Get in'; };
+  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up' }[k] || k; };
   api.mapOpen = () => mapOn;
 
   /* ---------- the plain page ---------- */
