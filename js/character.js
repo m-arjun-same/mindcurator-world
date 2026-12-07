@@ -33,7 +33,7 @@ export async function createCharacter(env) {
 function rigged(env, gltf) {
   const root = gltf.scene, box = new THREE.Box3().setFromObject(root), k = HEIGHT / Math.max(0.5, box.max.y - box.min.y); root.scale.setScalar(k);
   root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
+    for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.84); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
   const mixer = new THREE.AnimationMixer(root), A = {};
   for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(c); }
   for (const key of ['idle', 'walk', 'run']) if (A[key]) { A[key].play(); A[key].setEffectiveWeight(key === 'idle' ? 1 : 0); }
