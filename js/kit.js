@@ -191,6 +191,28 @@ export function leafBlob(cx, cy, cz, rx, ry, rz, n, seed, card = 0.5) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
 }
+/* glazing with rooms behind it: dark reflective glass whose glow map shows floor slabs, ceiling light lines, columns and
+   furniture in silhouette. UVs are world metres; bay = metres per pane, fl = metres per storey. */
+export function roomGlass(env, o = {}) {
+  const bay = o.bay || 3, fl = o.fl || 3.6, bays = 4, fls = 4, W = 512, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), R = rnd(o.seed || 5), bw = W / bays, fh = H / fls, warm = o.warm == null ? 0.7 : o.warm;
+  g.fillStyle = '#020303'; g.fillRect(0, 0, W, H);
+  for (let f = 0; f < fls; f++) for (let b = 0; b < bays; b++) {
+    const x = b * bw, y = f * fh, lit = R() < (o.lit == null ? 0.8 : o.lit), k = lit ? 0.55 + R() * 0.45 : 0.08;
+    const w = R() < warm, cr = w ? [255, 214, 160] : [214, 232, 255];
+    const gr = g.createLinearGradient(0, y, 0, y + fh); gr.addColorStop(0.1, `rgba(${cr[0]},${cr[1]},${cr[2]},${0.62 * k})`); gr.addColorStop(0.55, `rgba(${cr[0]},${cr[1]},${cr[2]},${0.26 * k})`); gr.addColorStop(1, `rgba(${cr[0]},${cr[1]},${cr[2]},${0.1 * k})`);
+    g.fillStyle = gr; g.fillRect(x, y + fh * 0.1, bw, fh * 0.9);
+    g.fillStyle = `rgba(255,246,228,${0.95 * k})`; for (let i = 0; i < 2; i++) g.fillRect(x + bw * (0.12 + i * 0.46), y + fh * (0.13 + i * 0.035), bw * 0.3, 2);   /* ceiling light lines */
+    g.fillStyle = 'rgba(0,0,0,0.6)'; const n = 1 + Math.floor(R() * 3);                                                   /* furniture, partitions */
+    for (let i = 0; i < n; i++) { const fw = bw * (0.12 + R() * 0.3), fhh = fh * (0.14 + R() * 0.3); g.fillRect(x + R() * (bw - fw), y + fh - fhh, fw, fhh); }
+    if (R() < 0.35) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x + R() * bw * 0.8, y + fh * 0.1, bw * 0.07, fh * 0.9); }
+  }
+  for (let f = 0; f < fls; f++) { g.fillStyle = '#000'; g.fillRect(0, f * fh, W, fh * 0.1); }                              /* slab edges */
+  const t = env.canvasTex(c, true, 1 / (bay * bays), 1 / (fl * fls));
+  return new THREE.MeshStandardMaterial({ color: o.color == null ? 0x39424a : o.color, metalness: 1, roughness: o.rough || 0.06, envMapIntensity: o.env || 1.15, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.glow || 0.5,
+    normalMap: paneNormals(env, bay, fl), normalScale: new THREE.Vector2(0.3, 0.3) });
+}
+
 /* a small street tree: tapered trunk, a few limbs, a crown of several blobs. Adds to kit K under 'bark' and 'leaf'. */
 export function tree(K, x, y, z, h = 6, seed = 1) {
   const R = rnd(seed * 7919 + 13), th = h * 0.42, s = h / 6, lean = (R() - 0.5) * 0.25 * s;

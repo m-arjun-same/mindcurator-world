@@ -1,6 +1,6 @@
 /* Mind Curator World — Quote: folded sheets of white concrete, a letter standing on its edge. Every sheet is ruled with fine
    engraved lines; the fold opens into a tall glass slit where you walk in. */
-import { THREE, V, kit, plaque, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js';
+import { THREE, V, kit, plaque, roomGlass, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js';
 
 /* white concrete ruled like writing paper: an engraved line every 55 cm, a few faint lines of "writing" between them */
 function ruledCanvas(bump) {
@@ -56,7 +56,7 @@ export const plot = { w: 44, d: 30 };
 export default async function ({ env, manager, M }, G) {
   const ruled = new THREE.MeshStandardMaterial({ map: env.canvasTex(ruledCanvas(false), true, 1 / 4.4), bumpMap: env.canvasTex(ruledCanvas(true), false, 1 / 4.4), bumpScale: 1.6, roughness: 0.82, metalness: 0, color: 0xf4f3f0 });
   const pv = (seed, base) => new THREE.MeshStandardMaterial({ map: env.canvasTex(paveCanvas(seed, base), true, 1 / 4.2), roughness: 0.85, metalness: 0 });
-  M = Object.assign({}, M, { ruled, pale: pv(3, 186), paleD: pv(8, 160), steel: new THREE.MeshStandardMaterial({ color: 0xc9cccf, metalness: 1, roughness: 0.34 }) });
+  M = Object.assign({}, M, { slit: roomGlass(env, { bay: 1.3, fl: 3.4, seed: 9, warm: 0.85, glow: 0.42, color: 0x2e363c }), ruled, pale: pv(3, 186), paleD: pv(8, 160), steel: new THREE.MeshStandardMaterial({ color: 0xc9cccf, metalness: 1, roughness: 0.34 }) });
   const K = kit(M), W = Plates(), GL = Plates();
 
   /* ---------- plaza ---------- */
@@ -66,13 +66,13 @@ export default async function ({ env, manager, M }, G) {
 
   /* ---------- the sheets ---------- */
   /* right body: narrow at the foot, leaning out to the right and forward as it rises; the near crease points at the street */
-  const A = [V(1.7, Y0, 3.6), V(4.4, Y0, 6.8), V(8.8, Y0, 3.2), V(4.4, Y0, -5.5)], AT = [V(0.2, 22.4, 4.4), V(5.2, 24.4, 10), V(17, 24.8, 6.2), V(8.4, 23, -8)];
+  const A = [V(1.7, Y0, 3.6), V(4.4, Y0, 6.8), V(8.8, Y0, 3.2), V(4.4, Y0, -5.5)], AT = [V(-0.5, 22.4, 4.4), V(5.6, 24.2, 11), V(19.6, 27.4, 7), V(9.6, 23.6, -8)];
   W.solid(A, AT);
   /* left body: its top runs down from the fold to the left */
-  const B = [V(-3.9, Y0, 3.6), V(-10.2, Y0, 6.2), V(-11.4, Y0, -2.2), V(-3.4, Y0, -5.5)], BT = [V(-4.5, 22, 4.6), V(-14.8, 16, 9), V(-16.2, 15.4, -3.4), V(-2.8, 21, -7)];
+  const B = [V(-3.9, Y0, 3.6), V(-10.2, Y0, 6.2), V(-11.4, Y0, -2.2), V(-3.4, Y0, -5.5)], BT = [V(-3.9, 23.2, 4.6), V(-15.6, 13.2, 9.4), V(-17, 12.6, -3.4), V(-2.6, 22, -7)];
   W.solid(B, BT);
   /* far-left and far-right leaves: lower, leaning well out */
-  W.solid([V(-11, Y0, 1.6), V(-12.8, Y0, 2.8), V(-13.2, Y0, -4.2), V(-11.2, Y0, -5)], [V(-13.4, 13.4, 2.4), V(-20.4, 14, 4.2), V(-20, 13.4, -5.4), V(-13.8, 13, -6.2)]);
+  W.solid([V(-11, Y0, 1.6), V(-12.8, Y0, 2.8), V(-13.2, Y0, -4.2), V(-11.2, Y0, -5)], [V(-14.4, 10.6, 2.4), V(-21.4, 11.2, 4.2), V(-21, 10.6, -5.4), V(-14.8, 10.2, -6.2)]);
   W.solid([V(9.4, Y0, 0.8), V(11.6, Y0, 1.8), V(12.2, Y0, -4.6), V(10, Y0, -5.2)], [V(14, 14.2, 1.6), V(20, 14.8, 3.2), V(19.6, 14.2, -5.8), V(13.6, 13.6, -6.6)]);
   /* a big triangular sheet laid over the left body: foot the full width, apex up at the fold */
   const out = V(-0.3, 0.1, 1);
@@ -83,13 +83,13 @@ export default async function ({ env, manager, M }, G) {
     W.sheet([q(0.55, 0), q(1.1, 0), q(1.06, 0.5)], V(1, 0.1, 1), 0.3, 0.46); }
   { const q = (s, t) => onQ(A[0], A[1], AT[1], AT[0], s, t); W.sheet([q(0.0, 0), q(0.5, 0), q(0.72, 0.6)], V(-0.6, 0.1, 1), 0.26, 0.06); }
   /* the stack of sheet edges at the fold: five leaves fanned like pages */
-  for (let i = 0; i < 5; i++) { const xb = -3.7 + i * 0.36, xt = -4.3 + i * 0.5, top = 23.7 - i * 0.6, t = 0.2;
+  for (let i = 0; i < 5; i++) { const xb = -3.7 + i * 0.36, xt = -3.7 + i * 0.5, top = 24.9 - i * 0.6, t = 0.2;
     W.solid([V(xb, Y0, 5.25 - i * 0.12), V(xb + t, Y0, 5.25 - i * 0.12), V(xb + t, Y0, 3.2), V(xb, Y0, 3.2)], [V(xt, top, 6.7 - i * 0.2), V(xt + t, top - 0.25, 6.7 - i * 0.2), V(xt + t, top - 1.6, 3.8), V(xt, top - 1.4, 3.8)]); }
   K.add('ruled', W.geo());
 
   /* ---------- the glass slit ---------- */
-  const g0 = V(-2.0, Y0, 3.2), g1 = V(1.9, Y0, 3.2), g2 = V(0.45, 21.6, 4.1), g3 = V(-1.9, 21.6, 4.1), gq = (s, t) => onQ(g0, g1, g2, g3, s, t);
-  GL.sheet([g0, g1, g2, g3], V(0, 0, 1), 0.06, 0); K.add('glassPlain', GL.geo());
+  const g0 = V(-2.0, Y0, 3.2), g1 = V(1.9, Y0, 3.2), g2 = V(-0.35, 21.8, 4.1), g3 = V(-1.35, 21.8, 4.1), gq = (s, t) => onQ(g0, g1, g2, g3, s, t);
+  GL.sheet([g0, g1, g2, g3], V(0, 0, 1), 0.06, 0); K.add('slit', GL.geo());
   K.bar('steel', gq(0.03, 0), gq(0.03, 1), 0.3, 0.22); K.bar('steel', gq(0.97, 0), gq(0.97, 1), 0.3, 0.22);            /* brushed steel jambs */
   K.bar('steel', gq(0.5, 0.145), gq(0.5, 1), 0.07, 0.12);
   for (let t = 0.145; t < 0.99; t += 0.105) K.bar('steel', gq(0.04, t).add(V(0, 0, 0.07)), gq(0.96, t).add(V(0, 0, 0.07)), 0.12, 0.07);
