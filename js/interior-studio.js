@@ -41,7 +41,7 @@ export async function buildInterior(env, manager, o) {
     glassClear: M0.glassClear, alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.75) })
   };
   own.push(M.light, M.glow);
-  const K = kit(M), seats = [];
+  const K = kit(M), KB = kit(M) /* furniture: walked round, never stood on */, seats = [];
 
   /* ---- the shell: floor, ceiling, walls with the doorway and the long window cut out of the front ---- */
   K.box('floor', wx, 0.04, wz, cx, 0, cz);
@@ -77,9 +77,9 @@ export async function buildInterior(env, manager, o) {
 
   /* ---- the hall: a reception desk cut like the building, an oak slab on it ---- */
   { const dx = -6.6, dz = 8.6, pts = [[-2.6, 0, -0.5], [2.4, 0, -0.62], [2.75, 0, 0.5], [-2.3, 0, 0.62], [-2.9, 1.02, -0.72], [2.6, 1.02, -0.8], [3.05, 1.02, 0.42], [-2.5, 1.02, 0.72], [0.4, 0.55, 0.95]].map((p) => V(p[0] + dx, p[1], p[2] + dz));
-    const g = new ConvexGeometry(pts); K.add('plate', metreUV(g.index ? g.toNonIndexed() : g)); K.rbox('oak', 6.1, 0.06, 1.7, dx, 1.06, dz - 0.05, 0.02); K.box('glow', 5.0, 0.02, 0.02, dx, 0.03, dz + 0.72); }
+    const g = new ConvexGeometry(pts); KB.add('plate', metreUV(g.index ? g.toNonIndexed() : g)); KB.rbox('oak', 6.1, 0.06, 1.7, dx, 1.06, dz - 0.05, 0.02); KB.box('glow', 5.0, 0.02, 0.02, dx, 0.03, dz + 0.72); }
   /* two long oak benches on black steel, facing the work */
-  const benchAt = (x, y, z, l, face) => { const c = Math.cos(face), s = Math.sin(face), ax = Math.abs(c) > 0.5; K.rbox('oak', ax ? l : 0.6, 0.07, ax ? 0.6 : l, x, y + 0.425, z, 0.02); for (const t of [-l / 2 + 0.35, l / 2 - 0.35]) K.box('steel', ax ? 0.05 : 0.5, 0.39, ax ? 0.5 : 0.05, x + (ax ? t : 0), y + 0.195, z + (ax ? 0 : t));
+  const benchAt = (x, y, z, l, face) => { const c = Math.cos(face), s = Math.sin(face), ax = Math.abs(c) > 0.5; KB.rbox('oak', ax ? l : 0.6, 0.07, ax ? 0.6 : l, x, y + 0.425, z, 0.02); for (const t of [-l / 2 + 0.35, l / 2 - 0.35]) KB.box('steel', ax ? 0.05 : 0.5, 0.39, ax ? 0.5 : 0.05, x + (ax ? t : 0), y + 0.195, z + (ax ? 0 : t));
     for (let t = -l / 2 + 0.7; t <= l / 2 - 0.69; t += 1.0) seats.push([x + (ax ? t : 0), y, z + (ax ? 0 : t), face]); };
   benchAt(-4.4, 0.02, -7.0, 4.4, Math.PI); benchAt(6.6, 0.02, -7.0, 4.4, Math.PI); benchAt(1.5, 0.02, 3.2, 3.4, 0);
   /* a sofa: upholstered seat and back on a black plinth. face: the way a sitter looks */
@@ -87,15 +87,15 @@ export async function buildInterior(env, manager, o) {
     b('steel', l - 0.1, 0.1, 0.8, 0, 0.05, -0.02); b('felt', l, 0.2, 0.9, 0, 0.2, -0.02, 0.05); for (const sx of [-1, 1]) b('felt', 0.2, 0.36, 0.9, sx * (l / 2 - 0.1), 0.46, -0.02, 0.07);
     const n = Math.max(1, Math.round((l - 0.4) / 0.85)), cw = (l - 0.4) / n;
     for (let i = 0; i < n; i++) { const cx0 = -(l - 0.4) / 2 + (i + 0.5) * cw; b('felt', cw - 0.02, 0.16, 0.66, cx0, 0.36, 0.08, 0.06); const bk = metreUV(new RoundedBoxGeometry(cw - 0.02, 0.5, 0.2, 3, 0.08)); bk.rotateX(-0.16); bk.translate(cx0, 0.66, -0.36); g.push(['felt', bk]); }
-    const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [k, q] of g) { q.applyMatrix4(m); K.add(k, q); }
+    const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [k, q] of g) { q.applyMatrix4(m); KB.add(k, q); }
     for (let i = 0; i < n; i++) { const t = -(l - 0.4) / 2 + (i + 0.5) * cw; seats.push([x + Math.cos(face) * t + Math.sin(face) * 0.02, y, z - Math.sin(face) * t + Math.cos(face) * 0.02, face]); } };
-  const table = (x, y, z, w, d) => { K.rbox('oak', w, 0.05, d, x, y + 0.36, z, 0.02); K.box('steel', w - 0.3, 0.33, 0.05, x, y + 0.17, z); };
+  const table = (x, y, z, w, d) => { KB.rbox('oak', w, 0.05, d, x, y + 0.36, z, 0.02); KB.box('steel', w - 0.3, 0.33, 0.05, x, y + 0.17, z); };
   /* the lounge at the window, and a second group on the deck looking down the hall */
   sofa(15.2, UP + 0.022, 8.2, 3.0, 0); sofa(12.3, UP + 0.022, 10.6, 2.2, Math.PI / 2); table(15.2, UP + 0.022, 10.5, 1.8, 0.8);
   sofa(2, UP + 0.022, -7.2, 3.0, 0); sofa(-3.4, UP + 0.022, -6.2, 2.2, Math.PI / 2); table(2, UP + 0.022, -5.2, 1.8, 0.8);
   /* a long work table with stools on the deck, by the oak wall */
-  { K.rbox('oak', 5.2, 0.07, 1.1, 11, UP + 0.72, -9.6, 0.02); for (const sx of [-2.2, 2.2]) K.box('steel', 0.06, 0.68, 0.9, 11 + sx, UP + 0.36, -9.6);
-    for (const sx of [-1.5, 0, 1.5]) { K.cyl('hide', 0.2, 0.2, 0.06, 11 + sx, UP + 0.45, -8.3, 24); K.cyl('steel', 0.03, 0.03, 0.42, 11 + sx, UP + 0.23, -8.3, 10); K.cyl('steel', 0.17, 0.17, 0.02, 11 + sx, UP + 0.032, -8.3, 20); seats.push([11 + sx, UP + 0.022, -8.3, Math.PI]); } }
+  { KB.rbox('oak', 5.2, 0.07, 1.1, 11, UP + 0.72, -9.6, 0.02); for (const sx of [-2.2, 2.2]) KB.box('steel', 0.06, 0.68, 0.9, 11 + sx, UP + 0.36, -9.6);
+    for (const sx of [-1.5, 0, 1.5]) { KB.cyl('hide', 0.2, 0.2, 0.06, 11 + sx, UP + 0.45, -8.3, 24); KB.cyl('steel', 0.03, 0.03, 0.42, 11 + sx, UP + 0.23, -8.3, 10); KB.cyl('steel', 0.17, 0.17, 0.02, 11 + sx, UP + 0.032, -8.3, 20); seats.push([11 + sx, UP + 0.022, -8.3, Math.PI]); } }
 
   /* ---- the walls speak: the studio's own words and work ---- */
   const hang = (m, x, y, z, ry, k = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(k); G.add(m); own.push(m.material); return m; };
@@ -111,5 +111,6 @@ export async function buildInterior(env, manager, o) {
   board('facts', R.x1 - 0.06, UP + 2.5, -5.4, -Math.PI / 2, 0.8);
 
   for (const m of K.done(G)) { m.castShadow = false; m.receiveShadow = false; }
+  for (const m of KB.done(G)) { m.castShadow = false; m.receiveShadow = false; m.userData.block = true; }
   return { group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) x.material.emissiveMap.dispose(); }); own.forEach((m) => m.dispose()); } };
 }

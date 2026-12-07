@@ -1,5 +1,12 @@
 /* Mind Curator World — Showroom: a long glass gallery under a thin black roof, six screens of the studio's real work on a basalt wall */
 import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js';
+import { swingDoors } from '../inkit.js';
+
+const doors = [];
+/* it has an inside (js/in/showroom.js): the gallery in front of the wall, the reading room behind it; the door swings for whoever walks up */
+export const inside = { yMax: 8, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
+/* the room, for the inside: floor level, ceiling, the glass box, the stone wall */
+export const RM = { Y: 0.32, C: 5.07, x0: -12.6, x1: 15.8, zf: 4.4, zb: -5.4, wx0: -10.2, wx1: 13.4, wzf: 0.9, wzb: 0.2 };
 
 /* one portrait screen: a real site from the studio's work — its own title, its live screenshot whole, its own line and address */
 async function siteScreen(env, manager, i, w, h, dark, glow) {
@@ -40,8 +47,9 @@ export default async function ({ env, manager, M }, G) {
     polish: std({ color: 0x55585b, roughness: 0.16, metalness: 0.25, envMapIntensity: 1.1 }),
     roofK: std({ color: 0x0c0d0f, roughness: 0.42, metalness: 0.7 }), soffit: std({ color: 0x17181b, roughness: 0.55, metalness: 0.5 }), soffit2: std({ color: 0x141518, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }),
     grassA: std({ color: 0x4f5c33, roughness: 0.8, side: THREE.DoubleSide }), grassB: std({ color: 0x7d6f48, roughness: 0.85, side: THREE.DoubleSide }), grassC: std({ color: 0x33472a, roughness: 0.8, side: THREE.DoubleSide }) });
+  M.floorIn = std({ color: 0x4d5053, roughness: 0.22, metalness: 0.2, envMapIntensity: 0.55 });
   M.glassS = std({ color: 0x9fb2ba, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.12, envMapIntensity: 1.0, depthWrite: false, side: THREE.DoubleSide });
-  const K = kit(M), R = rnd(8812), Y = 0.32, GH = 4.9, RY = Y + GH;                       /* floor level, glass height, roof underside */
+  const K = kit(M), KS = kit(M) /* the floor and ceiling of the room: out of the sun */, R = rnd(8812), Y = 0.32, GH = 4.9, RY = Y + GH;                       /* floor level, glass height, roof underside */
   const gx0 = -12.6, gx1 = 15.8, gzf = 4.4, gzb = -5.4;                                     /* the glass box */
 
   /* ---------- ground: stone paving, the plinth with its step and dark edge ---------- */
@@ -75,13 +83,13 @@ export default async function ({ env, manager, M }, G) {
   K.box('black', gx1 - gx0, 0.05, 0.06, (gx0 + gx1) / 2, Y + 0.025, gzf); K.box('black', gx1 - gx0, 0.05, 0.06, (gx0 + gx1) / 2, Y + 0.025, gzb);
   for (const x of [gx0, gx1]) K.box('black', 0.06, 0.05, gzf - gzb, x, Y + 0.025, (gzf + gzb) / 2);
   { /* the entrance bay: a pivot door in a black frame, fixed glass above and beside it */
-    const bw = 3.55, x0 = gx0, dw = 1.5, dh = 2.6, dxc = x0 + 0.1 + dw / 2;
-    K.box('glassS', dw - 0.1, dh - 0.1, 0.03, dxc, Y + dh / 2, gzf); K.box('glassS', bw - dw - 0.2, GH - 0.14, 0.03, x0 + dw + 0.15 + (bw - dw - 0.2) / 2, Y + GH / 2 - 0.05, gzf); K.box('glassS', dw + 0.1, GH - dh - 0.2, 0.03, dxc, Y + dh + (GH - dh) / 2 - 0.05, gzf);
-    for (const s of [-1, 1]) K.box('black', 0.06, dh, 0.09, dxc + s * (dw / 2), Y + dh / 2, gzf); K.box('black', dw + 0.06, 0.06, 0.09, dxc, Y + dh, gzf); K.box('black', dw, 0.09, 0.07, dxc, Y + 0.06, gzf);
-    K.cyl('alu', 0.016, 0.016, 1.1, dxc + dw / 2 - 0.16, Y + 1.15, gzf + 0.07, 10); }
+    const bw = 3.55, x0 = gx0, dw = 1.8, dh = 2.6, dxc = x0 + 0.1 + dw / 2;
+    doors.length = 0; doors.push(swingDoors(G, { x: dxc, y: Y, z: gzf, w: dw - 0.06, h: dh - 0.03, frame: M.black, glass: M.glassS, pull: M.alu }));
+    K.box('glassS', bw - dw - 0.2, GH - 0.14, 0.03, x0 + dw + 0.15 + (bw - dw - 0.2) / 2, Y + GH / 2 - 0.05, gzf); K.box('glassS', dw + 0.1, GH - dh - 0.2, 0.03, dxc, Y + dh + (GH - dh) / 2 - 0.05, gzf);
+    for (const s of [-1, 1]) K.box('black', 0.06, dh, 0.09, dxc + s * (dw / 2), Y + dh / 2, gzf); K.box('black', dw + 0.06, 0.06, 0.09, dxc, Y + dh, gzf); }
 
   /* ---------- the basalt wall and the six screens ---------- */
-  const wx0 = -11.4, wx1 = 14.6, wz = 0.9, WH = 4.3;
+  const wx0 = RM.wx0, wx1 = RM.wx1, wz = 0.9, WH = 4.3;
   K.box('basaltD', wx1 - wx0, WH, 0.7, (wx0 + wx1) / 2, Y + WH / 2, wz - 0.35);
   K.box('black', wx1 - wx0 + 0.04, 0.05, 0.74, (wx0 + wx1) / 2, Y + WH + 0.025, wz - 0.35);
   const picks = [1, 8, 12, 15, 19, 24], SW = 2.8, SH = 3.6, pitch = 4.05, sx0 = (wx0 + wx1) / 2 - pitch * 2.5, sy = Y + 0.36 + SH / 2;
@@ -91,15 +99,15 @@ export default async function ({ env, manager, M }, G) {
     K.box('black', SW + 0.1, SH + 0.1, 0.09, x, sy, wz + 0.05);
     /* the screen's light on the polished floor */
     const f = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH * 0.95), new THREE.MeshBasicMaterial({ map: m.material.emissiveMap, alphaMap: fade, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, color: 0x6a6a6a }));
-    f.rotation.x = Math.PI / 2; f.position.set(x, Y + 0.012, wz + 0.16 + SH * 0.475); f.renderOrder = 1; G.add(f); });
+    f.userData.ghost = true; f.rotation.x = Math.PI / 2; f.position.set(x, Y + 0.05, wz + 0.16 + SH * 0.475); f.renderOrder = 1; G.add(f); });
   /* a dark ceiling inside and a slim wash-light channel above the screens */
-  K.box('soffit', gx1 - gx0 - 0.3, 0.04, gzf - gzb - 0.3, (gx0 + gx1) / 2, RY - 0.13, (gzf + gzb) / 2);
+  KS.box('soffit', gx1 - gx0 - 0.3, 0.04, gzf - gzb - 0.3, (gx0 + gx1) / 2, RY - 0.13, (gzf + gzb) / 2);
+  KS.box('floorIn', gx1 - gx0 - 0.1, 0.03, gzf - gzb - 0.1, (gx0 + gx1) / 2, Y + 0.015, (gzf + gzb) / 2);
   K.box('black', wx1 - wx0, 0.06, 0.16, (wx0 + wx1) / 2, RY - 0.18, wz + 0.9);
 
   /* ---------- the stone block at the left end, with the name in lit letters ---------- */
   { const bx0 = -15.5, bx1 = -12.72, bzf = 2.7, bzb = -0.5, BH = 4.3, bw = bx1 - bx0, bd = bzf - bzb, n = 5, ch = BH / n;
-    for (let i = 0; i < n; i++) K.box('ashlar', bw - (i % 2 ? 0.0 : 0.012), ch - 0.014, bd - (i % 2 ? 0.0 : 0.012), (bx0 + bx1) / 2, Y + ch * (i + 0.5), (bzf + bzb) / 2);
-    K.box('black', bw - 0.05, BH - 0.02, bd - 0.05, (bx0 + bx1) / 2, Y + BH / 2, (bzf + bzb) / 2);
+    K.box('basaltD', bw, BH, bd, (bx0 + bx1) / 2, Y + BH / 2, (bzf + bzb) / 2); K.box('black', bw + 0.04, 0.05, bd + 0.04, (bx0 + bx1) / 2, Y + BH + 0.025, (bzf + bzb) / 2);
     const s = letters(env, 'Showroom', 2.1, 0.42, new THREE.Color(1.7, 1.66, 1.58), 400); s.position.set((bx0 + bx1) / 2, Y + 1.45, bzf + 0.012); G.add(s);
     const s2 = letters(env, 'Showroom', 2.1, 0.42, new THREE.Color(1.7, 1.66, 1.58), 400); s2.rotation.y = -Math.PI / 2; s2.position.set(bx0 - 0.012, Y + 1.45, (bzf + bzb) / 2); G.add(s2); }
 
@@ -110,5 +118,6 @@ export default async function ({ env, manager, M }, G) {
   bed(-16.4, 9.5, 5.4, 2.0, 0.42, 1); bed(-5.6, 9.7, 3.6, 1.6, 0.3, 2); bed(-20.2, 4.2, 2.4, 3.2, 0.3, 3); bed(11.5, 9.7, 4.4, 1.6, 0.3, 4);
   for (const k in GR) K.add(k, blades(GR[k]));
   K.done(G);
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   return { x: 0, y: 3.0, z: 4 };
 }

@@ -13,7 +13,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     rug: mk(new THREE.MeshStandardMaterial({ color: 0x6f6658, roughness: 1, metalness: 0 })),
     shade: mk(new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffc98a, emissiveIntensity: 1.5, roughness: 0.6 }))
   });
-  const K = kit(M), F = furniture(K, seats, { fabric: 'felt', base: 'black', wood: 'oak', leg: 'black', hide: 'felt' });
+  const K = kit(M), KB = kit(M) /* furniture: walked round, never stood on */, FK = { fabric: 'felt', base: 'black', wood: 'oak', leg: 'black', hide: 'felt' }, F = furniture(KB, seats, FK), FS = furniture(K, seats, FK);
   const Y = 0.06, FL = Y + 3.0, ZB = -9.0, ZW = -1.5, ZP = 0.5, XC = -6.1, XP = 3.1, XR = 12.6, MZ = FL + 2.7;
   const hang = (s, x, y, z, ry) => { s.position.set(x, y, z); s.rotation.y = ry; G.add(s); };
 
@@ -22,12 +22,12 @@ export default async function ({ env, manager, M: M0 }, host) {
   K.box('oak', XR - XP - 0.4, 0.4, ZP - ZW, (XR + XP) / 2, FL - 0.19, (ZP + ZW) / 2 - 0.3, 'x');
 
   /* the conversation: two sofas across a low table on a rug, three lamps over it */
-  K.box('rug', 4.4, 0.015, 4.6, 6, FL + 0.018, -5.1);
+  KB.box('rug', 4.4, 0.015, 4.6, 6, FL + 0.018, -5.1);
   F.sofa(6, FL + 0.01, -6.75, 2.6, 0); F.sofa(6, FL + 0.01, -3.45, 2.6, Math.PI); F.low(6, FL + 0.01, -5.1, 1.5, 0.7);
   for (const x of [5.3, 6, 6.7]) { K.cyl('shade', 0.09, 0.13, 0.16, x, FL + 2.02, -5.1, 20); K.cyl('black', 0.006, 0.006, 0.6, x, FL + 2.4, -5.1, 6); }
   /* the low end: a bench under the small window, a sideboard at the wall */
   F.bench(7.6, FL + 0.01, -0.3, 2.8, Math.PI);
-  K.rbox('cedar', 0.5, 0.8, 3.2, XR - 0.75, FL + 0.41, -5.2, 0.02); K.box('black', 0.46, 0.04, 3.1, XR - 0.75, FL + 0.03, -5.2);
+  KB.rbox('cedar', 0.5, 0.8, 3.2, XR - 0.75, FL + 0.41, -5.2, 0.02); KB.box('black', 0.46, 0.04, 3.1, XR - 0.75, FL + 0.03, -5.2);
 
   /* the loft: a timber floor on two posts, glass rail, two chairs facing the view */
   K.box('oak', 3.6, 0.06, 4.3, -4.2, MZ - 0.03, -6.55, 'x'); K.box('cedar', 3.6, 0.2, 4.3, -4.2, MZ - 0.16, -6.55, 'x');
@@ -35,7 +35,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   K.glassRail(V(-2.42, MZ, -7.4), V(-2.42, MZ, -4.42)); K.glassRail(V(-5.95, MZ, -4.42), V(-2.42, MZ, -4.42));
   F.chair(-3.7, MZ, -6.7, -Math.PI / 2); F.chair(-3.7, MZ, -5.3, -Math.PI / 2);
   /* the stair along the back wall */
-  F.stair(V(2.3, FL + 0.01, -8.0), V(-2.4, MZ, -8.0), 1.1, { rail: -1 });
+  FS.stair(V(2.3, FL + 0.01, -8.0), V(-2.4, MZ, -8.0), 1.1, { rail: -1 });
   /* under the loft: a sofa turned to the glazed corner */
   F.sofa(-3.9, FL + 0.01, -6.2, 2.2, -Math.PI / 2);
 
@@ -52,5 +52,6 @@ export default async function ({ env, manager, M: M0 }, host) {
   const ws = await workScreen(env, manager, 0, 2.5, 1.4, { px: 900 }); hang(ws, 9.9, FL + 1.12, ZB + 0.35, 0); K.box('black', 2.58, 1.48, 0.04, 9.9, FL + 1.12, ZB + 0.32);
 
   for (const m of K.done(G)) { m.castShadow = false; }
+  for (const m of KB.done(G)) { m.castShadow = false; if (m.userData.k === 'rug') m.userData.ghost = true; else m.userData.block = true; }
   return { group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); own.forEach((m) => m.dispose()); } };
 }

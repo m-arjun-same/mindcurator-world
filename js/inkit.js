@@ -77,3 +77,61 @@ export function board(env, kind, w, h, o = {}) {
     else { const f = (MC.FACTS || []).slice(o.from || 0, (o.from || 0) + (o.n || 6)); g.font = FONT(300, Math.min(9 * u, 80 * u / Math.max(1, f.length) * 0.5)); f.forEach((t, i) => { const y = 16 * u + i * (80 * u / f.length); g.fillStyle = gold; g.fillRect(6 * u, y - 2.6 * u, 3 * u, Math.max(1, 0.4 * u)); g.fillStyle = ink; g.fillText(t, 12 * u, y, W - 18 * u); }); }
   }, { px: o.px || 1400, glow: o.glow == null ? 0.72 : o.glow });
 }
+
+/* ---------- what every furnished room shares ---------- */
+/* the materials rooms are made from, on top of the shared library. extra({ std, tint, mk, M0 }) may add more; everything made is kept in `own` to be thrown away with the room */
+export function roomMats(M0, extra) {
+  const own = [], mk = (m) => { own.push(m); return m; }, std = (o) => mk(new THREE.MeshStandardMaterial(o));
+  const tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); if (e != null) k.envMapIntensity = e; Object.assign(k, q || {}); return mk(k); };
+  const M = Object.assign({}, M0, {
+    ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
+    felt: std({ color: 0x5d6064, roughness: 0.96 }), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
+    steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }), paper: std({ color: 0xe6e2d8, roughness: 0.8 }),
+    shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
+  });
+  if (extra) Object.assign(M, extra({ std, tint, mk, M0 }));
+  return { M, own, std, tint, mk };
+}
+/* light and pictures: things hung on walls, pendants, spots, and the soft pools their light leaves. K needs 'steel', 'shade', 'lamp', 'gap'. */
+export function fittings(env, K, G, mk) {
+  const PI = Math.PI;
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,170,1)'); r.addColorStop(0.5, 'rgba(255,200,150,0.35)'); r.addColorStop(1, 'rgba(255,190,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const glowM = mk(new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.2, toneMapped: false }));
+  const lights = new THREE.Group(); lights.userData.ghost = true; G.add(lights);
+  const hang = (s, x, y, z, ry) => { s.position.set(x, y, z); s.rotation.y = ry || 0; s.userData.ghost = true; G.add(s); return s; };
+  return {
+    hang,
+    /* a picture on a wall in a thin black frame; ry: the way it faces */
+    framed(s, w, h, x, y, z, ry = 0, k = 'steel') { const nx = Math.sin(ry), nz = Math.cos(ry); hang(s, x + nx * 0.03, y, z + nz * 0.03, ry); Math.abs(nz) > 0.5 ? K.box(k, w + 0.08, h + 0.08, 0.04, x, y, z) : K.box(k, 0.04, h + 0.08, w + 0.08, x, y, z); return s; },
+    pool(x, y, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), glowM); m.rotation.x = -PI / 2; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); },
+    wash(x, y, z, w, h, ry) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowM); m.rotation.y = ry || 0; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); },
+    /* a pendant: a spun shade on a cord with a lit disc inside */
+    pendant(x, yTop, z, drop, r = 0.17) { K.cyl('steel', 0.006, 0.006, drop, x, yTop - drop / 2, z, 6); K.cyl('shade', 0.05, r, 0.2, x, yTop - drop - 0.1, z, 24); K.cyl('lamp', r * 0.8, r * 0.8, 0.01, x, yTop - drop - 0.195, z, 20); },
+    /* a spot on a ceiling track */
+    spot(x, y, z) { K.cyl('steel', 0.045, 0.045, 0.14, x, y - 0.1, z, 14); K.cyl('lamp', 0.036, 0.036, 0.01, x, y - 0.172, z, 12); },
+    /* words on a wall */
+    text(w, h, draw, o) { return screen(env, w, h, draw, Object.assign({ px: 1200, glow: 0.7 }, o || {})); },
+    /* a wall of boards with shadow gaps on the plane z (facing +z, or -z with flip) between x0 and x1 */
+    panelled(k, x0, x1, ya, yb, z, pw = 1.05, flip = 1) { const n = Math.max(1, Math.round((x1 - x0) / pw)), w = (x1 - x0) / n; K.box('gap', x1 - x0, yb - ya, 0.01, (x0 + x1) / 2, (ya + yb) / 2, z); for (let i = 0; i < n; i++) K.box(k, w - 0.014, yb - ya - 0.014, 0.03, x0 + w * (i + 0.5), (ya + yb) / 2, z + flip * 0.018, 'y'); },
+    /* the same on a wall that runs along z, at x (facing +x, or -x with flip) */
+    panelledZ(k, z0, z1, ya, yb, x, pw = 1.05, flip = 1) { const n = Math.max(1, Math.round((z1 - z0) / pw)), w = (z1 - z0) / n; K.box('gap', 0.01, yb - ya, z1 - z0, x, (ya + yb) / 2, (z0 + z1) / 2); for (let i = 0; i < n; i++) K.box(k, 0.03, yb - ya - 0.014, w - 0.014, x + flip * 0.018, (ya + yb) / 2, z0 + w * (i + 0.5), 'y'); },
+    /* a stack of books lying on a table */
+    books(x, y, z, n = 3, seed = 1) { let h = 0; for (let i = 0; i < n; i++) { const t = 0.025 + ((seed * 7 + i * 3) % 4) * 0.008, w = 0.3 - ((seed + i) % 3) * 0.03; K.box(i % 2 ? 'gap' : 'paper', w, t, w * 0.72, x + ((i * 5 + seed) % 3 - 1) * 0.012, y + h + t / 2, z); h += t; } return h; },
+    dispose() { glowTex.dispose(); }
+  };
+}
+/* everything in a room's kit is furniture and fittings: walked round, never stood on; rugs and lamps are not in the way at all */
+export function settle(K, G, ghost = /^(lamp|rug|rugL|shade)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k)) m.userData.ghost = true; else m.userData.block = true; } return out; }
+/* an interior's result: the group, its seats, and how to throw it away */
+export function room(G, seats, own, fit, more) { return Object.assign({ group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); if (fit) fit.dispose(); own.forEach((m) => m.dispose()); } }, more || {}); }
+/* a dark board of words for a wall or a stele: o = { k: small gold line, t: the title (string or lines), body: a paragraph, list: short lines with a gold tick } */
+export function note(env, w, h, o = {}) {
+  return screen(env, w, h, (g, W, H) => { const u = Math.min(H, W * 0.8) / 100, m = 7 * u; g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; let y = 13 * u;
+    if (o.k) { g.fillStyle = '#c9a36a'; g.font = FONT(500, 4.4 * u); g.fillText(String(o.k).toUpperCase(), m, y); y += 5 * u; }
+    const tl = [].concat(o.t || []), ts = o.ts || (tl.length > 2 ? 11 : 17); g.fillStyle = '#f2f0ea'; g.font = FONT(300, ts * u); for (const t of tl) { y += ts * u * 1.08; g.fillText(t, m - 0.5 * u, y, W - 2 * m); }
+    y += 5 * u; g.fillStyle = '#2a2d33'; g.fillRect(m, y, W - 2 * m, Math.max(1, 0.3 * u)); y += 9 * u;
+    const wrap = (t, size, col) => { g.fillStyle = col; g.font = FONT(400, size * u); let line = ''; for (const wd of String(t).split(' ')) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > W - 2 * m && line) { g.fillText(line, m, y); y += size * u * 1.42; line = wd; } else line = tt; } if (line) { g.fillText(line, m, y); y += size * u * 1.42; } };
+    for (const b of [].concat(o.body || [])) { wrap(b, o.bs || 5, '#b9bcc2'); y += 2 * u; }
+    const ls = o.ls || 6.2; g.font = FONT(400, ls * u); for (const t of o.list || []) { g.fillStyle = '#c9a36a'; g.fillRect(m, y - ls * u * 0.34, 2.6 * u, Math.max(1, 0.4 * u)); g.fillStyle = '#f2f0ea'; g.fillText(t, m + 5 * u, y, W - 2 * m - 5 * u); y += ls * u * 1.55; }
+  }, { px: o.px || 1100, glow: o.glow == null ? 0.72 : o.glow });
+}
