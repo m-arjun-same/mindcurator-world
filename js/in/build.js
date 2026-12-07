@@ -66,7 +66,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       for (let z = z0 + 0.06; z < z1; z += 0.12) K.box('birch', 0.03, 0.92, 0.09, cx - 0.31, fy + 0.57, z + 0.045, 'y');
       K.rbox('top', 0.74, 0.05, z1 - z0 + 0.1, cx - 0.03, fy + 1.065, (z0 + z1) / 2, 0.012); K.box('birch', 0.6, 0.94, 0.03, cx, fy + 0.57, z1 + 0.015, 'y');
       /* on it: the machine, cups, a glass case */
-      K.rbox('steelW', 0.42, 0.4, 0.62, cx + 0.05, fy + 1.29, z0 + 0.6, 0.03); K.box('steel', 0.3, 0.05, 0.5, cx - 0.02, fy + 1.12, z0 + 0.6); for (const dz of [-0.14, 0.14]) K.cyl('alu', 0.03, 0.03, 0.12, cx - 0.12, fy + 1.3, z0 + 0.6 + dz, 10);
+      /* the machine, the grill and the oven stand on the back bar: they are made with the people who work them (js/npc/at/build.js) */
       for (let i = 0; i < 6; i++) K.cyl('cup', 0.04, 0.03, 0.07, cx + 0.14 - (i % 2) * 0.1, fy + 1.125, z0 + 1.25 + Math.floor(i / 2) * 0.11, 12);
       K.box('glassClear', 0.4, 0.3, 0.9, cx - 0.05, fy + 1.24, -0.55); K.box('steel', 0.42, 0.012, 0.92, cx - 0.05, fy + 1.396, -0.55);
       /* the back bar on the core wall: a low cupboard, two shelves on steel brackets */

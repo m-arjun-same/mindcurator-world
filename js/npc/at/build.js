@@ -9,7 +9,7 @@ import { mouthfuls, FULL } from '../life.js';
 import { LV } from '../../lm/build.js';
 
 const PI = Math.PI, V = THREE.Vector3;
-const WHO = { manager: 'manager-m', worker: 'manager-m', a: 'manager-m', b: 'manager-m' };
+const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
 
 export default async function ({ env, host, place, people, voice, food, player, life, q, solids }) {
   const fy = LV.Y0 + 0.04, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
@@ -61,13 +61,13 @@ export default async function ({ env, host, place, people, voice, food, player, 
     const fr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.56, 3.06), new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.6 })); fr.position.set(2.938, fy + 2.62, -2.2); G.add(fr);
     return { dispose() { tex.dispose(); m.geometry.dispose(); m.material.dispose(); fr.geometry.dispose(); fr.material.dispose(); } }; })();
   /* where you stand to order each thing, and where it is set down for you */
-  const ZONES = [{ kind: 'coffee', z0: -3.7, z1: -2.7, pick: -3.05, label: 'Order a coffee', m: esp, mz: -3.2 }, { kind: 'burger', z0: -2.7, z1: -1.72, pick: -2.2, label: 'Order a burger', m: grill, mz: -2.2 }, { kind: 'pizza', z0: -1.72, z1: -0.9, pick: -1.3, label: 'Order pizza', m: oven, mz: -1.2 }];
+  const ZONES = [{ kind: 'coffee', z0: -3.7, z1: -2.7, pick: -3.05, label: 'Order a coffee', m: esp, mz: -3.2 }, { kind: 'burger', z0: -2.7, z1: -1.72, pick: -1.82, label: 'Order a burger', m: grill, mz: -2.2 }, { kind: 'pizza', z0: -1.72, z1: -0.9, pick: -1.22, label: 'Order pizza', m: oven, mz: -1.2 }];
   const zone = () => { if (!player.on || Math.abs(pl.y - fy) > 0.7 || pl.x < 0.1 || pl.x > 1.2) return null; for (const z of ZONES) if (pl.z >= z.z0 && pl.z < z.z1) return z; return null; };
   let order = null, ready = null, greeted = false, hiSaid = false; const junk = [];
 
   /* ---- the people ---- */
-  const few = q && q.tier === 0;
-  const [M, W, A, B] = await Promise.all([people.spawn({ model: WHO.manager, host: G, height: 1.78 }), people.spawn({ model: WHO.worker, host: G, height: 1.7 }), people.spawn({ model: WHO.a, host: G, height: 1.74 }), few ? null : people.spawn({ model: WHO.b, host: G, height: 1.69 })]);
+  const few = q && q.tier === 0 && !/[?&]people=all/.test(location.search);
+  const [M, W, A, B] = await Promise.all([people.spawn({ model: WHO.manager, host: G, height: 1.78 }), people.spawn({ model: WHO.worker, host: G, height: 1.64 }), people.spawn({ model: WHO.a, host: G, height: 1.76 }), few ? null : people.spawn({ model: WHO.b, host: G, height: 1.7 })]);
   const all = [M, W, A, B].filter(Boolean);
   if (!alive) { all.forEach((p) => p.dispose()); return { tick() {}, hint: () => '', act: () => false, dispose() {} }; }
   const rings = all.map((p) => ({ p, c: solids.circle(0, 0, 0.3) }));
@@ -79,7 +79,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   function seat(P, sx, sz, face) { P.seated = true; P.place(sx + Math.sin(face) * 0.55, fy, sz + Math.cos(face) * 0.55, face);
     const sw = host.localToWorld(_v.set(P.pos.x, fy, P.pos.z)); place.seats = place.seats.filter((s) => Math.hypot(s.x - sw.x, s.z - sw.z) > 0.35);
     const f = [Math.sin(face), Math.cos(face)], r = [-Math.cos(face), Math.sin(face)], at = (a, b) => [sx + f[0] * b + r[0] * a, sz + f[1] * b + r[1] * a];   /* a to his right, b ahead of the chair */
-    const R = at(0.19, 0.4), L = at(-0.19, 0.38); P.rest = () => { P.reach('R', R[0], TABLE + 0.035, R[1]); P.reach('L', L[0], TABLE + 0.035, L[1]); }; P.rest(); P.at = at; return P; }
+    const R = at(0.17, 0.36), L = at(-0.17, 0.34); P.rest = () => { P.reach('R', R[0], TABLE + 0.018, R[1]); P.reach('L', L[0], TABLE + 0.018, L[1]); }; P.rest(); P.at = at; return P; }
   seat(A, -2.35, -0.7, 0); if (B) seat(B, -1.05, 0.8, PI);
   const things = [];
   function eater(P, kind) {

@@ -61,7 +61,7 @@ Everything else in this repository is written for this project.
 | Stone Tile Wall | `assets/stone_tile_wall_*.jpg` | https://polyhaven.com/a/stone_tile_wall | CC0 |
 | Rectangular Paving | `assets/rectangular_paving_*.jpg` | https://polyhaven.com/a/rectangular_paving | CC0 |
 | The driver (rigged human with idle, walk, run, door and car clips) | `assets/char/driver.glb` | Ara 3D Gen character generator, https://ara3dgen.com (built on MakeHuman assets) | CC0 |
-| The people in the buildings (the manager; rigged human, textures reduced to 1024 px WebP and mesh quantised for this project) | `assets/npc/manager-m.glb` | Ara 3D Gen character generator, https://ara3dgen.com (built on MakeHuman assets) | CC0 |
+| The people in the buildings (manager, cafe worker, customers; rigged humans, textures reduced to 1024 px WebP and meshes quantised for this project) | `assets/npc/*.glb` (except `motions.glb`) | Ara 3D Gen character generator, https://ara3dgen.com (built on MakeHuman assets) | CC0 |
 | Their shared motions (idle, walk, talk, wave, point, sit) | `assets/npc/motions.glb` | Ara 3D Gen, retargeted from the CMU Graphics Lab Motion Capture Database | CC0 / CMU (see below) |
 
 The Poly Haven texture sets are the 1k JPG maps (colour, OpenGL normal, and the packed occlusion/roughness/metal map), re-encoded smaller for the web.
@@ -75,3 +75,5 @@ To swap the character, replace `assets/char/driver.glb` (or edit the file name a
 Mind Curator Studio, Hyderabad. WhatsApp +91 93983 59538 · themindcuratorstudio@gmail.com
 
 The managers' spoken lines in `assets/voice/` are synthesised speech generated for this project; the words are the studio's own.
+
+The cafe's machines, crockery and food (`js/food/props.js`) are made in code for this project; nothing was downloaded for them.

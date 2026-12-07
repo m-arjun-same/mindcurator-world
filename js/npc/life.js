@@ -8,8 +8,8 @@ import { createPeople, rigOf, armTo, gripOf, CANCEL } from './people.js';
 import { createVoice } from './voice.js';
 
 const SCENES = { build: 1 };
-/* what is finished is on for everyone; the rest (the counter, the food, the other people) only with ?life=all until it is */
-export const FULL = /[?&]life=all/.test(location.search);
+/* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
+export const FULL = !/[?&]life=min/.test(location.search);
 const V = THREE.Vector3, UP = new V(0, 1, 0);
 const sm = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 
