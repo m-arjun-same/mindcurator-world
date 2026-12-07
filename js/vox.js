@@ -7,7 +7,7 @@
    userData.block = true makes it a thing to walk round, never a thing to stand on (soil, tree trunks, furniture). */
 import * as THREE from 'three';
 
-const CELL = 0.25, BIN = 0.125, GAP = 0.17, K = 8, MERGE = 0.19;
+const CELL = 0.25, BIN = 0.125, GAP = 0.17, K = 16, MERGE = 0.19;   /* K: floors kept per cell; a stack of furnished rooms needs more than eight */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _n = new THREE.Vector3(), _e = new THREE.Vector3();
 const GHOST = { leaf: 1, leafCore: 1, glow: 1, light: 1 }, BLOCK = { soil: 1, bark: 1, water: 1 };
 

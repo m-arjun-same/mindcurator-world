@@ -89,6 +89,8 @@ async function solo(env, manager, id, ready) {
   else { const edge = pl.d / 2 + 5, p = boxM(900, 0.15, 450); p.translate(0, 0.075, edge - 225); add(p, [M.pavers, M.pavers]); const q = boxM(900, 0.15, 400); q.translate(0, 0.075, edge + 13 + 200); add(q, [M.pavers, M.pavers]); }
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
+  /* &in=1: with its inside, doors standing open */
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);

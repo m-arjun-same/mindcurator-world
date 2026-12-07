@@ -80,6 +80,9 @@ export async function createFoot(env, drive, car) {
   /* sitting: walk up to a seat; the same key sits him down and stands him up */
   function sit() { const s = places.seat(st.x, st.g, st.z); if (!s || mode !== 'walk') return false; chair = s; mode = 'tosit'; T = D = 0.4; from.x = st.x; from.z = st.z; from.th = st.th; st.v = 0; return true; }
   function rise() { if (mode !== 'sat') return false; const d = who.play('stand', 1.3); mode = 'rise'; T = D = d || 0.3; return true; }
+  /* standing up from a chair pushed in at a table leaves him where no body fits: step to the nearest spot on the same floor where one does */
+  function clear() { if (stand(st.x, st.z, st.g) === stand(st.x, st.z, st.g)) return;
+    for (let r = 0.15; r <= 1.8; r += 0.15) for (let i = 0; i < 16; i++) { const a = st.th + Math.PI + i * Math.PI / 8 * (i % 2 ? 1 : -1), x = st.x + Math.sin(a) * r, z = st.z + Math.cos(a) * r, g = stand(x, z, st.g); if (g === g && Math.abs(g - st.g) < 0.3) { st.x = x; st.z = z; st.g = g; return; } } }
   /* F: out of the car when it is nearly still; on foot: sit, stand, or back into the car */
   function act() { if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); return enter(); }
 
@@ -129,7 +132,7 @@ export async function createFoot(env, drive, car) {
     else { T -= dt; st.v = 0;
       if (mode === 'tosit') { const k = sm(1 - Math.max(0, T / D)); let d = chair.th - from.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.x = from.x + (chair.x - from.x) * k; st.z = from.z + (chair.z - from.z) * k; st.th = from.th + d * k; st.g = chair.y; st.y = damp(st.y, st.g, 13, dt);
         if (T <= 0) { const dd = who.play('sit', 1.3); mode = 'sit'; T = D = dd || 0.3; } }
-      else if (T <= 0) { if (mode === 'sit') mode = 'sat'; else if (mode !== 'sat') mode = 'walk'; } }
+      else if (T <= 0) { if (mode === 'sit') mode = 'sat'; else if (mode !== 'sat') { if (mode === 'rise') clear(); mode = 'walk'; } } }
     place(dt);
     hint = mode === 'sat' ? 'stand' : mode !== 'walk' ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : nearCar() ? 'in' : '';
   }
