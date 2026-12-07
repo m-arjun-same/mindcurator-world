@@ -10,5 +10,4 @@ export default (ctx) => hostScene(ctx, { id: 'quote', fy: FY, room: [-4.3, 4.6, 
     { key: 't2', path: [[-1.5, -3.9]], at: [-2.55, -5.2], lookY: 1.75 },
     { key: 't3', path: [[-3.2, -3.7], [-3.1, -1.6]], at: [-0.5, -1.6], lookY: 0.8 }],
   desks: [
-    { model: 'office-staff-man-30', chair: [-1.5, -2.45], face: 0, top: TOP, height: 1.76 },
-    { model: 'office-staff-woman-28', chair: [0.5, -0.75], face: Math.PI, top: TOP, height: 1.66 }] });
+    { model: 'office-staff-man-30', chair: [-1.5, -2.45], face: 0, top: TOP, height: 1.76 }] });
