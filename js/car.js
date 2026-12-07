@@ -25,6 +25,7 @@ const yr = K([[-2.40, 0.76], [-2.36, 0.86], [-2.26, 0.985], [-1.95, 1.05], [-1.3
 const rw = K([[-2.40, 0.2], [-2.36, 0.42], [-2.26, 0.62], [-1.9, 0.66], [-1.3, 0.61], [-0.5, 0.59], [0.3, 0.60], [0.95, 0.72], [1.5, 0.72], [2.0, 0.68], [2.26, 0.58], [2.36, 0.42], [2.40, 0.2]]);
 
 /* right half of one cross-section, from the bottom centre round to the top centre */
+const DOOR = { z0: -0.5, z1: 0.9, open: 1.12 };
 const SPAN = 6, CTRL = 10, HALF = (CTRL - 1) * SPAN + 1, BELT_J = 5 * SPAN;   // control point 5 is the belt line
 function section(z) {
   const w = hw(z), f = yf(z), b = Math.max(yb(z), f + 0.12), r = Math.max(yr(z), b + 0.02), tw = Math.min(rw(z), w * 0.9), re = b + (r - b) * 0.9;
@@ -55,21 +56,26 @@ function bodyGeometry() {
       pos.push(x, y, zz); inArch.push(hit);
     }
   }
-  const paint = [], glass = [], trim = [];
+  const paint = [], glass = [], trim = [], dPaint = [], dGlass = [];
   const ZG0 = -1.93, ZG1 = 0.99;
   for (let s = 0; s < NS; s++) for (let j = 0; j < ring; j++) {
     const a = s * ring + j, b = s * ring + (j + 1) % ring, c = (s + 1) * ring + (j + 1) % ring, d = (s + 1) * ring + j;
     if (inArch[a] && inArch[b] && inArch[c] && inArch[d]) continue;
     const k = Math.min(j < HALF ? j : ring - j, (j + 1) % ring < HALF ? (j + 1) % ring : ring - (j + 1) % ring), zm = (zs[s] + zs[s + 1]) / 2;
     const isGlass = k >= BELT_J + 1 && zm > ZG0 && zm < ZG1, low = k < SPAN + 2 || zm > Z1 - 0.03 || zm < Z0 + 0.03;
-    (isGlass ? glass : low ? trim : paint).push(a, b, c, a, c, d);
+    /* the driver's door: the left flank from the sill to the roof rail, between the pillars. It is its own panel, hung on a hinge. */
+    const isDoor = j + 1 < HALF && k >= SPAN + 2 && k < 7 * SPAN && zm > DOOR.z0 && zm < DOOR.z1;
+    (isDoor ? (isGlass ? dGlass : dPaint) : isGlass ? glass : low ? trim : paint).push(a, b, c, a, c, d);
   }
   /* close the two ends */
   for (const s of [0, NS]) { const ci = pos.length / 3; let cy = 0; for (let j = 0; j < ring; j++) cy += pos[(s * ring + j) * 3 + 1]; pos.push(0, cy / ring, zs[s]); inArch.push(0); for (let j = 0; j < ring; j++) { const a = s * ring + j, b = s * ring + (j + 1) % ring; if (s === 0) trim.push(ci, b, a); else trim.push(ci, a, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(paint.concat(glass, trim)); g.addGroup(0, paint.length, 0); g.addGroup(paint.length, glass.length, 1); g.addGroup(paint.length + glass.length, trim.length, 2);
-  g.computeVertexNormals();
-  return g;
+  /* shade the whole skin as one surface first, so the door's edges carry the same normals as the body beside them */
+  const all = new THREE.BufferGeometry(); all.setAttribute('position', g.attributes.position); all.setIndex(paint.concat(glass, trim, dPaint, dGlass)); all.computeVertexNormals(); g.setAttribute('normal', all.attributes.normal);
+  const door = new THREE.BufferGeometry(); door.setAttribute('position', g.attributes.position); door.setAttribute('normal', g.attributes.normal);
+  door.setIndex(dPaint.concat(dGlass)); door.addGroup(0, dPaint.length, 0); door.addGroup(dPaint.length, dGlass.length, 1);
+  return { body: g, door, all };
 }
 
 /* a line drawn round the nose or tail at a given height, hugging the skin */
@@ -106,15 +112,33 @@ export function buildCar(env) {
   const paint = new THREE.MeshPhysicalMaterial({ color: 0x1a2028, metalness: 0.8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x04070a, metalness: 0.2, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.35 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: 0.2, roughness: 0.55 });
-  const skin = new THREE.Mesh(bodyGeometry(), [paint, glass, trim]); skin.castShadow = true; body.add(skin);
+  const geo = bodyGeometry(), skin = new THREE.Mesh(geo.body, [paint, glass, trim]); skin.castShadow = true; body.add(skin);
+  /* the driver's door, hinged at its front edge, with a lined inner face */
+  const hinge = new THREE.Group(), HP = new THREE.Vector3(hw(DOOR.z1) * 0.985, 0.6, DOOR.z1); hinge.position.copy(HP); body.add(hinge);
+  const lining = new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.7, metalness: 0, side: THREE.BackSide });
+  { const d = new THREE.Mesh(geo.door, [paint, glass]); d.position.copy(HP).negate(); d.castShadow = true; hinge.add(d);
+    const di = new THREE.Mesh(geo.door, [lining, lining]); di.position.copy(d.position); hinge.add(di); }
+  /* the cabin, seen only while the door is open: the inside of the shell, two seats, the wheel and the dash */
+  const cabin = new THREE.Group(); cabin.visible = false; body.add(cabin);
+  { const tub = new THREE.Mesh(geo.all, lining); tub.scale.setScalar(0.985); tub.position.y = 0.011; cabin.add(tub);
+    const hide = new THREE.MeshStandardMaterial({ color: 0x2a2623, roughness: 0.62, metalness: 0 }), parts = [];
+    for (const sx of [0.38, -0.38]) { const a = new RoundedBoxGeometry(0.5, 0.16, 0.52, 3, 0.05); a.translate(sx, 0.4, -0.12); parts.push(a);
+      const b = new RoundedBoxGeometry(0.48, 0.66, 0.13, 3, 0.05); b.rotateX(-0.22); b.translate(sx, 0.76, -0.47); parts.push(b);
+      const h = new RoundedBoxGeometry(0.26, 0.2, 0.1, 3, 0.04); h.rotateX(-0.22); h.translate(sx, 1.16, -0.56); parts.push(h); }
+    { const c = new RoundedBoxGeometry(0.2, 0.22, 1.0, 3, 0.04); c.translate(0, 0.36, 0.05); parts.push(c); const d = new RoundedBoxGeometry(1.7, 0.3, 0.34, 3, 0.08); d.translate(0, 0.82, 0.74); parts.push(d); }
+    const sm = new THREE.Mesh(mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false), hide); cabin.add(sm);
+    const wh = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.017, 10, 40), trim); wh.position.set(0.38, 0.9, 0.5); wh.rotation.x = -0.42; cabin.add(wh); }
+  let doorK = 0;
+  /* 0 shut .. 1 wide open */
+  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); hinge.rotation.y = -DOOR.open * e; cabin.visible = doorK > 0.002; }
 
   /* what you would glimpse through the arches: a dark floor pan and the arch liners */
   const pan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 4.2), trim); pan.position.y = 0.34; body.add(pan);
   /* brightwork: a fine line under the glass */
   const chrome = new THREE.MeshStandardMaterial({ color: 0x9da2a8, metalness: 1, roughness: 0.18 });
-  { const pts = []; for (let i = 0; i <= 60; i++) { const z = -1.9 + 2.86 * i / 60, s = section(z)[BELT_J + 1]; pts.push(new THREE.Vector3(s[0] + 0.004, s[1] + 0.002, z)); }
-    const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.007, 6, false), t2 = t.clone(); t2.scale(-1, 1, 1);
-    const m = new THREE.Mesh(t, chrome), m2 = new THREE.Mesh(t2, chrome); m2.material = chrome.clone(); m2.material.side = THREE.BackSide; body.add(m, m2); }
+  const beltLine = (z0, z1) => { const pts = [], n = Math.max(6, Math.round((z1 - z0) * 21)); for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n, s = section(z)[BELT_J + 1]; pts.push(new THREE.Vector3(s[0] + 0.004, s[1] + 0.002, z)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.007, 6, false); };
+  { const t2 = beltLine(-1.9, 0.96); t2.scale(-1, 1, 1); const m2 = new THREE.Mesh(t2, chrome.clone()); m2.material.side = THREE.BackSide;
+    body.add(new THREE.Mesh(beltLine(-1.9, DOOR.z0), chrome), new THREE.Mesh(beltLine(DOOR.z1, 0.96), chrome), m2); }
 
   /* light bars: a full-width white blade at the nose, a full-width red blade at the tail */
   const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.26, 0.28) });
@@ -129,8 +153,9 @@ export function buildCar(env) {
   const p2 = p1.clone(); p2.position.set(0, 0.6, -2.402); body.add(p2);
 
   /* door mirrors */
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), paint); m.scale.set(0.62, 0.52, 1.15); m.position.set(s * (hw(0.78) + 0.07), 1.0, 0.78); m.castShadow = true; body.add(m);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.12, 8), trim); st.rotation.z = s * 1.2; st.position.set(s * (hw(0.78) + 0.0), 0.965, 0.78); body.add(st); }
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), paint); m.scale.set(0.62, 0.52, 1.15); m.position.set(s * (hw(0.78) + 0.07), 1.0, 0.78); m.castShadow = true; const host = s > 0 ? hinge : body; if (s > 0) m.position.sub(HP); host.add(m);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.12, 8), trim); st.rotation.z = s * 1.2; st.position.set(s * (hw(0.78) + 0.0), 0.965, 0.78); if (s > 0) st.position.sub(HP); host.add(st); }
+  { const b = new THREE.Mesh(beltLine(DOOR.z0, DOOR.z1), chrome); b.position.copy(HP).negate(); hinge.add(b); }
 
   /* wheels */
   const wg = wheelGeometry();
@@ -165,5 +190,5 @@ export function buildCar(env) {
     for (const w of wheels) { if (w.front) w.steer.rotation.y = o.steer; w.spin.rotation.x = o.spin * w.dir; }
     body.rotation.x = o.pitch; body.rotation.z = o.roll; body.position.y = o.heave;
   }
-  return { group: car, pose, length: Z1 - Z0, wheelR: WR };
+  return { group: car, pose, door, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
 }

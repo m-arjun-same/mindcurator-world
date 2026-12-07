@@ -23,7 +23,7 @@ const PACE = { walk: 1.45, run: 4.2 };     /* ground speed (m/s) each loop was m
 /* the character the world gets: the stand-in at once, replaced by the real one as soon as its file has arrived */
 export async function createCharacter(env) {
   const g = new THREE.Group(); let cur = standIn(); g.add(cur.group);
-  const api = { group: g, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n) => cur.play(n), dispose: () => cur.dispose() };
+  const api = { group: g, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), dispose: () => cur.dispose() };
   api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
     const real = rigged(env, gltf); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
   }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; });
@@ -43,16 +43,17 @@ function rigged(env, gltf) {
   const w = { idle: 1, walk: 0, run: 0 }; let once = null, onceT = 0, onceW = 0;
   function update(dt, s) {
     const want = s.speed < 0.25 ? 'idle' : s.run && s.speed > 2.6 ? 'run' : 'walk', f = Math.min(1, dt * 7);
-    if (once) { onceT -= dt; if (onceT <= 0) { once.stop(); once = null; } }
+    if (once) { onceT -= dt; if (onceT <= 0) { const h = once.hard; once.stop(); once = null; if (h) { onceW = 0; for (const key in w) w[key] = key === 'idle' ? 1 : 0; } } }
     onceW += ((once ? 1 : 0) - onceW) * (once && once.hard ? 1 : Math.min(1, dt * 9)); if (!once) onceW = once === null && onceW < 0.02 ? 0 : onceW;
     for (const key in w) { w[key] += ((key === want ? 1 : 0) - w[key]) * f; if (A[key]) A[key].setEffectiveWeight(w[key] * (1 - onceW)); }
     if (once) once.setEffectiveWeight(onceW);
     if (A.walk) A.walk.timeScale = Math.max(0.6, Math.min(1.5, s.speed / PACE.walk)); if (A.run) A.run.timeScale = Math.max(0.7, Math.min(1.3, s.speed / PACE.run));
     mixer.update(dt);
   }
-  function play(name) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = name === 'door' ? 1.6 : 1.25; a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
+  function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
   update(0, { speed: 0, run: false });
-  return { group: root, height: HEIGHT, side, update, play, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
+  const dur = (name, speed) => (A[name] ? A[name].getClip().duration / (speed || 1.25) - 0.02 : 0);
+  return { group: root, height: HEIGHT, side, update, play, dur, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
 }
 
 /* ---- the stand-in: a smooth, neutral figure made in code. Used only when the character file cannot be loaded. ---- */

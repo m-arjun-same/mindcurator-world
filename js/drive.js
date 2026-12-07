@@ -38,6 +38,8 @@ export function createDrive(env, car, city, looks) {
   const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
   let leaving = false, target = 0, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
+  /* parked: the engine is off and the car is held exactly where it is. locked: nobody is at the wheel, so nothing can start it. */
+  let parked = false, locked = false;
 
   /* ---- route line on the road: one strip, re-laid whenever the destination changes ---- */
   const NP = 420, rpos = new Float32Array(NP * 6), ruv = new Float32Array(NP * 4), ridx = [];
@@ -70,6 +72,11 @@ export function createDrive(env, car, city, looks) {
   const docked = () => at >= 0;
 
   function step(dt, driving) {
+    if (parked) {
+      /* it starts only when the driver, seated, first touches the throttle (or reverse) */
+      if (!locked && driving && (input.gas > 0 || input.brake > 0)) { parked = false; st.lights = true; }
+      else { st.v = 0; st.brake = false; st.steer = damp(st.steer, 0, 7, dt); st.pitch = damp(st.pitch, 0, 6, dt); st.roll = damp(st.roll, 0, 6, dt); for (let i = 0; i < stops.length; i++) city.bays[i].set(at === i ? 1 : 0, at === i, clock); return; }
+    }
     const live = driving && !docked(), gas = live ? input.gas : 0, brk = live ? input.brake : 0, sIn = live ? input.steer : 0;
     /* longitudinal: throttle forward, brake, then reverse once stopped */
     let acc = 0; st.brake = false;
@@ -179,6 +186,8 @@ export function createDrive(env, car, city, looks) {
     get docked() { return docked(); }, get spinning() { return docked() && stops[at].turn && dockSpin < 1; }, get at() { return at; }, get near() { const k = nearest(); return k < 0 ? 0 : nears[k]; },
     get target() { return target < 0 ? null : stops[target]; }, get remaining() { return target < 0 ? 0 : Math.max(0, (1 - prog) * total); }, get speed() { return Math.abs(st.v) * 3.6; },
     on(a, b) { onDock = a; onLeave = b; }, setLights(v) { st.lights = v; }, setMode(m) { cam.mode = m; cam.t = 0; },
+    /* switch off and hold still; lock = no one at the wheel */
+    park(lock) { parked = true; locked = !!lock; st.v = 0; st.lights = false; st.brake = false; }, get parked() { return parked; }, get locked() { return locked; },
     setTarget(i) { target = i; layRoute(); }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); }
   };
 }

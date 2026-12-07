@@ -38,7 +38,7 @@ async function boot() {
   /* where the shadow map is coarse (the low tier) the car's own cast shadow would be a row of blocks: it keeps its soft contact shadow instead */
   if (q.span * 2 / q.shadow > 0.085) car.group.traverse((o) => { o.castShadow = false; });
   const drive = createDrive(env, car, city, looks);
-  const foot = await createFoot(env, drive, studio);
+  const foot = await createFoot(env, drive, studio, car);
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const chk = () => (loaded >= total ? res() : setTimeout(chk, 80)); chk(); });
@@ -50,7 +50,7 @@ async function boot() {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (ui.pageOpen()) return;
-    if (foot.active) { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 1; foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run; }
+    if (foot.active) { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 0; foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run; }
     if (drive.docked && drive.input.gas > 0 && (W.state === 'docked' || W.state === 'parked')) leave();
     if (driving) foot.update(dt);
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
@@ -72,11 +72,11 @@ async function boot() {
 
   await ui.reveal();
   W.state = 'start';
-  const go = () => { W.state = 'driving'; driving = true; drive.setLights(true); drive.setMode('chase'); ui.hud(true); };
+  const go = () => { W.state = 'driving'; driving = true; if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); };
   ui.start(go, () => ui.page(true));
 
   /* hooks for checking the build in a headless browser */
-  Object.assign(W, { q, drive, env, foot, studio, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, ready: studio.ready }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
+  Object.assign(W, { q, drive, car, env, foot, studio, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, ready: studio.ready }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
   if (qs.get('autostart')) ui.skipStart();
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
