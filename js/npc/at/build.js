@@ -72,6 +72,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const all = [M, W, A, B].filter(Boolean);
   if (!alive) { all.forEach((p) => p.dispose()); return { tick() {}, hint: () => '', act: () => false, dispose() {} }; }
   const rings = all.map((p) => ({ p, c: solids.circle(0, 0, 0.3) }));
+  { const _ww = new V(), wall = (x, z) => { host.localToWorld(_ww.set(x, fy + 0.6, z)); return !!(place.vox && (place.vox.solid(_ww.x, _ww.y, _ww.z) || place.vox.solid(_ww.x, _ww.y - 0.35, _ww.z))); }; M.wall = wall; }
   for (const p of all) p.blocked = near;
   const POST = [-0.25, fy, 1.6];
   M.place(POST[0], fy, POST[2], Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); W.place(AX, fy, -1.9, -PI / 2);

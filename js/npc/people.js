@@ -162,6 +162,7 @@ export function createPeople(env) {
       look: null,                    /* a point in the host's metres to turn the head to, or null */
       hand: { R: { p: new V(), w: 0, on: false, pole: new V(-0.25, -1, -0.5) }, L: { p: new V(), w: 0, on: false, pole: new V(0.25, -1, -0.5) } },   /* reach targets, in the host's metres; pole in his own axes */
       held: { R: null, L: null },    /* { obj, tilt, up } kept in the palm */
+      wall: null,                    /* (x, z) => true if something solid is there: he does not step round that way */
       blocked: null,                 /* (x, z) => true if someone stands there: he waits */
       _path: null, _res: null, _turn: null, _once: null, _onceW: 0, _yaw: 0, _pitch: 0, _wait: [],
       place(x, y, z, th) { root.position.set(x, y, z); if (th != null) { P.th = th; root.rotation.y = th; } return P; },
@@ -195,7 +196,7 @@ export function createPeople(env) {
           let mx = flat > 1e-6 ? _a.x / flat : 0, mz = flat > 1e-6 ? _a.z / flat : 0;
           if (P.blocked) { const px = root.position.x, pz = root.position.z, ahead = (h) => P.blocked(px + Math.sin(h) * 0.55, pz + Math.cos(h) * 0.55);
             if (ahead(P.th) || ahead(th)) { want = 0; P._stuck = (P._stuck || 0) + dt;
-              if (P._stuck > 0.7) { if (!P._side) P._side = Math.random() < 0.5 ? 1 : -1; let h = th + P._side * 1.2; if (ahead(h)) { h = th - P._side * 1.2; if (ahead(h)) h = null; else P._side = -P._side; }
+              if (P._stuck > 0.7) { if (!P._side) P._side = Math.random() < 0.5 ? 1 : -1; /* never into a wall or a table: a side is free only if nothing solid stands there */ const shut = (h) => ahead(h) || (P.wall && (P.wall(px + Math.sin(h) * 0.6, pz + Math.cos(h) * 0.6) || P.wall(px + Math.sin(h) * 0.3, pz + Math.cos(h) * 0.3))); let h = th + P._side * 1.2; if (shut(h)) { h = th - P._side * 1.2; if (shut(h)) h = null; else P._side = -P._side; }
                 if (h != null) { want = P._speed * 0.65; mx = Math.sin(h); mz = Math.cos(h); P.th += wrap(h - P.th) * Math.min(1, dt * 7); } } }
             else { P._stuck = Math.max(0, (P._stuck || 0) - dt * 0.4); if (!P._stuck) P._side = 0; } }
           P.v = damp(P.v, want, want > P.v ? 5 : 9, dt);

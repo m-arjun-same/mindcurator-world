@@ -31,9 +31,9 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   const mWater = new THREE.MeshStandardMaterial({ color: 0xdfeef2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.5, envMapIntensity: 1.5 }); own.push(mWater);
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0035, 1, 8), mWater); own.push(stream.geometry);
   { const y1 = SPOT.basinTop + 0.207, y0 = SPOT.basinTop + 0.012; stream.scale.y = y1 - y0; stream.position.set(SPOT.tap[0], (y0 + y1) / 2, SPOT.tap[1] - 0.1); stream.visible = false; G.add(stream); }
-  const S = SPOT.shower, NS = 110, sp = new Float32Array(NS * 6), sv = [];
+  const S = SPOT.shower, NS = 210, sp = new Float32Array(NS * 6), sv = [];
   for (let i = 0; i < NS; i++) { const a = Math.random() * PI * 2, r = Math.sqrt(Math.random()) * 0.095; sv.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r, y: Math.random() * 2, v: 3.6 + Math.random() * 1.2, sp: 1 + r * 3.2 }); }
-  const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xeaf4f7, transparent: true, opacity: 0.62, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; G.add(rain); own.push(rainG, rain.material);
+  const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xeaf4f7, transparent: true, opacity: 0.85, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; G.add(rain); own.push(rainG, rain.material);
   const steamT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(); own.push(steamT);
   const puffs = []; for (let i = 0; i < 14; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); puffs.push({ s, m, k: i / 14 }); }
   let shower = 0, showerOn = false, steam = 0, wash = 0;
@@ -49,7 +49,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
         sp[i * 6] = x; sp[i * 6 + 1] = y; sp[i * 6 + 2] = z; sp[i * 6 + 3] = x; sp[i * 6 + 4] = y - 0.13; sp[i * 6 + 5] = z; }
       rainG.attributes.position.needsUpdate = true; }
     for (const p of puffs) { const on = steam > 0.02; p.s.visible = on; if (!on) continue; p.k = (p.k + dt * 0.11) % 1; const a = p.k * 40 + puffs.indexOf(p) * 2.4;
-      p.s.position.set((S.x0 + S.x1) / 2 + Math.sin(a) * 0.35 - p.k * 0.5, fy + 0.5 + p.k * 2.0, (S.z0 + S.z1) / 2 + Math.cos(a * 0.7) * 0.35 + p.k * 0.5); const sc = 0.5 + p.k * 1.1; p.s.scale.set(sc, sc, 1); p.m.opacity = 0.36 * steam * Math.sin(p.k * PI); }
+      p.s.position.set((S.x0 + S.x1) / 2 + Math.sin(a) * 0.35 - p.k * 0.5, fy + 0.5 + p.k * 2.0, (S.z0 + S.z1) / 2 + Math.cos(a * 0.7) * 0.35 + p.k * 0.5); const sc = 0.5 + p.k * 1.1; p.s.scale.set(sc, sc, 1); p.m.opacity = 0.6 * steam * Math.sin(p.k * PI); }
     /* hands under the tap: the wrists turn over one another */
     stream.visible = wash > 0;
     if (wash > 0) { wash -= dt; if (!near(SPOT.wash, 0.5)) wash = 0; const rig = player.rig; stream.scale.x = stream.scale.z = 1 + 0.25 * Math.sin(t * 31);
@@ -62,7 +62,11 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;transition:opacity 1.6s ease;z-index:40;display:flex;align-items:center;justify-content:center;color:#d9d5cc;font:300 15px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase'; document.body.appendChild(veil);
   let sleep = null;   /* { t, ph } */
   function goSleep() { const b = SPOT.bed, p = toWorld(b.foot[0] + 0.14, b.top + 0.1, b.foot[1]); if (!foot.lie(p.x, p.y, p.z, -PI / 2 + yaw)) return false; foot.look.yaw = yaw + 0.5; foot.look.pitch = 0.5; sleep = { t: 0, ph: 0 }; return true; }
+  const _hip = new V(), _hd = new V(), _lat = new V();
   function tickSleep(dt) { const s = sleep; s.t += dt;
+    /* lying, his hands come to rest on his stomach, not held out as when he stood */
+    { const rig = player.rig; if (rig && s.ph < 3) { rig.B.Hips.getWorldPosition(_hip); rig.B.Head.getWorldPosition(_hd); _hd.sub(_hip); _hd.y = 0; _hd.normalize(); _lat.set(_hd.z, 0, -_hd.x); const k = Math.min(1, s.t / 1.3);
+        for (const [side, q] of [['R', 1], ['L', -1]]) { _w.copy(_hip).addScaledVector(_hd, 0.2 + q * 0.03).addScaledVector(_lat, q * 0.05); _w.y += 0.13; _pole.copy(_lat).multiplyScalar(q).addScaledVector(_hd, -0.2); _pole.y = -0.3; armTo(rig, side, _w, _pole, k); } } }
     if (s.ph === 0 && s.t > 2.2) { s.ph = 1; veil.textContent = ''; veil.style.opacity = '1'; }
     else if (s.ph === 1 && s.t > 4.4) { s.ph = 2; if (day) { day.set(7); veil.textContent = 'Morning  \u00b7  ' + day.time; } }
     else if (s.ph === 2 && s.t > 6.0) { s.ph = 3; veil.style.opacity = '0'; }
@@ -99,7 +103,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       else if (k === 'sink') { const it = life.takeBack(); it.main.position.set(SPOT.sink[0], TOP + 0.03, SPOT.sink[1]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(SPOT.sink[0], TOP + 0.03 + (it.plateTop || 0.012), SPOT.sink[1]); it.food.rotation.set(0, 0, 0); } junk.push({ t: 8, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } junk.push({ t: 600, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'wash') { const p = toWorld(SPOT.wash[0], fy, SPOT.wash[1]); foot.st.x = p.x; foot.st.z = p.z; foot.st.th = yaw; wash = 4.6; }
-      else if (k === 'shower') { showerOn = !showerOn; shower = 14; }
+      else if (k === 'shower') { showerOn = !showerOn; shower = 14; if (showerOn) { /* he steps under the head, facing the way out */ const p = toWorld(S.head[0] - 0.1, fy, S.head[2]); foot.st.x = p.x; foot.st.z = p.z; foot.st.th = yaw; } }
       else if (k === 'sleep') return goSleep();
       return true; },
     dispose() { alive = false; if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }

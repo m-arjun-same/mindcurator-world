@@ -42,13 +42,16 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     const it = carry, f = ctx.foot, th = f.st.th, rig = player.rig; _f.set(Math.sin(th), 0, Math.cos(th)); _r.set(-Math.cos(th), 0, Math.sin(th));
     it.eat.tick(dt);
     const sat = player.seated, base = player.w, hk = (f.who.height || 1.77) / 1.77, kind = it.kind, plate = kind !== 'coffee';
+    /* seated at a table, what he has stands on it, not on his lap: is there a top in front of him at table height? */
+    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); it.tab = at(0.2, 0.7) && at(0.35, 0.7) && !at(0.2, 0.5) && !at(0.35, 0.5) ? g + 0.742 : null; }
+    const tab = sat ? it.tab : null;
     it.w = Math.min(1, it.w + dt * 3);
     if (rig) { rig.B.Head.getWorldPosition(_m); _m.addScaledVector(UP, (it.kind === 'coffee' ? -0.05 : -0.065) * hk).addScaledVector(_f, 0.1 * hk); } else _m.copy(base).addScaledVector(UP, 1.56 * hk).addScaledVector(_f, 0.1);
     const k = it.k, H = it.hold;
     if (!plate) {
       /* the cup: by the chest standing, over the thigh seated; its lip to the mouth for a sip */
       H.tilt = it.tilt * 0.75;
-      if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
+      if (sat && tab != null) { _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, -0.08); _lip.y = tab + 0.068; } else if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
       _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.04;
       palmFor(H, 'R', th, _lip, _g);
       if (rig) { const off = arm('R', _g, it.w, 'offR'); H.obj = it.main; holdIn(rig, 'R', H, th, it.w); learn('R', off, dt); }
@@ -64,7 +67,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (it.food) { it.food.position.copy(it.main.position); it.food.position.y += it.plateTop || 0.012; it.food.quaternion.copy(it.main.quaternion); if (H.yaw) it.food.rotateY(H.yaw); }
       return;
     }
-    _l2.copy(base).addScaledVector(_f, -0.2).addScaledVector(UP, 0.585 * hk); toHost(it.main, _l2, th);
+    if (tab != null) { _l2.copy(base).addScaledVector(_f, -0.15); _l2.y = tab; } else _l2.copy(base).addScaledVector(_f, -0.2).addScaledVector(UP, 0.585 * hk); toHost(it.main, _l2, th);
     const gone = !it.food || !it.food.visible, up = k > 0.02 && !gone;
     /* where the food's lip is: on the plate, or on its way to the mouth */
     _lip.copy(_l2).addScaledVector(UP, (it.plateTop || 0.012) + (H.lipY || 0)).addScaledVector(_f, -(H.lipR || 0)); if (up) { _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.05; }
