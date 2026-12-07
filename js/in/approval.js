@@ -52,8 +52,8 @@ export default async function ({ env, manager, M: M0 }, host) {
       for (const z of [-2.6, 0, 2.6]) L.spot(gx - 1.3, cy, z); }
   }
 
-  /* ---------- the lift lobby at the foot of the right leg: a bench, the step, a light over the door ---------- */
-  { const x0 = RM.bx0, x1 = RM.bx1, zc = 1.6; Fd.bench((x0 + x1) / 2, y0, RM.bz0 + 0.36, 1.5, 0); L.framed(note(env, 1.5, 1.9, { k: 'Lift to the viewing room', t: ST.headline || [], ts: 9.5 }), 1.5, 1.9, (x0 + x1) / 2, y0 + 1.65, RM.bz0 + 0.035, 0); L.wash((x0 + x1) / 2, y0 + 1.7, RM.bz0 + 0.08, 2.2, 2.8, 0);
+  /* ---------- the lift lobby at the foot of the right leg: the step, a light over the door ---------- */
+  { const x0 = RM.bx0, x1 = RM.bx1, zc = 1.6; L.framed(note(env, 1.5, 1.9, { k: 'Lift to the viewing room', t: ST.headline || [], ts: 9.5 }), 1.5, 1.9, (x0 + x1) / 2, y0 + 1.65, RM.bz0 + 0.035, 0); L.wash((x0 + x1) / 2, y0 + 1.7, RM.bz0 + 0.08, 2.2, 2.8, 0);
     L.pendant((x0 + x1) / 2, RM.BC - 0.04, 1.2, 0.5, 0.2); L.pool((x0 + x1) / 2, y0 + 0.02, 0.5, 2.0, 5.0); K.box('green', 0.03, RM.BC - 0.3, 0.03, x0 + 0.04, RM.BC / 2, RM.bz1 - 0.3); }
 
   for (const m of KW.done(G)) { m.castShadow = false; m.receiveShadow = false; }

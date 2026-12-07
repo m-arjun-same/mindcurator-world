@@ -119,6 +119,8 @@ export async function createFoot(env, drive, car) {
     const want = mode === 'lift' && look.cap ? Math.min(look.dist, look.cap) : roofY ? Math.min(look.dist, 2.7) : look.dist, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
     let d = want;
     for (let i = 1; i <= 12; i++) { const k = want * i / 12, x = hx + sx * k, y = hy + sy * k + 0.2, z = hz + sz * k; if (solids.blocked(x, z, 0.2) || places.solid(x, y, z) || places.solid(x, y - 0.25, z) || places.solid(x, y + 0.2, z)) { d = Math.max(0.45, want * (i - 1.5) / 12); break; } }
+    /* squeezed against a wall: look through his eyes rather than at the back of his head */
+    if (d < 0.9) d = 0.05; who.group.visible = d >= 0.9;
     const cx = hx + sx * d, cz = hz + sz * d; let cy = hy + sy * d + 0.25; const gy = places.ground(cx, cz, st.g);
     cy = Math.max((gy === gy ? gy : st.y) + 0.3, cy); if (roofY) cy = Math.min(roofY - 0.25, cy);
     ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6, hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
