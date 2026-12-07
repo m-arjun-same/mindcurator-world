@@ -9,7 +9,7 @@ import { CANCEL, handFrame } from './people.js';
 
 const Y = 0.15, STEP = 2.5, A0 = 30.5, A1 = 322;
 const ARMS = [[-1, 0], [1, 0], [0, 1]];
-const MODELS = ['street-man-33', 'street-man-68'];
+const MODELS = ['street-man-33', 'street-woman-24', 'street-man-68'];
 const TINTS = [null, [0.62, 0.7, 0.92], [0.95, 0.82, 0.66], [0.55, 0.56, 0.6], [0.78, 0.92, 0.8], [0.9, 0.7, 0.7]];
 /* where the way in is, in each place's own metres (as its people know it: js/npc/at/<id>.js), for those on the ground floor */
 const DOORS = { 'free-sample': [-0.65, 0.08, -0.15], quote: [0, 0.1, 3.8], papers: [-1.3, 0.28, 0.9], handover: [12.1, 0.1, 1.0], contact: [-0.9, 0.055, 3.2], showroom: [-11.6, 0.35, 4.4] };
@@ -18,13 +18,14 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Ma
 export function createCrowd(env, { people, player, solids, places, drive, foot, q }) {
   const N = q.tier === 0 ? 3 : q.tier === 1 ? 6 : 9, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;
   const G = new THREE.Group(); G.userData.ghost = true; env.scene.add(G);
+  const cap = () => { const d = window.MCW && MCW.day; return d && d.night > 0.6 ? Math.ceil(N / 3) : N; };
   const list = [], lanes = [], benches = [], doors = []; let state = 0, clock = 0, t = 0, serial = 0;
   const _v = new THREE.Vector3();
   /* a phone for the hand that makes a call or reads a message: a dark slab of glass with rounded corners, one to a walker, shown only then */
   const phoneGeo = (() => { const w = 0.07, h = 0.146, r = 0.011, sh = new THREE.Shape(); sh.moveTo(-w / 2 + r, -h / 2); sh.lineTo(w / 2 - r, -h / 2); sh.absarc(w / 2 - r, -h / 2 + r, r, -Math.PI / 2, 0); sh.lineTo(w / 2, h / 2 - r); sh.absarc(w / 2 - r, h / 2 - r, r, 0, Math.PI / 2); sh.lineTo(-w / 2 + r, h / 2); sh.absarc(-w / 2 + r, h / 2 - r, r, Math.PI / 2, Math.PI); sh.lineTo(-w / 2, -h / 2 + r); sh.absarc(-w / 2 + r, -h / 2 + r, r, Math.PI, Math.PI * 1.5);
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2, curveSegments: 6 }); g.rotateX(Math.PI / 2); g.translate(0, 0.0052, 0); return g; })();   /* lies in the palm: long way along z, face up y */
   const phoneMat = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.22, metalness: 0.5, envMapIntensity: 0.9 });
-  const _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _o = new THREE.Vector3();
+  const _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _o = new THREE.Vector3(); const _e1 = new THREE.Vector3(), _ex = new THREE.Vector3(), _ey = new THREE.Vector3(), _ez = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _eq = new THREE.Quaternion();
 
   /* the lanes: each street, each side, a string of points 2.5 m apart along the pavement, kept clear of lamps, trees and walls */
   function lay() {
@@ -50,6 +51,16 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
 
   const others = (W, x, z, r) => { for (const o of list) if (o !== W && o.P && Math.hypot(o.P.pos.x - x, o.P.pos.z - z) < r) return true; return false; };
   const carNear = (x, z, r) => !foot.active && Math.abs(drive.st.v) > 1.2 && Math.hypot(drive.st.x - x, drive.st.z - z) < r;
+  /* the car itself, moving or parked: nobody walks into it */
+  const inCar = (x, z, m) => { const c = drive.st, dx = x - c.x, dz = z - c.z; if (Math.abs(dx) + Math.abs(dz) > 9) return false; const s = Math.sin(c.th), k = Math.cos(c.th); return Math.abs(dx * s + dz * k) < 2.45 + m && Math.abs(dx * k - dz * s) < 1.05 + m; };
+  /* it is coming at him: he gets out of its line, to the side he is already on, as far as there is room */
+  function dodge(W) {
+    const P = W.P, c = drive.st; if (foot.active || P.seated || Math.abs(c.v) < 1.5) return;
+    const sg = Math.sign(c.v), fx = Math.sin(c.th) * sg, fz = Math.cos(c.th) * sg, dx = P.pos.x - c.x, dz = P.pos.z - c.z, along = dx * fx + dz * fz, lat = dx * fz - dz * fx;
+    if (along < -1 || along > 3 + Math.abs(c.v) * 1.3 || Math.abs(lat) > 2.2) return;
+    for (const sd of [lat >= 0 ? 1 : -1, lat >= 0 ? -1 : 1]) for (const far of [3.4, 2.6]) { const k = sd * far - lat, x = P.pos.x + fz * k, z = P.pos.z - fx * k; if (solids.blocked(x, z, 0.3)) continue;
+      if (!P._path) P._path = []; if (W.dodged) P._path.shift(); P._path.unshift(new THREE.Vector3(x, P.pos.y, z)); W.dodged = 1.6; W.pace0 = W.pace0 || P._speed || P.pace; P._speed = Math.max(P.pace * 1.9, 2.4); return; }
+  }
 
   /* a walker's track: on his own side of the lane (keep left), a little off the line so no two tread the same stones */
   const on = (W, p) => [p.x + W.lane.l[0] * W.lane.side * W.off, Y, p.z + W.lane.l[1] * W.lane.side * W.off];
@@ -64,8 +75,10 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     try {
       await P.go([[way[0] - fx * 1.5, Y, way[1] - fz * 1.5], [way[0], Y, way[1]], [b.x, Y, b.z]]);
       await P.turn(b.th); P.seated = true; await P.once('Sit down');
+      /* his hands come to rest on his thighs */
+      for (const [sd, q] of [['R', -1], ['L', 1]]) P.reach(sd, P.pos.x - fx * 0.2 + ax * q * 0.15, Y + 0.6, P.pos.z - fz * 0.2 + az * q * 0.15);
       const till = t + rnd(18, 45); while (t < till) { P.look = Math.random() < 0.5 ? null : new THREE.Vector3(P.pos.x + Math.sin(b.th + rnd(-1, 1)) * 8, 1.4, P.pos.z + Math.cos(b.th + rnd(-1, 1)) * 8); await P.wait(rnd(3, 7)); }
-      P.look = null; P.seated = false; await P.once('Stand up');
+      P.look = null; P.drop('R'); P.drop('L'); await P.wait(0.3); P.seated = false; await P.once('Stand up');
       await P.go([[way[0], Y, way[1]], [way[0] - fx * 1.5, Y, way[1] - fz * 1.5]]);
     } finally { b.by = null; W.bench = null; }
   }
@@ -77,7 +90,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     /* look both ways; wait for the road to be clear */
     P.look = new THREE.Vector3(cx + u[0] * 30, 1.2, cz + u[1] * 30); await P.wait(rnd(0.8, 1.6)); P.look = new THREE.Vector3(cx - u[0] * 30, 1.2, cz - u[1] * 30); await P.wait(rnd(0.6, 1.2));
     await P.until(() => !carNear(cx, cz, 34), 30); P.look = null;
-    await P.go([at(s * 6.3, 0), at(-s * 6.3, 0), at(-s * 7.3, Y)], P.pace * 1.12);
+    W.crossing = true; try { await P.go([at(s * 6.3, 0), at(-s * 6.3, 0), at(-s * 7.3, Y)], P.pace * 1.12); } finally { W.crossing = false; }
     W.lane = lanes.find((x) => x.ai === L.ai && x.side === -s); W.i = 0; W.dir = 1;
     await P.go([on(W, W.lane.pts[0])]);
   }
@@ -97,7 +110,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
       while (n-- > 0) { const j = W.i + W.dir; if (j < 0 || j >= L.pts.length || !L.pts[j]) { end = true; break; } W.i = j; pts.push(on(W, L.pts[j])); }
       if (pts.length) await P.go(pts);
       if (end) { if (W.i <= 1 && Math.random() < 0.75) { await cross(W); continue; } await P.wait(rnd(0.5, 2)); if (P.has('Look around')) await P.once('Look around'); W.dir = -W.dir; W.off = -W.off; continue; }
-      const r = Math.random();
+      const r = api.want != null ? api.want : Math.random();
       if (r < 0.16 && P.has('Look around')) { await P.wait(0.3); await P.once('Look around'); }
       else if (r < 0.32 && P.has('Phone call')) { P.loop = 'phone'; await P.wait(rnd(9, 20)); P.loop = 'idle'; await P.wait(0.8); }
       else if (r < 0.46 && P.has('Texting')) { P.loop = 'text'; await P.wait(rnd(6, 14)); P.loop = 'idle'; await P.wait(0.8); }
@@ -110,7 +123,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   /* where to set someone down: on a lane, not near, not far, ahead of the car if it is moving; or coming out of a door */
   function spot() {
     const px = player.w.x, pz = player.w.z, moving = !foot.active && Math.abs(drive.st.v) > 3, fx = Math.sin(drive.st.th), fz = Math.cos(drive.st.th), c = [];
-    if (Math.random() < 0.25) { const ds = doors.filter((d) => { const k = Math.hypot(d.x - px, d.z - pz); return k > 14 && k < FAR - 10 && !(d.place.it && foot.inside); }); if (ds.length) return { door: pick(ds) }; }
+    if (api.wantDoor || Math.random() < 0.25) { const ds = doors.filter((d) => { const k = Math.hypot(d.x - px, d.z - pz); return k > 14 && k < FAR - 10 && !(d.place.it && foot.inside); }); if (ds.length) return { door: pick(ds) }; }
     for (const lane of lanes) for (let i = 0; i < lane.pts.length; i++) { const p = lane.pts[i]; if (!p) continue; const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz);
       if (d < NEAR || d > FAR - 12) continue; if (moving && dx * fx + dz * fz < 0) continue; if (others(null, p.x, p.z, 7)) continue; c.push({ lane, i }); }
     return c.length ? pick(c) : null;
@@ -119,10 +132,10 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   async function add(W) {
     const s = spot(); if (!s) { W.idle = true; return; } W.idle = false; W.busy = true;
     const model = MODELS[W.k % MODELS.length], tint = TINTS[Math.floor(W.k / MODELS.length) % TINTS.length];
-    let P; try { P = await people.spawn({ model, host: G, height: (model === 'street-man-68' ? 1.69 : 1.76) + rnd(-0.03, 0.04), speed: rnd(1.0, 1.35), tint: tint && new THREE.Color(tint[0], tint[1], tint[2]) }); } catch (e) { W.busy = false; return; }
+    let P; try { P = await people.spawn({ model, host: G, height: (model === 'street-man-68' ? 1.69 : model === 'street-woman-24' ? 1.63 : 1.76) + rnd(-0.03, 0.04), speed: rnd(1.0, 1.35), tint: tint && new THREE.Color(tint[0], tint[1], tint[2]) }); } catch (e) { W.busy = false; return; }
     W.phone = new THREE.Mesh(phoneGeo, phoneMat); W.phone.visible = false; W.phone.userData.ghost = true; G.add(W.phone); W.held = 0;
     W.P = P; W.gone = false; W.bench = null; W.off = rnd(0.25, 0.6) * (Math.random() < 0.5 ? 1 : -1); W.ring = solids.circle(0, 0, 0.28);
-    P.blocked = (x, z) => (player.on && Math.hypot(x - player.w.x, z - player.w.z) < 0.6) || others(W, x, z, 0.5);
+    P.blocked = (x, z) => (player.on && Math.hypot(x - player.w.x, z - player.w.z) < 0.6) || others(W, x, z, 0.5) || (!W.dodged && inCar(x, z, 0.25));
     if (s.door) { const d = s.door; W.lane = d.ln.lane; W.i = d.ln.i; W.dir = Math.random() < 0.5 ? 1 : -1; W.from = d; const a = W.lane.pts[W.i]; P.place(d.x, d.y, d.z, Math.atan2(a.x - d.x, a.z - d.z)); }
     else { W.lane = s.lane; W.i = s.i; W.dir = Math.random() < 0.5 ? 1 : -1; W.off = Math.abs(W.off) * (W.dir > 0 ? 1 : -1); const p = on(W, s.lane.pts[s.i]); P.place(p[0], Y, p[2], Math.atan2(W.lane.u[0] * W.dir, W.lane.u[1] * W.dir)); }
     W.busy = false; const me = ++serial; W.me = me;
@@ -130,8 +143,8 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   }
   function drop(W) { if (!W.P) return; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P.dispose(); W.P = null; }
 
-  return {
-    list, lanes, benches, doors,
+  const api = {
+    list, lanes, benches, doors, want: null, wantDoor: false,
     update(dt) {
       t += dt;
       if (state === 0) { if (!player.on && !(drive.st && Math.abs(drive.st.v) > 0.5) && t < 6) return; state = 1;
@@ -141,13 +154,26 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
       const rest = q.tier === 0 && foot.inside; G.visible = !rest; if (rest) return;
       clock -= dt; if (clock <= 0) { clock = 0.5; const px = player.w.x, pz = player.w.z;
         for (const W of list) { if (W.busy) continue;
-          if (W.P && (W.gone || Math.hypot(W.P.pos.x - px, W.P.pos.z - pz) > FAR)) drop(W);
-          if (!W.P) { add(W); break; } } }
-      for (const W of list) if (W.P) { const P = W.P; P.tick(dt); W.ring.x = P.pos.x; W.ring.z = P.pos.z;
+          /* after dark the streets thin out: one in three stays */
+          const late = W.k >= cap();
+          if (W.P && (W.gone || Math.hypot(W.P.pos.x - px, W.P.pos.z - pz) > (late ? 26 : FAR))) drop(W);
+          if (!W.P && !late) { add(W); break; } } }
+      for (const W of list) if (W.P) { const P = W.P;
+        if (W.dodged) { W.dodged -= dt; if (W.dodged <= 0) { W.dodged = 0; if (W.pace0) { P._speed = W.pace0; W.pace0 = 0; } } } else dodge(W);
+        /* caught on the crossing with the car coming: he hurries */
+        if (W.crossing && P._path && carNear(P.pos.x, P.pos.z, 30)) P._speed = Math.max(P._speed, P.pace * 1.7);
+        P.tick(dt); W.ring.x = P.pos.x; W.ring.z = P.pos.z;
         /* the phone comes out a moment after the arm starts up, and goes a moment before it is down */
         const use = P.loop === 'phone' || P.loop === 'text'; W.held = use ? Math.min(1, W.held + dt * 1.6) : Math.max(0, W.held - dt * 4);
         const show = W.held > 0.45; W.phone.visible = show;
-        if (show) { handFrame(P.rig, 'L', _hp, _hq); _o.set(0, 0.014, 0.012).applyQuaternion(_hq); W.phone.position.copy(_hp).add(_o); W.phone.quaternion.copy(_hq); } }
+        if (show) { handFrame(P.rig, 'L', _hp, _hq); _o.set(0, 0.026, 0.02).applyQuaternion(_hq); W.phone.position.copy(_hp).add(_o); W.phone.quaternion.copy(_hq);
+          /* on a call it lies along the cheek, from the ear towards the mouth, under the hand that holds it */
+          if (P.loop === 'phone') W.call = true; else if (W.held <= 0.45 || P.loop === 'text') W.call = false;
+          if (W.call) { const k = Math.min(1, (W.held - 0.45) / 0.45), e = k * k * (3 - 2 * k), th = P.th + (W.hostYaw || 0), fx = Math.sin(th), fz = Math.cos(th), lx = Math.cos(th), lz = -Math.sin(th);
+            P.rig.B.Head.getWorldPosition(_e1); G.worldToLocal(_e1); _ey.set(-fx * 0.42, 0.9, -fz * 0.42).normalize(); _ez.set(lx, 0.12, lz).normalize(); _ex.crossVectors(_ey, _ez).normalize(); _ez.crossVectors(_ex, _ey);
+            _e1.x += lx * 0.088 + fx * 0.012; _e1.z += lz * 0.088 + fz * 0.012; _e1.y += 0.075 - 0.05; _m4.makeBasis(_ex, _ey, _ez); _eq.setFromRotationMatrix(_m4);
+            W.phone.position.lerp(_e1, e); W.phone.quaternion.slerp(_eq, e); } } }
     }
   };
+  return api;
 }

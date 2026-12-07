@@ -111,7 +111,8 @@ export async function createFoot(env, drive, car) {
     if (seated) { /* the move itself carries him between the seat and the road; the seat in our car is lower than the one the move was made for */
       const q = seat(), k = Math.max(0, Math.min(1, T / D)), s = seated === 'alight' ? k : 1 - k, sink = Math.max(0, 0.59 * who.height / 1.78 - SEAT.h) * s * s;
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
-    } else { who.group.position.set(st.x, st.y, st.z); who.group.rotation.y = st.th; }
+    } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
+    else { who.group.position.set(st.x, st.y, st.z); who.group.rotation.y = st.th; }
     who.update(dt, { speed: mode === 'walk' ? st.v : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && st.run, seated: mode === 'sit' || mode === 'sat' });
     /* the camera: behind and above, pulled in where a wall or a ceiling is in the way */
     const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
@@ -131,7 +132,8 @@ export async function createFoot(env, drive, car) {
     if (!active) { hint = canExit() && drive.speed < 4 ? 'out' : ''; return; }
     lifts.update(dt);
     solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
-    if (mode === 'walk') { const n = Math.max(1, Math.round(dt / (1 / 120))); for (let i = 0; i < n; i++) step(dt / n); }
+    if (mode === 'lie') { st.v = 0; bed.k = Math.min(1, bed.k + dt * 1.4); }
+    else if (mode === 'walk') { const n = Math.max(1, Math.round(dt / (1 / 120))); for (let i = 0; i < n; i++) step(dt / n); }
     else if (mode === 'lift') { if (ride.step(dt) === 'done') { mode = 'walk'; ride = null; look.cap = 0; st.pace = 0; } }
     else if (mode === 'seq') { T -= dt; st.v = 0; const c = seq[si]; if (c.run) c.run(1 - Math.max(0, T / D));
       if (T <= 0) { if (seated) { const b = beside(); st.x = b.x; st.z = b.z; st.th = drive.st.th; if (seated === 'alight') seated = ''; } si++; if (!seq) return; if (si >= seq.length) { seq = null; mode = 'walk'; st.pace = 0; } else { T = D = seq[si].t; if (seq[si].on) seq[si].on(); if (!active) return; } } }
@@ -143,8 +145,12 @@ export async function createFoot(env, drive, car) {
     place(dt);
     hint = mode === 'sat' ? 'stand' : mode !== 'walk' ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : lifts.near(st.x, st.g, st.z) ? 'lift' : nearCar() ? 'in' : '';
   }
+  /* lying down (a bed): feet at (x, y, z), head the other way from th; the view stays where he stood. wake() stands him back there */
+  const bed = { x: 0, y: 0, z: 0, th: 0, k: 0 };
+  function lie(x, y, z, th) { if (!active || mode !== 'walk') return false; bed.x = x; bed.y = y; bed.z = z; bed.th = th; bed.k = 0; mode = 'lie'; st.v = 0; return true; }
+  function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
-    st, input, look, act, exit, enter, update, sit, rise, stand,
+    lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
     get active() { return active; }, get mode() { return mode; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
