@@ -1,7 +1,7 @@
 /* Mind Curator World — Handover: two volumes reaching toward each other across a plaza.
    Left: dark bronze, tall textured panels, upper storeys cantilevered. Right: pale limestone with deep punched windows,
    its upper part cantilevered over a chamfered soffit. One slender glass bridge with a timber soffit joins them. */
-import { THREE, V, metreUV, kit, plaque, tree, shrubs, planter, bench, bikeRack, lamp, rnd } from '../kit.js';
+import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd } from '../kit.js';
 
 export const plot = { w: 52, d: 30 };
 
@@ -17,9 +17,9 @@ export default async function ({ env, manager, M }, G) {
   lime.color.setRGB(1.5, 1.42, 1.27);
   const soff = M.white.clone(); soff.color.set(0xe4dccd);
   M = Object.assign({}, M, {
-    bzA: bzc(0x5a4636, 0.42), bzB: bzc(0x43352a, 0.5), bzC: bzc(0x2e2520, 0.55), bzD: std({ color: 0x1d1814, metalness: 0.9, roughness: 0.45 }),
+    bzA: bzc(0x3d352e, 0.46), bzB: bzc(0x2f2925, 0.52), bzC: bzc(0x24201d, 0.58), bzD: std({ color: 0x141211, metalness: 0.9, roughness: 0.45 }),
     lime, soff, frame: std({ color: 0x4a4d50, metalness: 0.8, roughness: 0.4 }),
-    winG: std({ color: 0x6f7f84, metalness: 1, roughness: 0.07, envMapIntensity: 1.25 })
+    winG: roomGlass(env, { bay: 1.4, fl: SH, seed: 21, warm: 0.5, glow: 0.3, lit: 0.6, color: 0x39454a, env: 1.2 })
   });
   const K = kit(M), R = rnd(9081);
   const pickOf = (a) => a[Math.floor(R() * a.length) % a.length];
@@ -64,11 +64,11 @@ export default async function ({ env, manager, M }, G) {
   K.box('bzD', AT - AX0 - 0.5, 0.12, Z1 - Z0 - 0.5, (AT + AX0) / 2, H + 0.06, (Z0 + Z1) / 2);
 
   /* ================= the limestone volume ================= */
-  K.box('winG', BX1 - BX0 - 1.0, H - SH, Z1 - Z0 - 1.0, (BX0 + BX1) / 2, (H + SH) / 2, (Z0 + Z1) / 2);
-  K.box('winG', BX0 - BT, H - YC, Z1 - Z0 - 1.0, (BT + BX0) / 2 + 0.5, (H + YC) / 2, (Z0 + Z1) / 2);
+  K.box('winG', BX1 - BX0 - 1.6, H - SH, Z1 - Z0 - 1.6, (BX0 + BX1) / 2, (H + SH) / 2, (Z0 + Z1) / 2);
+  K.box('winG', BX0 - BT, H - YC, Z1 - Z0 - 1.6, (BT + BX0) / 2 + 0.5, (H + YC) / 2, (Z0 + Z1) / 2);
   K.box('lobby', BX1 - BX0 - 3.05, SH, Z1 - Z0 - 3.05, (BX0 + BX1) / 2 + 1.075, SH / 2, (Z0 + Z1) / 2 - 1.075);
   /* a band of wall with openings cut in it; each opening gets a recessed dark frame (the glass is the core behind) */
-  const T = 0.55;
+  const T = 0.85;
   const wall = (f, s, o, u0, u1, y0, y1, opens, framed = true) => {
     const c = o - s * T, pc = (a, b, lo, hi) => { if (b - a > 0.01 && hi - lo > 0.01) onFace('lime', f, s, c, (a + b) / 2, (lo + hi) / 2, b - a, hi - lo, T); };
     let u = u0;
@@ -80,8 +80,8 @@ export default async function ({ env, manager, M }, G) {
     pc(u, u1, y0, y1);
   };
   const windows = (u0, u1, fy, keepOut) => { const o = []; let u = u0 + 0.9 + R() * 1.3;
-    while (u < u1 - 1.9) { const w = pickOf([1.0, 1.05, 1.1, 2.3, 2.5, 2.8]); if (u + w > u1 - 0.9) break;
-      if (!keepOut || u + w < keepOut[0] || u > keepOut[1]) o.push({ a: u, b: u + w, lo: fy + 0.8, hi: fy + 3.15 }); u += w + 1.0 + R() * 1.7; }
+    while (u < u1 - 1.9) { const w = pickOf([1.1, 1.2, 2.6, 2.9, 3.2, 3.2]); if (u + w > u1 - 0.9) break;
+      if (!keepOut || u + w < keepOut[0] || u > keepOut[1]) o.push({ a: u, b: u + w, lo: fy + 0.6, hi: fy + 3.3 }); u += w + 0.9 + R() * 1.5; }
     return o; };
   const limeWall = (f, s, o, u0, u1, i0, i1, special) => { for (let i = i0; i < i1; i++) { const sp = special && special(i); wall(f, s, o, u0, u1, i * SH, (i + 1) * SH, sp || windows(u0, u1, i * SH)); } };
   const BZ = [-8, -5];                                                                /* where the bridge lands (z) */
@@ -116,8 +116,8 @@ export default async function ({ env, manager, M }, G) {
   { const p = plaque(env, 'Handover', 2.8, 0.8, { bg: '#3b322a', fg: '#f4efe6', edge: 0x1c1815, size: 0.52, glow: 0.3 }); p.position.set(10.9, 1.95, Z1 + 0.07); G.add(p); }
 
   /* ================= the bridge: clear glass, slim frame, warm timber underneath ================= */
-  { const y = 2 * SH, x0 = AX1 - 0.25, x1 = BX0 + 0.25, L = x1 - x0, cx = (x0 + x1) / 2, zc = (BZ[0] + BZ[1]) / 2, w = BZ[1] - BZ[0], h = 3.3;
-    K.box('steelW', L, 0.22, w, cx, y - 0.11, zc); K.box('cedar', L, 0.07, w - 0.06, cx, y - 0.255, zc, 'z');
+  { const y = 2 * SH, x0 = AX1 - 0.25, x1 = BX0 + 0.25, L = x1 - x0, cx = (x0 + x1) / 2, zc = (BZ[0] + BZ[1]) / 2, w = BZ[1] - BZ[0], h = 3.5;
+    K.box('steelW', L, 0.5, w, cx, y - 0.25, zc); K.box('cedar', L, 0.07, w + 0.3, cx, y - 0.53, zc, 'z');
     for (const z of BZ) { K.box('dark', L, 0.34, 0.07, cx, y - 0.13, z); K.box('glassClear', L, h, 0.03, cx, y + h / 2, z); K.box('alu', L, 0.09, 0.09, cx, y + h, z); K.box('alu', L, 0.07, 0.08, cx, y + 0.035, z); }
     const n = 9; for (let i = 0; i <= n; i++) { const x = x0 + 0.3 + i * (L - 0.6) / n; for (const z of BZ) K.box('alu', 0.07, h, 0.08, x, y + h / 2, z); K.box('alu', 0.07, 0.09, w, x, y + h, zc); }
     K.box('glassClear', L, 0.03, w, cx, y + h + 0.06, zc); K.box('alu', L, 0.06, 0.06, cx, y + h + 0.03, zc);
