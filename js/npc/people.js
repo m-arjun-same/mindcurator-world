@@ -54,6 +54,8 @@ const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 function basis(m, fd, n) { _z.copy(fd).normalize(); _y.copy(n).addScaledVector(_z, -n.dot(_z)).normalize(); _x.crossVectors(_y, _z); return m.makeBasis(_x, _y, _z); }
 /* the hand as it is: which way the fingers point, which way the palm faces */
 function handAxes(rig, side, fd, n) { const a = rig[side], s = side === 'R' ? 'Right' : 'Left'; a[2].getWorldPosition(_a); a[3].getWorldPosition(_b); fd.subVectors(_b, _a).normalize(); rig.B[s + 'HandIndex1'].getWorldPosition(_c); rig.B[s + 'HandPinky1'].getWorldPosition(_d); _c.sub(_d); n.crossVectors(fd, _c).normalize(); if (side === 'R') n.negate(); }
+/* the palm of a hand as it is now (world): where it is, and a turn whose z runs along the fingers and y out of the palm */
+export function handFrame(rig, side, pos, quat) { handAxes(rig, side, _cfd, _cn); palmOf(rig, side, pos); quat.setFromRotationMatrix(basis(_m1, _cfd, _cn)); }
 /* where the palm must be (world) for the thing's lip (the point that goes to the mouth, or stands on the table) to be at `lip`.
    it: see holdIn. th: the holder's heading (world). */
 export function palmFor(it, side, th, lip, out) {
@@ -122,6 +124,9 @@ export function createPeople(env) {
   const hip = (root) => { let y = 1; root.traverse((o) => { if (o.name === 'Hips') y = o.position.y; }); return y; };
 
   function loadMotions() { return motions || (motions = getLoader().then((l) => l.loadAsync(DIR + 'motions.glb' + ver())).then((g) => { refHip = hip(g.scene); const m = {}; for (const c of g.animations) m[c.name] = c; return m; })); }
+  /* more clips, in a file of their own, for those who need them (the street: a phone call, texting, a look round) */
+  const more = new Map();
+  function loadMore(name) { let p = more.get(name); if (!p) { p = Promise.all([loadMotions(), getLoader().then((l) => l.loadAsync(DIR + name + '.glb' + ver()))]).then(([m, g]) => { for (const c of g.animations) if (!m[c.name]) { /* standing clips: the hips keep the body's own height */ c.tracks = c.tracks.filter((t) => !/Hips\.position$/.test(t.name)); m[c.name] = c; } return m; }); more.set(name, p); } return p; }
   function loadModel(name) {
     let m = models.get(name); if (m) { m.refs++; return m.ready; }
     m = { refs: 1, ready: null, gltf: null }; models.set(name, m);
@@ -144,10 +149,12 @@ export function createPeople(env) {
     const root = new THREE.Group(), body = cloneSkinned(tpl.gltf.scene); root.add(body); root.userData.ghost = true;
     let top = 1.77; body.updateMatrixWorld(true); body.traverse((b) => { if (b.name === 'HeadTop_End') top = b.getWorldPosition(_a).y; });
     const H = o.height || 1.74, k = H / top; body.scale.setScalar(k);
+    /* the same person twice in one street: the second in clothes of another shade */
+    const dyed = []; if (o.tint) body.traverse((b) => { if (b.isMesh && /outfit|suit|shirt|trouser/i.test(b.material.name)) { const m = b.material.clone(); m.color.multiply(o.tint); b.material = m; dyed.push(m); } });
     const rig = rigOf(body), mixer = new THREE.AnimationMixer(body), hipK = hip(body) / refHip, A = {};
     const action = (name) => { if (A[name]) return A[name]; const src = clips[name]; if (!src) return null; const c = src.clone(); for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= hipK; } return (A[name] = mixer.clipAction(c)); };
     const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 2; blob.userData.ghost = true; blob.scale.set(0.85, 1, 0.85); o.host.add(blob); o.host.add(root);
-    const LOOPS = { idle: 'Idle', walk: 'Walk', sit: 'Sit idle', talk: 'Talk', talk2: 'Talk with gestures' }, w = {}, seed = Math.random() * 100;
+    const LOOPS = { idle: 'Idle', walk: 'Walk', sit: 'Sit idle', talk: 'Talk', talk2: 'Talk with gestures', phone: 'Phone call', text: 'Texting' }, w = {}, seed = Math.random() * 100;
     for (const key in LOOPS) { const a = action(LOOPS[key]); w[key] = 0; if (a) { a.play(); a.setEffectiveWeight(0); a.time = Math.random() * a.getClip().duration; } }
     w.idle = 1; if (A.Idle) A.Idle.timeScale = 0.85 + Math.random() * 0.3;
     const P = {
@@ -164,6 +171,7 @@ export function createPeople(env) {
       turn(to) { const th = Array.isArray(to) ? Math.atan2(to[0] - root.position.x, to[1] - root.position.z) : to; return quiet(new Promise((res, rej) => { if (P._turn) P._turn[2](CANCEL); P._turn = [th, res, rej]; })); },
       /* a one-off move laid over the loops: 'Wave' | 'Point' | 'Sit down' | 'Stand up'. Resolves as it ends. */
       once(name, speed = 1) { const a = action(name); if (!a) return Promise.resolve(); if (P._once) { P._once.a.stop(); P._once.rej(CANCEL); } a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed; a.play(); a.setEffectiveWeight(0); return quiet(new Promise((res, rej) => { P._once = { a, t: a.getClip().duration / speed, res, rej }; })); },
+      has(name) { return !!clips[name]; },
       wait(sec) { return quiet(new Promise((res, rej) => P._wait.push({ t: sec, res, rej }))); },
       until(fn, timeout = 1e9) { return quiet(new Promise((res, rej) => P._wait.push({ t: timeout, fn, res, rej }))); },
       reach(side, x, y, z) { const h = P.hand[side]; h.p.set(x, y, z); h.on = true; h.rel = false; }, drop(side) { P.hand[side].on = false; },
@@ -225,10 +233,10 @@ export function createPeople(env) {
           else { h.s = null; h.near = false; const it = P.held[side]; if (it) { it.w = damp(it.w || 0, 1, 9, dt); holdIn(rig, side, it, hy, it.w); } } }
         blob.position.set(root.position.x - (P.seated ? Math.sin(P.th) * 0.5 : 0), root.position.y + 0.02, root.position.z - (P.seated ? Math.cos(P.th) * 0.5 : 0));
       },
-      dispose() { P.dead = true; for (const x of P._wait) x.rej(CANCEL); P._wait.length = 0; if (P._res) P._res[1](CANCEL); if (P._turn) P._turn[2](CANCEL); if (P._once) P._once.rej(CANCEL); mixer.stopAllAction(); mixer.uncacheRoot(body); o.host.remove(root); o.host.remove(blob); release(o.model); }
+      dispose() { P.dead = true; for (const x of P._wait) x.rej(CANCEL); P._wait.length = 0; if (P._res) P._res[1](CANCEL); if (P._turn) P._turn[2](CANCEL); if (P._once) P._once.rej(CANCEL); mixer.stopAllAction(); mixer.uncacheRoot(body); o.host.remove(root); o.host.remove(blob); for (const m of dyed) m.dispose(); release(o.model); }
     };
     { const e = new THREE.Euler(); o.host.updateWorldMatrix(true, false); e.setFromQuaternion(o.host.getWorldQuaternion(_q), 'YXZ'); P._hostYaw = e.y; }
     return P;
   }
-  return { spawn, loadMotions, dispose() { blobGeo.dispose(); blobMat.map.dispose(); blobMat.dispose(); } };
+  return { spawn, loadMotions, loadMore, dispose() { blobGeo.dispose(); blobMat.map.dispose(); blobMat.dispose(); } };
 }

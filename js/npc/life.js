@@ -8,6 +8,7 @@ import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, CANCEL } from './p
 import { mouthfuls, HOLD } from './acts.js';
 export { mouthfuls };
 import { createVoice } from './voice.js';
+import { createCrowd } from './crowd.js';
 
 const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
@@ -81,8 +82,9 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
   }
 
+  let crowd = null;
   const api = {
-    people, voice, player,
+    people, voice, player, get crowd() { return crowd; },
     update(dt) {
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
       if (f.active) player.w.set(f.st.x, f.st.y, f.st.z); else player.w.set(ctx.drive.st.x, 0, ctx.drive.st.z);
@@ -98,6 +100,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (scene && scene.live) scene.live.tick(dt);
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
+      if (FULL) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
     },
     get scene() { return scene && scene.live; }, get carry() { return carry; }, give, takeBack,
     /* what the one key would do here, in words, or '' */
