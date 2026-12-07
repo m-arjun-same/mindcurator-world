@@ -5,6 +5,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { merge as mergeGeometries } from './env.js';
 import { SITE, boxM } from './city.js';
 import { places } from './places.js';
+import { ledScreen } from './led.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -104,6 +105,9 @@ export async function buildStudio(env, manager, mats) {
   const screenMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.8, roughness: 0.16, metalness: 0, envMapIntensity: 0.6 });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(21, 45, 1.4), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.3, metalness: 0.9 })); bezel.position.set(-4, 36, 10.7); bezel.castShadow = true; B.add(bezel);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(20, 44), screenMat); screen.position.set(-4, 36, 11.42); B.add(screen);
+
+  /* the LED wall set in the screen face: a film of a live site, played only while someone is in front of it */
+  { const led = ledScreen(env, { name: 'studio', w: 19.2, h: 10.8, src: 'assets/video/whisk-and-wren.mp4', range: 80, bezel: 0.22 }); led.position.set(-4, 21.5, 11.52); B.add(led); }
 
   /* ---- entrance portal and the name ---- */
   let leaves, backdrop, clear;

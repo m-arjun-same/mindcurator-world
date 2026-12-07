@@ -1,7 +1,12 @@
 /* Mind Curator World — Contact: a pale brick pavilion in the shape of a speech bubble, a round brass-framed window onto a lit reception */
+import { swingDoors, board } from '../inkit.js';
 import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js';
 
 export const plot = { w: 26, d: 20 };
+/* it is walked into (js/in/contact.js): the round window's doors open; a vaulted room with a bench along each side and the desk at the back */
+export const RM = { OX: -0.9, Y: 0.055, ZF: 3.4, ZBK: -1.4, IR: 2.62, OY: 2.36, DZ: -0.55 };
+const doors = [];
+export const inside = { yMax: 5.2, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
 /* pale handmade brick, made here: stretcher bond, 215 x 65 mm bricks with 10 mm lime joints; one tile = 1.8 m x 1.2 m */
 function brickCanvas() {
@@ -56,46 +61,44 @@ export default async function ({ env, manager, M: M0 }, G) {
   const skin = (g) => { g = metreUV(g); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) { if (Math.abs(n.getZ(i)) > 0.5) continue; const [dist, s] = along(p.getX(i), p.getY(i)); if (dist < 0.02) uv.setXY(i, p.getZ(i), s); } return g; };
   const ext = (shape, depth, z) => { const g = skin(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 64 })); g.translate(x0, 0, z); return g; };
-  { const f = outline(); f.holes.push(hole(OR)); K.add('brick', ext(f, WT, ZF - WT));                       /* the front wall with its round opening */
+  /* the round opening is cut square to the ground between the door jambs, so the doors reach the floor */
+  const gate = () => { const h = new THREE.Path(), yi = OC[1] - Math.sqrt(OR * OR - 0.81), a = Math.atan2(yi - OC[1], -0.9); h.moveTo(0.9, 0.02); h.lineTo(-0.9, 0.02); h.lineTo(-0.9, yi); h.absarc(OC[0], OC[1], OR, a, Math.PI - a, true); h.lineTo(0.9, 0.02); return h; };
+  { const f = outline(); f.holes.push(gate()); K.add('brick', ext(f, WT, ZF - WT));                       /* the front wall with its round opening */
     const b = outline(); b.holes.push(hole(IR)); K.add('brick', ext(b, ZF - WT - ZB, ZB));                  /* the body */
     K.add('brick', ext(outline(), 0.3, ZB - 0.3)); }                                                        /* the back wall */
   /* soldier courses: along the whole top edge, and as an arch ring around the opening */
   const brickAt = (x, y, ang, len, zc, dz) => { const b = boxM(0.068, len, dz); b.rotateZ(ang); b.translate(x0 + x, y, zc); K.add('cSoldier', b); };
   for (let s = 0.04; s < cum[cum.length - 1]; s += 0.085) { let i = 1; while (cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1]), ax = line[i - 1][0], ay = line[i - 1][1], bx = line[i][0], by = line[i][1], tx = bx - ax, ty = by - ay, l = Math.hypot(tx, ty), nx = ty / l, ny = -tx / l;
     brickAt(ax + tx * t + nx * 0.1, ay + ty * t + ny * 0.1, Math.atan2(ty, tx), 0.215, ZF - 0.09, 0.24); }
-  { const n = Math.round(TAU * OR / 0.085); for (let i = 0; i < n; i++) { const a = i / n * TAU, r = OR + 0.115, y = OC[1] + Math.sin(a) * r; if (y < -0.2) continue; brickAt(OC[0] + Math.cos(a) * r, y, a - Math.PI / 2, 0.235, ZF - 0.07, 0.22); } }
+  { const n = Math.round(TAU * OR / 0.085); for (let i = 0; i < n; i++) { const a = i / n * TAU, r = OR + 0.115, y = OC[1] + Math.sin(a) * r; if (y < -0.2 || (y < 0.35 && Math.abs(Math.cos(a) * r) < 1.0)) continue; brickAt(OC[0] + Math.cos(a) * r, y, a - Math.PI / 2, 0.235, ZF - 0.07, 0.22); } }
 
   /* ---------- the round window: brass rings, radial bars, a pair of glass doors ---------- */
   const ox = x0 + OC[0], oy = OC[1], zg = ZF - 0.2, pol = (r, a, z = zg) => V(ox + Math.cos(a) * r, oy + Math.sin(a) * r, z);
   const ring = (r, t, z = zg) => { const g = new THREE.TorusGeometry(r, t, 10, 120); g.translate(ox, oy, z); K.add('cBrass', g); };
-  ring(OR - 0.05, 0.06); ring(OR - 0.05, 0.035, ZF - 0.03); ring(1.55, 0.045);
+  ring(OR - 0.05, 0.06); ring(OR - 0.05, 0.035, ZF - 0.03);
+  { const a0 = -Math.acos(0.85 / 1.55), g = new THREE.TorusGeometry(1.55, 0.045, 10, 100, Math.PI - 2 * a0); g.rotateZ(a0); g.translate(ox, oy, zg); K.add('cBrass', g); }   /* the inner ring stops at the door jambs */
   { const g = new THREE.CylinderGeometry(OR - 0.02, OR - 0.02, 0.2, 120, 1, true); g.rotateX(Math.PI / 2); g.translate(ox, oy, ZF - 0.12); const m = M.cBrass.clone(); m.side = THREE.DoubleSide; M.cBrassIn = m; K.add('cBrassIn', g); }
   for (const deg of [2, 33, 62, 90, 118, 147, 178, 212, 328]) { const a = deg * Math.PI / 180; K.bar('cBrass', pol(1.57, a), pol(OR - 0.07, a), 0.04, 0.05); }
-  { const g = new THREE.CircleGeometry(OR - 0.06, 96); g.translate(ox, oy, zg - 0.01); K.add('glassClear', g); }
+  { const r = OR - 0.06, yb = -Math.sqrt(r * r - 0.7225), a = Math.atan2(yb, 0.85), top = Math.sqrt(1.55 * 1.55 - 0.7225), sh = new THREE.Shape(); sh.moveTo(0.85, yb); sh.absarc(0, 0, r, a, Math.PI - a, false); sh.lineTo(-0.85, top); sh.lineTo(0.85, top); sh.closePath();
+    const g = new THREE.ShapeGeometry(sh, 48); g.translate(ox, oy, zg - 0.01); K.add('glassClear', g); }
   const jh = oy + Math.sqrt(1.55 * 1.55 - 0.85 * 0.85); for (const s of [-1, 1]) K.box('cBrass', 0.06, jh, 0.07, ox + s * 0.85, jh / 2, zg);
-  for (const s of [-1, 1]) { K.box('cBrass', 0.045, jh + 0.3, 0.05, ox + s * 0.03, (jh + 0.3) / 2, zg); K.box('cBrass', 0.03, 0.9, 0.04, ox + s * 0.12, 1.3, zg + 0.07); }
-  K.box('cBrass', 2.0, 0.1, 0.06, ox, 0.07, zg);
+  K.box('cBrass', 1.76, 0.07, 0.07, ox, jh - 0.035, zg);
+  M.cDoor = new THREE.MeshStandardMaterial({ color: 0xe0d2b8, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.22, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  doors.push(swingDoors(G, { x: ox, y: 0.06, z: zg, w: 1.64, h: jh - 0.14, ry: 0, frame: M.cBrass, glass: M.cDoor, pull: M.cBrass }));
 
   /* ---------- the reception inside: a small warm vault ---------- */
   { const sh = new THREE.Shape(); sh.absarc(OC[0], OC[1], IR, 0, TAU, false); sh.holes.push(hole(IR - 0.05)); const g = metreUV(new THREE.ExtrudeGeometry(sh, { depth: ZF - WT - ZB - 0.02, bevelEnabled: false, curveSegments: 48 })); g.translate(x0, 0, ZB + 0.01); K.add('cWarm', g);
     const bk = new THREE.CircleGeometry(IR, 64); bk.translate(ox, oy, ZB + 2.2); K.add('cGlow', bk); }
   const fw = 2 * Math.sqrt(IR * IR - oy * oy) - 0.1; K.box('cFloor', fw + 0.6, 0.05, ZF - ZB - 0.3, ox, 0.03, (ZF + ZB) / 2 - 0.1, 'z');
   K.box('stone', 2.4, 0.06, 0.6, ox, 0.03, ZF - 0.1);                                                     /* threshold */
-  /* desk: oak front, brass top edge and brass foot */
-  const dz = 1.2; K.box('cOak', 2.6, 0.98, 0.75, ox, 0.6, dz, 'y'); K.box('cBrass', 2.66, 0.05, 0.81, ox, 1.115, dz); K.box('cBrass', 2.62, 0.12, 0.77, ox, 0.11, dz);
+  /* at the back: the desk, a lamp over it, and on the wall behind it how to reach the studio (the benches come with the inside) */
+  const dz = RM.DZ; K.box('cOak', 1.9, 0.98, 0.6, ox, 0.6, dz, 'y'); K.box('cBrass', 1.96, 0.05, 0.66, ox, 1.115, dz); K.box('cBrass', 1.92, 0.12, 0.62, ox, 0.11, dz);
   K.box('black', 0.42, 0.28, 0.02, ox + 0.3, 1.28, dz - 0.05); K.box('alu', 0.42, 0.015, 0.3, ox + 0.3, 1.14, dz + 0.1);                     /* laptop */
-  K.box('white', 0.3, 0.05, 0.22, ox - 0.1, 1.16, dz + 0.1); K.box('cWarm', 0.26, 0.36, 0.02, ox - 0.42, 1.31, dz + 0.2);                     /* papers, a card */
-  K.cyl('cPot', 0.1, 0.075, 0.26, ox - 0.9, 1.26, dz + 0.05, 16); K.add('cLeaf', leafBlob(ox - 0.9, 1.75, dz + 0.05, 0.38, 0.36, 0.3, 46, 5, 0.13));
-  /* pendant lamp */
-  K.cyl('black', 0.01, 0.01, 1.6, ox, 4.0, dz - 0.2, 6); K.cyl('cBrass', 0.08, 0.4, 0.17, ox, 3.14, dz - 0.2, 32); K.cyl('lit', 0.34, 0.34, 0.02, ox, 3.05, dz - 0.2, 32);
-  /* a tall plant at the right, a small one on a side table at the left */
-  K.cyl('cOak', 0.13, 0.13, 0.6, ox + 1.6, 0.3, 0.6, 16); K.cyl('cPot', 0.22, 0.17, 0.45, ox + 1.6, 0.83, 0.6, 18); K.cyl('bark', 0.02, 0.03, 1.0, ox + 1.6, 1.5, 0.6, 6); K.add('cLeaf', leafBlob(ox + 1.6, 2.3, 0.6, 0.48, 0.7, 0.45, 70, 9, 0.17));
-  K.box('cOak', 0.8, 0.05, 0.45, ox - 2.0, 0.82, 1.0, 'x'); K.box('cBrass', 0.03, 0.8, 0.4, ox - 1.65, 0.41, 1.0);
-  K.cyl('cPot', 0.09, 0.07, 0.2, ox - 2.0, 0.95, 1.0, 14); K.add('cLeaf', leafBlob(ox - 2.0, 1.25, 1.0, 0.26, 0.24, 0.22, 26, 14, 0.1));
-  /* framed pictures: the studio's own work */
-  const pics = [[-1.35, 2.6, 0.8, 1.0, 3], [1.25, 2.8, 0.8, 1.0, 8]];
-  for (const [px, py, w, h, i] of pics) { const s = await workScreen(env, manager, i, w, h, { caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, py, ZB + 2.27); G.add(s);
-    K.box('cBrass', w + 0.08, h + 0.08, 0.03, ox + px, py, ZB + 2.24); }
+  K.box('white', 0.3, 0.05, 0.22, ox - 0.15, 1.16, dz + 0.1);                                                                              /* papers */
+  K.cyl('cPot', 0.1, 0.075, 0.26, ox - 0.7, 1.26, dz + 0.05, 16); K.add('cLeaf', leafBlob(ox - 0.7, 1.7, dz + 0.05, 0.3, 0.3, 0.26, 40, 5, 0.12));
+  K.cyl('black', 0.01, 0.01, 1.3, ox, 4.2, 0.9, 6); K.cyl('cBrass', 0.08, 0.4, 0.17, ox, 3.5, 0.9, 32); K.cyl('lit', 0.34, 0.34, 0.02, ox, 3.41, 0.9, 32);
+  { const b = board(env, 'contact', 2.3, 1.5, {}); b.position.set(ox, 2.75, ZB + 2.26); b.userData.ghost = true; G.add(b); K.box('cBrass', 2.38, 1.58, 0.03, ox, 2.75, ZB + 2.235); }
+  for (const [px, i] of [[-1.72, 3], [1.72, 8]]) { const s = await workScreen(env, manager, i, 0.62, 0.8, { caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, 2.5, ZB + 2.27); s.userData.ghost = true; G.add(s); K.box('cBrass', 0.7, 0.88, 0.03, ox + px, 2.5, ZB + 2.24); }
 
   /* ---------- the plate, the mast, the ground ---------- */
   { const s = plaque(env, 'Contact', 1.5, 0.52, { bg: '#a5854a', fg: '#fffaf0', edge: 0x8a6d38, metal: 0.75, rough: 0.35, glow: 0.3, size: 0.6, weight: 500 }); s.position.set(x0 - 3.35, 2.95, ZF + 0.07); G.add(s);

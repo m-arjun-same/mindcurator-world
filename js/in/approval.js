@@ -46,11 +46,15 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* the far end: the site that waits for a yes, and what a revision round is; a sofa to look at it from */
     { const scr = await workScreen(env, manager, 6, 3.2, 2.0, { px: 1100 }); L.framed(scr, 3.2, 2.0, gx - 0.035, fy + 1.85, 0, -PI / 2); L.wash(gx - 0.08, fy + 1.9, 0, 4.0, 3.4, -PI / 2);
       K.box('green', 0.03, 0.03, 3.36, gx - 0.05, fy + 0.74, 0);
-      L.framed(note(env, 1.5, 2.0, { k: 'Revision rounds', t: ['Part of', 'the package.'], ts: 12, body: ST.about, bs: 6.4 }), 1.5, 2.0, gx - 0.035, fy + 1.85, -2.6, -PI / 2);
+      L.framed(note(env, 1.5, 2.0, { k: 'Revision rounds', t: ['Part of', 'the package.'], ts: 12, body: ST.about, bs: 6.4 }), 1.5, 2.0, -gx + 0.035, fy + 1.85, 2.3, PI / 2);      /* moved across the room: the lift's doors are where it hung */
       L.framed(note(env, 1.5, 2.0, { k: 'Before it goes live', t: ['You review.', 'We revise.', 'You approve.'], ts: 11, list: ['Basic: 1 revision', 'Advance: 2 revisions'], ls: 7 }), 1.5, 2.0, gx - 0.035, fy + 1.85, 2.6, -PI / 2);
       K.box('rugL', 3.0, 0.014, 3.4, 7.9, fy + 0.007, 0); F.sofa(7.2, fy, 0, 2.4, PI / 2); L.pool(8.2, fy + 0.3, 0, 3.0, 3.2);
       for (const z of [-2.6, 0, 2.6]) L.spot(gx - 1.3, cy, z); }
   }
+
+  /* ---------- the lift lobby at the foot of the right leg: a bench, the step, a light over the door ---------- */
+  { const x0 = RM.bx0, x1 = RM.bx1, zc = 1.6; Fd.bench((x0 + x1) / 2, y0, RM.bz0 + 0.36, 1.5, 0); L.framed(note(env, 1.5, 1.9, { k: 'Lift to the viewing room', t: ST.headline || [], ts: 9.5 }), 1.5, 1.9, (x0 + x1) / 2, y0 + 1.65, RM.bz0 + 0.035, 0); L.wash((x0 + x1) / 2, y0 + 1.7, RM.bz0 + 0.08, 2.2, 2.8, 0);
+    L.pendant((x0 + x1) / 2, RM.BC - 0.04, 1.2, 0.5, 0.2); L.pool((x0 + x1) / 2, y0 + 0.02, 0.5, 2.0, 5.0); K.box('green', 0.03, RM.BC - 0.3, 0.03, x0 + 0.04, RM.BC / 2, RM.bz1 - 0.3); }
 
   for (const m of KW.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   settle(K, G, /^(lamp|rug|rugL|shade|lit|green)$/);

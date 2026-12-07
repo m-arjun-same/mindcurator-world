@@ -49,7 +49,7 @@ export default async function ({ env, manager, M }, G) {
   M = Object.assign({}, M, { board: mk(false, 0x8a8a8a), boardD: mk(false, 0x707072), boardV: mk(true, 0x868686), smooth, dstone, gpave, gpaveD,
     joint: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.9 }) });
   M.gDoor = new THREE.MeshStandardMaterial({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
-  M.oakN = M.oak.clone(); M.oakN.color = new THREE.Color(0xa3abac); M.oakN.envMapIntensity = 0.3;                      /* natural oak, not orange */
+  M.oakN = (M.limestone || M.granite).clone(); M.oakN.color = new THREE.Color(0xd4d0c8); M.oakN.envMapIntensity = 0.3;   /* pale stone: the oak came out orange however it was tinted */                      /* natural oak, not orange */
   M.inF = new THREE.MeshStandardMaterial({ color: 0x5a5c5e, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.5 });
   M.inC = new THREE.MeshStandardMaterial({ color: 0x9a9b9c, roughness: 0.9 });
   const K = kit(M), KS = kit(M);

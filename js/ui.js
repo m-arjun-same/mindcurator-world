@@ -216,7 +216,7 @@ export function createUI() {
   };
   /* the small prompt for stepping out of the car and getting back in */
   let lastF = null;
-  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up' }[k] || k; };
+  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up', lift: 'Call lift' }[k] || k; };
   api.mapOpen = () => mapOn;
 
   /* ---------- the plain page ---------- */

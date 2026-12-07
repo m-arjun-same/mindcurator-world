@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js';
 import { furniture, board, FONT } from '../inkit.js';
 import { SX, LV } from '../lm/build.js';
+import { ledScreen } from '../led.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], own = [];
@@ -46,7 +47,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* the back wall: birch boards to door height, the step on them, a line of the five words above, concrete over */
     panelled('birch', xl + 0.02, 0.95, fy + 0.09, fy + 2.6, zb + 0.012); skirtX(xl, 0.95, fy, zb + 0.05); skirtZ(zb, 0.1, fy, xl + 0.01); skirtZ(zb, 3.05, fy, xr - 0.01);
     framed(board(env, 'step', 3.0, 1.5, { i: 3 }), 3.0, 1.5, -3.55, fy + 1.5, zb + 0.07, 0);
-    framed(await workScreen(env, manager, 11, 1.9, 1.12, { px: 900 }), 1.9, 1.12, -0.45, fy + 1.5, zb + 0.07, 0);
+    hang(ledScreen(env, { name: 'build-cafe', w: 2.0, h: 1.125, src: 'assets/video/kapiloka-coffee.mp4', range: 8, bezel: 0.05 }), -0.45, fy + 1.5, zb + 0.17, 0);
     hang(text(6.2, 0.34, (g, W, H) => { g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2f0ea'; g.font = FONT(400, H * 0.36); g.textBaseline = 'middle'; const st = S.stops || []; st.forEach((t, i) => { g.textAlign = 'center'; g.fillText(t.toUpperCase(), W * (i + 0.5) / st.length, H / 2); }); g.fillStyle = '#c9a36a'; for (let i = 1; i < st.length; i++) g.fillRect(W * i / st.length - 1, H * 0.3, 2, H * 0.4); }, { px: 2048, glow: 0.6 }), -2.25, fy + 3.0, zb + 0.03, 0);
     /* a track of spots washing the boards */
     K.box('steel', 6.2, 0.03, 0.04, -2.25, cy - 0.015, zb + 1.0); for (let x = -5.0; x <= 0.6; x += 1.1) { spot(x, cy - 0.03, zb + 1.0); wash(x, fy + 1.9, zb + 0.06, 1.5, 2.6, 0); }

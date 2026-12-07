@@ -1,6 +1,7 @@
 /* Mind Curator World — Build: a stack of painted shipping-container modules with steel stairs, balconies, a small roof crane
    and a tall phone on the front that shows the studio's real work. Built to the approved concept (mcw3-build). */
 import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd } from '../kit.js';
+import { ledScreen } from '../led.js';
 import { swingDoors } from '../inkit.js';
 
 const doors = [];
@@ -245,6 +246,7 @@ export default async function ({ env, manager, M }, G) {
     const body = new THREE.Mesh(new RoundedBoxGeometry(pw, ph, 0.34, 6, 0.16), new THREE.MeshPhysicalMaterial({ color: 0x0a0b0d, metalness: 0.9, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05 })); body.position.set(px, py, pz); body.castShadow = true; G.add(body);
     const t = new THREE.CanvasTexture(await phoneCanvas(manager)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.24, (pw - 0.24) * 3.25), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.62, roughness: 0.12, metalness: 0 })); scr.position.set(px, py, pz + 0.173); G.add(scr);
+    { const sw = pw - 0.24, led = ledScreen(env, { name: 'build-phone', w: sw, h: sw * 3.25, reel: { kind: 'phone', picks: [11, 12, 13, 14, 15] }, range: 30, bezel: 0, px: 512 }); led.position.set(px, py, pz + 0.18); G.add(led); }
     for (const y of [y1 + 1.6, y2 + 1.4, y3 + 0.6]) for (const x of [px - 0.8, px + 0.8]) K.bar('dark', V(x / SX, y, pz - 0.1), V(x / SX, y, 2.5), 0.1); }
 
   for (const k in K.parts) for (let i = mark[k] || 0; i < K.parts[k].length; i++) K.parts[k][i].scale(SX, 1, 1);

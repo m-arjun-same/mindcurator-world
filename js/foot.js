@@ -4,6 +4,7 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
+import { lifts } from './lift.js';
 import { solids } from './solids.js';
 import { places } from './places.js';
 import { roadSD } from './city.js';
@@ -19,7 +20,7 @@ export async function createFoot(env, drive, car) {
   const st = { x: 0, y: 0, z: 0, g: 0, th: 0, v: 0, run: false, pace: 0 }, input = { mx: 0, my: 0, run: false }, look = { yaw: 0, pitch: 0.2, dist: 3.4 };
   const ext = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 58, k: 3, aim: { x: 0, z: 0 } };
   const carBox = solids.box(0, 0, 1.02, 2.45, 0); carBox.off = true;
-  let active = false, hint = '', mode = 'walk', T = 0, D = 1, seated = '', chair = null, roofY = 0, stair = 0; const from = { x: 0, z: 0, th: 0 };
+  let ride = null, active = false, hint = '', mode = 'walk', T = 0, D = 1, seated = '', chair = null, roofY = 0, stair = 0; const from = { x: 0, z: 0, th: 0 };
   const SEAT = { side: 0.38, back: 0.15, h: 0.45 };   /* where the driver sits in our car: metres left of centre, behind centre, hip height */
   const sun = Math.atan2(-env.sunDir.x, -env.sunDir.z), sunLen = Math.min(1.1, Math.hypot(env.sunDir.x, env.sunDir.z) / Math.max(0.2, env.sunDir.y));
 
@@ -27,6 +28,7 @@ export async function createFoot(env, drive, car) {
   /* can a body stand at (x, z) coming from the floor at height y? returns that floor's height, or NaN */
   function stand(x, z, y) {
     const g = places.ground(x, z, y); if (g !== g) return NaN;
+    if (lifts.blocked(x, g, z)) return NaN;
     if (places.hit(x, z, g, 2)) return NaN;
     for (const c of CORE) if (places.hit(x + c[0], z + c[1], g, 1)) return NaN;
     for (const c of RIM) if (places.hit(x + c[0], z + c[1], g, 0)) return NaN;
@@ -78,13 +80,13 @@ export async function createFoot(env, drive, car) {
   }
   function seatIn() { active = false; mode = 'walk'; seq = null; who.group.visible = false; who.blob.visible = false; carBox.off = true; car.door(0); drive.cam.ext = null; drive.cam.t = 0; drive.park(false); }
   /* sitting: walk up to a seat; the same key sits him down and stands him up */
-  function sit() { const s = places.seat(st.x, st.g, st.z); if (!s || mode !== 'walk') return false; chair = s; mode = 'tosit'; T = D = 0.4; from.x = st.x; from.z = st.z; from.th = st.th; st.v = 0; return true; }
+  function sit() { const s = places.seat(st.x, st.g, st.z); if (!s || mode !== 'walk') return false; chair = s; mode = 'tosit'; T = D = 0.4; from.x = st.x; from.z = st.z; from.th = st.th; from.yaw = look.yaw; from.pitch = look.pitch; st.v = 0; return true; }
   function rise() { if (mode !== 'sat') return false; const d = who.play('stand', 1.3); mode = 'rise'; T = D = d || 0.3; return true; }
   /* standing up from a chair pushed in at a table leaves him where no body fits: step to the nearest spot on the same floor where one does */
   function clear() { if (stand(st.x, st.z, st.g) === stand(st.x, st.z, st.g)) return;
     for (let r = 0.15; r <= 1.8; r += 0.15) for (let i = 0; i < 16; i++) { const a = st.th + Math.PI + i * Math.PI / 8 * (i % 2 ? 1 : -1), x = st.x + Math.sin(a) * r, z = st.z + Math.cos(a) * r, g = stand(x, z, st.g); if (g === g && Math.abs(g - st.g) < 0.3) { st.x = x; st.z = z; st.g = g; return; } } }
   /* F: out of the car when it is nearly still; on foot: sit, stand, or back into the car */
-  function act() { if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); return enter(); }
+  function act() { if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); { const n = lifts.near(st.x, st.g, st.z); if (n) { ride = n.L; mode = 'lift'; st.v = 0; return ride.board(n.i, st, look); } } return enter(); }
 
   const q = { x: 0, z: 0 };
   function step(dt) {
@@ -110,11 +112,11 @@ export async function createFoot(env, drive, car) {
       const q = seat(), k = Math.max(0, Math.min(1, T / D)), s = seated === 'alight' ? k : 1 - k, sink = Math.max(0, 0.59 * who.height / 1.78 - SEAT.h) * s * s;
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else { who.group.position.set(st.x, st.y, st.z); who.group.rotation.y = st.th; }
-    who.update(dt, { speed: mode === 'walk' ? st.v : mode === 'seq' && !seated ? (st.pace || 0) : 0, run: mode === 'walk' && st.run, seated: mode === 'sit' || mode === 'sat' });
+    who.update(dt, { speed: mode === 'walk' ? st.v : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && st.run, seated: mode === 'sit' || mode === 'sat' });
     /* the camera: behind and above, pulled in where a wall or a ceiling is in the way */
     const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
     { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(0.8, 1, 0.8 + 0.75 * sunLen * k); b.material.opacity = seated ? 0 : roofY ? 0.6 : 1; }
-    const want = roofY ? Math.min(look.dist, 2.7) : look.dist, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
+    const want = mode === 'lift' && look.cap ? Math.min(look.dist, look.cap) : roofY ? Math.min(look.dist, 2.7) : look.dist, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
     let d = want;
     for (let i = 1; i <= 12; i++) { const k = want * i / 12, x = hx + sx * k, y = hy + sy * k + 0.2, z = hz + sz * k; if (solids.blocked(x, z, 0.2) || places.solid(x, y, z) || places.solid(x, y - 0.25, z) || places.solid(x, y + 0.2, z)) { d = Math.max(0.45, want * (i - 1.5) / 12); break; } }
     const cx = hx + sx * d, cz = hz + sz * d; let cy = hy + sy * d + 0.25; const gy = places.ground(cx, cz, st.g);
@@ -125,16 +127,19 @@ export async function createFoot(env, drive, car) {
   function update(dt) {
     places.update(dt, active ? st : { x: drive.st.x, y: 0, z: drive.st.z }, active);
     if (!active) { hint = canExit() && drive.speed < 4 ? 'out' : ''; return; }
+    lifts.update(dt);
     solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
     if (mode === 'walk') { const n = Math.max(1, Math.round(dt / (1 / 120))); for (let i = 0; i < n; i++) step(dt / n); }
+    else if (mode === 'lift') { if (ride.step(dt) === 'done') { mode = 'walk'; ride = null; look.cap = 0; st.pace = 0; } }
     else if (mode === 'seq') { T -= dt; st.v = 0; const c = seq[si]; if (c.run) c.run(1 - Math.max(0, T / D));
       if (T <= 0) { if (seated) { const b = beside(); st.x = b.x; st.z = b.z; st.th = drive.st.th; if (seated === 'alight') seated = ''; } si++; if (!seq) return; if (si >= seq.length) { seq = null; mode = 'walk'; st.pace = 0; } else { T = D = seq[si].t; if (seq[si].on) seq[si].on(); if (!active) return; } } }
     else { T -= dt; st.v = 0;
-      if (mode === 'tosit') { const k = sm(1 - Math.max(0, T / D)); let d = chair.th - from.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.x = from.x + (chair.x - from.x) * k; st.z = from.z + (chair.z - from.z) * k; st.th = from.th + d * k; st.g = chair.y; st.y = damp(st.y, st.g, 13, dt);
+      if (mode === 'tosit') { const k = sm(1 - Math.max(0, T / D)); let d = chair.th - from.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.x = from.x + (chair.x - from.x) * k; st.z = from.z + (chair.z - from.z) * k; st.th = from.th + d * k; st.g = chair.y;
+        { let e = chair.th + Math.PI - from.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); look.yaw = from.yaw + e * k; look.pitch = from.pitch + (0.1 - from.pitch) * k; }   /* the view swings round behind him, to look where he looks: into the room */ st.y = damp(st.y, st.g, 13, dt);
         if (T <= 0) { const dd = who.play('sit', 1.3); mode = 'sit'; T = D = dd || 0.3; } }
       else if (T <= 0) { if (mode === 'sit') mode = 'sat'; else if (mode !== 'sat') { if (mode === 'rise') clear(); mode = 'walk'; } } }
     place(dt);
-    hint = mode === 'sat' ? 'stand' : mode !== 'walk' ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : nearCar() ? 'in' : '';
+    hint = mode === 'sat' ? 'stand' : mode !== 'walk' ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : lifts.near(st.x, st.g, st.z) ? 'lift' : nearCar() ? 'in' : '';
   }
   return {
     st, input, look, act, exit, enter, update, sit, rise, stand,

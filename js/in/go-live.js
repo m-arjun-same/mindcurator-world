@@ -5,7 +5,7 @@
    and a door out to the planted deck.
    Same local metres as js/lm/go-live.js. */
 import * as THREE from 'three';
-import { kit, workScreen } from '../kit.js';
+import { kit, workScreen, metreUV, boxM } from '../kit.js';
 import { furniture, fittings, roomMats, settle, room, board, note } from '../inkit.js';
 import { RM } from '../lm/go-live.js';
 
@@ -37,10 +37,27 @@ export default async function ({ env, manager, M: M0 }, host) {
       F.sofa(sx, fy, -0.5, 3.4, s * PI / 2); Fd.chair(s * 14.6, fy, -3.3, 0); Fd.chair(s * 14.6, fy, 2.3, PI);
       F.low(s * 14.5, fy, -0.5, 0.8, 1.5); L.books(s * 14.5, fy + 0.385, -0.9, 3, 2); L.books(s * 14.52, fy + 0.385, -0.05, 2, 5);
       hangTo(s * 14.5, -0.5, fy + 2.3, 0.36); L.pool(s * 14.2, fy + 0.4, -0.5, 4.0, 4.6); }
-    /* the desk by the door, a bench on the other side */
-    { const x = 8.2, z = 21.2; K.rbox('oakD', 3.6, 0.05, 0.75, x, fy + 0.735, z, 0.012); K.box('stoneW', 3.5, 0.71, 0.08, x, fy + 0.355, z + 0.3); for (const dx of [-1.7, 1.7]) K.box('stoneW', 0.08, 0.71, 0.66, x + dx, fy + 0.355, z);
-      for (const dx of [-0.8, 0.8]) { F.stool(x + dx, fy, z - 0.8, 0); hangTo(x + dx, z, fy + 1.75, 0.14); } L.books(x + 1.2, fy + 0.76, z - 0.05, 3, 4); L.pool(x, fy + 0.77, z, 3.6, 1.2);
-      Fd.bench(-8.2, fy, 21.2, 3.4, 0); L.pool(-8.2, fy + 0.47, 21.2, 3.8, 1.2); }
+    /* the floor is drawn: a dark border at the glass, a dark round at the stair, brass lines between them */
+    { const KD = kit(M), flat = (k, r0, r1, dy) => KD.add(k, metreUV(new THREE.RingGeometry(r0, r1, 96).rotateX(-PI / 2).translate(0, fy + dy, 0)));
+      flat('stoneB', 21.6, RM.RG - 0.12, 0.004); flat('stoneB', RM.RC, 9.4, 0.004); flat('brassI', 21.5, 21.6, 0.005); flat('brassI', 9.4, 9.5, 0.005);
+      for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * PI * 2, g = new THREE.PlaneGeometry(0.05, 12.0).rotateX(-PI / 2).translate(0, fy + 0.005, 15.5).rotateY(a); KD.add('brassI', metreUV(g)); }
+      for (const m of KD.done(G)) { m.userData.ghost = true; m.castShadow = false; m.receiveShadow = false; } }
+    /* light: two rings hung under the vault */
+    for (const [r, drop] of [[11, 1.7], [20.2, 1.0]]) { const yy = RM.ceil(r) - drop; K.add('lamp', new THREE.TorusGeometry(r, 0.05, 8, 160).rotateX(PI / 2).translate(0, yy, 0)); K.add('steel', new THREE.TorusGeometry(r, 0.03, 6, 160).rotateX(PI / 2).translate(0, yy + 0.07, 0));
+      for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; K.cyl('steel', 0.008, 0.008, drop, Math.sin(a) * r, yy + drop / 2, Math.cos(a) * r, 6); } }
+    /* the reception: a long stone desk in front of the step, facing the door; three stools behind it; a bench on either side of the door */
+    { const z = 17.6, w = 7.2; K.box('stoneB', w, 1.02, 0.85, 0, fy + 0.51, z); K.rbox('oakD', w + 0.16, 0.06, 1.0, 0, fy + 1.05, z, 0.012); K.box('brassI', w, 0.1, 0.87, 0, fy + 0.05, z); K.box('lamp', w - 0.4, 0.025, 0.02, 0, fy + 0.94, z + 0.44);
+      K.box('oakD', w - 0.6, 0.04, 0.5, 0, fy + 0.74, z - 0.35);
+      for (const dx of [-2.2, 0, 2.2]) F.stool(dx, fy, z - 1.0, 0); for (const dx of [-2.8, -1.4, 0, 1.4, 2.8]) hangTo(dx, z, fy + 2.1, 0.16);
+      L.books(2.6, fy + 1.08, z, 3, 4); K.box('paper', 0.21, 0.004, 0.3, -1.0, fy + 1.082, z + 0.1); K.box('gap', 0.5, 0.32, 0.02, -2.4, fy + 1.24, z - 0.2); K.box('steel', 0.2, 0.012, 0.16, -2.4, fy + 1.086, z - 0.2);
+      L.pool(0, fy + 1.09, z, 7.4, 1.4);
+      for (const s of [-1, 1]) { Fd.bench(s * 8.6, fy, 22.4, 3.4, PI); L.pool(s * 8.6, fy + 0.47, 22.4, 3.8, 1.2); } }
+    /* four more places to sit down together: two sofas across a table, on a big rug, under a wide shade */
+    for (const [cx, cz] of [[-14.5, 9.5], [14.5, 9.5], [-10.5, -11.5], [10.5, -11.5]]) { K.box('rug', 5.2, 0.014, 5.4, cx, fy + 0.007, cz);
+      F.sofa(cx, fy, cz - 1.75, 3.2, 0); F.sofa(cx, fy, cz + 1.75, 3.2, PI); F.low(cx, fy, cz, 1.5, 0.75); L.books(cx - 0.3, fy + 0.385, cz, 3, Math.round(cx + cz) & 7);
+      hangTo(cx, cz, fy + 2.2, 0.4); L.pool(cx, fy + 0.4, cz, 4.4, 4.4); }
+    /* benches along the glass, looking in */
+    for (const deg of [-148, -118, -62, 62, 118, 148]) { const a = deg * PI / 180, r = 23.4; Fd.bench(Math.sin(a) * r, fy, Math.cos(a) * r, 3.2, a + PI); }
     /* the long table at the back, where the invoice is settled: eight chairs, the papers, three shades */
     { const tz = -15.5; K.box('rugL', 6.0, 0.012, 3.4, 0, fy + 0.006, tz);
       Fd.table(0, fy, tz, 4.6, 1.1); for (const dx of [-1.65, -0.55, 0.55, 1.65]) { Fd.seat(dx, fy, tz - 0.9, 0); Fd.seat(dx, fy, tz + 0.9, PI); }
@@ -61,6 +78,41 @@ export default async function ({ env, manager, M: M0 }, host) {
     stele(board(env, 'facts', 2.6, 2.1, { n: 7 }), 2.6, 2.1, -12.2, fy, -5.5, PI / 2);
     /* a bench by the door to the deck */
     Fd.bench(3.0, fy, 15.4, 2.4, PI);
+  }
+
+  /* ================= the floors above, reached by the lift: each one a room of its own, smaller as the tower narrows ================= */
+  { const LA = RM.LA, pt = (b, r) => [Math.sin(b) * r, Math.cos(b) * r], FACTS = MC.FACTS || [], stops = ST.stops || [], about = ST.about || [];
+    /* things to sit at, set anywhere and turned any way */
+    const lounge = (cx, cz, fy, ch) => { K.box('rug', 5.0, 0.014, 5.2, cx, fy + 0.007, cz); F.sofa(cx, fy, cz - 1.7, 3.0, 0); F.sofa(cx, fy, cz + 1.7, 3.0, PI); F.low(cx, fy, cz, 1.4, 0.7); L.books(cx - 0.3, fy + 0.385, cz, 3, (cx * 3 + cz) & 7); L.pendant(cx, ch, cz, 1.1, 0.34); L.pool(cx, fy + 0.4, cz, 4.2, 4.2); };
+    const work = (cx, cz, fy, ch, along) => { const w = along ? 1.1 : 3.6, d = along ? 3.6 : 1.1; K.box('rugL', w + 2.2, 0.012, d + 2.2, cx, fy + 0.006, cz); Fd.table(cx, fy, cz, w, d);
+      for (const q of [-1.15, 0, 1.15]) for (const sd of [-1, 1]) { const x = along ? cx + sd * 0.9 : cx + q, z = along ? cz + q : cz + sd * 0.9; Fd.seat(x, fy, z, along ? -sd * PI / 2 : (sd < 0 ? 0 : PI)); if (sd < 0) { K.box('gap', along ? 0.02 : 0.34, 0.23, along ? 0.34 : 0.02, x + (along ? 0.55 : 0), fy + 0.87, z + (along ? 0 : 0.55)); K.box('steel', along ? 0.24 : 0.34, 0.012, along ? 0.34 : 0.24, x + (along ? 0.45 : 0), fy + 0.746, z + (along ? 0 : 0.45)); } }
+      for (const q of [-1, 1]) L.pendant(cx + (along ? 0 : q), ch, cz + (along ? q : 0), 1.2, 0.2); L.pool(cx, fy + 0.76, cz, w + 0.8, d + 0.8); };
+    const shelves = (cx, cz, fy, ry) => { const ax = Math.abs(Math.sin(ry)) > 0.5, n = [Math.sin(ry), Math.cos(ry)], w = 4.2; K.box('oakD', ax ? 0.36 : w, 2.3, ax ? w : 0.36, cx, fy + 1.15, cz);
+      for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) { const o = (q - 2) * 0.8; L.books(cx + (ax ? n[0] * 0.2 : o), fy + 0.2 + r * 0.42, cz + (ax ? o : n[1] * 0.2), 3 + ((r + q) % 3), r * 5 + q); }
+      Fd.chair(cx + n[0] * 2.0 + (ax ? 0 : -1.0), fy, cz + n[1] * 2.0 + (ax ? -1.0 : 0), ry + PI); Fd.chair(cx + n[0] * 2.0 + (ax ? 0 : 1.0), fy, cz + n[1] * 2.0 + (ax ? 1.0 : 0), ry + PI); L.wash(cx + n[0] * 0.2, fy + 1.3, cz + n[1] * 0.2, 4.6, 2.8, ry); };
+    const pair = (b, r, fy, ch) => { const d = 0.75 / r, [x, z] = pt(b, r); for (const q of [-1, 1]) { const [cx, cz] = pt(b + q * d, r); Fd.chair(cx, fy, cz, b); } K.cyl('oakD', 0.3, 0.3, 0.04, x, fy + 0.44, z, 24); K.cyl('steel', 0.03, 0.03, 0.42, x, fy + 0.21, z, 10); K.cyl('steel', 0.2, 0.2, 0.02, x, fy + 0.01, z, 20); L.pendant(x, ch, z, 1.0, 0.2); };
+    const cafe = (b, r, fy, ch) => { const [x, z] = pt(b, r); K.cyl('stoneW', 0.42, 0.42, 0.04, x, fy + 0.73, z, 28); K.cyl('steel', 0.035, 0.035, 0.71, x, fy + 0.355, z, 10); K.cyl('steel', 0.26, 0.26, 0.02, x, fy + 0.01, z, 20); K.cyl('cup', 0.04, 0.03, 0.07, x + 0.12, fy + 0.785, z - 0.05, 12);
+      for (let q = 0; q < 3; q++) { const a = b + q * PI * 2 / 3 + 0.5; F.stool(x + Math.sin(a) * 0.72, fy, z + Math.cos(a) * 0.72, a + PI); } L.pendant(x, ch, z, 1.15, 0.18); };
+    const ring = (b, fy, l = 2.2) => { const [x, z] = pt(b, RM.RC + 0.42); Fd.bench(x, fy, z, l, b); };          /* a bench against the core, looking out */
+    const word = (b, fy, o) => { const [x, z] = pt(b, RM.RC + 0.1), [bx, bz] = pt(b, RM.RC + 0.07); L.hang(note(env, 1.2, 1.5, o), x, fy + 1.75, z, b); { const g = boxM(1.28, 1.58, 0.04); g.rotateY(b); g.translate(bx, fy + 1.75, bz); K.add('steel', g); } L.wash(x, fy + 1.8, z, 1.8, 2.4, b); };
+    const rel = (q) => LA + q;
+    for (let i = 1; i < RM.LV.length; i++) { const v = RM.LV[i], fy = v.y, ch = v.ch, n = i + 1, nm = (RM.names || [])[n] || '';
+      word(rel(PI), fy, { k: 'Level ' + n, t: [nm], ts: 11, body: i === 11 ? (ST.headline || []).join(' ') : FACTS[(i - 1) % Math.max(1, FACTS.length)], bs: 6.4, list: i === 11 ? stops : [], ls: 5.2 });
+      if (i === 1) { work(7.2, -4.2, fy, ch, true); work(7.2, 4.6, fy, ch, true); work(-1.5, -8.6, fy, ch, false); lounge(1.5, 8.2, fy, ch); }
+      else if (i === 2) { for (const [x, z, ry, pk] of [[9.6, 0, -PI / 2, [2, 9]], [0.5, -9.6, 0, [13, 20]]]) { const ax = Math.abs(Math.sin(ry)) > 0.5, shots = await Promise.all(pk.map((p) => workScreen(env, manager, p, 2.7, 1.65, { px: 900 })));
+          K.box('stoneB', ax ? 0.4 : 7.4, 3.0, ax ? 7.4 : 0.4, x, fy + 1.5, z); shots.forEach((m, j) => L.framed(m, 2.7, 1.65, x + (ax ? -0.21 : (j - 0.5) * 3.4), fy + 1.6, z + (ax ? (j - 0.5) * 3.4 : 0.21), ry));
+          Fd.bench(x + (ax ? -3.2 : 0), fy, z + (ax ? 0 : 3.2), 3.2, ry + PI); L.wash(x + (ax ? -0.26 : 0), fy + 1.6, z + (ax ? 0 : 0.26), 7.2, 3.2, ry); }
+        lounge(2.0, 7.6, fy, ch); }
+      else if (i === 3) { work(5.4, -3.4, fy, ch, true); lounge(1.2, 6.3, fy, ch); ring(rel(PI - 0.9), fy); }
+      else if (i === 4) { shelves(6.6, 0.5, fy, -PI / 2); shelves(0.5, -6.6, fy, 0); pair(rel(-1.9), 5.4, fy, ch); }
+      else if (i === 5) { for (const q of [1.15, 2.2, PI + 0.55, -1.15]) pair(rel(q), 5.2, fy, ch); K.cyl('rug', 6.6, 6.6, 0.012, 0, fy + 0.006, 0, 64); }
+      else if (i === 6) { for (const q of [1.05, 2.1, Math.PI, -2.1, -1.05]) cafe(rel(q), 4.9, fy, ch); }
+      else if (i === 7) { for (const q of [1.2, 2.4, -2.4, -1.2]) pair(rel(q), 4.3, fy, ch); }
+      else if (i === 8) { for (const q of [1.25, 2.3, -2.3, -1.25]) ring(rel(q), fy, 2.0); }
+      else if (i === 9) { for (const q of [1.3, -1.3]) ring(rel(q), fy, 2.4); for (const q of [2.25, -2.25]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, q > 0 ? 2 : 6); } }
+      else if (i === 10) { for (const q of [1.2, 2.2, -2.2, -1.2]) ring(rel(q), fy, 1.8); }
+      else { for (const q of [1.1, 1.95, -1.95, -1.1]) ring(rel(q), fy, 1.9); for (const q of [0.95, -0.95]) pair(rel(PI + q * 0.0 + q), 4.2, fy, ch); }
+      L.pool(0, fy + 0.02, 0, Math.min(16, v.rs * 1.4), Math.min(16, v.rs * 1.4)); }
   }
 
   settle(K, G);

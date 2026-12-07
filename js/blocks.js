@@ -5,6 +5,7 @@ import { merge } from './env.js';
 import { SITE } from './city.js';
 import { boxM } from './kit.js';
 import { solids } from './solids.js';
+import { ledScreen } from './led.js';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -29,7 +30,11 @@ export function buildBlocks(env, g, mats, KERB) {
   const kept = [];
   for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
 
+  /* the one city billboard: an LED wall on the tallest tower by the roundabout, on the face turned to it */
+  const billboard = () => { if (!bill) return; const b = bill, ax = Math.abs(b.x) > Math.abs(b.z), fw = Math.min(16, (ax ? b.d : b.w) - 3), led = ledScreen(env, { name: 'roundabout', w: fw, h: fw * 9 / 16, src: 'assets/video/stoneforge-construction.mp4', range: 48, bezel: 0.3 });
+    led.position.set(ax ? b.x - Math.sign(b.x) * (b.w / 2 + 0.75) : b.x, b.yb + Math.min(b.H - fw * 0.3 - 1.5, 13), ax ? b.z : b.z - Math.sign(b.z) * (b.d / 2 + 0.75)); led.rotation.y = ax ? -Math.sign(b.x) * Math.PI / 2 : (b.z > 0 ? Math.PI : 0); g.add(led); };
   const BH = 5.4;
+  let bill = null;
   kept.forEach((l, n) => {
     let t = Math.floor(R() * 6); const x = l.x, z = l.z, y0 = KERB, yb = y0 + BH;
     let floors = l.far ? 14 + Math.floor(R() * 22) : Math.max(4, Math.round(4 + (l.dist / 320) * 9 + R() * 5));
@@ -37,6 +42,7 @@ export function buildBlocks(env, g, mats, KERB) {
     const fh = [3.9, 3.6, 4.1, 3.6, 3.6, 3.8][t], bay = [1.5, 5.4, 1.35, 0.55, 2.7, 7.6][t];
     const w = Math.round(l.w / 2.7) * 2.7, d = Math.round(l.d / 2.7) * 2.7, H = floors * fh, top = yb + H, near = !l.far;
     if (near) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
+    if (near && Math.hypot(x, z) < 85 && z > 0 && H > 20 && (!bill || H > bill.H)) bill = { x, z, w, d, H, yb };
 
     /* street level: a recessed glass lobby behind columns, a canopy over the door */
     const colK = t === 5 ? 'dark' : t === 4 ? 'tiles' : t === 0 || t === 2 ? 'granite' : 'wall';
@@ -75,6 +81,7 @@ export function buildBlocks(env, g, mats, KERB) {
     if (near) { const pw = Math.min(w - 5, 6 + R() * 8), pd = Math.min(d - 5, 5 + R() * 5); box('plate', pw, 2.8, pd, x + (R() - 0.5) * (w - pw - 3), top + 1.4 + (t === 0 || t === 2 ? 1.1 : 1.5), z + (R() - 0.5) * (d - pd - 3)); }
     else if (R() < 0.5) box(t === 0 || t === 2 ? 'dark' : 'wall', w * 0.5, 6 + R() * 8, d * 0.5, x, top + 4, z);
   });
+  billboard();
 
   for (const k in P) { if (!P[k].length) continue; const m = new THREE.Mesh(merge(P[k]), M[k]); m.castShadow = k !== 'lobby'; m.receiveShadow = true; g.add(m); }
   return M;

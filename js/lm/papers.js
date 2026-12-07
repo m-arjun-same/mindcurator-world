@@ -1,7 +1,13 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
+import { swingDoors } from '../inkit.js';
 import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js';
 
 export const plot = { w: 32, d: 20 };
+/* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
+const _xa = -8.2 + 5.3 + (0.9 - 1.4) * 0.8605 + 0.5277 - 0.3, _xb = -8.2 + 10.6 + (0.9 - 1.4) * 0.8605 - 0.5277 + 0.5, _b = (_xb - _xa - 0.8) / 3;
+export const RM = { Y: 0.28, GZ: 0.9, da: _xa + 0.4 + _b, db: _xa + 0.4 + 2 * _b, DH: 2.5, px0: -2.75, px1: 0.1, x0: -9.25, x1: 10.45, z0: -3.25, z1: -0.35, C: 5.3, PC: 2.9 };
+const doors = [];
+export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
 /* honed travertine, made here: warm beige, fine horizontal bedding streaks, rows of small dark pits. 4 m x 8 m per tile. */
 function travertine() {
@@ -47,7 +53,11 @@ export default async function ({ env, manager, M: M0 }, G) {
     pGrassA: new THREE.MeshStandardMaterial({ color: 0x77804c, roughness: 0.9, side: THREE.DoubleSide }),
     pGrassB: new THREE.MeshStandardMaterial({ color: 0xb9a878, roughness: 0.9, side: THREE.DoubleSide })
   });
-  const K = kit(M), R = rnd(31), DK = 0.26, O = 'pOak';
+  M.gDoor = new THREE.MeshStandardMaterial({ color: 0xd9c8a8, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.26, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  M.pWall = new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.92, metalness: 0 }); M.pCeil = new THREE.MeshStandardMaterial({ color: 0x3a3128, roughness: 0.9 });
+  M.pFloor = (() => { const m = M0.stone.clone(); m.color.set(0xb9b4aa); m.envMapIntensity = 0.5; return m; })();
+  const K = kit(M), KS = kit(M) /* the shell indoors: out of the sun */, R = rnd(31), DK = 0.26, O = 'pOak';
+  const bx = (kt, k, x0, x1, y0, y1, z0, z1) => kt.box(k, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
   /* ---------- the four slabs: thick files on a shelf, in a row along the street, each turned to the left and leaning forward ---------- */
   const TH = -0.86, LEAN = 0.045, SW = 5.0, ST = 0.8, PITCH = 5.3, CZ = 1.4, HS = [10.8, 9.5, 8.3, 7.1], X0 = -8.2, GZ = CZ - 0.5;
@@ -63,13 +73,26 @@ export default async function ({ env, manager, M: M0 }, G) {
     for (const z of [-1, 1]) { sb('pJoint', SW, 0.022, 0.02, 0, H * 0.47, z * (ST / 2)); sb('pJoint', 0.022, H * 0.53, 0.02, -0.4 + i * 0.25, H * 0.735, z * (ST / 2)); }
     /* between this slab and the next: a tall strip of warm lit glass set back, in a bronze frame */
     if (i < 3) { const gh = HS[i + 1] - 0.9, xa = xAt(i, GZ, 1) - 0.3, xb = xAt(i + 1, GZ, -1) + 0.5, w = xb - xa, cx = (xa + xb) / 2, y0 = DK;
-      { const b = boxM(w, gh, 0.05), uv = b.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j), uv.getY(j) / gh); b.translate(cx, y0 + gh / 2, GZ); K.add('pGlassW', b); } K.box('pBack', w, 0.4, 2.2, cx, y0 + gh + 0.2, GZ - 1.0);
+      const pane = (pa, pb, ya, yb) => { const b = boxM(pb - pa, yb - ya, 0.05), uv = b.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j), (uv.getY(j) + ya) / gh); b.translate((pa + pb) / 2, y0 + (ya + yb) / 2, GZ); K.add('pGlassW', b); };
+      if (i === 1) { pane(xa, RM.da, 0, gh); pane(RM.db, xb, 0, gh); pane(RM.da, RM.db, RM.DH + 0.08, gh);                   /* the middle bay of this strip is the door */
+        K.box('pBronze', RM.db - RM.da, 0.08, 0.14, (RM.da + RM.db) / 2, y0 + RM.DH + 0.04, GZ + 0.04); K.box('lit', RM.db - RM.da - 0.3, 0.02, 0.3, (RM.da + RM.db) / 2, y0 + RM.DH - 0.01, GZ + 0.2);
+        doors.push(swingDoors(G, { x: (RM.da + RM.db) / 2, y: y0 + 0.02, z: GZ + 0.02, w: RM.db - RM.da - 0.08, h: RM.DH - 0.04, ry: 0, frame: M.pBronze, glass: M.gDoor, pull: M.pBronze })); }
+      else pane(xa, xb, 0, gh); K.box('pBack', w, 0.4, 2.2, cx, y0 + gh + 0.2, GZ - 1.0);
       for (let j = 0; j <= 3; j++) K.box('pBronze', 0.06, gh, 0.12, xa + 0.4 + j * (w - 0.8) / 3, y0 + gh / 2, GZ + 0.05);
       for (const f of [0.34, 0.67]) K.box('pBronze', w, 0.05, 0.1, cx, y0 + gh * f, GZ + 0.05);
-      K.box('pBack', w, 0.25, 0.14, cx, y0 + 0.125, GZ + 0.05); }
+      if (i === 1) { bx(K, 'pBack', xa, RM.da, y0, y0 + 0.25, GZ - 0.02, GZ + 0.12); bx(K, 'pBack', RM.db, xb, y0, y0 + 0.25, GZ - 0.02, GZ + 0.12); } else K.box('pBack', w, 0.25, 0.14, cx, y0 + 0.125, GZ + 0.05); }
   });
   /* the rooms behind: a bronze-clad volume, lower than every slab and hidden behind them */
-  K.box('pBack', 20, 5.4, 3.2, 0.6, DK + 2.7, CZ - 3.2); K.box('dark', 20.2, 0.14, 3.4, 0.6, DK + 5.47, CZ - 3.2);
+  { const xa = -9.4, xb = 10.6, za = -3.4, zb = -0.2, yt = DK + 5.4, t = 0.15;                                 /* a shell now: back, ends, front with the passage let in, roof */
+    bx(K, 'pBack', xa, xb, DK, yt, za, za + t); bx(K, 'pBack', xa, xa + t, DK, yt, za, zb); bx(K, 'pBack', xb - t, xb, DK, yt, za, zb); bx(K, 'pBack', xa, xb, yt - 0.1, yt, za, zb);
+    bx(K, 'pBack', xa, RM.px0, DK, yt, zb - t, zb); bx(K, 'pBack', RM.px1, xb, DK, yt, zb - t, zb); bx(K, 'pBack', RM.px0, RM.px1, DK + RM.PC, yt, zb - t, zb);
+    /* inside: floor, plaster walls, a dark ceiling; the passage from the door */
+    bx(KS, 'pFloor', RM.x0, RM.x1, DK, RM.Y, RM.z0, RM.z1); bx(KS, 'pFloor', RM.px0, RM.px1, DK, RM.Y, RM.z1, GZ);
+    bx(KS, 'pCeil', RM.x0, RM.x1, RM.C, RM.C + 0.1, RM.z0, RM.z1); bx(KS, 'pCeil', RM.px0 - 0.1, RM.px1 + 0.1, DK + RM.PC, DK + RM.PC + 0.1, RM.z1, GZ);
+    bx(KS, 'pWall', RM.x0, RM.x1, DK, RM.C, RM.z0 - 0.04, RM.z0); bx(KS, 'pWall', RM.x0 - 0.04, RM.x0, DK, RM.C, RM.z0, RM.z1); bx(KS, 'pWall', RM.x1, RM.x1 + 0.04, DK, RM.C, RM.z0, RM.z1);
+    bx(KS, 'pWall', RM.x0, RM.px0, DK, RM.C, RM.z1, RM.z1 + 0.04); bx(KS, 'pWall', RM.px1, RM.x1, DK, RM.C, RM.z1, RM.z1 + 0.04); bx(KS, 'pWall', RM.px0, RM.px1, DK + RM.PC, RM.C, RM.z1, RM.z1 + 0.04);
+    bx(KS, 'pBack', RM.px0 - 0.08, RM.px0, DK, DK + RM.PC, RM.z1, GZ); bx(KS, 'pBack', RM.px1, RM.px1 + 0.08, DK, DK + RM.PC, RM.z1, GZ);
+    bx(KS, 'pBack', RM.px0, RM.da - 0.03, DK, DK + RM.PC, GZ - 0.1, GZ - 0.03); bx(KS, 'pBack', RM.db + 0.03, RM.px1, DK, DK + RM.PC, GZ - 0.1, GZ - 0.03); } K.box('dark', 20.2, 0.14, 3.4, 0.6, DK + 5.47, CZ - 3.2);
   for (let x = -7.5; x <= 9; x += 3.2) K.box('glassDark', 1.6, 2.2, 0.05, x, 3.2, CZ - 4.82);
 
   /* ---------- the porch: an oak deck, posts with knee braces at the ends, a slatted roof that the slabs stand through ---------- */
@@ -99,12 +122,13 @@ export default async function ({ env, manager, M: M0 }, G) {
   const box = (x, z, w, d, h, seed) => { K.box(O, w, h, d, x, DK + h / 2, z, 'x'); K.box(O, w + 0.06, 0.05, d + 0.06, x, DK + h + 0.025, z, 'x'); K.box('soil', w - 0.12, 0.03, d - 0.12, x, DK + h + 0.055, z);
     for (let i = 0; i < Math.max(1, Math.round(w / 0.5)); i++) grass(x - w / 2 + 0.28 + i * 0.5, DK + h + 0.05, z, 0.16, 46, 0.95, seed + i); };
   box(-12.6, CZ + 1.2, 1.6, 0.7, 0.42, 3); plat(-12.3, CZ + 2.6, 2.2);
-  for (let i = 0; i < 3; i++) { const gx = X0 + i * PITCH + 2.2; box(gx, CZ + 1.6, 0.75, 0.75, 0.5, 8 + i * 5); (i === 1 ? backed : plat)(gx + 1.9, CZ + (i === 1 ? 1.5 : 2.6), 2.4); box(gx + 3.4, CZ + 1.0, 0.6, 0.6, 0.4, 40 + i); }
+  for (let i = 0; i < 3; i++) { const gx = X0 + i * PITCH + 2.2; if (i !== 1) { box(gx, CZ + 1.6, 0.75, 0.75, 0.5, 8 + i * 5); plat(gx + 1.9, CZ + 2.6, 2.4); }   /* the middle bay is the way in */ box(gx + 3.4, CZ + 1.0, 0.6, 0.6, 0.4, 40 + i); }
   plat(12.0, CZ + 2.4, 1.6);
   /* ---------- the ground around it: a bed of grasses at the left, bike hoops and trees at the right ---------- */
   K.box('dark', 3.4, 0.14, 0.05, -13.9, 0.07, 9.6); K.box('soil', 3.4, 0.1, 2.6, -13.9, 0.05, 8.3);
   for (let i = 0; i < 12; i++) grass(-15.3 + R() * 2.8, 0.1, 7.3 + R() * 2.0, 0.16, 34, 0.6 + R() * 0.4, 100 + i);
   bikeRack(K, 13.6, 0, 8.2, 3, 0); tree(K, 15.0, 0, -3, 5.5, 4); tree(K, -15.0, 0, -6.6, 7.5, 7); tree(K, 14.6, 0, -8, 7, 3);
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   K.done(G);
   return { x: 0, y: 4.6, z: CZ + 1 };
 }

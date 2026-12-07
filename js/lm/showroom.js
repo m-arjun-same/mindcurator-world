@@ -98,7 +98,7 @@ export default async function ({ env, manager, M }, G) {
   scr.forEach((m, i) => { const x = sx0 + i * pitch; m.position.set(x, sy, wz + 0.1); G.add(m);
     K.box('black', SW + 0.1, SH + 0.1, 0.09, x, sy, wz + 0.05);
     /* the screen's light on the polished floor */
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH * 0.95), new THREE.MeshBasicMaterial({ map: m.material.emissiveMap, alphaMap: fade, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, color: 0x6a6a6a }));
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH * 0.95), new THREE.MeshBasicMaterial({ alphaMap: fade, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, color: 0xcfd6dc })   /* a soft sheen only: the picture itself read as mirrored writing on the floor */);
     f.userData.ghost = true; f.rotation.x = Math.PI / 2; f.position.set(x, Y + 0.05, wz + 0.16 + SH * 0.475); f.renderOrder = 1; G.add(f); });
   /* a dark ceiling inside and a slim wash-light channel above the screens */
   KS.box('soffit', gx1 - gx0 - 0.3, 0.04, gzf - gzb - 0.3, (gx0 + gx1) / 2, RY - 0.13, (gzf + gzb) / 2);

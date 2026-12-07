@@ -1,4 +1,5 @@
 /* Mind Curator World — After-Care: a faceted glasshouse full of plants, standing in a still pool, with the workshop shed that keeps it going */
+import { swingDoors } from '../inkit.js';
 import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js';
 
 /* a blade or a feathered frond: a curve leaving o in direction az, len long, rising then drooping.
@@ -22,6 +23,12 @@ function fronds(tris) { const g = new THREE.BufferGeometry(); g.setAttribute('po
 function pot(K, k, x, y, z, r, h) { const p = [[0.01, 0], [r * 0.68, 0], [r * 0.74, h * 0.06], [r * 0.98, h * 0.86], [r * 1.06, h * 0.9], [r * 1.06, h], [r * 0.94, h], [r * 0.9, h * 0.93], [0.01, h * 0.93]].map(q => new THREE.Vector2(q[0], q[1])); const g = new THREE.LatheGeometry(p, 20); g.translate(x, y, z); K.add(k, g); K.cyl('soil', r * 0.9, r * 0.9, 0.02, x, y + h * 0.935, z, 16); }
 
 export const plot = { w: 42, d: 28 };
+/* it is walked into (js/in/after-care.js): over the bridge, through the glass doors, a path to a clearing among the plants; and the shed */
+const _a = (90 - 180 / 14) * Math.PI / 180;
+export const RM = { FY: 0.52, DX: -1.8 + (6.1 - 10.4) * Math.cos(_a) / 2, DZ: 1.9 + 6.7 * Math.sin(_a) + 0.16, C: [-2.3, 1.6], CR: 2.3,
+  S: { x0: 5.6, x1: 14.6, zf: 4.2, zb: -4.2, y: 0.32, hb: 3.4, hf: 4.6, dx: 7.35, dw: 1.5, dh: 2.25 } };
+const doors = [];
+export const inside = { yMax: 9, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 export default async function ({ env, manager, M }, G) {
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const weather = M.timber.clone(); weather.color.setRGB(0.6, 0.53, 0.47);
@@ -36,6 +43,8 @@ export default async function ({ env, manager, M }, G) {
     glassRoof: std({ color: 0xc6e0d8, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.34, envMapIntensity: 1.7, depthWrite: false, side: THREE.DoubleSide }),
     glassWall: std({ color: 0xb4d6cc, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.25, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
     leafO: (() => { const m = M.leaf.clone(); m.color.set(0xaebb9e); return m; })(),
+    gDoor: std({ color: 0xb4d6cc, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.25, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
+    plank: (() => { const m = weather.clone(); m.side = THREE.DoubleSide; return m; })(),
     poolBed: std({ color: 0x27332f, roughness: 0.9 })
   });
   const K = kit(M), R = rnd(4127), Y = 0.2, WY = 0.07;
@@ -72,7 +81,12 @@ export default async function ({ env, manager, M }, G) {
   const tri = (L, a, b, c) => { L.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); };
   const face = (L, a, b, c) => { tri(L, a, b, c); edge(a, b); edge(b, c); edge(c, a); };
   for (let i = 0; i < N; i++) { const k = (i + 1) % N;
-    tri(wallT, r0[i], r0[k], r1[k]); tri(wallT, r0[i], r1[k], r1[i]); edge(r0[i], r1[i]); edge(r1[i], r1[k]);
+    if (i) { tri(wallT, r0[i], r0[k], r1[k]); tri(wallT, r0[i], r1[k], r1[i]); }
+    else { /* the bay the door is in: glass beside the portal and over it, none across the doorway */
+      const w = r0[0].distanceTo(r0[1]), hp = 1.39 / w, q = (f, t) => r0[0].clone().lerp(r0[1], f).lerp(r1[0].clone().lerp(r1[1], f), t), tt = Math.min(1, (3.3 + FY - r0[0].y) / (r1[0].y - r0[0].y));
+      if (hp < 0.5) { tri(wallT, r0[0], q(0.5 - hp, 0), q(0.5 - hp, 1)); tri(wallT, r0[0], q(0.5 - hp, 1), r1[0]); tri(wallT, q(0.5 + hp, 0), r0[1], r1[1]); tri(wallT, q(0.5 + hp, 0), r1[1], q(0.5 + hp, 1)); }
+      if (tt < 1) { const f0 = Math.max(0, 0.5 - hp), f1 = Math.min(1, 0.5 + hp); tri(wallT, q(f0, tt), q(f1, tt), q(f1, 1)); tri(wallT, q(f0, tt), q(f1, 1), q(f0, 1)); } }
+    edge(r0[i], r1[i]); edge(r1[i], r1[k]);
     face(roofT, r1[i], r1[k], r2[i]); face(roofT, r2[i], r1[k], r2[k]); }
   const H = N / 2;
   for (let j = 0; j < H; j++) { const a = r2[2 * j], b = r2[2 * j + 1], c = r2[(2 * j + 2) % N], t = r3[j], u = r3[(j + 1) % H];
@@ -97,10 +111,7 @@ export default async function ({ env, manager, M }, G) {
   const dx = (r0[0].x + r0[1].x) / 2, dz = r0[0].z + 0.16, DW = 2.3, DH = 2.35, PH = 3.3;
   for (const s of [-1, 1]) K.box('steelW', 0.24, PH, 0.34, dx + s * (DW / 2 + 0.12), FY + PH / 2, dz);
   K.box('steelW', DW + 0.48, PH - DH, 0.34, dx, FY + DH + (PH - DH) / 2, dz);
-  K.box('glassClear', DW, DH, 0.03, dx, FY + DH / 2, dz);
-  for (const s of [-1, 1]) { const x = dx + s * DW / 4; for (const e of [-1, 1]) K.box('steelW', 0.07, DH, 0.07, x + e * (DW / 4 - 0.035), FY + DH / 2, dz + 0.02);
-    for (const y of [0.05, DH - 0.035]) K.box('steelW', DW / 2, y < 1 ? 0.1 : 0.07, 0.07, x, FY + y, dz + 0.02);
-    K.cyl('alu', 0.014, 0.014, 0.5, dx + s * 0.13, FY + 1.1, dz + 0.085, 8); }
+  doors.push(swingDoors(G, { x: dx, y: FY, z: dz, w: DW, h: DH, ry: 0, frame: M.steelW, glass: M.gDoor, pull: M.alu }));
   { const s = plaque(env, 'After-Care', DW + 0.1, 0.72, { bg: '#e6e5e0', fg: '#1e2125', edge: 0xe4e2dc, glow: 0.04, size: 0.6, weight: 400, rough: 0.6, metal: 0 }); s.position.set(dx, FY + DH + 0.5, dz + 0.18); G.add(s); }
 
   /* ---------- the footbridge: timber deck, posts, handrails and braces ---------- */
@@ -118,25 +129,27 @@ export default async function ({ env, manager, M }, G) {
 
   /* ---------- planting inside the glasshouse ---------- */
   const inside = (deg, s) => at(deg, s, FY);
+  /* the path from the door and the clearing in the middle stay free of pots */
+  const free = (p, m = 0.5) => (Math.abs(p.x - RM.DX) < 1.25 + m && p.z > RM.C[1]) || Math.hypot(p.x - RM.C[0], p.z - RM.C[1]) < RM.CR + m || (p.x > 0.2 && p.x < 3.0 && p.z > -0.2 && p.z < 1.4);
   const palm = (p, h, n, len, key = 'frond') => { K.cyl('bark', 0.09, 0.14, h, p.x, p.y + h / 2, p.z, 10); for (let i = 0; i < n; i++) frond(FR[key], V(p.x, p.y + h - 0.05, p.z), i / n * TAU + R(), len * (0.8 + R() * 0.4), 0.95 - (i % 3) * 0.32, 0.75 + R() * 0.25, len * 0.27, 13, R); };
   const fern = (p, len, n = 11, key = 'frondD') => { for (let i = 0; i < n; i++) frond(FR[key], V(p.x, p.y, p.z), i / n * TAU + R(), len * (0.75 + R() * 0.5), 1.1 - (i % 2) * 0.35, 0.95, len * 0.22, 10, R); };
   const agave = (p, len, n = 14, key = 'frondB') => { for (let i = 0; i < n; i++) frond(FR[key], V(p.x, p.y, p.z), i / n * TAU + R(), len * (0.7 + R() * 0.5), 1.5 - (i % 3) * 0.5, 0.5, len * 0.085, 0, R); };
   const potted = (p, r, h, k) => { pot(K, k, p.x, p.y, p.z, r, h); return V(p.x, p.y + h * 0.93, p.z); };
   /* olive-like trees in big pots and beds */
   const olives = [[112, 0.6, 3.6], [135, 0.66, 4.3], [66, 0.58, 3.4], [150, 0.3, 4.6], [40, 0.55, 3.6], [200, 0.5, 3.9], [255, 0.45, 4.2], [320, 0.5, 3.5], [92, 0.1, 4.6], [158, 0.72, 3.8], [122, 0.3, 4.4], [60, 0.28, 4.2], [178, 0.5, 4.0], [26, 0.74, 3.2]];
-  olives.forEach(([d, s, h], i) => { const q = potted(inside(d, s), 0.5, 0.62, i % 2 ? 'terra' : 'potW'); tree(KO, q.x, q.y - 0.05, q.z, h, 40 + i); });
-  [[115, 0.8, 1.7, 'frond'], [52, 0.78, 1.5, 'frond'], [172, 0.7, 2.3, 'frond'], [20, 0.6, 2.0, 'frond'], [140, 0.55, 2.6, 'frondD'], [300, 0.7, 2.2, 'frond'], [228, 0.72, 1.9, 'frond']].forEach(([d, s, h, k]) => palm(inside(d, s), h * 0.8, 15, 1.5, k));
+  olives.forEach(([d, s, h], i) => { if (free(inside(d, s))) return; const q = potted(inside(d, s), 0.5, 0.62, i % 2 ? 'terra' : 'potW'); tree(KO, q.x, q.y - 0.05, q.z, h, 40 + i); });
+  [[115, 0.8, 1.7, 'frond'], [52, 0.78, 1.5, 'frond'], [172, 0.7, 2.3, 'frond'], [20, 0.6, 2.0, 'frond'], [140, 0.55, 2.6, 'frondD'], [300, 0.7, 2.2, 'frond'], [228, 0.72, 1.9, 'frond']].forEach(([d, s, h, k]) => { if (!free(inside(d, s), 0.3)) palm(inside(d, s), h * 0.8, 15, 1.5, k); });
   /* a belt of pots and beds along the front glass, where the street looks in */
-  for (let i = 0; i < 70; i++) { const d = 15 + R() * 165, s = 0.5 + R() * 0.42; if (Math.abs(d - 90) < 13 && s > 0.45) continue; const p = inside(d, s), k = i % 4;
+  for (let i = 0; i < 70; i++) { const d = 15 + R() * 165, s = 0.5 + R() * 0.42; if (Math.abs(d - 90) < 13 && s > 0.45) continue; const p = inside(d, s), k = i % 4; if (free(p)) continue;
     if (k === 0) fern(potted(p, 0.26, 0.4, 'terra'), 0.75);
     else if (k === 1) agave(potted(p, 0.3, 0.36, 'potW'), 0.7);
     else if (k === 2) fern(V(p.x, p.y + 0.08, p.z), 1.0, 13, 'frond');
     else { const q = potted(p, 0.34, 0.5, 'potG'); K.add('leaf', leafBlob(q.x, q.y + 0.4, q.z, 0.42, 0.42, 0.42, 26, 900 + i, 0.2)); } }
-  for (let i = 0; i < 22; i++) { const p = inside(190 + R() * 160, 0.35 + R() * 0.55); if (i % 2) fern(p, 0.9, 12, i % 4 === 1 ? 'frond' : 'frondD'); else agave(potted(p, 0.3, 0.38, 'terra'), 0.75); }
+  for (let i = 0; i < 22; i++) { const p = inside(190 + R() * 160, 0.35 + R() * 0.55); if (free(p)) continue; if (i % 2) fern(p, 0.9, 12, i % 4 === 1 ? 'frond' : 'frondD'); else agave(potted(p, 0.3, 0.38, 'terra'), 0.75); }
   /* low beds of soil with mixed shrubs */
-  for (const [d, s, w] of [[118, 0.72, 2.4], [60, 0.7, 2.2], [160, 0.6, 2.6], [25, 0.72, 2]]) { const p = inside(d, s); K.cyl('soil', w / 2, w / 2 + 0.05, 0.1, p.x, FY + 0.05, p.z, 18); shrubs(K, p.x - w / 2, p.z - w / 2, p.x + w / 2, p.z + w / 2, FY + 0.08, d, 0.8); }
+  for (const [d, s, w] of [[118, 0.72, 2.4], [60, 0.7, 2.2], [160, 0.6, 2.6], [25, 0.72, 2]]) { const p = inside(d, s); if (free(p, w / 2 + 0.2)) continue; K.cyl('soil', w / 2, w / 2 + 0.05, 0.1, p.x, FY + 0.05, p.z, 18); shrubs(K, p.x - w / 2, p.z - w / 2, p.x + w / 2, p.z + w / 2, FY + 0.08, d, 0.8); }
   /* a potting table and a bench inside */
-  { const p = inside(75, 0.28); K.box('pine', 2.2, 0.06, 0.8, p.x, FY + 0.85, p.z, 'x'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.box('pine', 0.07, 0.82, 0.07, p.x + sx * 1.0, FY + 0.41, p.z + sz * 0.33, 'y');
+  { const p = V(1.6, FY, 0.6); K.box('pine', 2.2, 0.06, 0.8, p.x, FY + 0.85, p.z, 'x'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.box('pine', 0.07, 0.82, 0.07, p.x + sx * 1.0, FY + 0.41, p.z + sz * 0.33, 'y');
     for (let i = 0; i < 4; i++) fern(potted(V(p.x - 0.8 + i * 0.52, FY + 0.88, p.z), 0.13, 0.2, i % 2 ? 'terra' : 'potW'), 0.32, 8, 'frond'); }
 
   /* ---------- the workshop shed: weathered boards, mono-pitch roof ---------- */
@@ -147,20 +160,21 @@ export default async function ({ env, manager, M }, G) {
       for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, h = hA + (hB - hA) * t - 0.02 * R(), o = (R() - 0.5) * 0.012;
         const g = K.box(i % 5 === 2 ? 'weatherD' : 'weather', alongX ? len / n - 0.012 : 0.03, h, alongX ? 0.03 : len / n - 0.012, x + nx * o, Y + 0.12 + h / 2, z + nz * o, 'y'), uv = g.attributes.uv, du = R() * 3, dv = R() * 3;
         for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) + du, uv.getY(q) + dv); } };
-    boards(x0, zf, x1, zf, hf, hf, 0, 1); boards(x0, zb, x1, zb, hb, hb, 0, 1); boards(x0, zb, x0, zf, hb, hf, 1, 0); boards(x1, zb, x1, zf, hb, hf, 1, 0);
-    K.box('black', w - 0.1, hb, d - 0.1, mx, Y + 0.12 + hb / 2, mz);                       /* dark inside behind the gaps */
+    boards(x0, zf, RM.S.dx - RM.S.dw / 2, zf, hf, hf, 0, 1); boards(RM.S.dx + RM.S.dw / 2, zf, x1, zf, hf, hf, 0, 1); K.box('weather', RM.S.dw, hf - RM.S.dh - 0.2, 0.03, RM.S.dx, Y + 0.12 + (hf + RM.S.dh + 0.2) / 2, zf, 'y'); boards(x0, zb, x1, zb, hb, hb, 0, 1); boards(x0, zb, x0, zf, hb, hf, 1, 0); boards(x1, zb, x1, zf, hb, hf, 1, 0);
+    /* lined inside with dark boards (the gaps in the cladding stay shut), open at the door */
+    { const t = 0.03, yb = Y + 0.12, a = RM.S.dx - RM.S.dw / 2, b = RM.S.dx + RM.S.dw / 2;
+      K.box('weatherD', w - 0.16, hb, t, mx, yb + hb / 2, zb + 0.07); K.box('weatherD', t, hb, d - 0.16, x0 + 0.07, yb + hb / 2, mz); K.box('weatherD', t, hb, d - 0.16, x1 - 0.07, yb + hb / 2, mz);
+      K.box('weatherD', a - x0 - 0.08, hf, t, (a + x0 + 0.08) / 2, yb + hf / 2, zf - 0.07); K.box('weatherD', x1 - 0.08 - b, hf, t, (b + x1 - 0.08) / 2, yb + hf / 2, zf - 0.07); K.box('weatherD', b - a, hf - RM.S.dh - 0.1, t, RM.S.dx, yb + (hf + RM.S.dh + 0.1) / 2, zf - 0.07); }
     /* exposed frame on the front: posts, rails and braces */
     const fz = zf + 0.05, fy = Y + 0.12;
     for (const x of [x0 + 0.08, x0 + 3.4, x0 + 6.2, x1 - 0.08]) K.box('weatherD', 0.16, hf, 0.1, x, fy + hf / 2, fz, 'y');
-    for (const y of [0.1, 2.6, hf - 0.08]) K.box('weatherD', w, 0.16, 0.1, mx, fy + y, fz + 0.01, 'x');
+    for (const y of [2.6, hf - 0.08]) K.box('weatherD', w, 0.16, 0.1, mx, fy + y, fz + 0.01, 'x');
+    { const a = RM.S.dx - RM.S.dw / 2, b = RM.S.dx + RM.S.dw / 2; K.box('weatherD', a - x0, 0.16, 0.1, (a + x0) / 2, fy + 0.1, fz + 0.01, 'x'); K.box('weatherD', x1 - b, 0.16, 0.1, (b + x1) / 2, fy + 0.1, fz + 0.01, 'x'); }
     K.bar('weatherD', V(x0 + 3.5, fy + 0.15, fz + 0.03), V(x0 + 6.1, fy + 2.3, fz + 0.03), 0.14, 0.05); K.bar('weatherD', V(x0 + 6.3, fy + 2.3, fz + 0.03), V(x1 - 0.2, fy + 0.15, fz + 0.03), 0.14, 0.05);
     K.bar('weatherD', V(x0 + 3.5, fy + 2.45, fz + 0.03), V(x0 + 6.1, fy + hf - 0.2, fz + 0.03), 0.12, 0.05);
     /* plank door, ledged and braced, with strap hinges */
-    { const ddx = x0 + 1.75, dw = 1.5, dh = 2.25; for (let i = 0; i < 8; i++) K.box('weather', dw / 8 - 0.01, dh, 0.04, ddx - dw / 2 + (i + 0.5) * dw / 8, fy + dh / 2 + 0.05, fz + 0.03, 'y');
-      for (const y of [0.3, 1.15, 2.0]) K.box('weatherD', dw, 0.14, 0.035, ddx, fy + y, fz + 0.07, 'x');
-      K.bar('weatherD', V(ddx - dw / 2 + 0.06, fy + 0.37, fz + 0.07), V(ddx + dw / 2 - 0.06, fy + 1.08, fz + 0.07), 0.12, 0.035); K.bar('weatherD', V(ddx - dw / 2 + 0.06, fy + 1.22, fz + 0.07), V(ddx + dw / 2 - 0.06, fy + 1.93, fz + 0.07), 0.12, 0.035);
-      for (const y of [0.3, 2.0]) K.box('black', 0.5, 0.05, 0.012, ddx - dw / 2 + 0.25, fy + y, fz + 0.095);
-      K.box('black', 0.04, 0.18, 0.05, ddx + dw / 2 - 0.12, fy + 1.1, fz + 0.1);
+    { const ddx = x0 + 1.75, dw = 1.5, dh = 2.25;
+      doors.push(swingDoors(G, { x: ddx, y: fy, z: fz + 0.02, w: dw, h: dh, ry: 0, frame: M.weatherD, glass: M.plank, pull: M.black }));
       for (const s of [-1, 1]) K.box('weatherD', 0.12, dh + 0.12, 0.09, ddx + s * (dw / 2 + 0.07), fy + dh / 2 + 0.06, fz + 0.02, 'y'); K.box('weatherD', dw + 0.26, 0.12, 0.09, ddx, fy + dh + 0.14, fz + 0.02, 'x'); }
     /* a bulkhead light and a louvred vent */
     { const s = new THREE.SphereGeometry(0.11, 14, 10); s.translate(x0 + 3.0, fy + 2.75, fz + 0.14); K.add('lit', s); K.box('black', 0.26, 0.26, 0.05, x0 + 3.0, fy + 2.75, fz + 0.07); }
@@ -185,6 +199,14 @@ export default async function ({ env, manager, M }, G) {
   shrubs(K, -20.8, -8, -18.7, 9, Y, 31, 0.9); shrubs(K, -19, -13.9, 4, -12.9, Y, 32, 1.0);
   K.box('soil', 2.2, 0.03, 17.4, -19.75, Y + 0.012, 0.5); K.box('soil', 23, 0.03, 0.95, -7.5, Y + 0.012, -13.4);
   tree(K, -17.5, Y, -13.3, 6.5, 71); tree(K, 6.5, Y, -13.3, 7.2, 72); tree(K, 18, Y, -9.5, 6.2, 73); shrubs(K, 15.6, -8, 20.6, -5, Y, 33, 0.8); K.box('soil', 5.2, 0.03, 3.2, 18.1, Y + 0.012, -6.5);
-  K.done(G);
+  for (const m of K.done(G)) if (/^frond/.test(m.userData.k) || m.userData.k === 'water') m.userData.ghost = true;
+  /* the water is not to be walked on or into, but the glasshouse and its bridge stand over it: what stops him is this unseen sheet,
+     the pool with the glasshouse's footprint and the bridge's strip cut out of it */
+  { const pos = [], c = 0.5; for (let x = px0; x < px1 - 0.01; x += c) for (let z = pz0; z < pz1 - 0.01; z += c) { const mx = x + c / 2, mz = z + c / 2;
+      if (Math.hypot((mx - cx) / (mx > cx ? aR : aL), (mz - cz) / (mz > cz ? bF : bB)) < 1.06) continue; if (Math.abs(mx - RM.DX) < 1.5 && mz > cz) continue;
+      pos.push(x, 0, z, x, 0, z + c, x + c, 0, z + c, x, 0, z, x + c, 0, z + c, x + c, 0, z); }
+    const g1 = new THREE.BufferGeometry(); g1.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const m = new THREE.Mesh(g1, new THREE.MeshBasicMaterial()); m.position.y = WY; m.visible = false; m.userData.solid = true; m.userData.block = true; G.add(m); }
+
   return { x: 0, y: 4.0, z: 5 };
 }

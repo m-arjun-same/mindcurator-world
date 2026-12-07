@@ -1,6 +1,7 @@
 /* Mind Curator World — Approval: a monumental square gate the road passes through.
    Basalt masonry feet, riveted weathering-steel plates above, a glazed office inside the top beam, a green line round every opening. */
 import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd } from '../kit.js';
+import { makeLift } from '../lift.js';
 import { swingDoors } from '../inkit.js';
 
 export const overRoad = true;
@@ -10,12 +11,14 @@ const XI = 7.85, XO = 12.4, ZD = 4, H = 21.5, YO = 12.8, YB = 6.8;      /* leg i
 const GX = 10.3, GY0 = 15.1, GY1 = 19.5;                                  /* the glazed room in the beam */
 
 /* the stair in the left leg and the room in the beam (read by js/in/approval.js): the shaft's inner faces, the two lanes, the floors */
-export const RM = { xa: -XO + 0.25, xb: -XI - 0.25, za: -ZD + 0.25, zb: ZD - 0.25, Y: 0.06, T: GY0 + 0.055, C: GY1 - 0.09, LA: -11.15, LB: -9.1, zs: 2.4, N: 6, gx: GX - 0.07, zg: ZD - 0.45, DX: -11.15 };
+export const RM = { xa: -XO + 0.25, xb: -XI - 0.25, za: -ZD + 0.25, zb: ZD - 0.25, Y: 0.06, T: GY0 + 0.055, C: GY1 - 0.09, LA: -11.15, LB: -9.1, zs: 2.4, N: 6, gx: GX - 0.07, zg: ZD - 0.45, DX: -11.15,
+  /* the lift in the right leg: its middle, the lobby at its foot (x from..to, z from..to, ceiling), the lobby's street door */
+  LX: 11.3, LZ: -2.4, bx0: XI + 0.4, bx1: 10.25, bz0: -3.6, bz1: ZD - 0.25, BC: 3.0, DX2: 9.25 };
 const doors = [];
 export const inside = { yMax: 22, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
 export default async function ({ env, manager, M }, G) {
-  doors.length = 0;
+  doors.length = 0; let holed = null;
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const tint = (r, g, b) => { const m = env.pbr('rusty_metal_04', 6.5, { metalness: 0.35 }); m.color.setRGB(r, g, b); return m; };
   const big = (c) => { const m = env.pbr('rock_wall_08', 4.6, { metalness: 0 }); m.color.set(c); return m; };
@@ -84,7 +87,29 @@ export default async function ({ env, manager, M }, G) {
     const cx = s * (XI + XO) / 2, w = XO - XI;
     /* basalt foot, rough: coursed blocks standing proud of the face */
     const DW = 1.6, DH = 2.56, dx0 = RM.DX - DW / 2, dx1 = RM.DX + DW / 2;
-    if (s > 0) { K.box('basalt', w - 0.14, YB, 2 * ZD, s * (XI + 0.14 + XO) / 2, YB / 2, 0); K.box('basaltD', w + 0.2, 0.35, 2 * ZD + 0.3, cx + s * 0.1, 0.175, 0); }
+    if (s > 0) {
+      /* the right leg holds the lift: a shaft from the ground to the room, and at its foot a small stone lobby with its own street door */
+      const B = (k, x0, x1, y0, y1, z0, z1) => K.box(k, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      const x0 = XI + 0.14, hx0 = RM.LX - 0.9, hx1 = RM.LX + 0.9, hz0 = RM.LZ - 0.95, hz1 = RM.LZ + 0.95, yc = RM.BC, d0 = RM.DX2 - DW / 2, d1 = RM.DX2 + DW / 2;
+      holed = (k, a, b, y0, y1) => { B(k, a, hx0, y0, y1, -ZD, ZD); B(k, hx1, b, y0, y1, -ZD, ZD); B(k, hx0, hx1, y0, y1, -ZD, hz0); B(k, hx0, hx1, y0, y1, hz1, ZD); };
+      holed('basalt', x0, XO, yc, YB);
+      B('basalt', x0, RM.bx0, 0, yc, -ZD, ZD); B('basalt', RM.bx0, RM.bx1, 0, yc, -ZD, RM.bz0);
+      B('basalt', RM.bx0, d0, 0, yc, RM.bz1, ZD); B('basalt', d1, XO, 0, yc, RM.bz1, ZD); B('basalt', d0, d1, DH, yc, RM.bz1, ZD);
+      B('basalt', RM.bx1, hx0, 0, yc, -ZD, RM.LZ - 0.55); B('basalt', RM.bx1, hx0, 0, yc, RM.LZ + 0.55, RM.bz1); B('basalt', RM.bx1, hx0, 2.15, yc, RM.LZ - 0.55, RM.LZ + 0.55);
+      B('basalt', hx0, hx1, 0, yc, -ZD, hz0); B('basalt', hx0, hx1, 0, yc, hz1, RM.bz1); B('basalt', hx1, XO, 0, yc, -ZD, RM.bz1);
+      K.box('basaltD', w + 0.2, 0.35, 0.3, cx + 0.1, 0.175, -ZD); K.box('basaltD', 0.35, 0.35, 2 * ZD + 0.3, XO + 0.075, 0.175, 0); K.box('basaltD', 0.35, 0.35, 2 * ZD + 0.3, XI + 0.075, 0.175, 0);
+      K.box('basaltD', d0 - XI + 0.1, 0.35, 0.3, (d0 + XI - 0.1) / 2, 0.175, ZD); K.box('basaltD', XO + 0.1 - d1, 0.35, 0.3, (XO + 0.1 + d1) / 2, 0.175, ZD);
+      /* the lobby: concrete floor and ceiling, lined on two sides; the wall the lift is in stays stone */
+      KS.box('shaft', RM.bx1 - RM.bx0, 0.06, RM.bz1 - RM.bz0, (RM.bx0 + RM.bx1) / 2, 0.03, (RM.bz0 + RM.bz1) / 2); KS.box('shaft', RM.bx1 - RM.bx0, 0.04, RM.bz1 - RM.bz0, (RM.bx0 + RM.bx1) / 2, yc - 0.02, (RM.bz0 + RM.bz1) / 2);
+      K.box('shaft', 0.02, yc, RM.bz1 - RM.bz0, RM.bx0 + 0.01, yc / 2, (RM.bz0 + RM.bz1) / 2); K.box('shaft', RM.bx1 - RM.bx0, yc, 0.02, (RM.bx0 + RM.bx1) / 2, yc / 2, RM.bz0 + 0.01);
+      /* its door: the same black steel portal as the stair's, the green line round it */
+      for (const sx of [-1, 1]) K.box('black', 0.1, DH, 0.34, RM.DX2 + sx * (DW / 2 - 0.05), DH / 2, ZD - 0.11);
+      K.box('black', DW, 0.1, 0.34, RM.DX2, DH - 0.05, ZD - 0.11); K.box('black', DW + 0.5, 0.06, 0.7, RM.DX2, DH + 0.03, ZD + 0.3); K.box('lit', DW - 0.3, 0.02, 0.4, RM.DX2, DH - 0.005, ZD + 0.34);
+      for (const sx of [-1, 1]) K.box('green', 0.04, DH, 0.04, RM.DX2 + sx * (DW / 2 + 0.03), DH / 2, ZD + 0.17); K.box('green', DW + 0.1, 0.04, 0.04, RM.DX2, DH + 0.08, ZD + 0.17);
+      K.box('granite', DW + 0.6, 0.05, 0.8, RM.DX2, 0.035, ZD + 0.35);
+      doors.push(swingDoors(G, { x: RM.DX2, y: 0.06, z: ZD - 0.12, w: DW - 0.2, h: DH - 0.16, ry: 0, frame: M.black, glass: M.gDoor, pull: M.alu }));
+      makeLift(G, { x: RM.LX, z: RM.LZ, ry: -Math.PI / 2, floors: [{ y: 0.06, label: 'G', name: 'Street' }, { y: RM.T, label: '6', name: 'Viewing room' }], name: 'approval' });
+    }
     else {
       /* the left leg is hollow: a stair climbs inside it to the room in the beam. Four walls of stone below and steel above, lined with concrete */
       const shell = (k, y0, y1, door) => { const h = y1 - y0, cy = (y0 + y1) / 2, x0 = -XO, x1 = -XI - 0.14;
@@ -106,10 +131,10 @@ export default async function ({ env, manager, M }, G) {
       K.box('granite', DW + 0.6, 0.05, 0.8, RM.DX, 0.035, ZD + 0.35);
       doors.push(swingDoors(G, { x: RM.DX, y: 0.06, z: ZD - 0.12, w: DW - 0.2, h: DH - 0.16, ry: 0, frame: M.black, glass: M.gDoor, pull: M.alu }));
     }
-    for (const fz of [-1, 1]) rough('z', fz, fz * ZD, s > 0 ? XI + 0.16 : -XO, s > 0 ? XO : -XI - 0.16, 0.36, YB - 0.05, s < 0 && fz > 0 ? [dx0 - 0.25, dx1 + 0.25, DH + 0.3] : null);
+    for (const fz of [-1, 1]) rough('z', fz, fz * ZD, s > 0 ? XI + 0.16 : -XO, s > 0 ? XO : -XI - 0.16, 0.36, YB - 0.05, fz < 0 ? null : s < 0 ? [dx0 - 0.25, dx1 + 0.25, DH + 0.3] : [RM.DX2 - DW / 2 - 0.25, RM.DX2 + DW / 2 + 0.25, DH + 0.3]);
     rough('x', s, s * XO, -ZD, ZD, 0.36, YB - 0.05);
     /* steel above the stone */
-    if (s > 0) K.box('cJ', w, YO - YB, 2 * ZD, cx, (YO + YB) / 2, 0);
+    if (s > 0) holed('cJ', XI, XO, YB, YO);
     for (const fz of [-1, 1]) {
       /* front and back: plates of uneven size */
       const flip = (a, b, fn) => s > 0 ? fn(a, b) : fn(-b, -a);
@@ -126,9 +151,9 @@ export default async function ({ env, manager, M }, G) {
   }
 
   /* ---------- the beam: steel box with the room cut through it ---------- */
-  K.box('cJ', XO + XI, GY0 - YO, 2 * ZD, (XO - XI) / 2, (GY0 + YO) / 2, 0);      /* the left end of it is the head of the stair shaft */
+  holed('cJ', -XI, XO, YO, GY0);      /* the left end of it is the head of the stair shaft */
   K.box('cJ', 2 * XO, H - GY1, 2 * ZD, 0, (H + GY1) / 2, 0);
-  for (const s of [-1, 1]) K.box('cJ', XO - GX, GY1 - GY0, 2 * ZD, s * (XO + GX) / 2, (GY0 + GY1) / 2, 0);
+  K.box('cJ', XO - GX, GY1 - GY0, 2 * ZD, -(XO + GX) / 2, (GY0 + GY1) / 2, 0); holed('cJ', GX, XO, GY0, GY1);
   for (const fz of [-1, 1]) {
     const c = fz * ZD;
     plates('z', fz, c, -XO, XO, YO, GY0, 2.5, 1.15);
@@ -147,7 +172,9 @@ export default async function ({ env, manager, M }, G) {
     KS.box('oakR', GX + 8.0, 0.05, 2 * zg, (GX - 8.0) / 2, GY0 + 0.03, 0, 'x'); KS.box('oakR', GX - 8.0, 0.05, zg - RM.zs, (-GX - 8.0) / 2, GY0 + 0.03, (zg + RM.zs) / 2, 'x');
     K.box('black', 0.08, GY0 + 0.055 - YO, 2 * zg, -8.0, (GY0 + 0.055 + YO) / 2 - 0.03, 0); K.rail(V(-7.96, GY0 + 0.055, -zg + 0.1), V(-7.96, GY0 + 0.055, RM.zs - 0.55), 1.05, 'black');
     K.box('ceil', 2 * GX, 0.08, 2 * zg, 0, GY1 - 0.05, 0);
-    for (const s of [-1, 1]) K.box('ceil', 0.06, ih, 2 * zg, s * (GX - 0.04), GY0 + ih / 2, 0);
+    K.box('ceil', 0.06, ih, 2 * zg, -(GX - 0.04), GY0 + ih / 2, 0);
+    { const x = GX - 0.04, a = RM.LZ - 0.55, b = RM.LZ + 0.55, dt = RM.T + 2.15;            /* the far wall, open where the lift's doors are */
+      K.box('ceil', 0.06, ih, a + zg, x, GY0 + ih / 2, (a - zg) / 2); K.box('ceil', 0.06, ih, zg - b, x, GY0 + ih / 2, (zg + b) / 2); K.box('ceil', 0.06, GY1 - dt, b - a, x, (GY1 + dt) / 2, RM.LZ); }
     for (const fz of [-1, 1]) { const z = fz * zg;
       K.box('glassClear', 2 * GX - 0.1, ih - 0.1, 0.03, 0, GY0 + ih / 2, z);
       for (let i = 0; i <= 6; i++) K.box('black', i % 6 ? 0.09 : 0.14, ih, 0.16, -GX + 0.07 + i * (2 * GX - 0.14) / 6, GY0 + ih / 2, z);
