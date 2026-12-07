@@ -14,9 +14,9 @@ function planPaths() {
   P.push({ p: arc(S.R_IN, 0, Math.PI * 2, 80), w: 1 }, { p: arc(7.6, 0, Math.PI * 2, 60), w: 0.6 });
   const R = S.R_OUT, A = S.A, a = Math.asin(A / R), f = Math.asin(S.F / R);
   P.push({ p: arc(R, a, Math.PI / 2 - a, 20), w: 1 }, { p: arc(R, Math.PI / 2 + a, Math.PI - a, 20), w: 1 }, { p: arc(R, Math.PI + a, Math.PI * 1.5 - f, 20), w: 1 }, { p: arc(R, Math.PI * 1.5 + f, Math.PI * 2 - a, 20), w: 1 });
-  for (const s of [-1, 1]) { P.push({ p: [[s * A, R * Math.cos(a)], [s * A, 170]], w: 1 }, { p: [[R * Math.cos(a), s * A], [170, s * A]], w: 1 }, { p: [[-R * Math.cos(a), s * A], [-170, s * A]], w: 1 }, { p: [[s * S.F, -R * Math.cos(f)], [s * S.F, S.FORE_END]], w: 1 }); }
+  for (const s of [-1, 1]) { P.push({ p: [[s * A, R * Math.cos(a)], [s * A, 335]], w: 1 }, { p: [[R * Math.cos(a), s * A], [335, s * A]], w: 1 }, { p: [[-R * Math.cos(a), s * A], [-335, s * A]], w: 1 }, { p: [[s * S.F, -R * Math.cos(f)], [s * S.F, S.FORE_END]], w: 1 }); }
   P.push({ p: [[-S.F, S.FORE_END], [S.F, S.FORE_END]], w: 1 }, { p: arc(S.BAY.r, 0, Math.PI * 2, 40).map(q => [q[0], q[1] + S.BAY.z]), w: 0.6 });
-  for (const s of [0]) P.push({ p: [[0, 30], [0, 170]], w: 0.4, dash: [6, 8] }, { p: [[30, 0], [170, 0]], w: 0.4, dash: [6, 8] }, { p: [[-30, 0], [-170, 0]], w: 0.4, dash: [6, 8] });
+  for (const s of [0]) P.push({ p: [[0, 30], [0, 335]], w: 0.4, dash: [6, 8] }, { p: [[30, 0], [335, 0]], w: 0.4, dash: [6, 8] }, { p: [[-30, 0], [-335, 0]], w: 0.4, dash: [6, 8] });
   const cz = S.STUDIO.z, o = (l) => l.map(q => [q[0], cz + q[1]]);
   P.push({ p: [[-42, -60], [42, -60], [42, -142], [-42, -142], [-42, -60]], w: 0.6 });
   P.push({ p: o([[-23, 18], [23, 18], [26, -16], [-25, -17], [-23, 18]]), w: 1.4 }, { p: o([[-23, 18], [-33, 6], [-24, -6]]), w: 1 }, { p: o([[23, 18], [34, 2], [25, -10]]), w: 1 });
@@ -26,7 +26,7 @@ function planPaths() {
 const PLAN = planPaths();
 function drawPlan(g, w, h, t, o) {
   o = o || {}; const dpr = o.dpr || 1, port = h > w;
-  const scale = Math.min(w / (port ? 262 : 380), h / 384), cx = w / 2 + (o.dx || 0), cy = h / 2 - 18 * scale;
+  const scale = Math.min(w / 716, h / (port ? 600 : 590)), cx = w / 2 + (o.dx || 0), cy = h / 2 - 80 * scale, fine = scale / dpr > 1.25;
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.clearRect(0, 0, w, h);
   /* drafting grid */
@@ -46,11 +46,12 @@ function drawPlan(g, w, h, t, o) {
   const note = Math.max(0, Math.min(1, (t - 0.55) / 0.3)); if (note > 0) {
     g.globalAlpha = note; g.fillStyle = 'rgba(236,240,246,0.72)'; g.strokeStyle = 'rgba(236,240,246,0.5)'; g.lineWidth = dpr; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
     const dim = (x1, z1, x2, z2, label, off) => { g.beginPath(); g.moveTo(X(x1), Y(z1)); g.lineTo(X(x2), Y(z2)); const tx = 4 * dpr; g.moveTo(X(x1) - tx, Y(z1) + tx); g.lineTo(X(x1) + tx, Y(z1) - tx); g.moveTo(X(x2) - tx, Y(z2) + tx); g.lineTo(X(x2) + tx, Y(z2) - tx); g.stroke(); g.fillText(label, (X(x1) + X(x2)) / 2 + (off ? off[0] : 6) * dpr, (Y(z1) + Y(z2)) / 2 + (off ? off[1] : -9) * dpr); };
-    dim(-S.R_OUT, 34, S.R_OUT, 34, '\u00d8 46.0', [-18, 11]); dim(48, -81, 48, -115, '34.0', [8, 0]); dim(-23, -148, 23, -148, '46.0', [-12, 11]);
+    if (fine) { dim(-S.R_OUT, 34, S.R_OUT, 34, '\u00d8 46.0', [-18, 11]); dim(48, -81, 48, -115, '34.0', [8, 0]); dim(-23, -148, 23, -148, '46.0', [-12, 11]);
     g.fillText('MIND CURATOR STUDIO', X(-23), Y(-166)); g.fillText('H 74.6', X(-23), Y(-166) + 14 * dpr);
-    g.fillText('TURNTABLE BAY', X(8), Y(S.BAY.z)); g.fillText('STILL POOL', X(-11), Y(0));
+    g.fillText('TURNTABLE BAY', X(8), Y(S.BAY.z)); g.fillText('STILL POOL', X(-11), Y(0)); }
+    else g.fillText('STUDIO', X(-23), Y(-158));
     /* north point */
-    const nx = X(port ? 52 : 120), ny = Y(port ? -150 : -130); g.beginPath(); g.moveTo(nx, ny + 14 * dpr); g.lineTo(nx, ny - 14 * dpr); g.lineTo(nx - 4 * dpr, ny - 6 * dpr); g.stroke(); g.fillText('N', nx - 3.5 * dpr, ny - 24 * dpr);
+    const nx = X(port ? 250 : 300), ny = Y(port ? -120 : -110); g.beginPath(); g.moveTo(nx, ny + 14 * dpr); g.lineTo(nx, ny - 14 * dpr); g.lineTo(nx - 4 * dpr, ny - 6 * dpr); g.stroke(); g.fillText('N', nx - 3.5 * dpr, ny - 24 * dpr);
     g.globalAlpha = 1;
   }
   /* the stops: each landmark's plot, its name, and the next one picked out */
@@ -58,9 +59,14 @@ function drawPlan(g, w, h, t, o) {
     g.globalAlpha = note; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
     S.STOPS.forEach((s, i) => {
       const a = anchor(s), px = X(a.x), py = Y(a.z), next = o.target === i, seen = o.visited && o.visited[i];
-      if (s.lm) { g.lineWidth = dpr; g.strokeStyle = 'rgba(236,240,246,0.75)'; g.beginPath(); g.arc(px, py, 15 * scale, 0, 7); g.stroke(); g.strokeRect(px - 24 * scale, py - 24 * scale, 48 * scale, 48 * scale); g.fillStyle = 'rgba(236,240,246,0.72)'; g.fillText(s.name.toUpperCase(), px - 24 * scale, py + 24 * scale + 11 * dpr); }
-      if (next) { g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); g.fillText('NEXT', px + 15 * dpr, py); }
-      else if (seen) { g.fillStyle = 'rgba(236,240,246,0.55)'; g.fillText('SEEN', px + 8 * dpr, py); }
+      if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d, name = s.name.toUpperCase(), tw = g.measureText(name).width;
+        g.lineWidth = dpr; g.strokeStyle = 'rgba(236,240,246,0.75)'; g.strokeRect(px - ew / 2 * scale, py - ed / 2 * scale, ew * scale, ed * scale); g.beginPath(); g.moveTo(px - ew / 2 * scale, py - ed / 2 * scale); g.lineTo(px + ew / 2 * scale, py + ed / 2 * scale); g.globalAlpha = note * 0.35; g.stroke(); g.globalAlpha = note;
+        g.fillStyle = 'rgba(236,240,246,' + (next ? 1 : 0.72) + ')';
+        if (s.arm === 'S') g.fillText(name, px + ew / 2 * scale + 6 * dpr, py);                                   /* beside the plot */
+        else { const k = S.STOPS.filter(q => q.arm === s.arm && q.lm).indexOf(s), dir = s.arm === 'W' ? 1 : -1, row = (k % 2) * 13 * dpr, edge = s.gate ? -dir * (ed / 2 * scale) : dir * (ed / 2 * scale);
+          g.fillText(name, Math.max(4 * dpr, Math.min(w - tw - 4 * dpr, px - tw / 2)), py + edge + dir * (11 * dpr + row) * (s.gate ? -1 : 1)); } }
+      if (next) { g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); }
+      else if (seen) { g.fillStyle = 'rgba(236,240,246,0.6)'; g.beginPath(); g.arc(px, py, 2.5 * dpr, 0, 7); g.fill(); }
     });
     g.globalAlpha = 1;
   }
@@ -82,7 +88,7 @@ function drawMini(g, px, dpr, car, target, visited, t) {
   g.fillStyle = 'rgba(' + INK + ',0.1)'; g.beginPath(); g.arc(0, 0, 7.6, 0, 7); g.fill();
   S.STOPS.forEach((s, i) => {
     const a = anchor(s), on = target === i; g.fillStyle = 'rgba(' + INK + ',' + (on ? 0.95 : 0.55) + ')';
-    if (s.lm) { g.beginPath(); g.arc(a.x, a.z, 14, 0, 7); g.fill(); }
+    if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d; g.fillRect(a.x - ew / 2, a.z - ed / 2, ew, ed); }
     else { g.beginPath(); g.moveTo(-23, a.z + 18); g.lineTo(23, a.z + 18); g.lineTo(34, a.z + 2); g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); }
     g.fillStyle = 'rgba(' + INK + ',' + (on ? 1 : 0.5) + ')'; g.save(); g.translate(s.x, s.z); g.rotate(-s.th); g.fillRect(-1.4, -2.8, 2.8, 5.6); g.restore();
   });
@@ -163,7 +169,7 @@ export function createUI() {
       '<p class="lead">' + esc(MC.FACTS[0]) + ' ' + esc(MC.FACTS[1]) + '</p>' +
       '<ul class="facts">' + MC.FACTS.slice(2).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
       '<h3>The eight steps</h3><ol class="steps">' + MC.STEPS.map((s, i) => '<li><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s.full) + '<i>' + esc(s.nick) + '</i></span></li>').join('') + '</ol>' +
-      '<p class="note">Understand, Build and Go-Live stand on these streets now. The other steps get their landmarks next.</p>' +
+      '<p class="note">' + (S.STOPS.length >= 13 ? 'Every step has its own landmark on these streets, with the showroom, the packages, the papers and the contact pavilion beside them.' : 'Open now: ' + S.STOPS.slice(1).map(q => q.name).join(', ') + '. The other places open as they are built.') + '</p>' +
       '<h3>Live work</h3><div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
       '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">Instagram</a></div>';
   }
@@ -176,7 +182,20 @@ export function createUI() {
       '<h3>Live work</h3><p class="note">' + esc(s.storiesIntro || '') + '</p><div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
       '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a></div>';
   }
-  api.openDock = (stop, onClose) => { const el = $('dock'); $('dockin').innerHTML = stop.step < 0 ? studioHTML() : stepHTML(stop); $('dockin').scrollTop = 0; el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); $('dockx').onclick = onClose; };
+  /* the places that are not one of the eight steps */
+  const workGrid = (w) => '<div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>';
+  const CTA = '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">Instagram</a></div>';
+  function sideHTML(stop) {
+    if (stop.step === 'showroom') return '<p class="kick">The showroom</p><h2>Live work</h2><p class="lead">Live websites from the studio. Open any of them and see the work for yourself.</p>' + workGrid(MC.WORK || []) + CTA;
+    if (stop.step === 'packages') return '<p class="kick">Packages</p><h2>Three sizes, and a care plan</h2><p class="lead">' + esc(MC.FACTS[1]) + '</p>' +
+      '<ul class="facts">' + MC.PACKAGES.map(p => '<li><b>' + esc(p.name) + (C.SHOW_PRICES && p.inr ? ' \u00b7 ' + esc(p.inr) + ' / ' + esc(p.usd) : p.quote ? ' \u00b7 ' + esc(p.quote) : '') + '</b> ' + esc(p.sub) + '. ' + esc(p.l) + ', ' + esc(p.r).toLowerCase() + '.</li>').join('') + '</ul><p class="note">' + esc(MC.CARE) + '</p>' + CTA;
+    if (stop.step === 'papers') return '<p class="kick">Papers</p><h2>Four documents</h2><p class="lead">' + esc(MC.FACTS[4]) + '</p>' +
+      '<ol class="steps">' + MC.DOCS.map((d, i) => '<li><b>' + String(d.n).padStart(2, '0') + '</b><span>' + esc(d.name) + '<i>' + esc(MC.DOCTEXT[i]) + '</i></span></li>').join('') + '</ol>' +
+      '<h3>Two ways to work</h3><ul class="facts">' + MC.PATHS.map(p => '<li><b>' + esc(p.name) + '</b> ' + esc(p.text) + '</li>').join('') + '</ul>' + CTA;
+    return '<p class="kick">Contact</p><h2>Talk to the studio</h2><p class="lead">' + esc(MC.FACTS[0]) + ' ' + esc(MC.FACTS[2]) + '</p>' +
+      '<ul class="facts"><li><b>WhatsApp</b> ' + esc(C.PHONE_LABEL) + '</li><li><b>Email</b> ' + esc(C.EMAIL) + '</li><li><b>Instagram</b> @' + esc(C.INSTAGRAM) + '</li></ul>' + CTA;
+  }
+  api.openDock = (stop, onClose) => { const el = $('dock'); $('dockin').innerHTML = typeof stop.step === 'string' ? sideHTML(stop) : stop.step < 0 ? studioHTML() : stepHTML(stop); $('dockin').scrollTop = 0; el.hidden = false; void el.offsetWidth; el.classList.add('on'); $('dockx').onclick = onClose; };
   api.closeDock = () => { const el = $('dock'); el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 600); };
 
   /* ---------- plan on demand ---------- */
@@ -184,7 +203,7 @@ export function createUI() {
   let mapT = null, mapD = 1;
   api.map = (on, car, info) => { mapOn = on; mapCar = car; $('map').hidden = !on; document.body.classList.toggle('mapped', on); if (on) { mapD = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * mapD; mc.height = innerHeight * mapD; mapT = drawPlan(mg, mc.width, mc.height, 1, Object.assign({ dpr: mapD, car }, info || {})); } };
   /* which stop a tap on the plan lands on, or -1 */
-  api.mapPick = (e) => { if (!mapT) return -1; const x = (e.clientX * mapD - mapT.cx) / mapT.scale, z = (e.clientY * mapD - mapT.cy) / mapT.scale; let k = -1, best = 34;
+  api.mapPick = (e) => { if (!mapT) return -1; const x = (e.clientX * mapD - mapT.cx) / mapT.scale, z = (e.clientY * mapD - mapT.cy) / mapT.scale; let k = -1, best = 40;
     S.STOPS.forEach((s, i) => { const a = anchor(s), d = Math.hypot(a.x - x, a.z - z); if (d < best) { best = d; k = i; } }); return k; };
   /* the minimap in the corner, redrawn about twelve times a second */
   const mini = $('mini'), mng = mini.getContext('2d'); let miniAt = 0, miniPx = 0;

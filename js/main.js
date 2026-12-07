@@ -5,6 +5,7 @@ import { buildCity, SITE } from './city.js';
 import { buildStudio } from './studio.js';
 import { buildCar } from './car.js';
 import { buildLandmarks } from './landmarks.js';
+import { buildStreet } from './street.js';
 import { createDrive } from './drive.js';
 import { createUI } from './ui.js';
 
@@ -23,15 +24,18 @@ async function boot() {
   const stage = async (k, what) => { W.t.push(what + ' ' + Math.round(performance.now() - T0)); built = k; ui.progress(0, what); report(); await frame(); await frame(); };
 
   const env = await createEnv(document.getElementById('gl'), q, manager);
+  if (qs.get('solo')) return solo(env, manager, qs.get('solo'), () => loaded >= total);
   await stage(0.2, 'Laying the roads');
   const city = buildCity(env); env.scene.add(city.group);
   await stage(0.45, 'Raising the studio');
   const studio = await buildStudio(env, manager, city.mats); env.scene.add(studio.group);
   await stage(0.6, 'Setting out the landmarks');
-  const looks = await buildLandmarks(env, manager, city.mats);
+  const looks = await buildLandmarks(env, manager, city.mats); buildStreet(env, city.mats);
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');
   const car = buildCar(env); env.scene.add(car.group);
+  /* where the shadow map is coarse (the low tier) the car's own cast shadow would be a row of blocks: it keeps its soft contact shadow instead */
+  if (q.span * 2 / q.shadow > 0.085) car.group.traverse((o) => { o.castShadow = false; });
   const drive = createDrive(env, car, city, looks);
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
@@ -69,6 +73,22 @@ async function boot() {
   /* hooks for checking the build in a headless browser */
   Object.assign(W, { q, drive, env, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
   if (qs.get('autostart')) ui.skipStart();
+}
+/* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
+async function solo(env, manager, id, ready) {
+  const { materials, boxM } = await import('./kit.js'), M = materials(env), mod = await import('./lm/' + id + '.js'), pl = mod.plot || { w: 40, d: 30 };
+  const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
+  const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.asphalt);
+  if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
+  else { const edge = pl.d / 2 + 5, p = boxM(900, 0.15, 450); p.translate(0, 0.075, edge - 225); add(p, [M.pavers, M.pavers]); const q = boxM(900, 0.15, 400); q.translate(0, 0.075, edge + 13 + 200); add(q, [M.pavers, M.pavers]); }
+  const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
+  const L = await mod.default({ env, manager, M }, G);
+  await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
+  let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
+  const c = env.camera; env.aimSun(0, 0);
+  (function loop() { requestAnimationFrame(loop); c.position.set(free[0], free[1], free[2]); c.lookAt(free[3], free[4], free[5]); if (c.fov !== (free[6] || 50)) { c.fov = free[6] || 50; c.updateProjectionMatrix(); } env.render(); })();
+  await ui.reveal(); document.getElementById('start').hidden = true;
+  Object.assign(W, { state: 'solo', env, look: L, plot: pl, cam: (a) => { free = a; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles }) });
 }
 addEventListener('error', (e) => W.errors.push(String(e.message)));
 boot().catch((e) => { console.error(e); W.errors.push(String(e && e.stack || e)); ui.fail(); });

@@ -2,33 +2,16 @@
    glass set behind fins or between precast bands, concrete columns on the pavement, canopies, roof plant. */
 import * as THREE from 'three';
 import { merge } from './env.js';
-import { SITE, boxM } from './city.js';
+import { SITE } from './city.js';
+import { boxM } from './kit.js';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-/* glass does not come as a photo: it is a mirror of the sky, with each pane sitting a hair out of true like real units do */
-function paneNormals(env, bay, floor) {
-  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rnd(9);
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = 'rgb(' + Math.round(128 + (R() - 0.5) * 9) + ',' + Math.round(128 + (R() - 0.5) * 9) + ',255)'; g.fillRect(i * 64, j * 64, 64, 64); }
-  return env.canvasTex(c, false, 1 / (4 * bay), 1 / (4 * floor));
-}
-
 export function buildBlocks(env, g, mats, KERB) {
   const S = SITE;
-  const glass = (c, bay, fl, r) => new THREE.MeshStandardMaterial({ color: c, metalness: 1, roughness: r || 0.06, envMapIntensity: 1.2, normalMap: paneNormals(env, bay, fl), normalScale: new THREE.Vector2(0.35, 0.35) });
-  const M = {
-    glassA: glass(0x7d92a6, 1.5, 3.9), glassB: glass(0x8a9296, 1.8, 3.6), glassC: glass(0x8d877c, 1.35, 4.1), glassD: glass(0x6b7f8c, 3, 3.6, 0.09),
-    lobby: new THREE.MeshStandardMaterial({ color: 0x56616a, metalness: 1, roughness: 0.05, envMapIntensity: 1.3 }),
-    alu: new THREE.MeshStandardMaterial({ color: 0xb4b8bc, metalness: 1, roughness: 0.38 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x3b3e44, metalness: 0.7, roughness: 0.45 }),
-    panels: env.pbr('concrete_panels', 3.6, { metalness: 0 }), wall: env.pbr('concrete_wall_008', 3.2, { metalness: 0 }),
-    plate: env.pbr('metal_plate_02', 3), tiles: env.pbr('rectangular_facade_tiles', 2.4, { metalness: 0 }),
-    timber: env.pbr('brown_planks_09', 2.2, { metalness: 0 }), stone: env.pbr('marble_01', 3, { metalness: 0 }), granite: mats.granite
-  };
-  M.plate.color.set(0x8d9094);
-  const P = {}; for (const k in M) P[k] = [];
-  const box = (k, w, h, d, x, y, z) => { const b = boxM(w, h, d); b.translate(x, y, z); P[k].push(b); };
+  const M = mats;
+  const P = {}; const box = (k, w, h, d, x, y, z) => { const b = boxM(w, h, d); b.translate(x, y, z); (P[k] || (P[k] = [])).push(b); };
   /* walk the outline of a w x d rectangle; cb(dx, dz, alongX) */
   const perim = (w, d, step, cb) => {
     const nx = Math.max(1, Math.round(w / step)), nz = Math.max(1, Math.round(d / step));
@@ -43,7 +26,7 @@ export function buildBlocks(env, g, mats, KERB) {
   row((a, c) => [a, c, 0], S.R_OUT + 62, 320, -1, 22); row((a, c) => [-a, c, 0], S.R_OUT + 62, 320, -1, 22);
   for (let i = 0; i < 46; i++) { const an = R() * Math.PI * 2, rr = 360 + R() * 520, x = Math.cos(an) * rr, z = Math.sin(an) * rr; if (Math.abs(x) < 60 && z < 0 && z > -300) continue; lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
   const kept = [];
-  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.STOPS.some(t => t.lm && Math.abs(l.x - t.lm.x) < 44 + l.w / 2 && Math.abs(l.z - t.lm.z) < 44 + l.d / 2)) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
+  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
 
   const BH = 5.4;
   kept.forEach((l, n) => {

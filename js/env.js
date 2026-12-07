@@ -31,7 +31,7 @@ function tierValues(tier, o) {
   const dpr = o.dpr;
   if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 2), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
   if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 130, composer: true, ao: false, sky: '4k', aniso: 8 };
-  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 110, composer: false, ao: false, sky: '2k', aniso: 4 };
+  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 4 };
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -176,11 +176,13 @@ function findSun(hdr) {
 /* merge any mix of geometries: everything is made non-indexed with position, normal and uv only */
 import { mergeGeometries as _merge } from 'three/addons/utils/BufferGeometryUtils.js';
 export function merge(list, groups = false) {
+  const col = list.some((g) => g.attributes.color);   /* vertex tint is kept when any part carries one; the rest get white */
   const out = list.map((g0) => {
     const g = g0.index ? g0.toNonIndexed() : g0;
+    if (col && !g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && !(col && k === 'color')) g.deleteAttribute(k);
     g.morphAttributes = {}; return g;
   });
   return _merge(out, groups);

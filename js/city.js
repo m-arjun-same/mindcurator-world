@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { merge as mergeGeometries } from './env.js';
 import { buildBlocks } from './blocks.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { boxM, materials } from './kit.js';
+export { boxM };
 
 export const SITE = {
   R_IN: 12, R_OUT: 23, A: 6.5, F: 4.6, FAR: 1300, FILLET: 7,
@@ -12,14 +14,35 @@ export const SITE = {
   STUDIO: { x: 0, z: -98 }, START: { x: -3.25, z: 86, th: Math.PI }
   ,
   /* the stops, in the order of the journey. arm: which street; along: distance from the centre; lat: offset to the left of the outbound lane's kerb side */
-  STOPS: [
-    { id: 'studio', name: 'Studio', step: -1, x: 0, z: -52, th: Math.PI, arm: 'N', along: 52, lat: 0, turn: true },
-    { id: 'understand', name: 'Understand', step: 0, x: -112, z: 4.9, th: -Math.PI / 2, arm: 'W', along: 112, lat: 4.9, lm: { x: -112, z: 48, rot: Math.PI } },
-    { id: 'build', name: 'Build', step: 3, x: 112, z: -4.9, th: Math.PI / 2, arm: 'E', along: 112, lat: 4.9, lm: { x: 112, z: -42, rot: 0 } },
-    { id: 'go-live', name: 'Go-Live', step: 5, x: 4.9, z: 152, th: 0, arm: 'S', along: 152, lat: 4.9, lm: { x: 60, z: 152, rot: -Math.PI / 2 } }
-  ]
+  STOPS: []
 };
-SITE.READY = 4; SITE.STOPS = SITE.STOPS.slice(0, SITE.READY); /* stops whose landmark is standing */
+/* the stops, in the order of the journey. Every bay is on the left kerb of the outbound lane and its landmark stands behind that pavement.
+   arm: which street; along: distance of the bay from the centre; w, d: the landmark's plot (along the street, away from it); step: index in MC.STEPS, or a named side place */
+const ARM = { W: { u: [-1, 0], th: -Math.PI / 2, rot: Math.PI }, E: { u: [1, 0], th: Math.PI / 2, rot: 0 }, S: { u: [0, 1], th: 0, rot: -Math.PI / 2 } };
+function stop(id, name, step, arm, along, w, d, o) {
+  const A = ARM[arm], u = A.u, l = [u[1], -u[0]], back = SITE.A + 5 + d / 2, s = { id, name, step, arm, along, lat: 4.9, th: A.th, x: u[0] * along + l[0] * 4.9, z: u[1] * along + l[1] * 4.9, w, d,
+    lm: { x: u[0] * along + l[0] * back, z: u[1] * along + l[1] * back, rot: A.rot } };
+  return Object.assign(s, o || {});
+}
+SITE.STOPS = [
+  { id: 'studio', name: 'Studio', step: -1, x: 0, z: -52, th: Math.PI, arm: 'N', along: 52, lat: 0, turn: true },
+  stop('understand', 'Understand', 0, 'W', 80, 34, 26),
+  stop('free-sample', 'Free Sample', 1, 'W', 138, 36, 26),
+  stop('quote', 'Quote', 2, 'W', 198, 44, 30),
+  stop('papers', 'Papers', 'papers', 'W', 254, 32, 20),
+  stop('build', 'Build', 3, 'E', 80, 36, 26),
+  /* Approval is a gate over the street: you park just short of it and drive on through */
+  stop('approval', 'Approval', 4, 'E', 124, 16, 40, { lm: { x: 150, z: 0, rot: -Math.PI / 2 }, gate: true }),
+  stop('showroom', 'Showroom', 'showroom', 'E', 206, 48, 22),
+  stop('packages', 'Packages', 'packages', 'E', 268, 42, 30),
+  stop('go-live', 'Go-Live', 5, 'S', 110, 74, 74),
+  stop('handover', 'Handover', 6, 'S', 196, 52, 30),
+  stop('after-care', 'After-Care', 7, 'S', 258, 42, 28),
+  stop('contact', 'Contact', 'contact', 'S', 310, 26, 20)
+];
+/* only the places whose building is finished are open; the rest join as they are built */
+SITE.OPEN = ['studio', 'understand', 'free-sample', 'quote', 'papers', 'build', 'approval', 'showroom', 'packages', 'go-live', 'handover', 'after-care', 'contact'];
+SITE.ALL = SITE.STOPS; SITE.STOPS = SITE.STOPS.filter(s => SITE.OPEN.includes(s.id));
 const S = SITE, KERB = 0.15;
 
 /* ---------- where the car may be: signed distance to the edge of the carriageway (negative = on the road) ---------- */
@@ -57,18 +80,6 @@ function slab(pts, h, mats) {
 }
 
 /* ---------- small geometry helpers ---------- */
-/* a box whose UVs are in metres, so tiled textures keep their scale. Faces: 0 sides, 1 top/bottom. */
-export function boxM(w, h, d) {
-  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < uv.count; i++) {
-    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i));
-    if (ny > 0.5) uv.setXY(i, p.getX(i), p.getZ(i));
-    else if (nx > 0.5) uv.setXY(i, p.getZ(i), p.getY(i) + h / 2);
-    else uv.setXY(i, p.getX(i), p.getY(i) + h / 2);
-  }
-  g.clearGroups(); g.addGroup(0, 12, 0); g.addGroup(12, 12, 1); g.addGroup(24, 12, 0);
-  return g;
-}
 function strip(out, x1, z1, x2, z2, w) { /* flat painted quad between two points */
   const dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
   out.push(x1 + nx, z1 + nz, x1 - nx, z1 - nz, x2 - nx, z2 - nz, x1 + nx, z1 + nz, x2 - nx, z2 - nz, x2 + nx, z2 + nz);
@@ -89,9 +100,7 @@ function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
 
 export function buildCity(env) {
   const g = new THREE.Group(), tick = [];
-  const asphalt = env.pbr('asphalt_04', 2.6, { metalness: 0 }); asphalt.color.set(0xa9a9a9);
-  const pavers = env.pbr('concrete_pavers_02', 1.3, { metalness: 0 });
-  const granite = env.pbr('granite_tile_04', 3, { metalness: 0 });
+  const LIB = materials(env), asphalt = LIB.asphalt, pavers = LIB.pavers, granite = LIB.granite;
   const kerbMat = env.pbr('concrete_wall_008', 2.2, { metalness: 0 }); kerbMat.color.set(0xd6d6d2);
 
   /* ---- carriageway: one sheet of asphalt under everything ---- */
@@ -198,7 +207,7 @@ export function buildCity(env) {
   }
 
   /* ---- the surrounding city: glazed office blocks on stone bases ---- */
-  const blockMats = buildBlocks(env, g, { granite }, KERB);
+  buildBlocks(env, g, LIB, KERB);
 
-  return { group: g, tick, bays, mats: Object.assign({ asphalt, pavers, granite }, blockMats) };
+  return { group: g, tick, bays, mats: LIB };
 }
