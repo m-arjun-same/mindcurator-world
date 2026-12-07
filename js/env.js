@@ -74,8 +74,9 @@ export async function createEnv(canvas, q, manager) {
   scene.add(sun, sun.target);
   const texel = q.span * 2 / q.shadow;
   const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
-  _r.crossVectors(new THREE.Vector3(0, 1, 0), sunDir).normalize(); _u.crossVectors(sunDir, _r).normalize();
-  function aimSun(x, z) { /* snapped to shadow texels so the shadow edge does not crawl */
+  const _up = new THREE.Vector3(0, 1, 0);
+  function aimSun(x, z) { /* snapped to shadow texels so the shadow edge does not crawl; the basis follows the sun as it crosses the sky */
+    _r.crossVectors(_up, sunDir).normalize(); _u.crossVectors(sunDir, _r).normalize();
     _f.set(x, 0, z); const a = Math.round(_f.dot(_r) / texel) * texel, b = Math.round(_f.dot(_u) / texel) * texel;
     sun.target.position.copy(_r).multiplyScalar(a).addScaledVector(_u, b);
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 380);

@@ -20,7 +20,8 @@ export async function hostScene({ host, place, people, voice, player, solids }, 
   const mc = cfg.manager, POST = [mc.post[0], fy, mc.post[1]], doorYaw = Math.atan2(mc.door[0] - POST[0], mc.door[1] - POST[2]);
 
   /* a desk on another floor (d.far) gets its person when the visitor starts up towards it, not before */
-  const allDesks = FULL ? (cfg.desks || []) : [], desks = allDesks.filter((d) => !d.far), later = allDesks.filter((d) => d.far);
+  /* after hours the desks are empty: the people who work at them have gone home; whoever runs the place is still here */
+  const day = window.MCW && MCW.day, allDesks = FULL && !(day && !day.work) ? (cfg.desks || []) : [], desks = allDesks.filter((d) => !d.far), later = allDesks.filter((d) => d.far);
   const got = await Promise.all([people.spawn({ model: mc.model, host: G, height: mc.height || 1.76 })].concat(desks.map((d) => people.spawn({ model: d.model, host: G, height: d.height || 1.7 }))));
   if (!alive) { for (const p of got) p.dispose(); return { tick() {}, hint: () => '', act: () => false, dispose() {} }; }
   const M = got[0], staff = got.slice(1), ring = solids.circle(0, 0, 0.3); M.blocked = near; M.place(POST[0], fy, POST[2], doorYaw);

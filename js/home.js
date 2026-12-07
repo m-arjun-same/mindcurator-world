@@ -3,8 +3,9 @@
    room to live and cook in, a bedroom, a bathroom. Not one of the thirteen places: it is where the day ends.
    Local metres: origin at the middle of the plot, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, metreUV, tree, shrubs, plaque, V } from './kit.js';
+import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V } from './kit.js';
 import { places, plotBox } from './places.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const AT = { x: -58, z: -21.5, w: 18, d: 14 };
 /* the house: outer walls, floor and ceiling heights, the inner walls */
@@ -27,7 +28,7 @@ export async function buildHome(env, manager) {
     render: M0.white, sill: std({ color: 0xd8d6d0, roughness: 0.7 }), frame: std({ color: 0x24262a, roughness: 0.5, metalness: 0.6 }),
     pane: std({ color: 0xbfd2da, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
     frost: std({ color: 0xe9eef0, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.86, side: THREE.DoubleSide }),
-    inW: std({ color: 0xece8e0, roughness: 0.93 }), inC: std({ color: 0xf2f0ea, roughness: 0.95 }),
+    inW: std({ color: 0xefebe3, roughness: 0.94, emissive: 0xefe7d8, emissiveIntensity: 0.03 }), inC: std({ color: 0xf6f4ee, roughness: 0.96, emissive: 0xf4ecdc, emissiveIntensity: 0.2 }),
     tile: std({ color: 0xcfd3d2, roughness: 0.35, metalness: 0.05 }), roofT: std({ color: 0x3a3c40, roughness: 0.9 }),
     doorW: (() => { const m = M0.oak.clone(); m.color.set(0x8a5a34); return m; })(), doorP: std({ color: 0xe7e4dd, roughness: 0.6 }), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 })
   });
@@ -53,7 +54,7 @@ export async function buildHome(env, manager) {
   KI.box('tile', x1 - xi - T, 0.02, zi - z0 - T / 2, (xi + x1) / 2 - T / 4, F + 0.01, (z0 + zi) / 2 + T / 4);   /* tiles in the bathroom */
   const FY = F + 0.02;
   /* a wall along x (at z) or along z (at x), th thick, with openings [a, b, sill, head, kind]; mat(a, b) names each solid length */
-  const wall = (ax, at, a, b, th, holes, mat) => {
+  const wall = (ax, at, a, b, th, holes, mat, out = 0) => {
     const put = (k, p, q, ya, yb) => { if (q - p < 0.01 || yb - ya < 0.01) return; ax ? K.box(k, q - p, yb - ya, th, (p + q) / 2, (ya + yb) / 2, at) : K.box(k, th, yb - ya, q - p, at, (ya + yb) / 2, (p + q) / 2); };
     let p = a; const hs = holes.slice().sort((u, v) => u[0] - v[0]);
     for (const h of hs) { put(mat(p, h[0]), p, h[0], F, top); put(mat(h[0], h[1]), h[0], h[1], F, FY + h[2]); put(mat(h[0], h[1]), h[0], h[1], FY + h[3], top); p = h[1];
@@ -61,22 +62,40 @@ export async function buildHome(env, manager) {
         const bx = (kk, sw, sh, sd, ox, oy) => (ax ? K.box(kk, sw, sh, sd, cx + ox, cy + oy, at) : K.box(kk, sd, sh, sw, at, cy + oy, cx + ox));
         bx(k, w - 0.04, hh - 0.04, 0.02, 0, 0); bx('frame', w, fr, 0.09, 0, hh / 2 - fr / 2); bx('frame', w, fr, 0.09, 0, -hh / 2 + fr / 2); for (const s of [-1, 1]) bx('frame', fr, hh, 0.09, s * (w / 2 - fr / 2), 0);
         const n = Math.max(1, Math.round(w / 1.25)); for (let i = 1; i < n; i++) bx('frame', 0.04, hh, 0.07, -w / 2 + i * w / n, 0);
-        bx('sill', w + 0.12, 0.04, th + 0.12, 0, -hh / 2 - 0.02); } }
+        if (!out) bx('sill', w + 0.12, 0.04, th + 0.12, 0, -hh / 2 - 0.02);
+        else { const off = (kk, sw, sh, sd, oy, o) => (ax ? K.box(kk, sw, sh, sd, cx, cy + oy, at + out * o) : K.box(kk, sd, sh, sw, at + out * o, cy + oy, cx));
+          off('sill', w + 0.16, 0.05, th + 0.14, -hh / 2 - 0.025, 0.05); off('sill', w + 0.08, 0.02, 0.02, -hh / 2 - 0.06, th / 2 + 0.1);   /* a stone sill, proud of the wall, with its drip */
+          off('sill', w + 0.02, 0.03, th + 0.02, -hh / 2 + 0.0, -0.02);                                                           /* the board inside */
+          off('frame', w + 0.24, 0.035, 0.34, hh / 2 + 0.07, th / 2 + 0.15); for (const s of [-1, 1]) (ax ? K.box('frame', 0.02, 0.1, 0.3, cx + s * (w / 2 + 0.08), cy + hh / 2 + 0.035, at + out * (th / 2 + 0.15)) : K.box('frame', 0.3, 0.1, 0.02, at + out * (th / 2 + 0.15), cy + hh / 2 + 0.035, cx + s * (w / 2 + 0.08))); /* a slim hood over the head */
+        } } }
     put(mat(p, b), p, b, F, top);
   };
   const front = (a, b) => (a >= -2.75 && b <= xi + 0.2 ? 'cedar' : 'render'), rend = () => 'render', inn = () => 'inW';
-  wall(true, z1 - T / 2, x0, x1, T, [[-5.0, -2.75, 0.45, 2.3, 'pane'], [-1.9, -0.9, 0, 2.1], [2.0, 4.7, 0.85, 2.3, 'pane']], front);
-  wall(true, z0 + T / 2, x0, x1, T, [[-4.3, -2.1, 1.12, 2.2, 'pane'], [3.3, 4.5, 1.75, 2.3, 'frost']], rend);
-  wall(false, x0 + T / 2, z0 + T, z1 - T, T, [[-2.2, 0.6, 0.45, 2.3, 'pane']], rend);
+  wall(true, z1 - T / 2, x0, x1, T, [[-5.0, -2.75, 0.45, 2.3, 'pane'], [-1.9, -0.9, 0, 2.1], [2.0, 4.7, 0.85, 2.3, 'pane']], front, 1);
+  wall(true, z0 + T / 2, x0, x1, T, [[-4.3, -2.1, 1.12, 2.2, 'pane'], [3.3, 4.5, 1.75, 2.3, 'frost']], rend, -1);
+  wall(false, x0 + T / 2, z0 + T, z1 - T, T, [[-2.2, 0.6, 0.45, 2.3, 'pane']], rend, -1);
   wall(false, x1 - T / 2, z0 + T, z1 - T, T, [], rend);
   wall(false, xi, z0 + T, z1 - T, 0.12, [[-2.0, -1.1, 0, 2.05], [0.9, 1.8, 0, 2.05]], inn);
   wall(true, zi, xi + 0.06, x1 - T, 0.12, [], inn);
   /* the roof: a flat slab with a deep fascia, carried out over the porch on two slim posts; the ceiling under it */
   KI.box('inC', x1 - x0 - T, 0.04, z1 - z0 - T, 0, C + 0.02 + FY - F, (z0 + z1) / 2);
   K.box('roofT', x1 - x0 + 1.5, 0.1, z1 - z0 + 2.9, 0, top + 0.33, (z0 + z1) / 2 + 0.7); K.box('frame', x1 - x0 + 1.4, 0.28, z1 - z0 + 2.8, 0, top + 0.14, (z0 + z1) / 2 + 0.7);
-  K.box('cedar', x1 - x0 + 1.3, 0.02, 1.9, 0, top - 0.01, z1 + 1.05, 'x');
+  K.box('cedar', x1 - x0 + 1.3, 0.02, z1 - z0 + 2.7, 0, top - 0.01, (z0 + z1) / 2 + 0.7, 'x');                     /* a boarded soffit all the way round */
+  K.box('alu', x1 - x0 + 1.56, 0.03, z1 - z0 + 2.96, 0, top + 0.385, (z0 + z1) / 2 + 0.7);                       /* the metal edge of the roof covering */
+  K.box('roofT', x1 - x0 + 1.1, 0.06, z1 - z0 + 2.5, 0, top + 0.41, (z0 + z1) / 2 + 0.7);
+  { const gx = x1 + 0.45, gz = z0 - 0.5; K.cyl('frame', 0.04, 0.04, top - 0.1, gx, (top + 0.1) / 2, gz, 12); K.box('frame', 0.3, 0.05, 0.08, gx - 0.12, top + 0.02, gz); }   /* the rainwater pipe at the back corner */
+  /* a plinth course round the foot of the walls, a shade darker and a finger proud */
+  for (const [a, b] of [[x0, -1.9], [-0.9, x1]]) K.box('concreteD', b - a, 0.3, 0.03, (a + b) / 2, F + 0.15, z1 + 0.012);
+  K.box('concreteD', x1 - x0, 0.3, 0.03, 0, F + 0.15, z0 - 0.012); for (const x of [x0 - 0.012, x1 + 0.012]) K.box('concreteD', 0.03, 0.3, z1 - z0, x, F + 0.15, (z0 + z1) / 2);
+  /* the porch: three small lights let into the soffit, a lantern by the door, a mat, two planted tubs, a bench under the bedroom window */
+  for (const x of [-4.2, H.door[0], 3.3]) { K.cyl('frame', 0.055, 0.055, 0.012, x, top - 0.022, z1 + 0.95, 18); K.cyl('lit', 0.04, 0.04, 0.008, x, top - 0.03, z1 + 0.95, 16); }
+  K.box('frame', 0.09, 0.26, 0.06, -0.62, FY + 1.72, z1 + 0.03); K.box('lit', 0.062, 0.2, 0.02, -0.62, FY + 1.72, z1 + 0.066);
+  K.box('soil', 0.85, 0.016, 0.5, H.door[0], F - 0.04 + 0.01, z1 + 0.5);
+  planter(K, -2.5, F - 0.04, z1 + 0.55, 0.5, 0.5, 0.5, 71, 'dark'); planter(K, -0.2, F - 0.04, z1 + 0.55, 0.5, 0.5, 0.5, 73, 'dark');
+  bench(K, 3.35, F - 0.04, z1 + 0.5, 1.6, 0, 'oak');
+  /* low lights along the path */
+  for (const [x, z] of [[H.door[0] - 0.95, 5.9], [H.door[0] + 0.95, 4.4]]) { K.cyl('frame', 0.035, 0.04, 0.5, x, 0.3, z, 12); K.cyl('lit', 0.042, 0.042, 0.05, x, 0.52, z, 12); K.cyl('frame', 0.06, 0.06, 0.015, x, 0.555, z, 14); }
   for (const x of [x0 + 0.1, x1 - 0.1]) K.box('frame', 0.09, top - F, 0.09, x, (top + F) / 2, z1 + 1.75);
-  K.box('lit', 0.5, 0.012, 0.12, H.door[0], top - 0.03, z1 + 0.6);                                           /* the porch light */
   /* the doors: timber at the front, painted inside */
   doors.push(leaf(G, { x: -1.9, y: FY, z: z1 - T / 2, w: 1.0, h: 2.1, ry: 0, mat: M.doorW, pull: M.pull, swing: 1, reach: 2.2 }));
   doors.push(leaf(G, { x: xi, y: FY, z: -1.1, w: 0.9, h: 2.05, ry: Math.PI / 2, mat: M.doorP, pull: M.pull, swing: -1, reach: 1.5 }));
@@ -84,8 +103,23 @@ export async function buildHome(env, manager) {
   K.box('frame', 1.1, 0.03, T + 0.02, H.door[0], FY + 0.005, z1 - T / 2);                                    /* the threshold */
 
   K.done(G); for (const m of KI.done(G)) { m.castShadow = false; }
+  /* after dark: light falls on the porch and the path from the lights there, and the windows show the lit rooms behind them */
+  M.inW.userData.ownGlow = M.inC.userData.ownGlow = true;   /* the ceiling and inner walls carry a little of the room's own light back */
+  /* the sun does not come in: its patches on the floor would be coarse at the edges, and the rooms are lit by their own lights */
+  { const parts = [], b = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g); };
+    b(2.25, 1.85, 0.02, -3.875, FY + 1.375, z1 - T / 2); b(1.0, 2.1, 0.02, -1.4, FY + 1.05, z1 - T + 0.02); b(2.7, 1.45, 0.02, 3.35, FY + 1.575, z1 - T / 2); b(2.2, 1.08, 0.02, -3.2, FY + 1.66, z0 + T / 2); b(1.2, 0.55, 0.02, 3.9, FY + 2.025, z0 + T / 2); b(0.02, 1.85, 2.8, x0 + T / 2, FY + 1.375, -0.8);
+    const sh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sh.castShadow = true; sh.userData.ghost = true; G.add(sh); }
+  M.pane.userData.ownGlow = true; M.pane.emissive.set(0xffc98e); M.pane.emissiveIntensity = 0;
+  const poolT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,214,168,0.9)'); r.addColorStop(0.45, 'rgba(255,204,150,0.35)'); r.addColorStop(1, 'rgba(255,196,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const poolM = new THREE.MeshBasicMaterial({ map: poolT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false, fog: false });
+  const night = new THREE.Group(); night.userData.ghost = true; night.visible = false; G.add(night);
+  const pool = (x, y, z, w, d, up) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), poolM); if (!up) m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 2; night.add(m); };
+  for (const x of [-4.2, H.door[0], 3.3]) pool(x, F + 0.005, z1 + 0.95, 3.2, 2.4); pool(-0.62, FY + 1.55, z1 + 0.012, 0.9, 1.3, true);
+  for (const [x, z] of [[H.door[0] - 0.95, 5.9], [H.door[0] + 0.95, 4.4]]) pool(x, 0.075, z, 1.9, 1.9);
+  const dusk = (dt) => { const d = window.MCW && MCW.day, f = window.MCW && MCW.foot, n = d ? Math.min(1, d.night * 1.6) : 0, ins = f && f.active && f.inside ? 1 : 0;
+    night.visible = n > 0.02; poolM.opacity = 0.34 * n; const k = n * (1 - ins); M.pane.emissiveIntensity = 0.42 * k; M.pane.opacity = 0.2 + 0.3 * k; };
   places.add({ id: 'home', name: 'Home', box: plotBox(AT.x, AT.z, AT.w, AT.d, 0, 1.2, 0.4), roots: [G], yMax: 5,
     inner: { host: G, load: () => import('./in/home.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, manager, M: M0 }, G)) },
-    tick: (dt, who, onFoot) => { for (const d of doors) d.tick(dt, who, onFoot); } });
+    tick: (dt, who, onFoot) => { for (const d of doors) d.tick(dt, who, onFoot); dusk(dt); } });
   return { group: G, look: { x: AT.x, y: 2, z: AT.z + 3 }, FY };
 }

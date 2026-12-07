@@ -96,7 +96,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   }
 
   async function enter(W, d) {
-    const P = W.P, a = d.ln.lane.pts[d.ln.i];
+    const P = W.P, a = d.ln.lane.pts[d.ln.i]; W.entering = d;
     await P.go([[a.x, Y, a.z], [d.x, d.y, d.z]]);
     W.gone = true;                                  /* inside: someone else is set down somewhere */
   }
@@ -170,8 +170,8 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
           /* on a call it lies along the cheek, from the ear towards the mouth, under the hand that holds it */
           if (P.loop === 'phone') W.call = true; else if (W.held <= 0.45 || P.loop === 'text') W.call = false;
           if (W.call) { const k = Math.min(1, (W.held - 0.45) / 0.45), e = k * k * (3 - 2 * k), th = P.th + (W.hostYaw || 0), fx = Math.sin(th), fz = Math.cos(th), lx = Math.cos(th), lz = -Math.sin(th);
-            P.rig.B.Head.getWorldPosition(_e1); G.worldToLocal(_e1); _ey.set(-fx * 0.42, 0.9, -fz * 0.42).normalize(); _ez.set(lx, 0.12, lz).normalize(); _ex.crossVectors(_ey, _ez).normalize(); _ez.crossVectors(_ex, _ey);
-            _e1.x += lx * 0.088 + fx * 0.012; _e1.z += lz * 0.088 + fz * 0.012; _e1.y += 0.075 - 0.05; _m4.makeBasis(_ex, _ey, _ez); _eq.setFromRotationMatrix(_m4);
+            P.rig.B.Head.getWorldPosition(_e1); G.worldToLocal(_e1); _ez.set(-fx * 0.42, 0.9, -fz * 0.42).normalize(); _ey.set(lx, 0.12, lz).normalize(); _ex.crossVectors(_ey, _ez).normalize(); _ey.crossVectors(_ez, _ex);   /* its long way runs up the cheek, its face lies against it */
+            _e1.x += lx * 0.082 + fx * 0.02; _e1.z += lz * 0.082 + fz * 0.02; _e1.y += 0.04; _m4.makeBasis(_ex, _ey, _ez); _eq.setFromRotationMatrix(_m4);
             W.phone.position.lerp(_e1, e); W.phone.quaternion.slerp(_eq, e); } } }
     }
   };

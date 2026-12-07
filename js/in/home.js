@@ -22,7 +22,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     enamel: std({ color: 0xf3f2ee, roughness: 0.16, metalness: 0.02, side: THREE.DoubleSide }), tileW: std({ color: 0xe8e9e6, roughness: 0.28 }), grout: std({ color: 0xb9bbb8, roughness: 0.9 }),
     frost: std({ color: 0xe6ecee, roughness: 0.6, transparent: true, opacity: 0.8, side: THREE.DoubleSide }), mirror: std({ color: 0xdfe5e8, metalness: 1, roughness: 0.03, envMapIntensity: 1.4 }),
     duvet: std({ color: 0xdcd8cf, roughness: 0.95 }), sheet: std({ color: 0xf1efe9, roughness: 0.9 }), throwB: std({ color: 0x4d5f6b, roughness: 0.95 }), towel: std({ color: 0x7c8f95, roughness: 1 }),
-    mat: std({ color: 0xcfcabf, roughness: 1 }), tray: std({ color: 0xeeeeea, roughness: 0.3 }), hobG: std({ color: 0x0d0e10, roughness: 0.08, metalness: 0.4 }), plant: std({ color: 0x3f6b3a, roughness: 0.9 }), pot: std({ color: 0xb9735a, roughness: 0.85 })
+    wallP: std({ color: 0xefebe3, roughness: 0.94 }), skirt: std({ color: 0xf5f3ee, roughness: 0.55 }), curtain: std({ color: 0xa9a294, roughness: 1, side: THREE.DoubleSide }), blind: std({ color: 0xe9e5db, roughness: 0.9 }),
+    tileF: std({ color: 0x9a9d9c, roughness: 0.9 }), mat: std({ color: 0xcfcabf, roughness: 1 }), tray: std({ color: 0xeeeeea, roughness: 0.3 }), hobG: std({ color: 0x0d0e10, roughness: 0.08, metalness: 0.4 }), plant: std({ color: 0x3f6b3a, roughness: 0.9 }), pot: std({ color: 0xb9735a, roughness: 0.85 })
   }));
   const K = kit(M), L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'linen', base: 'steel', wood: 'oakP', leg: 'steel', hide: 'hide' });
@@ -49,7 +50,12 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* wall units either side of the window and the hood */
     for (const [a2, b2] of [[x0 + 0.02, -4.42], [-1.2, b]]) { const nn = Math.max(1, Math.round((b2 - a2) / 0.6)), ww = (b2 - a2) / nn; for (let i = 0; i < nn; i++) { K.box('cabL', ww - 0.006, 0.72, 0.32, a2 + ww * (i + 0.5), fy + 1.86, z0 + 0.16); K.box('inox', 0.012, 0.14, 0.012, a2 + ww * (i + 0.5) + (ww / 2 - 0.05), fy + 1.6, z0 + 0.328); } }
     /* on the top: a kettle, a jar of spoons, a board, two tins */
-    { const kx = -2.35, kz = zc - 0.02; K.cyl('inox', 0.07, 0.085, 0.19, kx, top + 0.115, kz, 20); K.cyl('gap', 0.03, 0.06, 0.03, kx, top + 0.225, kz, 14); const g = new THREE.TorusGeometry(0.06, 0.01, 6, 14, PI); g.rotateZ(-PI / 2); g.translate(kx + 0.085, top + 0.13, kz); K.add('gap', g);
+    { const kx = -2.35, kz = zc - 0.02;
+      /* the kettle: a brushed-steel body that narrows to the lid, a black base and handle, a short spout */
+      { const pr = [[0, 0.02], [0.078, 0.02], [0.088, 0.035], [0.086, 0.11], [0.07, 0.165], [0.05, 0.185], [0, 0.19]].map((q) => new THREE.Vector2(q[0], q[1])); const g = new THREE.LatheGeometry(pr, 28); g.translate(kx, top + 0.02, kz); K.add('inox', g);
+        K.cyl('gap', 0.09, 0.092, 0.022, kx, top + 0.031, kz, 28); K.cyl('gap', 0.05, 0.052, 0.012, kx, top + 0.212, kz, 20); { const g2 = new THREE.SphereGeometry(0.014, 12, 8); g2.translate(kx, top + 0.228, kz); K.add('gap', g2); }
+        { const g2 = new THREE.CylinderGeometry(0.011, 0.02, 0.085, 12); g2.rotateZ(0.95); g2.translate(kx - 0.1, top + 0.165, kz); K.add('inox', g2); }
+        { const g2 = new THREE.TorusGeometry(0.062, 0.011, 8, 20, PI * 1.05); g2.rotateZ(-PI * 0.52); g2.translate(kx + 0.085, top + 0.125, kz); K.add('gap', g2); } }
       K.cyl('pot', 0.05, 0.045, 0.13, -0.95, top + 0.085, zc - 0.1, 16); for (const [dx, dz, t] of [[0.01, 0, 0.1], [-0.015, 0.012, -0.12], [0.0, -0.015, 0.02]]) { const g2 = new THREE.CylinderGeometry(0.006, 0.006, 0.26, 6); g2.rotateZ(t); g2.translate(-0.95 + dx, top + 0.2, zc - 0.1 + dz); K.add('oakP', g2); }
       { const g2 = new THREE.BoxGeometry(0.42, 0.018, 0.28); g2.rotateX(-1.25); g2.translate(-3.95, top + 0.16, z0 + 0.07); K.add('oakP', g2); }
       K.cyl('cabL', 0.05, 0.05, 0.14, -4.15, top + 0.09, zc - 0.12, 16); K.cyl('cab', 0.05, 0.05, 0.11, -4.03, top + 0.075, zc - 0.1, 16); }
@@ -113,6 +119,57 @@ export default async function ({ env, manager, M: M0 }, host) {
     { const g = new THREE.CylinderGeometry(0.01, 0.01, 0.7, 8); g.rotateX(PI / 2); g.translate(xi + 0.11, fy + 1.25, -3.2); K.add('chrome', g); K.box('towel', 0.03, 0.62, 0.42, xi + 0.11, fy + 0.95, -3.25); K.box('sheet', 0.03, 0.5, 0.2, xi + 0.115, fy + 1.0, -2.95); }
     for (const [x, z] of [[2.2, -2.4], [3.9, -2.0]]) L.spot(x, fy + C, z); L.pool(3.1, fy + 0.03, -2.2, 3.4, 2.6); }
 
-  settle(K, G, /^(lamp|rug|rugL|shade|mat|tray)$/);
+  /* ================= finishes: paint on the outer walls, skirting, lights let into the ceiling, curtains, pictures ================= */
+  { const CH = C + 0.02 - fy, yc = C + 0.02;   /* the ceiling's underside */
+    /* a painted lining on the room side of an outer wall: along x at z (ax) or along z at x, leaving the openings [a, b, sill, head] */
+    const lining = (ax, at, a, b, holes) => { const put = (p, q, ya, yb) => { if (q - p < 0.01 || yb - ya < 0.01) return; ax ? K.box('wallP', q - p, yb - ya, 0.008, (p + q) / 2, fy + (ya + yb) / 2, at) : K.box('wallP', 0.008, yb - ya, q - p, at, fy + (ya + yb) / 2, (p + q) / 2); };
+      let p = a; for (const h of holes.slice().sort((u, v) => u[0] - v[0])) { put(p, h[0], 0, CH); put(h[0], h[1], 0, h[2]); put(h[0], h[1], h[3], CH); p = h[1]; } put(p, b, 0, CH); };
+    lining(true, z1 - 0.004, x0, x1, [[-5.0, -2.75, 0.45, 2.3], [-1.9, -0.9, 0, 2.1], [2.0, 4.7, 0.85, 2.3]]);
+    lining(true, z0 + 0.004, x0, x1, [[-4.3, -2.1, 1.12, 2.2], [3.3, 4.5, 1.75, 2.3]]);
+    lining(false, x0 + 0.004, z0, z1, [[-2.2, 0.6, 0.45, 2.3]]); lining(false, x1 - 0.004, z0, z1, []);
+    /* skirting */
+    const sk = (ax, at, a, b) => (ax ? K.box('skirt', b - a, 0.085, 0.014, (a + b) / 2, fy + 0.0425, at) : K.box('skirt', 0.014, 0.085, b - a, at, fy + 0.0425, (a + b) / 2));
+    sk(true, z1 - 0.012, x0, -1.95); sk(true, z1 - 0.012, -0.85, xi - 0.06); sk(true, z1 - 0.012, xi + 0.06, x1); sk(false, x0 + 0.012, z0 + 0.62, z1); sk(true, z0 + 0.012, 0.3, xi - 0.06);
+    sk(false, x1 - 0.012, zi + 0.06, z1); sk(true, zi + 0.067, xi + 1.92, x1);
+    for (const sd of [-1, 1]) { sk(false, xi + sd * 0.067, z0 + (sd < 0 ? 0.62 : 0), -2.02); sk(false, xi + sd * 0.067, -1.08, sd > 0 ? zi - 0.06 : 0.88); if (sd > 0) sk(false, xi + 0.067, zi + 0.06, 0.88); sk(false, xi + sd * 0.067, 1.82, z1); }
+    /* small lights let into the ceiling: a row over the kitchen run, two by the door, two in the bedroom */
+    for (const [x, z] of [[-4.5, z0 + 0.8], [-3.3, z0 + 0.8], [-2.1, z0 + 0.8], [-0.9, z0 + 0.8], [-1.4, 2.0], [-0.2, 0.4], [1.9, 2.1], [1.9, 0.3]]) { K.cyl('skirt', 0.062, 0.062, 0.006, x, yc - 0.003, z, 20); K.cyl('lamp', 0.044, 0.044, 0.004, x, yc - 0.007, z, 16); }
+    L.pool(-1.4, fy + 0.03, 2.0, 1.8, 1.8); L.pool(-0.2, fy + 0.03, 0.4, 1.8, 1.8);
+    /* curtains: linen in soft folds, drawn back to either side of each window, on a slim dark rail */
+    const fold = (ax, at, a, b, ya, yb, seed) => { const n = Math.max(8, Math.round((b - a) / 0.03)), pos = [], idx = [];
+      for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n, d = 0.028 * Math.sin(i * 1.05 + seed) + 0.012 * Math.sin(i * 0.37 + seed * 2), hem = 0.012 * Math.sin(i * 0.6 + seed); for (const y of [fy + yb, fy + ya + hem]) ax ? pos.push(u, y, at + d) : pos.push(at + d, y, u); }
+      for (let i = 0; i < n; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); K.add('curtain', g); };
+    const drapes = (ax, at, a, b, seed) => { fold(ax, at, a - 0.3, a + 0.22, 0.03, 2.43, seed); fold(ax, at, b - 0.22, b + 0.3, 0.03, 2.43, seed + 3);
+      const g = new THREE.CylinderGeometry(0.011, 0.011, b - a + 0.8, 10); ax ? g.rotateZ(PI / 2) : g.rotateX(PI / 2); ax ? g.translate((a + b) / 2, fy + 2.45, at) : g.translate(at, fy + 2.45, (a + b) / 2); K.add('steel', g);
+      for (const e of [a - 0.4, b + 0.4]) { const s2 = new THREE.SphereGeometry(0.02, 10, 8); ax ? s2.translate(e, fy + 2.45, at) : s2.translate(at, fy + 2.45, e); K.add('steel', s2); } };
+    drapes(true, z1 - 0.075, -5.0 + 0.12, -2.75, 1); drapes(true, z1 - 0.075, 2.0, 4.7, 5); drapes(false, x0 + 0.075, -2.2, 0.6, 9);
+    /* a roller blind part down over the kitchen window */
+    K.box('blind', 2.16, 0.36, 0.006, -3.2, fy + 2.02, z0 + 0.03); K.box('skirt', 2.24, 0.07, 0.07, -3.2, fy + 2.235, z0 + 0.045); K.box('inox', 2.16, 0.016, 0.012, -3.2, fy + 1.835, z0 + 0.03);
+    /* pictures: prints made here, in thin black frames */
+    const print = (w, h, seed, kind) => { const c = document.createElement('canvas'), px = 512; c.width = px; c.height = Math.round(px * h / w); const g = c.getContext('2d'); let sd = seed; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      g.fillStyle = '#ece7dc'; g.fillRect(0, 0, c.width, c.height); const m = c.width * 0.09, W2 = c.width - 2 * m, H2 = c.height - 2 * m; g.save(); g.beginPath(); g.rect(m, m, W2, H2); g.clip(); g.fillStyle = ['#d9cdb8', '#cfd6d2', '#e2d3c0'][seed % 3]; g.fillRect(m, m, W2, H2);
+      if (kind === 'hills') { const cols = ['#b9856a', '#8c6b58', '#5d6a66', '#39474a']; g.fillStyle = '#e9c9a0'; g.beginPath(); g.arc(m + W2 * (0.3 + r() * 0.4), m + H2 * 0.34, H2 * 0.16, 0, 7); g.fill();
+        cols.forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.moveTo(m, m + H2); const y0 = m + H2 * (0.45 + i * 0.13); g.lineTo(m, y0); for (let x = 0; x <= 1.001; x += 0.05) g.lineTo(m + W2 * x, y0 + Math.sin(x * (3 + i * 1.7) + seed + i * 2) * H2 * 0.06 + Math.sin(x * 9 + i) * H2 * 0.015); g.lineTo(m + W2, m + H2); g.fill(); }); }
+      else { const cols = ['#b5694a', '#2f4a52', '#d8a657', '#8a9a8c', '#3b3a38']; for (let i = 0; i < 5; i++) { g.fillStyle = cols[(i + seed) % 5]; g.globalAlpha = 0.92; const x = m + W2 * (0.12 + r() * 0.6), y = m + H2 * (0.12 + r() * 0.6), q = Math.min(W2, H2) * (0.14 + r() * 0.2); g.beginPath(); if (i % 3 === 0) g.arc(x, y, q, 0, 7); else if (i % 3 === 1) g.arc(x, y + q, q, PI, 0); else g.rect(x - q * 0.5, y - q, q, q * 2); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#3b3a38'; g.lineWidth = 2; g.beginPath(); g.moveTo(m + W2 * 0.1, m + H2 * 0.82); g.lineTo(m + W2 * 0.9, m + H2 * 0.82); g.stroke(); }
+      g.restore(); const t = mk(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mk(new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }))); return mesh; };
+    L.framed(print(0.6, 0.8, 3, 'shapes'), 0.6, 0.8, x0 + 0.02, fy + 1.55, 1.75, PI / 2); L.framed(print(1.2, 0.5, 8, 'hills'), 1.2, 0.5, x1 - 0.02, fy + 1.78, SPOT.bed.head[1], -PI / 2);
+    L.framed(print(0.45, 0.6, 14, 'shapes'), 0.45, 0.6, xi - 0.075, fy + 1.55, 2.3, -PI / 2);
+    /* the tiles over the kitchen top: small ones laid in brick bond */
+    { const a = x0 + 0.02, b = -0.72, top = fy + 0.9, y0 = top + 0.02; for (let j = 1; j < 5; j++) K.box('grout', b - a, 0.003, 0.002, (a + b) / 2, y0 + j * 0.1, z0 + 0.0145);
+      for (let j = 0; j < 5; j++) for (let x = a + (j % 2 ? 0.1 : 0.2); x < b; x += 0.2) K.box('grout', 0.003, 0.1, 0.002, x, y0 + j * 0.1 + 0.05, z0 + 0.0145);
+      /* a rail of things to cook with, hung under the window */
+      const ry = top + 0.36, rz = z0 + 0.04; { const g = new THREE.CylinderGeometry(0.006, 0.006, 1.5, 8); g.rotateZ(PI / 2); g.translate(-3.2, ry, rz); K.add('inox', g); } for (const e of [-3.9, -2.5]) K.box('inox', 0.012, 0.012, 0.04, e, ry, rz - 0.02);
+      [[-3.75, 'ladle'], [-3.5, 'turner'], [-3.25, 'whisk'], [-3.0, 'spoon'], [-2.75, 'turner']].forEach(([x, kind], i) => { const len = 0.2 + (i % 2) * 0.03; K.cyl('inox', 0.004, 0.004, len, x, ry - 0.02 - len / 2, rz + 0.008, 6); const y = ry - 0.02 - len;
+        if (kind === 'ladle') { const g = new THREE.SphereGeometry(0.035, 14, 8, 0, PI * 2, PI / 2, PI / 2); g.translate(x, y, rz + 0.02); K.add('inox', g); }
+        else if (kind === 'turner') K.box(i > 2 ? 'gap' : 'inox', 0.06, 0.085, 0.003, x, y - 0.04, rz + 0.008);
+        else if (kind === 'whisk') { const g = new THREE.SphereGeometry(1, 10, 8); g.scale(0.026, 0.06, 0.026); g.translate(x, y - 0.055, rz + 0.012); K.add('inox', g); }
+        else { const g = new THREE.SphereGeometry(1, 12, 8); g.scale(0.024, 0.036, 0.008); g.translate(x, y - 0.03, rz + 0.008); K.add('oakP', g); } });
+      K.box('towel', 0.2, 0.32, 0.012, SPOT.hob[0] + 0.12, fy + 0.68, z0 + 0.3 + 0.348); }   /* a cloth over the oven's handle */
+    /* the bathroom floor: joints between the tiles */
+    for (let x = xi + 0.36; x < x1; x += 0.3) K.box('tileF', 0.004, 0.002, zi - z0 - 0.07, x, fy + 0.001, (z0 + zi) / 2 - 0.03); for (let z = z0 + 0.3; z < zi - 0.07; z += 0.3) K.box('tileF', x1 - xi - 0.07, 0.002, 0.004, (xi + x1) / 2 + 0.03, fy + 0.001, z);
+  }
+
+  for (const m of settle(K, G, /^(lamp|rug|rugL|shade|mat|tray|curtain|skirt|wallP|blind|tileF|grout)$/)) if (/^(curtain|skirt|wallP|blind)$/.test(m.userData.k)) m.receiveShadow = true;   /* these lie on the outer walls: the sun must not reach them through the wall */
   return room(G, seats, own, L, { SPOT });
 }

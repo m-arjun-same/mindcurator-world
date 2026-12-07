@@ -39,6 +39,7 @@ a{color:inherit}
 #hud.on{opacity:1}#hud>*{position:absolute;pointer-events:auto}
 .docked #hud .hd-next,.docked #hud .hd-speed,.docked #hud .hd-keys{opacity:0}
 .hd-brand{left:32px;top:28px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.hd-brand span{margin-left:16px;font-family:var(--mono);letter-spacing:.06em;opacity:.72}
 .hd-next{left:32px;top:62px;text-align:left;display:flex;align-items:baseline;gap:10px;font-size:13px;text-shadow:0 1px 12px rgba(0,0,0,.6);transition:opacity .5s}
 .hd-next span{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
 .hd-next b{font-weight:500;letter-spacing:.02em}
