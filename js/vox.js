@@ -7,7 +7,7 @@
    userData.block = true makes it a thing to walk round, never a thing to stand on (soil, tree trunks, furniture). */
 import * as THREE from 'three';
 
-const CELL = 0.25, BIN = 0.125, GAP = 0.17, K = 6, MERGE = 0.19;
+const CELL = 0.25, BIN = 0.125, GAP = 0.17, K = 8, MERGE = 0.19;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _n = new THREE.Vector3(), _e = new THREE.Vector3();
 const GHOST = { leaf: 1, leafCore: 1, glow: 1, light: 1 }, BLOCK = { soil: 1, bark: 1, water: 1 };
 
@@ -20,7 +20,9 @@ export function createVox(roots, box, y0 = -0.5, yMax = 40) {
     if (block) { for (let q = b + 1; q < Math.min(NB, b + 12); q++) bits[c * NBY + (q >> 3)] |= 1 << (q & 7); return; }
     if (!up) return; const o = c * K; let free = -1;
     for (let i = 0; i < K; i++) { const v = fl[o + i]; if (v !== v) { if (free < 0) free = i; } else if (Math.abs(v - y) < MERGE) { if (y > v) fl[o + i] = y; return; } }
-    if (free >= 0) fl[o + free] = y;
+    if (free >= 0) { fl[o + free] = y; return; }
+    /* full: keep the lowest floors, the ones a person can reach; roofs stacked above give way */
+    let hi = 0; for (let i = 1; i < K; i++) if (fl[o + i] > fl[o + hi]) hi = i; if (y < fl[o + hi]) fl[o + hi] = y;
   }
   /* every triangle is covered with points no further apart than a cell */
   function tri(a, b, c, block) {

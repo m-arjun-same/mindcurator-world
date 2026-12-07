@@ -1,6 +1,11 @@
 /* Mind Curator World — Understand: a cedar pavilion under one long sweeping roof. A raised deck to sit and talk on,
    a glazed room beneath it, a second roof curving up over the reading room, wide timber steps down to the cobbles. */
 import { THREE, TAU, V, boxM, metreUV, kit, plaque, planter, shrubs, bikeRack, bench, lamp, tree, rnd } from '../kit.js';
+import { swingDoors } from '../inkit.js';
+
+const doors = [];
+/* it has an inside (js/in/understand.js); the doors swing for whoever walks up */
+export const inside = { yMax: 15, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
 export const plot = { w: 34, d: 26 };
 
@@ -48,10 +53,11 @@ function roomTexture(env) {
 export default async function ({ env, M }, G) {
   const room = roomTexture(env);
   M = Object.assign({}, M, {
-    clad: (() => { const m = env.pbr('japanese_cedar_planks', 1.0, { metalness: 0 }); m.color.set(0xecc79c); return m; })(),                                   /* narrow upright cedar boards */
-    glu: (() => { const m = env.pbr('japanese_cedar_planks', 2.6, { metalness: 0 }); m.color.set(0xf0cc9e); return m; })(), /* big glulam members: wide, calm grain */
+    clad: (() => { const m = env.pbr('japanese_cedar_planks', 1.0, { metalness: 0 }); m.color.set(0xcdbfa6); return m; })(),                                   /* narrow upright cedar boards */
+    glu: (() => { const m = env.pbr('japanese_cedar_planks', 2.6, { metalness: 0 }); m.color.set(0xd6c8ae); return m; })(), /* big glulam members: wide, calm grain */
     step: (() => { const m = env.pbr('oak_wood_planks', 1.8, { metalness: 0 }); for (const k of ['map', 'normalMap', 'aoMap']) if (m[k]) m[k].rotation = Math.PI / 2; m.color.set(0xc79a70); return m; })(),
-    win: new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 1, roughness: 0.05, envMapIntensity: 1.25, emissive: 0xffffff, emissiveMap: room, emissiveIntensity: 0.6 }),
+    winUp: new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 1, roughness: 0.05, envMapIntensity: 1.25, emissive: 0xffffff, emissiveMap: room, emissiveIntensity: 0.6 }),
+    win: new THREE.MeshStandardMaterial({ color: 0xd6c9b4, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),   /* clear glass: the room behind it is real */
     winLow: new THREE.MeshStandardMaterial({ color: 0x101214, metalness: 1, roughness: 0.05, envMapIntensity: 1.3, emissive: 0xffffff, emissiveMap: room, emissiveIntensity: 0.4 })
   });
   const K = kit(M), Y = 0.06, FL = Y + 3.0;
@@ -80,8 +86,8 @@ export default async function ({ env, M }, G) {
   const top = (x) => ry(x) + 0.02, cut = (xa, xb, base, z, t, k = 'clad') => { const o = [[xa, base], [xb, base]]; for (let x = xb; x > xa + 0.001; x -= 0.5) o.push([x, top(x)]); o.push([xa, top(xa)]); panel(K, k, o, z, t); };
   /* main front wall: cedar either side of the door */
   cut(XG, -1.15, FL, ZW, 0.3); cut(0.75, XP, FL, ZW, 0.3); cut(-1.15, 0.75, FL + 2.5, ZW, 0.3);
-  K.box('win', 1.9, 2.5, 0.06, -0.2, FL + 1.25, ZW - 0.16); for (const x of [-1.15, -0.2, 0.75]) K.box('glu', 0.09, 2.5, 0.14, x, FL + 1.25, ZW - 0.12, 'y'); K.box('glu', 1.99, 0.1, 0.14, -0.2, FL + 2.45, ZW - 0.12, 'x'); K.box('glu', 1.99, 0.22, 0.14, -0.2, FL + 0.11, ZW - 0.12, 'x');
-  for (const x of [-0.32, -0.08]) K.box('brass', 0.03, 0.5, 0.05, x, FL + 1.1, ZW - 0.03);
+  for (const x of [-1.15, 0.75]) K.box('glu', 0.09, 2.5, 0.3, x, FL + 1.25, ZW - 0.15, 'y'); K.box('glu', 1.99, 0.1, 0.3, -0.2, FL + 2.45, ZW - 0.15, 'x');
+  { const d = swingDoors(G, { x: -0.2, y: FL, z: ZW - 0.15, w: 1.8, h: 2.38, frame: M.glu, glass: M.win, pull: M.brass }); doors.push(d); }
   /* the tall glazing at the deck corner, front and side, in timber frames */
   { const ya = FL, glazing = (pa, pb, n) => { const d = pb.clone().sub(pa), len = d.length(), ux = d.x / len, uz = d.z / len;
       for (let i = 0; i < n; i++) { const fa = i / n, fb = (i + 1) / n, xa = pa.x + d.x * fa, xb = pa.x + d.x * fb, xm = (xa + xb) / 2, zm = pa.z + d.z * (fa + fb) / 2, h = top((pa.x + d.x * fb + pa.x + d.x * fa) / 2) - 0.1 - ya;
@@ -103,12 +109,12 @@ export default async function ({ env, M }, G) {
     curved(K, 'glu', offset(gp, 0.35), 0.24, z0 - 0.75, z1 + 1.0); curved(K, 'seam', offset(gp, 0.59), 0.05, z0 - 0.8, z1 + 1.05);
     const base = (x) => ry(x) + 0.6, ol = (xa, xb) => { const o = []; for (let x = xa; x < xb + 0.001; x += 0.3) o.push([x, base(x)]); o.push([xb, base(xb)]); for (let x = xb; x > xa - 0.001; x -= 0.3) o.push([x, gy(x) + 0.02]); return o; };
     /* street face: boards at the low corner, glass in a timber frame, a boarded pier at the tall end */
-    panel(K, 'clad', ol(ga + 0.3, 4.8), z1, 0.26); panel(K, 'clad', ol(9.1, gb), z1, 0.26); panel(K, 'win', ol(4.8, 9.1), z1 - 0.1, 0.05);
+    panel(K, 'clad', ol(ga + 0.3, 4.8), z1, 0.26); panel(K, 'clad', ol(9.1, gb), z1, 0.26); panel(K, 'winUp', ol(4.8, 9.1), z1 - 0.1, 0.05);
     for (const x of [4.8, 6.8, 9.1]) K.box('glu', 0.2, gy(x) - base(x), 0.24, x, (gy(x) + base(x)) / 2, z1 - 0.06, 'y');
     K.bar('glu', V(6.8, FL + 5.3, z1 - 0.06), V(9.1, FL + 5.3, z1 - 0.06), 0.24, 0.16); K.bar('glu', V(4.8, base(4.8) + 0.08, z1 - 0.06), V(9.1, base(9.1) + 0.08, z1 - 0.06), 0.24, 0.16);
     K.bar('glu', V(7.95, base(7.95), z1 - 0.06), V(7.95, FL + 5.3, z1 - 0.06), 0.2, 0.1);
     /* the tall end and the back */
-    { const lo = base(gb), h = gy(gb) - lo; K.box('clad', 0.26, h, z1 - z0, gb - 0.13, lo + h / 2, (z0 + z1) / 2, 'y'); K.box('win', 0.05, h * 0.5, 2.6, gb + 0.01, lo + h * 0.6, -2.6); for (const z of [-3.95, -2.6, -1.25]) K.box('glu', 0.1, h * 0.5 + 0.2, 0.12, gb + 0.04, lo + h * 0.6, z, 'y'); for (const y of [lo + h * 0.35, lo + h * 0.85]) K.box('glu', 0.1, 0.12, 2.82, gb + 0.04, y, -2.6, 'z'); }
+    { const lo = base(gb), h = gy(gb) - lo; K.box('clad', 0.26, h, z1 - z0, gb - 0.13, lo + h / 2, (z0 + z1) / 2, 'y'); K.box('winUp', 0.05, h * 0.5, 2.6, gb + 0.01, lo + h * 0.6, -2.6); for (const z of [-3.95, -2.6, -1.25]) K.box('glu', 0.1, h * 0.5 + 0.2, 0.12, gb + 0.04, lo + h * 0.6, z, 'y'); for (const y of [lo + h * 0.35, lo + h * 0.85]) K.box('glu', 0.1, 0.12, 2.82, gb + 0.04, y, -2.6, 'z'); }
     panel(K, 'clad', ol(ga + 0.3, gb), z0 + 0.26, 0.26); }
 
   /* ---- the deck: boards on a deep timber edge, steel legs, a glass balustrade, tables ---- */
@@ -133,7 +139,7 @@ export default async function ({ env, M }, G) {
   K.box('basalt', XP + 4.75, FL - 0.4 - Y, 2.6, (XP - 4.75) / 2, Y + (FL - 0.4 - Y) / 2, ZW + 1.2);
 
   /* ---- the steps: an upper flight from the deck to a broad landing, then a wide lower flight to the cobbles ---- */
-  const SXA = -2.4, NU = 7, NL = 5, RISE = (FL - Y) / (NU + NL), TU = 0.42, TL = 0.62, LAND = 1.9; let z = ZD;
+  const SXA = -2.4, NU = 10, NL = 8, RISE = (FL - Y) / (NU + NL), TU = 0.32, TL = 0.44, LAND = 1.9; let z = ZD;
   { const xb = 5.2; for (let i = 1; i <= NU; i++) { const t = FL - i * RISE; K.box('step', xb - SXA, RISE + 0.02, TU + 0.04, (SXA + xb) / 2, t + RISE / 2 - 0.01, z + TU / 2, 'x'); K.box('black', xb - SXA - 0.1, t - Y - 0.02, TU, (SXA + xb) / 2, Y + (t - Y - 0.02) / 2, z + TU / 2 - 0.03); z += TU; }
     const ly = FL - NU * RISE, lxb = 9.6; K.box('step', lxb - SXA, 0.12, LAND + 0.04, (SXA + lxb) / 2, ly - 0.06, z + LAND / 2 - 0.02 + 0.0, 'x'); K.box('step', lxb - xb, 0.12, NU * TU, (lxb + xb) / 2, ly - 0.06, z - NU * TU / 2, 'x'); K.box('black', lxb - SXA - 0.1, ly - 0.12 - Y, LAND + NU * TU - 0.2, (SXA + lxb) / 2, Y + (ly - 0.12 - Y) / 2, z + (LAND - NU * TU) / 2);
     z += LAND - TL; const lx0 = -2.3, lx1 = 11.6; for (let i = 0; i < NL; i++) { const t = ly - i * RISE, zz = z + i * TL; K.box('step', lx1 - lx0, RISE + 0.02, TL + 0.04 + (i === 0 ? 0 : 0), (lx0 + lx1) / 2, t - RISE / 2 - 0.01 + 0.0, zz + TL / 2, 'x'); if (t - RISE - Y > 0.03) K.box('black', lx1 - lx0 - 0.1, t - RISE - Y, TL, (lx0 + lx1) / 2, Y + (t - RISE - Y) / 2, zz + TL / 2 - 0.03); }
@@ -146,6 +152,7 @@ export default async function ({ env, M }, G) {
   planter(K, -13.6, Y, 10.9, 4.2, 1.6, 0.5, 3, 'dark'); planter(K, 13.6, Y, 3.4, 5.6, 2.6, 0.75, 8, 'dark'); planter(K, 14.6, Y, 9.6, 3.2, 1.6, 0.5, 12, 'dark');
   bikeRack(K, -11.4, Y, 5.0, 5, 0); bench(K, 10.2, Y, 11.2, 2.2, 0, 'oak'); lamp(K, -15.6, Y, 6.4, 5.2, 0); tree(K, -14.8, Y, -9.5, 7.5, 4); tree(K, 15.2, Y, -8.5, 6.5, 9);
   K.box('granite', plot.w, 0.02, 0.5, 0, Y + 0.011, plot.d / 2 - 0.25);
+  bench(K, -11.35, FL, -4.9, 2.2, Math.PI / 2, 'oak');
   K.done(G);
-  return { x: 0, y: FL + 2.2, z: 0 };
+  return { x: 0, y: FL + 2.2, z: 0, seats: [[10.2 - 0.5, Y, 11.2, 0], [10.2 + 0.5, Y, 11.2, 0], [-11.35, FL, -4.9 - 0.5, Math.PI / 2], [-11.35, FL, -4.9 + 0.5, Math.PI / 2]] };
 }
