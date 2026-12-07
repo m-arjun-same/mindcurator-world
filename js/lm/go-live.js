@@ -20,7 +20,7 @@ const smooth = (pts, n) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(
 export const plot = { w: 74, d: 74 };
 export default async function ({ env, manager, M }, G) {
   /* smooth white concrete: the plaster's fine grain without its blotchy occlusion map */
-  const wh = M.white.clone(); wh.aoMap = null; wh.color.set(0xf8f7f3); wh.normalScale = new THREE.Vector2(0.25, 0.25); wh.side = THREE.DoubleSide; wh.envMapIntensity = 0.9;
+  const wh = M.white.clone(); wh.aoMap = null; wh.color.set(0xdedcd6); wh.normalScale = new THREE.Vector2(0.25, 0.25); wh.side = THREE.DoubleSide; wh.envMapIntensity = 0.7;
   /* glazing with a warm lit interior behind it */
   const gw = M.glassC.clone(); gw.color.set(0x5c6168); gw.emissive = new THREE.Color(0xffb26a); gw.emissiveIntensity = 0.5;
   M = Object.assign({}, M, { wh, gw });
@@ -61,7 +61,7 @@ export default async function ({ env, manager, M }, G) {
   K.box('wh', 5.2, 0.16, 2.6, 0, Y + 3.22, RG + 1.2);
   { const a = TAU / NB, s = await workScreen(env, manager, 8, 5.0, 2.8); s.position.set(Math.sin(a) * (RG + 0.35), Y + 2.3, Math.cos(a) * (RG + 0.35)); s.rotation.y = a; G.add(s);
     const b = boxM(5.3, 3.1, 0.2); b.translate(0, Y + 2.3, RG + 0.2); b.rotateY(a); K.add('black', b); }
-  { const a = -0.33, r = 28.9, s = letters(env, 'Go-Live', 11, 2.9, 0x20242a, 600); s.position.set(Math.sin(a) * r, 8.6, Math.cos(a) * r); s.rotation.y = a; G.add(s); }
+  { const a = -0.33, r = 28.9, s = letters(env, 'Go-Live', 12, 3.2, 0x0c0e11, 700); s.position.set(Math.sin(a) * r, 8.6, Math.cos(a) * r); s.rotation.y = a; G.add(s); }
 
   /* ---------- the terraces: white rounded slabs, wide at the foot and quickly narrower, shifting and turning as they climb;
      glazed floors set well back; planting on every deck ---------- */
