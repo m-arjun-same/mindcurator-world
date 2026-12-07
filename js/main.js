@@ -12,6 +12,8 @@ import { createDrive } from './drive.js';
 import { createUI } from './ui.js';
 import { createFoot } from './foot.js';
 import { places } from './places.js';
+import { solids } from './solids.js';
+import { createLife } from './npc/life.js';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -42,6 +44,7 @@ async function boot() {
   if (q.span * 2 / q.shadow > 0.085) car.group.traverse((o) => { o.castShadow = false; });
   const drive = createDrive(env, car, city, looks);
   const foot = await createFoot(env, drive, car);
+  const life = createLife(env, { foot, drive, places, solids, q });   /* the people in the places, and what the player carries */
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const chk = () => (loaded >= total ? res() : setTimeout(chk, 80)); chk(); });
@@ -55,11 +58,11 @@ async function boot() {
     if (ui.pageOpen()) return;
     if (foot.active) { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 0; foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run; }
     if (drive.docked && drive.input.gas > 0 && (W.state === 'docked' || W.state === 'parked')) leave();
-    if (driving) foot.update(dt);
+    if (driving) { foot.update(dt); life.update(dt); }
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st);
     env.render(); frames++;
-    if (driving) { const t = drive.target; ui.foot(foot.active, foot.hint); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
+    if (driving) { const t = drive.target; ui.foot(foot.active, life.hint() || foot.hint); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */
     if (!q.soft && frames > 90) { slow = dt > 1 / 30 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5) { env.stepDown(); slow = 0; } }
   }
@@ -71,7 +74,7 @@ async function boot() {
     map: () => { if (W.state === 'start' || W.state === 'loading') return; ui.map(!ui.mapOpen(), { x: drive.st.x, z: drive.st.z, th: drive.st.th }, { visited: drive.visited, target: drive.stops.indexOf(drive.target) }); },
     page: () => ui.page(true), mapTap: (e) => { const k = ui.mapPick(e); if (k >= 0 && !drive.docked) drive.setTarget(k); ui.map(false); }, esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
     open: () => { if (!foot.active) drive.forceDock(); },
-    act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
+    act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (life.act()) return; if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
   });
 
   await ui.reveal();
@@ -80,7 +83,7 @@ async function boot() {
   ui.start(go, () => ui.page(true));
 
   /* hooks for checking the build in a headless browser */
-  Object.assign(W, { lifts, leds, q, drive, car, env, foot, studio, places, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
+  Object.assign(W, { life, lifts, leds, q, drive, car, env, foot, studio, places, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
   if (qs.get('autostart')) ui.skipStart();
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
