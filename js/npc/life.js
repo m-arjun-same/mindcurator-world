@@ -4,27 +4,15 @@
    This file also looks after what the player carries: a cup or a plate in his hand, the sips and bites, by hand over his clips.
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
 import * as THREE from 'three';
-import { createPeople, rigOf, armTo, gripOf, CANCEL } from './people.js';
+import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, CANCEL } from './people.js';
+import { mouthfuls, HOLD } from './acts.js';
+export { mouthfuls };
 import { createVoice } from './voice.js';
 
 const SCENES = { build: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
 export const FULL = !/[?&]life=min/.test(location.search);
 const V = THREE.Vector3, UP = new V(0, 1, 0);
-const sm = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-
-/* lifting something to the mouth and back, again and again: used by the player and by everyone else.
-   o: { n (how many sips or bites it holds), every: [lo, hi] seconds, can() => may he now, hand(k, tilt) => put the hand k of the way to the mouth, bite(left) } */
-export function mouthfuls(o) {
-  let left = o.n, t = o.first == null ? 2.5 : o.first, ph = 0, k = 0, bit = false;
-  return { get left() { return left; }, get busy() { return ph > 0; },
-    tick(dt) {
-      if (ph === 0) { o.hand(0, 0); if (left <= 0 || !o.can()) { t = Math.max(t, 1.2); return; } t -= dt; if (t <= 0) { ph = 1; k = 0; } return; }
-      if (ph === 1) { k += dt / 0.8; o.hand(sm(k), sm(k) * 0.25); if (k >= 1) { ph = 2; k = 0; } }
-      else if (ph === 2) { k += dt / (o.hold || 0.7); o.hand(1, 0.25 + Math.sin(Math.min(1, k) * Math.PI) * 0.75); if (k >= 0.5 && !bit) { bit = true; left -= 1; o.bite(left); } if (k >= 1) { ph = 3; k = 0; bit = false; } }
-      else { k += dt / 0.9; o.hand(1 - sm(k), (1 - sm(k)) * 0.25); if (k >= 1) { ph = 0; t = o.every[0] + Math.random() * (o.every[1] - o.every[0]); } }
-    } };
-}
 
 export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q } */
   const people = createPeople(env), voice = createVoice();
@@ -35,36 +23,62 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
 
   /* what the player holds. it: { kind: 'coffee' | 'burger' | 'pizza', main (cup or plate, an Object3D in the world), food? (what lies on the plate), n, bite(left), plateTop? } */
   function give(it) {
-    carry = it; it.host = it.main.parent; { const e = new THREE.Euler(); it.host.updateWorldMatrix(true, false); e.setFromQuaternion(it.host.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); it.hostYaw = e.y; } it.k = 0; it.tilt = 0; it.w = 0;
-    it.eat = mouthfuls({ n: it.n, every: it.kind === 'coffee' ? [3.2, 5.5] : [3.6, 6], first: 1.6, hold: it.kind === 'coffee' ? 0.9 : 0.6,
+    carry = it; it.host = it.main.parent; { const e = new THREE.Euler(); it.host.updateWorldMatrix(true, false); e.setFromQuaternion(it.host.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); it.hostYaw = e.y; } it.k = 0; it.tilt = 0; it.w = 0; it.lifted = false; it.hold = Object.assign({ tilt: 0 }, it.kind === 'coffee' ? HOLD.cup : it.kind === 'burger' ? HOLD.burger : HOLD.slice);
+    it.eat = mouthfuls({ n: it.n, every: it.kind === 'coffee' ? [3.2, 5.5] : [3.6, 6], first: 1.6, hold: it.kind === 'coffee' ? 1.0 : 0.7,
       can: () => player.on && player.v < 0.15 && (it.kind === 'coffee' || player.seated),
       hand: (k, tilt) => { it.k = k; it.tilt = tilt; }, bite: (left) => it.bite(left) });
   }
-  function takeBack() { const c = carry; carry = null; return c; }
+  function takeBack() { const c = carry; carry = null; if (c) { c.main.visible = true; if (c.food) c.food.scale.setScalar(1); } return c; }
+  const _lip = new V(), _l2 = new V(), _pa = new V(), _e = new THREE.Euler();
+  /* one arm of the player's to a palm point (world), what was learnt last frame about wrist and palm carried over */
+  function arm(side, palm, w, key) {
+    const rig = player.rig, it = carry; _pole.set(0, -1, 0).addScaledVector(_r, side === 'R' ? 0.35 : -0.35).addScaledVector(_f, -0.3);
+    const off = it[key] || (it[key] = new V()); _pa.copy(palm).add(off); armTo(rig, side, _pa, _pole, w); return off;
+  }
+  const learn = (side, off, dt) => { player.rig[side][2].getWorldPosition(_pa); palmOf(player.rig, side, _l2); _pa.sub(_l2); off.lerp(_pa, Math.min(1, dt * 10)); };
+  const toHost = (o, p, yaw) => { _pa.copy(p); carry.host.worldToLocal(_pa); o.position.copy(_pa); o.rotation.set(0, yaw - (carry.hostYaw || 0), 0); };
   function carryTick(dt) {
-    const it = carry, f = ctx.foot, th = f.st.th; _f.set(Math.sin(th), 0, Math.cos(th)); _r.set(-Math.cos(th), 0, Math.sin(th));
+    const it = carry, f = ctx.foot, th = f.st.th, rig = player.rig; _f.set(Math.sin(th), 0, Math.cos(th)); _r.set(-Math.cos(th), 0, Math.sin(th));
     it.eat.tick(dt);
-    const sat = player.seated, base = player.w, hk = (f.who.height || 1.77) / 1.77;
-    /* where the hand rests: in front of the chest standing; on the thigh, or holding what is on the lap, seated */
-    const plate = it.kind !== 'coffee';
-    if (sat) _t.copy(base).addScaledVector(_r, plate ? 0.1 : 0.17).addScaledVector(_f, plate ? -0.16 : -0.2).addScaledVector(UP, (plate ? 0.66 : 0.63) * hk);
-    else _t.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.3).addScaledVector(UP, (plate ? 0.98 : 1.04) * hk);
-    if (player.rig) { player.rig.B.Head.getWorldPosition(_m); _m.addScaledVector(UP, 0.03 * hk).addScaledVector(_f, 0.13 * hk).addScaledVector(_r, 0.02); } else _m.copy(base).addScaledVector(UP, 1.6 * hk).addScaledVector(_f, 0.12);
+    const sat = player.seated, base = player.w, hk = (f.who.height || 1.77) / 1.77, kind = it.kind, plate = kind !== 'coffee';
     it.w = Math.min(1, it.w + dt * 3);
-    const k = plate && !sat ? 0 : it.k; _g.copy(_t).lerp(_m, k); _g.y += Math.sin(k * Math.PI) * 0.04;
-    const obj = plate ? it.food : it.main, put = (o, p, yaw, tilt) => { _pole.copy(p); it.host.worldToLocal(_pole); o.position.copy(_pole); o.rotation.set(0, yaw - (it.hostYaw || 0), 0); if (tilt) o.rotateX(-tilt); };
-    if (player.rig) {
-      _pole.set(0, -1, 0).addScaledVector(_r, 0.35).addScaledVector(_f, -0.3);
-      it.off = it.off || new V(); _t.copy(_g).add(it.off); armTo(player.rig, 'R', _t, _pole, it.w); player.rig.R[2].getWorldPosition(_t); gripOf(player.rig, 'R', _g); _t.sub(_g); it.off.lerp(_t, Math.min(1, dt * 10));
-      if (plate && sat) { _pole.set(0, -1, 0).addScaledVector(_r, -0.35).addScaledVector(_f, -0.3); _m.copy(base).addScaledVector(_r, -0.13).addScaledVector(_f, -0.2).addScaledVector(UP, 0.64 * hk); armTo(player.rig, 'L', _m, _pole, it.w); }
+    if (rig) { rig.B.Head.getWorldPosition(_m); _m.addScaledVector(UP, (it.kind === 'coffee' ? -0.05 : -0.065) * hk).addScaledVector(_f, 0.1 * hk); } else _m.copy(base).addScaledVector(UP, 1.56 * hk).addScaledVector(_f, 0.1);
+    const k = it.k, H = it.hold;
+    if (!plate) {
+      /* the cup: by the chest standing, over the thigh seated; its lip to the mouth for a sip */
+      H.tilt = it.tilt * 0.75;
+      if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
+      _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.04;
+      palmFor(H, 'R', th, _lip, _g);
+      if (rig) { const off = arm('R', _g, it.w, 'offR'); H.obj = it.main; holdIn(rig, 'R', H, th, it.w); learn('R', off, dt); }
+      else { _g.addScaledVector(_r, -0.046).addScaledVector(UP, -0.036); toHost(it.main, _g, th); }
+      return;
     }
-    if (!plate) put(it.main, _g.addScaledVector(UP, -0.035), th + 1.2, it.tilt * 0.9);
-    else {
-      /* the plate: in the hand while he stands, on his lap when he sits; the food on it until it is lifted */
-      if (sat) _m.copy(base).addScaledVector(_f, -0.2).addScaledVector(UP, 0.585 * hk); else _m.copy(_g).addScaledVector(UP, 0.012).addScaledVector(_f, 0.03);
-      put(it.main, _m, th, 0);
-      if (it.food) { if (sat && k > 0.02) put(it.food, _g.addScaledVector(UP, -0.02), th, it.tilt * 0.8); else put(it.food, _m.addScaledVector(UP, it.plateTop || 0.012), th, 0); }
+    /* a plate: on the right palm, level, in front of him while he stands; on his lap when he sits, and then he eats from it */
+    const P = HOLD.plate;
+    if (!sat) {
+      _g.copy(base).addScaledVector(_r, 0.17).addScaledVector(_f, 0.33).addScaledVector(UP, 1.0 * hk);
+      if (rig) { const off = arm('R', _g, it.w, 'offR'); P.obj = it.main; holdIn(rig, 'R', P, th, it.w); P.obj = null; learn('R', off, dt); }
+      else toHost(it.main, _g, th);
+      if (it.food) { it.food.position.copy(it.main.position); it.food.position.y += it.plateTop || 0.012; it.food.quaternion.copy(it.main.quaternion); if (H.yaw) it.food.rotateY(H.yaw); }
+      return;
     }
+    _l2.copy(base).addScaledVector(_f, -0.2).addScaledVector(UP, 0.585 * hk); toHost(it.main, _l2, th);
+    const gone = !it.food || !it.food.visible, up = k > 0.02 && !gone;
+    /* where the food's lip is: on the plate, or on its way to the mouth */
+    _lip.copy(_l2).addScaledVector(UP, (it.plateTop || 0.012) + (H.lipY || 0)).addScaledVector(_f, -(H.lipR || 0)); if (up) { _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.05; }
+    H.tilt = kind === 'burger' ? it.tilt * 0.3 : 0;
+    if (rig) {
+      if (up || it.lifted) {
+        it.lifted = up; palmFor(H, 'R', th, _lip, _g); const off = arm('R', _g, it.w, 'offR'); H.obj = it.food; holdIn(rig, 'R', H, th, it.w); learn('R', off, dt);
+        if (kind === 'burger') { palmFor(H, 'L', th, _lip, _g); const o2 = arm('L', _g, it.w, 'offL'); H.obj = null; holdIn(rig, 'L', H, th, it.w); learn('L', o2, dt); }
+      } else {
+        /* between bites: the hands on the rim of the plate */
+        _g.copy(_l2).addScaledVector(_r, 0.125).addScaledVector(UP, 0.03); learn('R', arm('R', _g, it.w, 'offR'), dt);
+        _g.copy(_l2).addScaledVector(_r, -0.125).addScaledVector(UP, 0.03); learn('L', arm('L', _g, it.w, 'offL'), dt);
+      }
+    }
+    if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
   }
 
   const api = {
@@ -82,7 +96,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
           .then((live) => { if (!live) return; if (s.dead) { live.dispose(); return; } s.live = live; }).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('life: ' + (e && e.message || e)); } });
       }
       if (scene && scene.live) scene.live.tick(dt);
-      if (carry && f.active) carryTick(dt);
+      if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
     },
     get scene() { return scene && scene.live; }, get carry() { return carry; }, give, takeBack,

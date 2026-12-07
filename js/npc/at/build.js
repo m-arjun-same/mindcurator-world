@@ -5,7 +5,8 @@
    to a seat and finish. Two people sit at the long table, one with a coffee, one with a burger. */
 import * as THREE from 'three';
 import { CANCEL } from '../people.js';
-import { mouthfuls, FULL } from '../life.js';
+import { FULL } from '../life.js';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js';
 import { LV } from '../../lm/build.js';
 
 const PI = Math.PI, V = THREE.Vector3;
@@ -57,7 +58,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     [['COFFEE', 'Made to order at the machine'], ['BURGER', 'Seared on the grill'], ['PIZZA', 'Baked in the stone oven']].forEach(([a, b], i) => { const x = 256 + i * 512; g.fillStyle = '#f2f0ea'; g.font = F(300, 84); g.fillText(a, x, 104); g.fillStyle = '#c9a36a'; g.font = F(400, 30); g.fillText(b, x, 186); if (i) { g.fillStyle = '#3a3c42'; g.fillRect(i * 512 - 1, 50, 2, 156); } });
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = env.aniso || 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.5), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.9 })); m.rotation.y = -PI / 2; m.position.set(2.925, fy + 2.62, -2.2); G.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.5), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.9 })); m.rotation.y = -PI / 2; m.position.set(2.918, fy + 2.62, -2.2); G.add(m);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.56, 3.06), new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.6 })); fr.position.set(2.938, fy + 2.62, -2.2); G.add(fr);
     return { dispose() { tex.dispose(); m.geometry.dispose(); m.material.dispose(); fr.geometry.dispose(); fr.material.dispose(); } }; })();
   /* where you stand to order each thing, and where it is set down for you */
@@ -83,17 +84,9 @@ export default async function ({ env, host, place, people, voice, food, player, 
   seat(A, -2.35, -0.7, 0); if (B) seat(B, -1.05, 0.8, PI);
   const things = [];
   function eater(P, kind) {
-    const mouth = new V(), rest = new V(), p = new V();
-    if (kind === 'coffee') { const cup = food.cup('coffee'); G.add(cup.group); things.push(cup); cup.setLevel(0.85); const c = P.at(0.27, 0.52); cup.group.position.set(c[0], TABLE, c[1]); cup.group.rotation.y = P.th + 1.2; const N = 7;
-      rest.set(c[0], TABLE + 0.045, c[1]);
-      return mouthfuls({ n: N, every: [8, 15], first: 3 + Math.random() * 5, hold: 1.0, can: () => true, bite: (left) => cup.setLevel(0.85 * left / N),
-        hand(k, tilt) { if (k < 0.02) { if (P.held.R) { P.hold('R', null); cup.group.position.set(c[0], TABLE, c[1]); cup.group.rotation.set(0, P.th + 1.2, 0); P.rest(); } return; }
-          P.mouth(mouth); p.copy(rest).lerp(mouth, k); p.y += Math.sin(k * PI) * 0.05; P.reach('R', p.x, p.y, p.z); if (!P.held.R && P.hand.R.w > 0.9) P.hold('R', cup.group, { lift: -0.035, yaw: 1.2 }); if (P.held.R) P.held.R.tilt = tilt * 0.9; } }); }
-    const plate = food.plate(0.22), bg = food.burger(); G.add(plate.group); G.add(bg.group); things.push(plate, bg); const c = P.at(0, 0.5); plate.group.position.set(c[0], TABLE, c[1]); const N = 6;
-    const down = () => { bg.group.position.set(c[0], TABLE + plate.top, c[1]); bg.group.rotation.set(0, P.th, 0); }; down(); rest.set(c[0], TABLE + plate.top + 0.05, c[1]);
-    return mouthfuls({ n: N, every: [9, 16], first: 5 + Math.random() * 5, hold: 0.7, can: () => true, bite: (left) => { bg.setEaten(1 - left / N); if (left <= 0) bg.group.visible = false; },
-      hand(k, tilt) { if (k < 0.02) { if (P.held.R) { P.hold('R', null); down(); P.rest(); } return; }
-        P.mouth(mouth); p.copy(rest).lerp(mouth, k); p.y += Math.sin(k * PI) * 0.05; P.reach('R', p.x, p.y, p.z); if (!P.held.R && P.hand.R.w > 0.9) P.hold('R', bg.group, { lift: -0.03 }); if (P.held.R) P.held.R.tilt = tilt * 0.7; } });
+    if (kind === 'coffee') { const cup = food.cup('coffee'); G.add(cup.group); things.push(cup); const c = P.at(0.2, 0.5); return sipper(P, cup, [c[0], TABLE, c[1]]); }
+    const plate = food.plate(0.22), bg = food.burger(); G.add(plate.group); G.add(bg.group); things.push(plate, bg); const c = P.at(0, 0.5); plate.group.position.set(c[0], TABLE, c[1]);
+    return muncher(P, bg, [c[0], TABLE + plate.top, c[1]]);
   }
   const eats = [eater(A, 'coffee')]; if (B) eats.push(eater(B, 'burger'));
   /* they look about: at each other, at you if you come close, at nothing */
@@ -135,33 +128,34 @@ export default async function ({ env, host, place, people, voice, food, player, 
 
   /* ---- behind the counter ---- */
   const carryPos = [0.2, 1.02, 0.3];
-  async function setDown(obj, x, y, z) { W.reach('R', x, y + 0.05, z); await W.wait(0.75); W.hold('R', null); obj.position.set(x, y, z); obj.rotation.set(0, 0, 0); await W.wait(0.2); W.drop('R'); }
-  async function pickUp(obj, lift) { W.reach('R', obj.position.x, obj.position.y + 0.05, obj.position.z); await W.wait(0.75); W.hold('R', obj, { lift }); W.carry('R', carryPos[0], carryPos[1], carryPos[2]); await W.wait(0.5); }
+  const _pm = new V();
+  async function setDown(obj, x, y, z, spec) { palmAt(W, 'R', spec, x, y, z, _pm); W.reach('R', _pm.x, _pm.y, _pm.z); await W.until(() => W.hand.R.near, 1.2); W.hold('R', null); obj.position.set(x, y, z); obj.rotation.set(0, W.th + 0.5, 0); await W.wait(0.25); W.drop('R'); }
+  async function pickUp(obj, spec) { palmAt(W, 'R', spec, obj.position.x, obj.position.y, obj.position.z, _pm); W.reach('R', _pm.x, _pm.y, _pm.z); await W.until(() => W.hand.R.near, 1.2); await W.wait(0.15); W.hold('R', obj, spec); W.carry('R', carryPos[0], carryPos[1], carryPos[2]); await W.wait(0.6); }
   async function worker() {
     for (;;) {
       W.look = null; await W.until(() => !!order || (!hiSaid && !!zone() && !voice.busy));
       if (!order) { hiSaid = true; eyes(W); await W.turn(-PI / 2); await say(W, 'worker', 'hi', 'Counter'); continue; }
       const z = order, kind = z.kind; eyes(W); W.loop = 'talk'; await say(W, 'worker', kind, 'Counter'); W.loop = 'idle'; W.look = null;
       await W.go([[AX, fy, z.mz]]); await W.turn(PI / 2);
-      let main, fd = null, lift;
+      let main, fd = null, spec;
       if (kind === 'coffee') {
-        const cup = food.cup('coffee'); things.push(cup); cup.setLevel(0); G.add(cup.group); main = cup; lift = -0.035;
+        const cup = food.cup('coffee'); things.push(cup); cup.setLevel(0); G.add(cup.group); main = cup; spec = HOLD.cup;
         /* a cup from the shelf, under the spout, and the shot is pulled */
-        cup.group.position.set(2.79, fy + 1.555, -3.02); await pickUp(cup.group, lift); const s = spot(esp, esp.cupSpot); await setDown(cup.group, s.x, s.y, s.z);
-        W.look = s.clone(); esp.brew(cup, 6.5); W.reach('L', s.x, s.y + 0.22, s.z + 0.2); await W.wait(1.2); W.drop('L'); await W.until(() => !esp.busy, 14); await W.wait(0.4);
-        await pickUp(cup.group, lift);
+        cup.group.position.set(2.79, fy + 1.555, -3.02); await pickUp(cup.group, spec); const s = spot(esp, esp.cupSpot); await setDown(cup.group, s.x, s.y, s.z, spec);
+        W.look = s.clone(); esp.brew(cup, 6.5); W.reach('L', s.x, s.y + 0.22, s.z + 0.2); await W.wait(1.2); W.reach('L', s.x - 0.1, s.y + 0.02, s.z + 0.3); W.reach('R', s.x - 0.13, s.y + 0.03, s.z - 0.02); await W.until(() => !esp.busy, 14); W.drop('L'); W.drop('R'); await W.wait(0.4);
+        await pickUp(cup.group, spec);
       } else {
-        const m = z.m, s = spot(m, m.spot), plate = food.plate(0.22); things.push(plate); G.add(plate.group); plate.group.position.set(2.6, BAR, z.mz + 0.45); main = plate; lift = 0.0;
+        const m = z.m, s = spot(m, m.spot), plate = food.plate(0.22); things.push(plate); G.add(plate.group); plate.group.position.set(2.6, BAR, z.mz + 0.45); main = plate; spec = HOLD.plate;
         W.look = s.clone(); W.reach('R', s.x - 0.12, s.y + 0.16, s.z); await W.wait(0.9); kind === 'burger' ? m.cook(7) : m.bake(8); await W.wait(0.6); W.drop('R');
         /* he tends it while it cooks */
         for (let i = 0; m.busy && i < 6; i++) { await W.wait(1.6); if (!m.busy) break; W.reach('R', s.x - 0.1, s.y + 0.14, s.z + (i % 2 ? 0.06 : -0.06)); await W.wait(0.8); W.drop('R'); }
         await W.until(() => !m.busy, 14); W.reach('R', s.x - 0.08, s.y + 0.1, s.z); await W.wait(0.7); m.take();
         fd = kind === 'burger' ? food.burger() : food.pizzaSlice(); things.push(fd); plate.group.add(fd.group); fd.group.position.set(0, plate.top, 0); if (kind === 'pizza') fd.group.rotation.y = PI / 2;
         W.reach('R', plate.group.position.x, BAR + 0.1, plate.group.position.z); await W.wait(0.6); W.drop('R'); await W.wait(0.3);
-        await pickUp(plate.group, lift);
+        await pickUp(plate.group, spec);
       }
       W.look = null; await W.turn(-PI / 2); await W.go([[1.99, fy, z.pick]]); await W.turn(-PI / 2); eyes(W);
-      await setDown(main.group, 1.43, TOP, z.pick); if (kind === 'coffee') main.group.rotation.y = 0.9;
+      await setDown(main.group, 1.43, TOP, z.pick, spec);
       ready = { kind, main, fd, z: z.pick }; order = null; await say(W, 'worker', 'ready', 'Counter');
       await W.wait(0.6); W.look = null; await W.go([[AX, fy, Math.max(-3.0, Math.min(-1.4, z.pick))]]); await W.turn(-PI / 2);
     }
@@ -169,6 +163,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   run(worker);
 
   return {
+    dbg: { M, W, A, B, eats, esp, grill, oven, G },
     tick(dt) {
       t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
       for (const e of eats) e.tick(dt);

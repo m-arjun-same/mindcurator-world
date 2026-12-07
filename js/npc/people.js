@@ -44,6 +44,56 @@ export function rigOf(root) {
 export function armTo(rig, side, target, pole, w) { const a = rig[side]; reach(a[0], a[1], a[2], target, pole, w); }
 /* where something held in that hand is: the middle of the palm (world) */
 export function gripOf(rig, side, out) { const a = rig[side]; a[2].getWorldPosition(out); if (a[3]) { a[3].getWorldPosition(_u); out.lerp(_u, 0.75); } return out; }
+/* ---- holding things. The hand is turned so its palm faces what it holds, the fingers close round it, and the thing
+   is put against the palm; so a cup is held, not stuck to the back of a hand. All in world space. ---- */
+const _f = new V(), _l = new V(), _wn = new V(), _wfd = new V(), _cn = new V(), _cfd = new V(), _pc = new V(), _hc = new V(), _hu = new V(), _hf = new V(), _x = new V(), _y = new V(), _z = new V();
+const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _qt = new Q(), _qh = new Q(), _q3 = new Q(), _qi = new Q();
+const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
+function basis(m, fd, n) { _z.copy(fd).normalize(); _y.copy(n).addScaledVector(_z, -n.dot(_z)).normalize(); _x.crossVectors(_y, _z); return m.makeBasis(_x, _y, _z); }
+/* the hand as it is: which way the fingers point, which way the palm faces */
+function handAxes(rig, side, fd, n) { const a = rig[side], s = side === 'R' ? 'Right' : 'Left'; a[2].getWorldPosition(_a); a[3].getWorldPosition(_b); fd.subVectors(_b, _a).normalize(); rig.B[s + 'HandIndex1'].getWorldPosition(_c); rig.B[s + 'HandPinky1'].getWorldPosition(_d); _c.sub(_d); n.crossVectors(fd, _c).normalize(); if (side === 'R') n.negate(); }
+/* where the palm must be (world) for the thing's lip (the point that goes to the mouth, or stands on the table) to be at `lip`.
+   it: see holdIn. th: the holder's heading (world). */
+export function palmFor(it, side, th, lip, out) {
+  _f.set(Math.sin(th), 0, Math.cos(th)); _l.set(Math.cos(th), 0, -Math.sin(th)); _qt.setFromAxisAngle(_l, -(it.tilt || 0));
+  _hu.copy(UP).applyQuaternion(_qt); _hf.copy(_f).applyQuaternion(_qt);
+  if (it.grip === 'under') return out.copy(lip).addScaledVector(_f, (it.lipR || 0) - 0.025).addScaledVector(UP, -(it.lipY || 0) - 0.012);
+  return out.copy(lip).addScaledVector(_l, (side === 'R' ? -1 : 1) * ((it.r || 0.035) + 0.012)).addScaledVector(_hu, (it.mid || 0) - (it.lipY == null ? (it.mid || 0) : it.lipY)).addScaledVector(_hf, it.lipR || 0);
+}
+/* it: { obj? (what is held; none: the hand only takes the shape), grip: 'wrap' (round a cup, a bun) | 'under' (a plate on the palm),
+   r (from the palm to the thing's axis), mid (how far up its axis the palm is), tilt (tipped back to the mouth), yaw, curl (0..1) }.
+   th: the holder's heading (world). w: 0..1 how much of it. */
+export function holdIn(rig, side, it, th, w = 1) {
+  const a = rig[side], B = rig.B, s = side === 'R' ? 'Right' : 'Left', hand = a[2], under = it.grip === 'under', sg = side === 'R' ? 1 : -1;
+  _f.set(Math.sin(th), 0, Math.cos(th)); _l.set(Math.cos(th), 0, -Math.sin(th));
+  _qt.setFromAxisAngle(_l, under ? 0 : -(it.tilt || 0));
+  /* how the hand should lie: under a plate the palm is up and the fingers lead across the body; round a cup the palm
+     faces in and the fingers lead forward, eased towards the line of the forearm so the wrist is not broken */
+  a[1].getWorldPosition(_a); hand.getWorldPosition(_b); _cfd.subVectors(_b, _a).normalize();
+  if (under) { _wn.copy(UP); _wfd.copy(_f).multiplyScalar(0.8).addScaledVector(_l, sg * 0.6).addScaledVector(_cfd, 0.5); }
+  else { _wn.copy(_l).multiplyScalar(sg); _wfd.copy(_f).addScaledVector(UP, 0.3).normalize().applyQuaternion(_qt).addScaledVector(_cfd, 0.45); }
+  _wfd.addScaledVector(_wn, -_wfd.dot(_wn)).normalize();
+  handAxes(rig, side, _cfd, _cn);
+  _qh.setFromRotationMatrix(basis(_m2, _wfd, _wn)); _q3.setFromRotationMatrix(basis(_m1, _cfd, _cn)); _qh.multiply(_q3.invert());
+  if (w < 0.998) _qh.slerp(_qi.identity(), 1 - w);
+  rotWorld(hand, _qh);
+  /* the middle of the palm, and the thing's axis beside it */
+  handAxes(rig, side, _cfd, _cn); hand.getWorldPosition(_a); a[3].getWorldPosition(_b); _pc.copy(_a).lerp(_b, 0.62).addScaledVector(_cn, 0.012);
+  _hu.copy(UP).applyQuaternion(_qt);
+  if (under) _hc.copy(_pc).addScaledVector(_cfd, 0.025); else _hc.copy(_pc).addScaledVector(_cn, it.r || 0.035);
+  /* the fingers close: each joint turns towards the axis at its own height (or, under a plate, only a little, upwards) */
+  const cu = (it.curl == null ? 1 : it.curl) * w, ang = under ? [0.1, 0.12, 0.1] : [0.5, 0.78, 0.5], tang = under ? [0.05, 0.05, 0.05] : [0.34, 0.3, 0.34];
+  const bend = (bone, next, k) => { if (!bone || !next) return; bone.getWorldPosition(_a); next.getWorldPosition(_b); _b.sub(_a); _c.copy(_hc); if (!under) _c.addScaledVector(_hu, _d.subVectors(_a, _hc).dot(_hu)); else _c.copy(_a).addScaledVector(_cn, 1); _c.sub(_a); _d.crossVectors(_b, _c); if (_d.lengthSq() < 1e-10) return; _q3.setFromAxisAngle(_d.normalize(), k); rotWorld(bone, _q3); };
+  if (cu > 0.01) { for (const fn of FINGERS) for (let j = 1; j <= 3; j++) bend(B[s + 'Hand' + fn + j], B[s + 'Hand' + fn + (j + 1)], ang[j - 1] * cu); for (let j = 1; j <= 3; j++) bend(B[s + 'HandThumb' + j], B[s + 'HandThumb' + (j + 1)], tang[j - 1] * cu); }
+  /* the thing itself */
+  const o = it.obj; if (!o) return;
+  _qh.setFromAxisAngle(UP, th + (it.yaw || 0)).premultiply(_qt);
+  _a.copy(_hc); if (!under) _a.addScaledVector(_hu, -(it.mid || 0));
+  if (o.parent) { o.parent.updateWorldMatrix(true, false); o.parent.worldToLocal(_a); o.parent.getWorldQuaternion(_q3); _qh.premultiply(_q3.invert()); }
+  o.position.copy(_a); o.quaternion.copy(_qh);
+}
+/* the middle of the palm (world) */
+export function palmOf(rig, side, out) { const a = rig[side]; a[2].getWorldPosition(out); a[3].getWorldPosition(_u); return out.lerp(_u, 0.62); }
 /* turn the head (and a little of the neck and chest) by yaw about the world's up and pitch about `right` (world) */
 export function headTurn(rig, yaw, pitch, right) {
   const parts = [[rig.B.Spine2, 0.15], [rig.B.Neck, 0.35], [rig.B.Head, 0.5]];
@@ -115,8 +165,9 @@ export function createPeople(env) {
       reach(side, x, y, z) { const h = P.hand[side]; h.p.set(x, y, z); h.on = true; h.rel = false; }, drop(side) { P.hand[side].on = false; },
       /* reach to a point that goes with him: x to his right, y up from his feet, z ahead */
       carry(side, x, y, z) { const h = P.hand[side]; h.p.set(x, y, z); h.on = true; h.rel = true; },
-      hold(side, obj, opt) { P.held[side] = obj ? Object.assign({ obj, tilt: 0, lift: 0.02 }, opt || {}) : null; },
-      mouth(out) { rig.B.Head.getWorldPosition(out); o.host.worldToLocal(out); out.y += 0.03 * k; out.x += Math.sin(P.th) * 0.115 * k; out.z += Math.cos(P.th) * 0.115 * k; return out; },
+      /* keep something in a hand (see holdIn for opt); obj null with opt: the hand only takes the shape; nothing: let go */
+      hold(side, obj, opt) { P.held[side] = obj || opt ? Object.assign({ obj, tilt: 0, w: 0 }, opt || {}) : null; },
+      mouth(out) { rig.B.Head.getWorldPosition(out); o.host.worldToLocal(out); out.y -= 0.012 * k; out.x += Math.sin(P.th) * 0.1 * k; out.z += Math.cos(P.th) * 0.1 * k; return out; },
       tick(dt) {
         if (P.dead) return;
         /* scripts waiting on time or on something becoming true */
@@ -152,10 +203,16 @@ export function createPeople(env) {
         P._yaw = damp(P._yaw, yaw, 3.2, dt); P._pitch = damp(P._pitch, pitch, 3.2, dt);
         const hy = P.th + (P._hostYaw || 0); _c.set(Math.cos(hy), 0, -Math.sin(hy));
         headTurn(rig, P._yaw, -P._pitch, _c);
-        for (const side of ['R', 'L']) { const h = P.hand[side]; h.w = damp(h.w, h.on ? 1 : 0, h.on ? 5 : 4, dt); if (h.w > 0.002) { if (h.rel) _t.set(root.position.x - Math.cos(P.th) * h.p.x + Math.sin(P.th) * h.p.z, root.position.y + h.p.y, root.position.z + Math.sin(P.th) * h.p.x + Math.cos(P.th) * h.p.z); else _t.copy(h.p); o.host.localToWorld(_t); if (h.off) _t.add(h.off); else h.off = new THREE.Vector3(); _d.copy(h.pole).applyAxisAngle(UP, hy); armTo(rig, side, _t, _d, h.w);
+        for (const side of ['R', 'L']) { const h = P.hand[side]; h.w = damp(h.w, h.on ? 1 : 0, h.on ? 5 : 4, dt); if (h.w > 0.002) { /* the point reached for glides to where it is asked to be: no hand jumps */
+          if (!h.s) { h.s = h.p.clone(); h.srel = h.rel; }
+          else if (h.srel !== h.rel) { const c = Math.cos(P.th), sn = Math.sin(P.th); h.srel = h.rel;      /* from a place in the room to a place that goes with him, or back */
+            if (h.rel) { const dx = h.s.x - root.position.x, dz = h.s.z - root.position.z; h.s.set(-c * dx + sn * dz, h.s.y - root.position.y, sn * dx + c * dz); } else h.s.set(root.position.x - c * h.s.x + sn * h.s.z, root.position.y + h.s.y, root.position.z + sn * h.s.x + c * h.s.z); }
+          else h.s.lerp(h.p, 1 - Math.exp(-(h.rate || 9) * dt)); h.near = h.s.distanceToSquared(h.p) < 0.0009;
+          if (h.rel) _t.set(root.position.x - Math.cos(P.th) * h.s.x + Math.sin(P.th) * h.s.z, root.position.y + h.s.y, root.position.z + Math.sin(P.th) * h.s.x + Math.cos(P.th) * h.s.z); else _t.copy(h.s); o.host.localToWorld(_t); if (h.off) _t.add(h.off); else h.off = new THREE.Vector3(); _d.copy(h.pole).applyAxisAngle(UP, hy); armTo(rig, side, _t, _d, h.w);
+          const it = P.held[side]; if (it) { it.w = damp(it.w || 0, 1, 9, dt); holdIn(rig, side, it, hy, it.w); }
           /* the point given is where the palm goes, not the wrist: carry over how far apart they were */
-          rig[side][2].getWorldPosition(_a); gripOf(rig, side, _b); _a.sub(_b); h.off.lerp(_a, Math.min(1, dt * 10)); }
-          const it = P.held[side]; if (it) { gripOf(rig, side, _t); o.host.worldToLocal(_t); it.obj.position.set(_t.x, _t.y + it.lift, _t.z); it.obj.rotation.set(0, P.th + (it.yaw || 0), 0); if (it.tilt) it.obj.rotateX(-it.tilt); } }
+          rig[side][2].getWorldPosition(_a); palmOf(rig, side, _b); _a.sub(_b); h.off.lerp(_a, Math.min(1, dt * 10)); }
+          else { h.s = null; h.near = false; const it = P.held[side]; if (it) { it.w = damp(it.w || 0, 1, 9, dt); holdIn(rig, side, it, hy, it.w); } } }
         blob.position.set(root.position.x - (P.seated ? Math.sin(P.th) * 0.5 : 0), root.position.y + 0.02, root.position.z - (P.seated ? Math.cos(P.th) * 0.5 : 0));
       },
       dispose() { P.dead = true; for (const x of P._wait) x.rej(CANCEL); P._wait.length = 0; if (P._res) P._res[1](CANCEL); if (P._turn) P._turn[2](CANCEL); if (P._once) P._once.rej(CANCEL); mixer.stopAllAction(); mixer.uncacheRoot(body); o.host.remove(root); o.host.remove(blob); release(o.model); }
