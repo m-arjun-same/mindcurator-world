@@ -74,6 +74,10 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       if (ready && !c && atRun(ready.x, 0.9)) return ['take', ready.kind === 'coffee' ? 'Take the coffee' : 'Take the burger'];
       if (c && atRun(SPOT.sink[0], 0.8)) return ['sink', c.kind === 'coffee' ? 'Leave the cup in the sink' : 'Leave the plate in the sink'];
       if (!c && !job && !ready) { if (atRun(SPOT.coffee[0], 0.7)) return ['coffee', 'Make a coffee']; if (atRun(SPOT.hob[0], 0.7)) return ['burger', 'Cook a burger']; } }
+    if (c) {   /* something in his hand: it can be set down by the basin or on the bedside table */
+      const w = c.kind === 'coffee' ? 'Put the cup down' : 'Put the plate down';
+      if (near(SPOT.wash, 0.75)) return ['down', w, [SPOT.basin[0] + 0.36, SPOT.basinTop + 0.004, SPOT.basin[1] + 0.02]];
+      if (near(SPOT.bed.side, 1.0)) return ['down', w, SPOT.bedside]; }
     if (!c) {
       if (wash <= 0 && near(SPOT.wash, 0.75)) return ['wash', 'Wash your hands'];
       if (inShower()) return showerOn ? ['shower', 'Turn the shower off'] : ['shower', 'Take a shower'];
@@ -93,6 +97,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       else if (k === 'take') { const r = ready; ready = null; const N = 5; if (r.fd) G.attach(r.fd.group);
         life.give({ kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n: N, bite: (left) => { if (r.kind === 'coffee') r.main.setLevel(left / N); else { r.fd.setEaten(1 - left / N); if (left <= 0) r.fd.group.visible = false; } } }); }
       else if (k === 'sink') { const it = life.takeBack(); it.main.position.set(SPOT.sink[0], TOP + 0.03, SPOT.sink[1]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(SPOT.sink[0], TOP + 0.03 + (it.plateTop || 0.012), SPOT.sink[1]); it.food.rotation.set(0, 0, 0); } junk.push({ t: 8, objs: [it.main, it.food].filter(Boolean) }); }
+      else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } junk.push({ t: 600, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'wash') { const p = toWorld(SPOT.wash[0], fy, SPOT.wash[1]); foot.st.x = p.x; foot.st.z = p.z; foot.st.th = yaw; wash = 4.6; }
       else if (k === 'shower') { showerOn = !showerOn; shower = 14; }
       else if (k === 'sleep') return goSleep();

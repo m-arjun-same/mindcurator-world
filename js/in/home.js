@@ -12,7 +12,7 @@ export const SPOT = { fy,
   counter: fy + 0.92, coffee: [-4.65, -3.98], hob: [-1.55, -3.95], sink: [-3.2, -3.93],
   basin: [3.1, -0.86], tap: [3.1, -0.74], basinTop: fy + 0.86, wash: [3.1, -1.36],
   shower: { x0: 4.02, x1: 5.24, z0: -4.24, z1: -3.02, head: [5.02, fy + 2.06, -3.63] },
-  bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] } };
+  bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.9, fy + 0.462, 2.11] };
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = H.C;
