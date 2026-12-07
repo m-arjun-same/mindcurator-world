@@ -55,7 +55,7 @@ export async function hostScene({ host, place, people, voice, player, solids }, 
       P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.03 + 0.008 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
       P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.03 + 0.008 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; });
 
-  const can = () => greeted && !touring && !tourAsk && inRoom() && dM() < 3.2;
+  const can = () => greeted && !touring && !tourAsk && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); for (const s of typists) { s.tick(); s.P.tick(dt); }
       _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
