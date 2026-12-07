@@ -1,6 +1,7 @@
 /* Mind Curator World — Approval: a monumental square gate the road passes through.
    Basalt masonry feet, riveted weathering-steel plates above, a glazed office inside the top beam, a green line round every opening. */
 import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd } from '../kit.js';
+import { swingDoors } from '../inkit.js';
 
 export const overRoad = true;
 export const plot = { w: 40, d: 16 };
@@ -8,7 +9,13 @@ export const plot = { w: 40, d: 16 };
 const XI = 7.85, XO = 12.4, ZD = 4, H = 21.5, YO = 12.8, YB = 6.8;      /* leg inner / outer x, half depth, height, opening top, basalt top */
 const GX = 10.3, GY0 = 15.1, GY1 = 19.5;                                  /* the glazed room in the beam */
 
+/* the stair in the left leg and the room in the beam (read by js/in/approval.js): the shaft's inner faces, the two lanes, the floors */
+export const RM = { xa: -XO + 0.25, xb: -XI - 0.25, za: -ZD + 0.25, zb: ZD - 0.25, Y: 0.06, T: GY0 + 0.055, C: GY1 - 0.09, LA: -11.15, LB: -9.1, zs: 2.4, N: 6, gx: GX - 0.07, zg: ZD - 0.45, DX: -11.15 };
+const doors = [];
+export const inside = { yMax: 22, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
+
 export default async function ({ env, manager, M }, G) {
+  doors.length = 0;
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const tint = (r, g, b) => { const m = env.pbr('rusty_metal_04', 6.5, { metalness: 0.35 }); m.color.setRGB(r, g, b); return m; };
   const big = (c) => { const m = env.pbr('rock_wall_08', 4.6, { metalness: 0 }); m.color.set(c); return m; };
@@ -18,9 +25,13 @@ export default async function ({ env, manager, M }, G) {
     green: std({ color: 0x031a0a, emissive: 0x00b836, emissiveIntensity: 1.6, roughness: 0.4 }),
     basalt: big(0x8a8a90), basaltD: big(0x66666c),
     screenG: std({ color: 0x0a1410, emissive: 0x9fffd0, emissiveIntensity: 0.9 }),
-    ceil: std({ color: 0x3e3a36, roughness: 0.9, emissive: 0xffb070, emissiveIntensity: 0.06 }), desk: std({ color: 0xf2f0ea, roughness: 0.5 })
+    ceil: std({ color: 0x3e3a36, roughness: 0.9, emissive: 0xffb070, emissiveIntensity: 0.06 }), desk: std({ color: 0xf2f0ea, roughness: 0.5 }),
+    mon: std({ color: 0x0c1014, emissive: 0x6f8f9a, emissiveIntensity: 0.35, roughness: 0.3 }),
+    oakR: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.35; return m; })(),
+    shaft: (() => { const m = M.concreteD.clone(); m.color.set(0x8d8f92); m.envMapIntensity = 0.3; return m; })(),
+    gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide })
   });
-  const K = kit(M), R = rnd(4127);
+  const K = kit(M), KS = kit(M) /* floors indoors: no sun shadow */, KF = kit(M) /* furniture: walked round */, R = rnd(4127);
   const pick = () => { const r = R(); return r < 0.5 ? 'cA' : r < 0.82 ? 'cB' : 'cC'; };
 
   /* a box lying on a face: f = 'z' | 'x' | 'y', s = which way the face looks, c = the face plane, (u, v) = centre in the plane */
@@ -54,9 +65,10 @@ export default async function ({ env, manager, M }, G) {
   const patch = (f, s, c, u, v, w, h) => plate(f, s, c, u - w / 2, u + w / 2, v - h / 2, v + h / 2, 0.05, R() < 0.6 ? 'cC' : 'cB', 0.1);
 
   /* rough masonry: blocks of uneven size standing proud of a face */
-  const rough = (f, s, c, u0, u1, v0, v1) => { const n = Math.round((u1 - u0) * (v1 - v0) * 1.5);
-    for (let i = 0; i < n; i++) { const w = 0.45 + R() * 0.8, h = 0.28 + R() * 0.42, u = u0 + w / 2 + R() * (u1 - u0 - w), v = v0 + h / 2 + R() * (v1 - v0 - h);
-      onFace(R() < 0.6 ? 'basalt' : 'basaltD', f, s, c, u, v, w, h, 0.04 + R() * 0.11); } };
+  const rough = (f, s, c, u0, u1, v0, v1, sk) => { const n = Math.round((u1 - u0) * (v1 - v0) * 1.5);
+    for (let i = 0; i < n; i++) { const w = 0.45 + R() * 0.8, h = 0.28 + R() * 0.42, u = u0 + w / 2 + R() * (u1 - u0 - w), v = v0 + h / 2 + R() * (v1 - v0 - h), k = R() < 0.6 ? 'basalt' : 'basaltD', t = 0.04 + R() * 0.11;
+      if (sk && u + w / 2 > sk[0] && u - w / 2 < sk[1] && v - h / 2 < sk[2]) continue;
+      onFace(k, f, s, c, u, v, w, h, t); } };
 
   /* ---------- ground: kerbs, a stone apron under the legs, the cobbled threshold in the carriageway ---------- */
   for (const s of [-1, 1]) {
@@ -71,12 +83,33 @@ export default async function ({ env, manager, M }, G) {
   for (const s of [-1, 1]) {
     const cx = s * (XI + XO) / 2, w = XO - XI;
     /* basalt foot, rough: coursed blocks standing proud of the face */
-    K.box('basalt', w - 0.14, YB, 2 * ZD, s * (XI + 0.14 + XO) / 2, YB / 2, 0);
-    K.box('basaltD', w + 0.2, 0.35, 2 * ZD + 0.3, cx + s * 0.1, 0.175, 0);
-    for (const fz of [-1, 1]) rough('z', fz, fz * ZD, s > 0 ? XI + 0.16 : -XO, s > 0 ? XO : -XI - 0.16, 0.36, YB - 0.05);
+    const DW = 1.6, DH = 2.56, dx0 = RM.DX - DW / 2, dx1 = RM.DX + DW / 2;
+    if (s > 0) { K.box('basalt', w - 0.14, YB, 2 * ZD, s * (XI + 0.14 + XO) / 2, YB / 2, 0); K.box('basaltD', w + 0.2, 0.35, 2 * ZD + 0.3, cx + s * 0.1, 0.175, 0); }
+    else {
+      /* the left leg is hollow: a stair climbs inside it to the room in the beam. Four walls of stone below and steel above, lined with concrete */
+      const shell = (k, y0, y1, door) => { const h = y1 - y0, cy = (y0 + y1) / 2, x0 = -XO, x1 = -XI - 0.14;
+        K.box(k, 0.25, h, 2 * ZD, x0 + 0.125, cy, 0); K.box(k, 0.11, h, 2 * ZD - 0.5, x1 - 0.055, cy, 0); K.box(k, x1 - x0, h, 0.25, (x0 + x1) / 2, cy, -ZD + 0.125);
+        if (!door) K.box(k, x1 - x0, h, 0.25, (x0 + x1) / 2, cy, ZD - 0.125);
+        else { K.box(k, dx0 - x0, h, 0.25, (x0 + dx0) / 2, cy, ZD - 0.125); K.box(k, x1 - dx1, h, 0.25, (dx1 + x1) / 2, cy, ZD - 0.125); K.box(k, DW, y1 - DH, 0.25, RM.DX, (y1 + DH) / 2, ZD - 0.125); } };
+      shell('basalt', 0, YB, true); shell('cJ', YB, YO); shell('cJ', YO, GY0); K.box('cJ', 0.14, GY0 - YO, 2 * ZD, -XI - 0.07, (GY0 + YO) / 2, 0);
+      for (const sx of [-1, 1]) K.box('basaltD', 0.35, 0.35, 2 * ZD + 0.3, sx > 0 ? -XI - 0.075 : -XO - 0.075, 0.175, 0);
+      K.box('basaltD', w + 0.2, 0.35, 0.3, cx - 0.1, 0.175, -ZD); K.box('basaltD', dx0 + XO + 0.1, 0.35, 0.3, (dx0 - XO - 0.1) / 2, 0.175, ZD); K.box('basaltD', -XI - dx1, 0.35, 0.3, (dx1 - XI) / 2, 0.175, ZD);
+      /* the lining, and the floor */
+      const ya = 0.02, yb = GY0 - 0.02, lh = yb - ya, ly = (ya + yb) / 2;
+      K.box('shaft', 0.02, lh, RM.zb - RM.za, RM.xa + 0.01, ly, 0); K.box('shaft', 0.02, lh, RM.zb - RM.za, RM.xb - 0.01, ly, 0); K.box('shaft', RM.xb - RM.xa, lh, 0.02, (RM.xa + RM.xb) / 2, ly, RM.za + 0.01);
+      K.box('shaft', dx0 - RM.xa, lh, 0.02, (RM.xa + dx0) / 2, ly, RM.zb - 0.01); K.box('shaft', RM.xb - dx1, lh, 0.02, (dx1 + RM.xb) / 2, ly, RM.zb - 0.01); K.box('shaft', DW, yb - DH, 0.02, RM.DX, (yb + DH) / 2, RM.zb - 0.01);
+      KS.box('shaft', RM.xb - RM.xa, 0.06, RM.zb - RM.za, (RM.xa + RM.xb) / 2, 0.03, 0);
+      /* the door: a black steel portal let into the stone, two glass leaves, the green line round it */
+      for (const sx of [-1, 1]) K.box('black', 0.1, DH, 0.34, RM.DX + sx * (DW / 2 - 0.05), DH / 2, ZD - 0.11);
+      K.box('black', DW, 0.1, 0.34, RM.DX, DH - 0.05, ZD - 0.11); K.box('black', DW + 0.5, 0.06, 0.7, RM.DX, DH + 0.03, ZD + 0.3); K.box('lit', DW - 0.3, 0.02, 0.4, RM.DX, DH - 0.005, ZD + 0.34);
+      for (const sx of [-1, 1]) K.box('green', 0.04, DH, 0.04, RM.DX + sx * (DW / 2 + 0.03), DH / 2, ZD + 0.17); K.box('green', DW + 0.1, 0.04, 0.04, RM.DX, DH + 0.08, ZD + 0.17);
+      K.box('granite', DW + 0.6, 0.05, 0.8, RM.DX, 0.035, ZD + 0.35);
+      doors.push(swingDoors(G, { x: RM.DX, y: 0.06, z: ZD - 0.12, w: DW - 0.2, h: DH - 0.16, ry: 0, frame: M.black, glass: M.gDoor, pull: M.alu }));
+    }
+    for (const fz of [-1, 1]) rough('z', fz, fz * ZD, s > 0 ? XI + 0.16 : -XO, s > 0 ? XO : -XI - 0.16, 0.36, YB - 0.05, s < 0 && fz > 0 ? [dx0 - 0.25, dx1 + 0.25, DH + 0.3] : null);
     rough('x', s, s * XO, -ZD, ZD, 0.36, YB - 0.05);
     /* steel above the stone */
-    K.box('cJ', w, YO - YB, 2 * ZD, cx, (YO + YB) / 2, 0);
+    if (s > 0) K.box('cJ', w, YO - YB, 2 * ZD, cx, (YO + YB) / 2, 0);
     for (const fz of [-1, 1]) {
       /* front and back: plates of uneven size */
       const flip = (a, b, fn) => s > 0 ? fn(a, b) : fn(-b, -a);
@@ -93,7 +126,7 @@ export default async function ({ env, manager, M }, G) {
   }
 
   /* ---------- the beam: steel box with the room cut through it ---------- */
-  K.box('cJ', 2 * XO, GY0 - YO, 2 * ZD, 0, (GY0 + YO) / 2, 0);
+  K.box('cJ', XO + XI, GY0 - YO, 2 * ZD, (XO - XI) / 2, (GY0 + YO) / 2, 0);      /* the left end of it is the head of the stair shaft */
   K.box('cJ', 2 * XO, H - GY1, 2 * ZD, 0, (H + GY1) / 2, 0);
   for (const s of [-1, 1]) K.box('cJ', XO - GX, GY1 - GY0, 2 * ZD, s * (XO + GX) / 2, (GY0 + GY1) / 2, 0);
   for (const fz of [-1, 1]) {
@@ -110,7 +143,10 @@ export default async function ({ env, manager, M }, G) {
 
   /* ---------- the glazed room ---------- */
   { const ih = GY1 - GY0, zg = ZD - 0.45;
-    K.box('oak', 2 * GX, 0.05, 2 * zg, 0, GY0 + 0.03, 0, 'x'); K.box('ceil', 2 * GX, 0.08, 2 * zg, 0, GY1 - 0.05, 0);
+    /* the floor, open over the stair that comes up at the left end; a rail round the opening */
+    KS.box('oakR', GX + 8.0, 0.05, 2 * zg, (GX - 8.0) / 2, GY0 + 0.03, 0, 'x'); KS.box('oakR', GX - 8.0, 0.05, zg - RM.zs, (-GX - 8.0) / 2, GY0 + 0.03, (zg + RM.zs) / 2, 'x');
+    K.box('black', 0.08, GY0 + 0.055 - YO, 2 * zg, -8.0, (GY0 + 0.055 + YO) / 2 - 0.03, 0); K.rail(V(-7.96, GY0 + 0.055, -zg + 0.1), V(-7.96, GY0 + 0.055, RM.zs - 0.55), 1.05, 'black');
+    K.box('ceil', 2 * GX, 0.08, 2 * zg, 0, GY1 - 0.05, 0);
     for (const s of [-1, 1]) K.box('ceil', 0.06, ih, 2 * zg, s * (GX - 0.04), GY0 + ih / 2, 0);
     for (const fz of [-1, 1]) { const z = fz * zg;
       K.box('glassClear', 2 * GX - 0.1, ih - 0.1, 0.03, 0, GY0 + ih / 2, z);
@@ -122,17 +158,13 @@ export default async function ({ env, manager, M }, G) {
     for (const z of [-2.2, 0, 2.2]) for (let x = -8.4; x <= 8.5; x += 4.2) K.box('lit', 2.6, 0.03, 0.12, x, GY1 - 0.105, z);
     for (const x of [-6.9, -1.7, 1.7, 6.9]) { K.box('black', 0.012, 1.25, 0.012, x, GY1 - 0.7, 1.3); K.box('lit', 0.07, 0.75, 0.07, x, GY1 - 1.7, 1.3); }
     for (const x of [-8.6, 8.6]) { K.box('black', 0.012, 0.8, 0.012, x, GY1 - 0.5, -0.8); K.cyl('lit', 0.22, 0.3, 0.3, x, GY1 - 1.05, -0.8, 14); }
-    /* desks, chairs, monitors */
+    /* desks and monitors along the back, a long cabinet behind them, plants at the front glass (the chairs and sofas come with the inside) */
     const fy = GY0 + 0.055;
-    for (let i = 0; i < 5; i++) { const x = -8.2 + i * 4.1, z = (i % 2 ? -0.5 : 0.5);
-      K.box('desk', 2.3, 0.04, 0.95, x, fy + 0.74, z); for (const sx of [-1, 1]) K.box('black', 0.05, 0.72, 0.8, x + sx * 1.05, fy + 0.36, z);
-      K.box('black', 0.62, 0.38, 0.03, x - 0.45, fy + 1.1, z - 0.12); K.box('black', 0.05, 0.16, 0.05, x - 0.45, fy + 0.84, z - 0.14);
-      K.box('black', 0.62, 0.38, 0.03, x + 0.45, fy + 1.1, z - 0.12); K.box('black', 0.05, 0.16, 0.05, x + 0.45, fy + 0.84, z - 0.14);
-      for (const sx of [-0.5, 0.55]) { const cx = x + sx, cz = z + 0.85;
-        K.rbox('dark', 0.48, 0.07, 0.46, cx, fy + 0.47, cz, 0.03); K.rbox('dark', 0.44, 0.52, 0.05, cx, fy + 0.85, cz + 0.22, 0.02); K.cyl('alu', 0.025, 0.025, 0.42, cx, fy + 0.23, cz, 8); K.cyl('alu', 0.24, 0.26, 0.03, cx, fy + 0.02, cz, 10); } }
-    /* a long cabinet at the back and spiky plants along the front glass */
-    K.box('oak', 6, 0.9, 0.5, 5.2, fy + 0.45, -2.9, 'x'); K.box('oak', 4.4, 0.9, 0.5, -6.4, fy + 0.45, -2.9, 'x');
-    for (const x of [-7.9, -3.4, 0.6, 3.9]) { K.cyl('desk', 0.26, 0.2, 0.5, x, fy + 0.25, 2.75, 14); K.add('leaf', leafBlob(x, fy + 0.95, 2.75, 0.42, 0.5, 0.42, 26, Math.round(x * 31) + 99, 0.22)); }
+    for (const x of [-3.4, 0.8, 5.0]) { const z = -1.5;
+      KF.box('desk', 2.3, 0.04, 0.95, x, fy + 0.74, z); for (const sx of [-1, 1]) KF.box('black', 0.05, 0.72, 0.8, x + sx * 1.05, fy + 0.36, z);
+      for (const sx of [-0.45, 0.45]) { KF.box('black', 0.62, 0.38, 0.03, x + sx, fy + 1.1, z - 0.12); KF.box('black', 0.05, 0.16, 0.05, x + sx, fy + 0.84, z - 0.14); KF.box('mon', 0.56, 0.32, 0.005, x + sx, fy + 1.1, z - 0.102); } }
+    KF.box('oakR', 5.0, 0.9, 0.5, 5.4, fy + 0.45, -2.95, 'x'); KF.box('oakR', 3.6, 0.9, 0.5, -5.4, fy + 0.45, -2.95, 'x'); KF.box('black', 5.04, 0.02, 0.54, 5.4, fy + 0.91, -2.95); KF.box('black', 3.64, 0.02, 0.54, -5.4, fy + 0.91, -2.95);
+    for (const x of [-0.6, 4.6, 9.7]) { KF.cyl('desk', 0.2, 0.16, 0.45, x, fy + 0.225, 3.22, 14); K.add('leaf', leafBlob(x, fy + 0.78, 3.22, 0.27, 0.36, 0.27, 26, Math.round(x * 31) + 99, 0.22)); }
   }
 
   /* ---------- the green line: round the opening (front and back) and round the glass ---------- */
@@ -158,7 +190,7 @@ export default async function ({ env, manager, M }, G) {
   { const x = -9.3, z = 5.6; K.rbox('dark', 0.42, 1.7, 0.34, x, 0.89, z, 0.04); K.rbox('black', 0.46, 0.1, 0.38, x, 1.78, z, 0.03);
     K.box('screenG', 0.26, 0.2, 0.02, x, 1.42, z + 0.175); K.box('alu', 0.26, 0.3, 0.02, x, 1.0, z + 0.175); K.cyl('green', 0.06, 0.06, 0.02, x, 1.84, z, 12); }
   /* a bicycle leaning on a post */
-  { const bx = -11.0, bz = 5.2, m = new THREE.Matrix4().makeRotationZ(0.09).setPosition(bx, 0.04, bz), put = (k, g) => { g.applyMatrix4(m); K.add(k, g); };
+  { const bx = -13.9, bz = 5.0, m = new THREE.Matrix4().makeRotationZ(0.09).setPosition(bx, 0.04, bz), put = (k, g) => { g.applyMatrix4(m); K.add(k, g); };
     for (const wx of [-0.52, 0.52]) { put('black', new THREE.TorusGeometry(0.34, 0.022, 8, 28).translate(wx, 0.36, 0)); put('alu', new THREE.TorusGeometry(0.31, 0.008, 6, 28).translate(wx, 0.36, 0)); }
     const b = (a, c, t = 0.028) => { const g = boxM(t, t, a.distanceTo(c)); g.lookAt(c.clone().sub(a)); g.translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2); put('black', g); };
     const rear = V(-0.52, 0.36, 0), front = V(0.52, 0.36, 0), bb = V(-0.08, 0.34, 0), seat = V(-0.2, 0.86, 0), head = V(0.36, 0.84, 0);
@@ -173,5 +205,7 @@ export default async function ({ env, manager, M }, G) {
   for (const s of [-1, 1]) { K.box('wall', 1.7, 0.75, 1.0, s * 8.3, 0.4, -7.2); K.box('soil', 1.5, 0.04, 0.8, s * 8.3, 0.78, -7.2); shrubs(K, s * 8.3 - 0.7, -7.6, s * 8.3 + 0.7, -6.8, 0.78, 11 + s, 0.8); }
 
   K.done(G);
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
+  for (const m of KF.done(G)) { m.castShadow = false; m.userData.block = true; }
   return { x: 0, y: 9.5, z: 0 };
 }
