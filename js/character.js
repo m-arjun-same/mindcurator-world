@@ -1,0 +1,101 @@
+/* Mind Curator World — the person on foot. THE ONE FILE TO CHANGE TO SWAP THE CHARACTER.
+
+   To use another character: put its .glb at FILE below (or change FILE) and, if its clips have other names, edit CLIPS.
+   Nothing else in the project knows what the character is. If the file is missing or fails to load, a plain figure
+   made in code (the stand-in at the bottom of this file) is used instead, so the world always works.
+
+   What the controller in foot.js uses, and nothing more:
+     group            THREE.Object3D, origin at the feet, facing +z, in metres
+     height, radius   standing height and collision radius
+     update(dt, s)    advance the animation. s = { speed (m/s over the ground), run (bool) }
+     play(name)       a one-off action: 'door' | 'alight' | 'board'. Returns its length in seconds, 0 if there is none.
+                      'alight' starts seated at the origin and ends standing SIDE metres to the model's left; 'board' is the reverse.
+     side             that sideways distance (0 if there are no car clips)
+     dispose()
+*/
+import * as THREE from 'three';
+
+const FILE = 'assets/char/driver.glb';
+const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
+const CLIPS = { idle: 'Idle', walk: 'Walk', run: 'Run', door: 'Open door', board: 'Board SUV (driver)', alight: 'Alight from SUV (driver)' };
+const PACE = { walk: 1.45, run: 4.2 };     /* ground speed (m/s) each loop was made for, so feet do not slide */
+
+/* the character the world gets: the stand-in at once, replaced by the real one as soon as its file has arrived */
+export async function createCharacter(env) {
+  const g = new THREE.Group(); let cur = standIn(); g.add(cur.group);
+  const api = { group: g, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n) => cur.play(n), dispose: () => cur.dispose() };
+  api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
+    const real = rigged(env, gltf); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
+  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; });
+  return api;
+}
+
+function rigged(env, gltf) {
+  const root = gltf.scene, box = new THREE.Box3().setFromObject(root), k = HEIGHT / Math.max(0.5, box.max.y - box.min.y); root.scale.setScalar(k);
+  root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
+  const mixer = new THREE.AnimationMixer(root), A = {};
+  for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(c); }
+  for (const key of ['idle', 'walk', 'run']) if (A[key]) { A[key].play(); A[key].setEffectiveWeight(key === 'idle' ? 1 : 0); }
+  for (const key of ['door', 'board', 'alight']) if (A[key]) { A[key].setLoop(THREE.LoopOnce, 1); A[key].clampWhenFinished = true; }
+  /* how far sideways the car clips carry him, read from the clip itself */
+  let side = 0; if (A.alight) { const tr = A.alight.getClip().tracks.find((t) => /Hips\.position$/.test(t.name)); if (tr) side = (tr.values[tr.values.length - 3] - tr.values[0]) * k; }
+  const w = { idle: 1, walk: 0, run: 0 }; let once = null, onceT = 0, onceW = 0;
+  function update(dt, s) {
+    const want = s.speed < 0.25 ? 'idle' : s.run && s.speed > 2.6 ? 'run' : 'walk', f = Math.min(1, dt * 7);
+    if (once) { onceT -= dt; if (onceT <= 0) { once.stop(); once = null; } }
+    onceW += ((once ? 1 : 0) - onceW) * (once && once.hard ? 1 : Math.min(1, dt * 9)); if (!once) onceW = once === null && onceW < 0.02 ? 0 : onceW;
+    for (const key in w) { w[key] += ((key === want ? 1 : 0) - w[key]) * f; if (A[key]) A[key].setEffectiveWeight(w[key] * (1 - onceW)); }
+    if (once) once.setEffectiveWeight(onceW);
+    if (A.walk) A.walk.timeScale = Math.max(0.6, Math.min(1.5, s.speed / PACE.walk)); if (A.run) A.run.timeScale = Math.max(0.7, Math.min(1.3, s.speed / PACE.run));
+    mixer.update(dt);
+  }
+  function play(name) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = name === 'door' ? 1.6 : 1.25; a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
+  update(0, { speed: 0, run: false });
+  return { group: root, height: HEIGHT, side, update, play, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
+}
+
+/* ---- the stand-in: a smooth, neutral figure made in code. Used only when the character file cannot be loaded. ---- */
+function standIn() {
+  const g = new THREE.Group(), H = 1.78;
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.78, metalness: 0 });
+  const cloth2 = new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.7, metalness: 0 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xb98a6a, roughness: 0.62, metalness: 0 });
+  const shoe = new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.5, metalness: 0 });
+  const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; };
+  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 8, 20);
+  /* a limb: a pivot at the joint, the capsule hanging below it */
+  const limb = (r, len, mat, parent, x, y, z) => { const p = new THREE.Group(); p.position.set(x, y, z); parent.add(p); const m = mesh(cap(r, len), mat, p); m.position.y = -(len / 2 + r * 0.6); return p; };
+
+  const body = new THREE.Group(); g.add(body);
+  const hips = mesh(cap(0.15, 0.1), cloth, body); hips.rotation.z = Math.PI / 2; hips.position.y = 0.95;
+  const torso = mesh(cap(0.17, 0.34), cloth2, body); torso.position.y = 1.25; torso.scale.set(1.12, 1, 0.72);
+  const sh = mesh(cap(0.085, 0.3), cloth2, body); sh.rotation.z = Math.PI / 2; sh.position.y = 1.47; sh.scale.z = 0.9;
+  const neck = mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 16), skin, body); neck.position.y = 1.56;
+  const head = mesh(new THREE.SphereGeometry(0.105, 28, 20), skin, body); head.position.y = 1.68; head.scale.set(0.9, 1.08, 1);
+  const hair = mesh(new THREE.SphereGeometry(0.11, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), shoe, body); hair.position.set(0, 1.69, -0.012); hair.scale.set(0.92, 1.06, 1.02);
+
+  const legL = limb(0.075, 0.34, cloth, body, 0.095, 0.95, 0), legR = limb(0.075, 0.34, cloth, body, -0.095, 0.95, 0);
+  const shinL = limb(0.062, 0.34, cloth, legL, 0, -0.46, 0), shinR = limb(0.062, 0.34, cloth, legR, 0, -0.46, 0);
+  for (const s of [shinL, shinR]) { const f = mesh(cap(0.05, 0.14), shoe, s); f.rotation.x = Math.PI / 2; f.position.set(0, -0.455, 0.06); }
+  const armL = limb(0.052, 0.24, cloth2, body, 0.245, 1.47, 0), armR = limb(0.052, 0.24, cloth2, body, -0.245, 1.47, 0);
+  const foreL = limb(0.044, 0.22, cloth2, armL, 0, -0.33, 0), foreR = limb(0.044, 0.22, cloth2, armR, 0, -0.33, 0);
+  for (const f of [foreL, foreR]) { const h = mesh(new THREE.SphereGeometry(0.048, 16, 12), skin, f); h.position.y = -0.33; h.scale.set(0.8, 1.15, 1); }
+  armL.rotation.z = 0.07; armR.rotation.z = -0.07;
+
+  let ph = 0, amp = 0;
+  function update(dt, s) {
+    const moving = s.speed > 0.2, target = !moving ? 0 : s.run ? 1 : 0.55;
+    amp += (target - amp) * Math.min(1, dt * 9);
+    ph += dt * (s.run ? 10.5 : 7.2) * Math.min(1.3, Math.max(0.5, s.speed / (s.run ? 4.4 : 1.6)));
+    const sw = Math.sin(ph) * amp, cw = Math.cos(ph) * amp, idle = Math.sin(performance.now() / 1000 * 1.5) * (1 - amp);
+    legL.rotation.x = -sw * 0.85; legR.rotation.x = sw * 0.85;
+    shinL.rotation.x = Math.max(0, cw) * 1.25 + amp * 0.1; shinR.rotation.x = Math.max(0, -cw) * 1.25 + amp * 0.1;
+    armL.rotation.x = sw * 0.75; armR.rotation.x = -sw * 0.75;
+    foreL.rotation.x = -(0.15 + amp * (s.run ? 1.0 : 0.3)); foreR.rotation.x = -(0.15 + amp * (s.run ? 1.0 : 0.3));
+    body.position.y = Math.abs(Math.cos(ph)) * 0.035 * amp - amp * 0.02 + idle * 0.004;
+    body.rotation.x = amp * (s.run ? 0.16 : 0.04); torso.rotation.y = sw * 0.12; sh.rotation.y = sw * 0.16;
+  }
+  update(0, { speed: 0, run: false });
+  return { group: g, height: H, update, play: () => 0, dispose() { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); [cloth, cloth2, skin, shoe].forEach((m) => m.dispose()); } };
+}

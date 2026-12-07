@@ -213,6 +213,9 @@ export function createUI() {
     if (px !== miniPx) { mini.width = mini.height = miniPx = px; }
     drawMini(mng, px, d, car, target, visited, now / 1000);
   };
+  /* the small prompt for stepping out of the car and getting back in */
+  let lastF = null;
+  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = k === 'out' ? 'Step out' : 'Get in'; };
   api.mapOpen = () => mapOn;
 
   /* ---------- the plain page ---------- */
@@ -233,11 +236,23 @@ export function createUI() {
   /* ---------- input: keys, and three slim touch controls ---------- */
   api.bindInput = (input, h) => {
     const keys = {};
-    const apply = () => { input.steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0); input.gas = keys.KeyW || keys.ArrowUp ? 1 : 0; input.brake = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0; };
-    addEventListener('keydown', (e) => { if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { h.open(); return; } if (/^(Key[WASD]|Arrow|Space)/.test(e.code)) { keys[e.code] = 1; apply(); e.preventDefault(); } });
+    const walk = api.walk = { mx: 0, my: 0, run: false };
+    const apply = api.applyKeys = () => { walk.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); walk.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); walk.run = !!(keys.ShiftLeft || keys.ShiftRight); input.steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0); input.gas = keys.KeyW || keys.ArrowUp ? 1 : 0; input.brake = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0; };
+    addEventListener('keydown', (e) => { if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { h.open(); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); e.preventDefault(); } });
     addEventListener('keyup', (e) => { keys[e.code] = 0; apply(); });
     addEventListener('blur', () => { for (const k in keys) keys[k] = 0; apply(); });
+    /* dragging on the view turns the camera when on foot */
+    { const gl = $('gl'); let id = null, px = 0, py = 0;
+      gl.addEventListener('pointerdown', (e) => { if (!body.classList.contains('onfoot')) return; id = e.pointerId; px = e.clientX; py = e.clientY; try { gl.setPointerCapture(id); } catch (_) {} });
+      gl.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; h.look(e.clientX - px, e.clientY - py); px = e.clientX; py = e.clientY; });
+      const up = (e) => { if (e.pointerId === id) id = null; }; gl.addEventListener('pointerup', up); gl.addEventListener('pointercancel', up); }
+    $('fact').onclick = () => h.act();
     if (matchMedia('(pointer:coarse)').matches) {
+      /* the thumb stick for walking: push past three quarters to run */
+      { const sk = $('tstick'), nb = $('tnub'); let id = null;
+        const mv = (e) => { const r = sk.getBoundingClientRect(), R = r.width / 2 - 18; let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2); const l = Math.hypot(x, y) || 1, k = Math.min(1, l / R); x = x / l * k; y = y / l * k; walk.mx = x; walk.my = -y; walk.run = k > 0.78; nb.style.transform = 'translate(' + x * R + 'px,' + y * R + 'px)'; };
+        sk.addEventListener('pointerdown', (e) => { id = e.pointerId; sk.setPointerCapture(id); mv(e); e.preventDefault(); }); sk.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); });
+        const end = (e) => { if (e.pointerId === id) { id = null; walk.mx = walk.my = 0; walk.run = false; nb.style.transform = ''; } }; sk.addEventListener('pointerup', end); sk.addEventListener('pointercancel', end); }
       $('touch').hidden = false; body.classList.add('touch');
       const st = $('tsteer'), kn = $('tknob'); let sid = null;
       const mv = (e) => { const r = st.getBoundingClientRect(), k = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2 - 14))); input.steer = -k; kn.style.transform = 'translateX(' + k * (r.width / 2 - 14) + 'px)'; };

@@ -52,6 +52,15 @@ a{color:inherit}
 .hd-speed span{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
 .hd-keys{left:32px;bottom:32px;font-family:var(--mono);font-size:11px;color:var(--dim);animation:fade 1s ease 9s forwards;text-shadow:0 1px 10px rgba(0,0,0,.7)}
 @keyframes fade{to{opacity:0}}
+.hd-act{left:50%;bottom:34px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:9px 16px 9px 10px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#fff;border:1px solid rgba(255,255,255,.38);background:rgba(10,11,13,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+.hd-act[hidden]{display:none}
+.hd-act kbd{font-family:var(--mono);font-size:11px;letter-spacing:0;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#0a0b0d}
+.touch .hd-act{bottom:104px}.touch .hd-act kbd{display:none}.touch .hd-act{padding:12px 18px}
+.docked .hd-act{display:none}
+.onfoot #hud .hd-speed{opacity:0}.onfoot #gl{cursor:grab;touch-action:none}
+#tstick{left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,11,13,.3);backdrop-filter:blur(6px);display:none}
+#tnub{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85)}
+.onfoot #tstick{display:block}.onfoot #tsteer,.onfoot #tgas,.onfoot #tbrake{display:none}.onfoot #touch{height:150px}
 .touch .hd-keys{display:none}
 
 /* minimap */

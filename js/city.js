@@ -25,7 +25,7 @@ function stop(id, name, step, arm, along, w, d, o) {
   return Object.assign(s, o || {});
 }
 SITE.STOPS = [
-  { id: 'studio', name: 'Studio', step: -1, x: 0, z: -52, th: Math.PI, arm: 'N', along: 52, lat: 0, turn: true },
+  { id: 'studio', name: 'Studio', step: -1, x: 0, z: -52, th: Math.PI, arm: 'N', along: 52, lat: 0, turn: true, quiet: true },
   stop('understand', 'Understand', 0, 'W', 80, 34, 26),
   stop('free-sample', 'Free Sample', 1, 'W', 138, 36, 26),
   stop('quote', 'Quote', 2, 'W', 198, 44, 30),

@@ -35,7 +35,7 @@ function routeTo(stop, x, z) {
 export function createDrive(env, car, city, looks) {
   const st = { x: S.START.x, z: S.START.z, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, brake: false, lights: false };
   const input = { steer: 0, gas: 0, brake: 0 };
-  const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null };
+  const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
   let leaving = false, target = 0, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
 
@@ -122,7 +122,7 @@ export function createDrive(env, car, city, looks) {
     for (let i = 0; i < stops.length; i++) city.bays[i].set(at === i || inside === i ? 1 : nears[i] * 0.8, at === i, clock);
   }
   let onDock = null, onLeave = null;
-  function dock(i) { if (docked()) return; at = i; visited[i] = true; dockSpin = 0; baseTh = st.th; cam.mode = 'dock'; cam.t = 0; onDock && onDock(stops[i]); }
+  function dock(i) { if (docked()) return; at = i; visited[i] = true; dockSpin = 0; baseTh = st.th; cam.mode = stops[i].quiet ? 'chase' : 'dock'; cam.t = 0; onDock && onDock(stops[i]); }
   /* leaving: the panel closes at once; if the turntable is still turning it finishes its half turn first, quickly */
   function leave() { if (!docked() || leaving) return; leaving = true; cam.mode = 'chase'; cam.t = 0; onLeave && onLeave(); if (!stops[at].turn || dockSpin >= 1) finish(); }
   function finish() {
@@ -138,7 +138,8 @@ export function createDrive(env, car, city, looks) {
     cam.t += dt; const c = env.camera; let fov = 50, k = 5;
     if (cam.free) { c.position.set(cam.free[0], cam.free[1], cam.free[2]); c.lookAt(cam.free[3], cam.free[4], cam.free[5]); if (c.fov !== cam.free[6]) { c.fov = cam.free[6] || 50; c.updateProjectionMatrix(); } return; }
     const p = portrait();
-    if (cam.mode === 'orbit') {
+    if (cam.ext) { _p.copy(cam.ext.p); _l.copy(cam.ext.l); fov = cam.ext.fov; k = cam.ext.k; }   /* someone else is directing: the person on foot */
+    else if (cam.mode === 'orbit') {
       /* slow arc behind the parked car, the monolith standing at the end of the street */
       const a = Math.sin(clock * 0.11) * 0.42 - (p ? 0.1 : 0.42), r = p ? 12.5 : 10.5;
       _p.set(st.x + Math.sin(a) * r, 1.15 + 0.5 * Math.sin(clock * 0.07 + 1), st.z + Math.cos(a) * r);
@@ -158,6 +159,7 @@ export function createDrive(env, car, city, looks) {
     }
     if (cam.t < 0.02 && cam.mode === 'orbit') { cam.pos.copy(_p); cam.look.copy(_l); }
     cam.pos.x = damp(cam.pos.x, _p.x, k, dt); cam.pos.y = damp(cam.pos.y, _p.y, k, dt); cam.pos.z = damp(cam.pos.z, _p.z, k, dt);
+    if (cam.ext) k /= 1.4;
     cam.look.x = damp(cam.look.x, _l.x, k * 1.4, dt); cam.look.y = damp(cam.look.y, _l.y, k * 1.4, dt); cam.look.z = damp(cam.look.z, _l.z, k * 1.4, dt);
     cam.fov = damp(cam.fov, fov, 2.5, dt);
     c.position.copy(cam.pos); c.lookAt(cam.look); if (Math.abs(c.fov - cam.fov) > 0.01) { c.fov = cam.fov; c.updateProjectionMatrix(); }
@@ -168,12 +170,13 @@ export function createDrive(env, car, city, looks) {
     place(); camera(dt);
     ribbon.uniforms.uT.value = clock; ribbon.uniforms.uP.value = prog; ribbon.uniforms.uOn.value = damp(ribbon.uniforms.uOn.value, driving && !docked() && target >= 0 && prog < 0.985 ? 1 : 0, 3, dt);
     /* the sun's shadow map follows the car, leaning towards what is ahead */
-    if (docked()) { const b = stops[at], L = looks[b.id]; env.aimSun((b.x + L.x) / 2, (b.z + L.z) / 2); } else env.aimSun(st.x + Math.sin(st.th) * 40, st.z + Math.cos(st.th) * 40);
+    if (cam.ext) env.aimSun(cam.ext.aim.x, cam.ext.aim.z);
+    else if (docked()) { const b = stops[at], L = looks[b.id]; env.aimSun((b.x + L.x) / 2, (b.z + L.z) / 2); } else env.aimSun(st.x + Math.sin(st.th) * 40, st.z + Math.cos(st.th) * 40);
   }
   layRoute(); place();
   return {
     st, input, cam, update, dock, leave, forceDock, stops, visited,
-    get docked() { return docked(); }, get at() { return at; }, get near() { const k = nearest(); return k < 0 ? 0 : nears[k]; },
+    get docked() { return docked(); }, get spinning() { return docked() && stops[at].turn && dockSpin < 1; }, get at() { return at; }, get near() { const k = nearest(); return k < 0 ? 0 : nears[k]; },
     get target() { return target < 0 ? null : stops[target]; }, get remaining() { return target < 0 ? 0 : Math.max(0, (1 - prog) * total); }, get speed() { return Math.abs(st.v) * 3.6; },
     on(a, b) { onDock = a; onLeave = b; }, setLights(v) { st.lights = v; }, setMode(m) { cam.mode = m; cam.t = 0; },
     setTarget(i) { target = i; layRoute(); }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); }
