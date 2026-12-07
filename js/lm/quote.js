@@ -69,14 +69,14 @@ export default async function ({ env, manager, M }, G) {
   const A = [V(1.7, Y0, 3.6), V(4.4, Y0, 6.8), V(8.8, Y0, 3.2), V(4.4, Y0, -5.5)], AT = [V(-0.5, 22.4, 4.4), V(5.6, 24.2, 11), V(19.6, 27.4, 7), V(9.6, 23.6, -8)];
   W.solid(A, AT);
   /* left body: its top runs down from the fold to the left */
-  const B = [V(-3.9, Y0, 3.6), V(-10.2, Y0, 6.2), V(-11.4, Y0, -2.2), V(-3.4, Y0, -5.5)], BT = [V(-3.9, 23.2, 4.6), V(-15.6, 13.2, 9.4), V(-17, 12.6, -3.4), V(-2.6, 22, -7)];
+  const B = [V(-3.9, Y0, 3.6), V(-10.2, Y0, 6.2), V(-11.4, Y0, -2.2), V(-3.4, Y0, -5.5)], BT = [V(-3.9, 23.2, 4.6), V(-15.2, 17.4, 9.2), V(-16.6, 16.8, -3.4), V(-2.6, 22, -7)];
   W.solid(B, BT);
   /* far-left and far-right leaves: lower, leaning well out */
-  W.solid([V(-11, Y0, 1.6), V(-12.8, Y0, 2.8), V(-13.2, Y0, -4.2), V(-11.2, Y0, -5)], [V(-14.4, 10.6, 2.4), V(-21.4, 11.2, 4.2), V(-21, 10.6, -5.4), V(-14.8, 10.2, -6.2)]);
+  W.solid([V(-11, Y0, 1.6), V(-12.8, Y0, 2.8), V(-13.2, Y0, -4.2), V(-11.2, Y0, -5)], [V(-14.6, 13.6, 2.4), V(-20.6, 14.4, 4.4), V(-20.2, 13.8, -5.4), V(-14.8, 13.2, -6.2)]);
   W.solid([V(9.4, Y0, 0.8), V(11.6, Y0, 1.8), V(12.2, Y0, -4.6), V(10, Y0, -5.2)], [V(14, 14.2, 1.6), V(20, 14.8, 3.2), V(19.6, 14.2, -5.8), V(13.6, 13.6, -6.6)]);
   /* a big triangular sheet laid over the left body: foot the full width, apex up at the fold */
   const out = V(-0.3, 0.1, 1);
-  { const q = (s, t) => onQ(B[1], B[0], BT[0], BT[1], s, t); W.sheet([q(-0.06, 0), q(0.93, 0), q(0.985, 0.93)], out, 0.5, 0.25);
+  { const q = (s, t) => onQ(B[1], B[0], BT[0], BT[1], s, t); W.sheet([q(-0.06, 0), q(0.93, 0), q(0.985, 0.95)], out, 1.0, 0.3);
     W.sheet([q(-0.02, 0.0), q(0.3, 0.0), q(0.03, 0.62)], out, 0.3, 0.5); }
   /* a folded sheet over the right flank, its crease running from the high corner down to the foot */
   { const q = (s, t) => onQ(A[1], A[2], AT[2], AT[1], s, t); W.sheet([q(0.0, 0), q(1.04, 0), q(1.0, 0.72), q(0.0, 0.985)], V(1, 0.1, 1), 0.32, 0.08);
@@ -88,7 +88,7 @@ export default async function ({ env, manager, M }, G) {
   K.add('ruled', W.geo());
 
   /* ---------- the glass slit ---------- */
-  const g0 = V(-2.0, Y0, 3.2), g1 = V(1.9, Y0, 3.2), g2 = V(-0.35, 21.8, 4.1), g3 = V(-1.35, 21.8, 4.1), gq = (s, t) => onQ(g0, g1, g2, g3, s, t);
+  const g0 = V(-2.0, Y0, 3.2), g1 = V(1.9, Y0, 3.2), g2 = V(-0.1, 21.8, 4.1), g3 = V(-1.6, 21.8, 4.1), gq = (s, t) => onQ(g0, g1, g2, g3, s, t);
   GL.sheet([g0, g1, g2, g3], V(0, 0, 1), 0.06, 0); K.add('slit', GL.geo());
   K.bar('steel', gq(0.03, 0), gq(0.03, 1), 0.3, 0.22); K.bar('steel', gq(0.97, 0), gq(0.97, 1), 0.3, 0.22);            /* brushed steel jambs */
   K.bar('steel', gq(0.5, 0.145), gq(0.5, 1), 0.07, 0.12);
