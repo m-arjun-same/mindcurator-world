@@ -12,6 +12,8 @@ const ver = () => '?v=' + (window.MC && MC.V || 1);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const CANCEL = { cancel: true };
+/* a script's step that nobody waits on (a wave, a point) may be cut off: that is not an error */
+const quiet = (p) => { p.catch(() => {}); return p; };
 
 const _a = new V(), _b = new V(), _c = new V(), _d = new V(), _e = new V(), _p = new V(), _t = new V(), _u = new V();
 const _q = new Q(), _q2 = new Q(), _pq = new Q(), _qa = new Q(), _qf = new Q(), UP = new V(0, 1, 0);
@@ -157,13 +159,13 @@ export function createPeople(env) {
       _path: null, _res: null, _turn: null, _once: null, _onceW: 0, _yaw: 0, _pitch: 0, _wait: [],
       place(x, y, z, th) { root.position.set(x, y, z); if (th != null) { P.th = th; root.rotation.y = th; } return P; },
       /* walk through these points [x, y, z] (host metres). Resolves when he is there. */
-      go(points, speed) { P._path = points.map((p) => new V(p[0], p[1] == null ? root.position.y : p[1], p[2])); P._speed = speed || P.pace; return new Promise((res, rej) => { if (P._res) P._res[1](CANCEL); P._res = [res, rej]; }); },
+      go(points, speed) { P._path = points.map((p) => new V(p[0], p[1] == null ? root.position.y : p[1], p[2])); P._speed = speed || P.pace; return quiet(new Promise((res, rej) => { if (P._res) P._res[1](CANCEL); P._res = [res, rej]; })); },
       /* turn to face a heading, or a point [x, z] */
-      turn(to) { const th = Array.isArray(to) ? Math.atan2(to[0] - root.position.x, to[1] - root.position.z) : to; return new Promise((res, rej) => { if (P._turn) P._turn[2](CANCEL); P._turn = [th, res, rej]; }); },
+      turn(to) { const th = Array.isArray(to) ? Math.atan2(to[0] - root.position.x, to[1] - root.position.z) : to; return quiet(new Promise((res, rej) => { if (P._turn) P._turn[2](CANCEL); P._turn = [th, res, rej]; })); },
       /* a one-off move laid over the loops: 'Wave' | 'Point' | 'Sit down' | 'Stand up'. Resolves as it ends. */
-      once(name, speed = 1) { const a = action(name); if (!a) return Promise.resolve(); if (P._once) { P._once.a.stop(); P._once.rej(CANCEL); } a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed; a.play(); a.setEffectiveWeight(0); return new Promise((res, rej) => { P._once = { a, t: a.getClip().duration / speed, res, rej }; }); },
-      wait(sec) { return new Promise((res, rej) => P._wait.push({ t: sec, res, rej })); },
-      until(fn, timeout = 1e9) { return new Promise((res, rej) => P._wait.push({ t: timeout, fn, res, rej })); },
+      once(name, speed = 1) { const a = action(name); if (!a) return Promise.resolve(); if (P._once) { P._once.a.stop(); P._once.rej(CANCEL); } a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed; a.play(); a.setEffectiveWeight(0); return quiet(new Promise((res, rej) => { P._once = { a, t: a.getClip().duration / speed, res, rej }; })); },
+      wait(sec) { return quiet(new Promise((res, rej) => P._wait.push({ t: sec, res, rej }))); },
+      until(fn, timeout = 1e9) { return quiet(new Promise((res, rej) => P._wait.push({ t: timeout, fn, res, rej }))); },
       reach(side, x, y, z) { const h = P.hand[side]; h.p.set(x, y, z); h.on = true; h.rel = false; }, drop(side) { P.hand[side].on = false; },
       /* reach to a point that goes with him: x to his right, y up from his feet, z ahead */
       carry(side, x, y, z) { const h = P.hand[side]; h.p.set(x, y, z); h.on = true; h.rel = true; },
@@ -181,11 +183,17 @@ export function createPeople(env) {
           const th = Math.atan2(_a.x, _a.z), off = Math.abs(wrap(th - P.th));
           if (flat > 0.02) P.th += wrap(th - P.th) * Math.min(1, dt * (P.v > 0.3 ? 7 : 9));
           want = off > 1.0 ? 0 : P._speed * (last ? Math.min(1, 0.25 + flat / 0.6) : 1);
-          if (P.blocked) { const nx = root.position.x + Math.sin(P.th) * 0.55, nz = root.position.z + Math.cos(P.th) * 0.55; if (P.blocked(nx, nz)) want = 0; }
+          /* someone in the way: he stops; if they stay, he steps round them on whichever side is free */
+          let mx = flat > 1e-6 ? _a.x / flat : 0, mz = flat > 1e-6 ? _a.z / flat : 0;
+          if (P.blocked) { const px = root.position.x, pz = root.position.z, ahead = (h) => P.blocked(px + Math.sin(h) * 0.55, pz + Math.cos(h) * 0.55);
+            if (ahead(P.th) || ahead(th)) { want = 0; P._stuck = (P._stuck || 0) + dt;
+              if (P._stuck > 0.7) { if (!P._side) P._side = Math.random() < 0.5 ? 1 : -1; let h = th + P._side * 1.2; if (ahead(h)) { h = th - P._side * 1.2; if (ahead(h)) h = null; else P._side = -P._side; }
+                if (h != null) { want = P._speed * 0.65; mx = Math.sin(h); mz = Math.cos(h); P.th += wrap(h - P.th) * Math.min(1, dt * 7); } } }
+            else { P._stuck = Math.max(0, (P._stuck || 0) - dt * 0.4); if (!P._stuck) P._side = 0; } }
           P.v = damp(P.v, want, want > P.v ? 5 : 9, dt);
           const step = P.v * dt;
           if (flat <= Math.max(step, last ? 0.03 : 0.12)) { if (last) { root.position.x = p.x; root.position.z = p.z; root.position.y = p.y; } P._path.shift(); if (!P._path.length) { P._path = null; const r = P._res; P._res = null; if (r) r[0](true); } }
-          else { root.position.x += _a.x / flat * step; root.position.z += _a.z / flat * step; root.position.y += (p.y - root.position.y) * Math.min(1, step / flat); }
+          else { root.position.x += mx * step; root.position.z += mz * step; root.position.y += (p.y - root.position.y) * Math.min(1, step / flat); }
         } else { P.v = damp(P.v, 0, 9, dt);
           if (P._turn) { const d = wrap(P._turn[0] - P.th), s = Math.sign(d) * Math.min(Math.abs(d), dt * 3.6); P.th += s; if (Math.abs(d) < 0.03) { const r = P._turn; P._turn = null; r[1](true); } } }
         root.rotation.y = P.th;

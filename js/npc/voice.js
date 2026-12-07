@@ -8,7 +8,8 @@ function subtitle() {
   const st = document.createElement('style');
   st.textContent = '#mcw-sub{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);max-width:min(720px,88vw);padding:10px 16px 11px;background:rgba(11,12,15,.78);color:#f2f0ea;font:400 17px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.01em;border-radius:3px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:30;box-sizing:border-box}' +
     '#mcw-sub.on{opacity:1}#mcw-sub b{display:block;font:500 11px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#c9a36a;margin-bottom:4px}' +
-    '@media (max-width:700px){#mcw-sub{bottom:auto;top:154px;font-size:15px;padding:8px 12px 9px}}';
+    /* a phone: up beside the map, clear of the one speaking and of the boards on the walls */
+    '@media (max-width:700px){#mcw-sub{bottom:auto;top:74px;left:12px;transform:none;max-width:calc(100vw - 136px);text-align:left;font-size:14px;line-height:1.35;padding:7px 11px 8px}}';
   document.head.appendChild(st); box = document.createElement('div'); box.id = 'mcw-sub'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); return box;
 }
 

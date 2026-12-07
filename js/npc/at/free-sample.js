@@ -3,8 +3,8 @@
 import { hostScene } from './_host.js';
 
 export default (ctx) => hostScene(ctx, { id: 'free-sample', fy: 0.08, room: [-5.2, 0.2, -5.9, 0.4],
-  manager: { model: 'manager-m', post: [-2.2, -1.6], door: [-0.65, -0.15], height: 1.78 },
+  manager: { model: 'manager-m', post: [-1.5, -2.9], door: [-0.65, -0.15], height: 1.78 },
   stops: [
-    { key: 't1', path: [[-1.9, -3.1]], at: [0.2, -3.4], lookY: 1.7 },
+    { key: 't1', path: [[-1.9, -3.3]], at: [0.2, -3.4], lookY: 1.7 },
     { key: 't2', path: [], at: [0.2, -3.4], lookY: 1.7 },
     { key: 't3', path: [[-2.2, -2.2]], at: [-3.46, -3.2], lookY: 3.4 }] });

@@ -13,4 +13,4 @@ export default (ctx) => hostScene(ctx, { id: 'studio', far: 11, ask: 4.5, fy: 0.
     { key: 't4', path: [[5.0, 9.6]], at: [-13, 3.5], lookY: 2.4 }],
   desks: [
     { model: 'office-staff-man-30', stand: true, chair: [-6.3, 7.45], face: 0, top: 1.09, reach: 0.5, see: 6, height: 1.76 },
-    { model: 'office-staff-woman-28', fy: UP + 0.022, chair: [11, -8.3], face: Math.PI, top: UP + 0.755, reach: 0.62, height: 1.66 }] });
+    { model: 'office-staff-woman-28', far: 2.6, fy: UP + 0.022, chair: [11, -8.3], face: Math.PI, top: UP + 0.755, reach: 0.62, height: 1.66 }] });
