@@ -1,6 +1,12 @@
 /* Mind Curator World — Free Sample: a slim board-marked concrete core with a clear glass vitrine cantilevered off it,
    and one of the studio's real sites hung inside like an exhibit. */
 import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js';
+import { swingDoors } from '../inkit.js';
+const doors = [];
+/* it has an inside (js/in/free-sample.js): a lobby in the foot of the core, a stair, and the glass vitrine walked round in the air */
+export const inside = { yMax: 12, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
+/* for the inside: ground floor, the upper floor (the vitrine's), the core's inner faces, where the stair well ends, the room's ceiling */
+export const RM = { Y: 0.08, Y1: 4.03, x0: -5.2, x1: 0.2, z0: -5.9, z1: -0.3, sx: -2.9, C: 7.4, BX1: 7.2, BZ0: -5.4, BZ1: 3.3, door: -0.65 };
 
 /* board-marked concrete, drawn in code: boards 20 cm tall running along u, a pour joint every 4 m, tie holes */
 function boardCanvas(seed, bump) {
@@ -42,7 +48,17 @@ export default async function ({ env, manager, M }, G) {
   const smooth = stone(11, 84, 10, 5), dstone = stone(23, 50, 7, 4, null, 0.7), gpave = stone(31, 108, 7, 3.6, [8, 170, 340], 0.8), gpaveD = stone(37, 82, 6, 3.6, [8, 170, 340], 0.8);
   M = Object.assign({}, M, { board: mk(false, 0x8a8a8a), boardD: mk(false, 0x707072), boardV: mk(true, 0x868686), smooth, dstone, gpave, gpaveD,
     joint: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.9 }) });
-  const K = kit(M);
+  M.gDoor = new THREE.MeshStandardMaterial({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  M.oakN = M.oak.clone(); M.oakN.color = new THREE.Color(0xa3abac); M.oakN.envMapIntensity = 0.3;                      /* natural oak, not orange */
+  M.inF = new THREE.MeshStandardMaterial({ color: 0x5a5c5e, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.5 });
+  M.inC = new THREE.MeshStandardMaterial({ color: 0x9a9b9c, roughness: 0.9 });
+  const K = kit(M), KS = kit(M);
+  doors.length = 0;
+  /* a wall with holes: axis 'z' = a wall in the plane z = c from p0 to p1 in x; axis 'x' = in the plane x = c from p0 to p1 in z. holes: [a, b, ya, yb] */
+  const wallH = (k, axis, p0, p1, y0, y1, c, t, holes) => { const ps = [p0, p1], ys = [y0, y1]; for (const h of holes) { ps.push(h[0], h[1]); ys.push(h[2], h[3]); }
+    const u = (a) => [...new Set(a)].sort((m, n) => m - n), P = u(ps), Yv = u(ys);
+    for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < Yv.length - 1; j++) { const pm = (P[i] + P[i + 1]) / 2, ym = (Yv[j] + Yv[j + 1]) / 2; if (holes.some((h) => pm > h[0] && pm < h[1] && ym > h[2] && ym < h[3])) continue;
+      const w = P[i + 1] - P[i], hh = Yv[j + 1] - Yv[j]; axis === 'z' ? K.box(k, w, hh, t, pm, ym, c) : K.box(k, t, hh, w, c, ym, pm); } };
 
   /* ---------- ground ---------- */
   K.box('gpave', 36, 0.05, 26, 0, 0.025, 0);
@@ -52,14 +68,28 @@ export default async function ({ env, manager, M }, G) {
   /* ---------- the core ---------- */
   const TH = 27, SM = 11.2, x0 = -5.5, x1 = 0.5, zb = -6.2;
   /* main shaft: smooth concrete up to the top of the vitrine, board-marked above */
-  K.box('smooth', x1 - x0, SM, -zb, (x0 + x1) / 2, SM / 2, zb / 2);
+  /* its foot is hollow: a lobby at the ground, a room at the vitrine's level, the door in the front, openings out into the glass */
+  const DX = RM.door, DW = 1.4, DH = 2.5, UO = [-3.3, -1.7, 4.0, 6.4], RO = [-3.9, -2.25, 4.0, 6.4], WT = 0.3;
+  wallH('smooth', 'z', x0, x1, 0, RM.C + 0.1, -WT / 2, WT, [[DX - DW / 2, DX + DW / 2, 0, DH], UO]);
+  wallH('smooth', 'x', zb, 0, 0, RM.C + 0.1, x1 - WT / 2, WT, [RO]);
+  K.box('smooth', x1 - x0, RM.C + 0.1, WT, (x0 + x1) / 2, (RM.C + 0.1) / 2, zb + WT / 2); K.box('smooth', WT, RM.C + 0.1, -zb, x0 + WT / 2, (RM.C + 0.1) / 2, zb / 2);
+  K.box('smooth', x1 - x0, SM - RM.C - 0.1, -zb, (x0 + x1) / 2, (SM + RM.C + 0.1) / 2, zb / 2);
+  /* the door: glass leaves in a dark steel frame under a thin canopy; dark reveals to the openings above */
+  for (const sx of [-1, 1]) K.box('black', 0.06, DH, WT + 0.04, DX + sx * (DW / 2 - 0.03), DH / 2, -WT / 2); K.box('black', DW, 0.06, WT + 0.04, DX, DH - 0.03, -WT / 2);
+  K.box('black', DW + 0.5, 0.08, 0.9, DX, DH + 0.12, 0.42);
+  doors.push(swingDoors(G, { x: DX, y: RM.Y, z: -WT / 2, w: DW - 0.14, h: DH - 0.14, ry: 0, frame: M.black, glass: M.gDoor, pull: M.brass }));
+  /* floors and ceilings indoors, the landing and the upper floor round the stair well */
+  KS.box('inF', RM.x1 - RM.x0, 0.03, RM.z1 - RM.z0, (RM.x0 + RM.x1) / 2, RM.Y - 0.015, (RM.z0 + RM.z1) / 2);
+  KS.box('inC', RM.x1 - RM.sx, 0.2, RM.z1 - RM.z0, (RM.sx + RM.x1) / 2, RM.Y1 - 0.1, (RM.z0 + RM.z1) / 2); KS.box('inC', RM.sx - RM.x0, 0.2, 1.5, (RM.x0 + RM.sx) / 2, RM.Y1 - 0.1, RM.z1 - 0.75);
+  KS.box('inC', RM.x1 - RM.x0, 0.06, RM.z1 - RM.z0, (RM.x0 + RM.x1) / 2, RM.C + 0.03, (RM.z0 + RM.z1) / 2);
+  KS.box('oakN', 1.1, 0.03, WT + 0.1, (UO[0] + UO[1]) / 2 + 0.25, RM.Y1 - 0.015, -WT / 2, 'x'); KS.box('oakN', WT + 0.1, 0.03, RO[1] - RO[0], x1 - WT / 2, RM.Y1 - 0.015, (RO[0] + RO[1]) / 2, 'x');
   K.box('board', x1 - x0, TH - SM, -zb, (x0 + x1) / 2, (TH + SM) / 2, zb / 2);
   K.box('joint', x1 - x0 + 0.03, 0.05, -zb + 0.03, (x0 + x1) / 2, SM, zb / 2);       /* shadow gap where the two pours meet */
   /* panel joints and tie holes in the smooth concrete */
   for (const y of [3.68, 7.4]) { K.box('joint', x1 - x0 + 0.016, 0.022, 0.02, (x0 + x1) / 2, y, 0.004); K.box('joint', 0.02, 0.022, -zb + 0.016, x1 + 0.004, y, zb / 2); }
-  for (let x = x0 + 2; x < x1 - 0.5; x += 2) K.box('joint', 0.022, SM, 0.02, x, SM / 2, 0.004);
+  for (let x = x0 + 2; x < x1 - 0.5; x += 2) K.box('joint', 0.022, SM, 0.02, x, SM / 2, 0.004);   /* at -3.5 and -1.5: the door and the opening above sit between them */
   for (let z = -2.05; z > zb + 0.5; z -= 2.05) K.box('joint', 0.02, SM, 0.022, x1 + 0.004, SM / 2, z);
-  for (let x = x0 + 0.5; x < x1; x += 1) for (const y of [0.9, 2.8, 4.6, 6.3, 8.1, 9.8]) { const c = new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10); c.rotateX(Math.PI / 2); c.translate(x, y, 0.004); K.add('joint', c); }
+  for (let x = x0 + 0.5; x < x1; x += 1) for (const y of [0.9, 2.8, 4.6, 6.3, 8.1, 9.8]) { if ((y < 3 && Math.abs(x - DX) < 0.9) || (y > 4 && y < 6.5 && x > UO[0] && x < UO[1])) continue; const c = new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10); c.rotateX(Math.PI / 2); c.translate(x, y, 0.004); K.add('joint', c); }
   /* panels of vertical boards set into the horizontal ones, as the formwork was patched */
   for (const [x, y, w, h] of [[-3.6, 20.5, 2.6, 5.2], [-1.2, 14.2, 2.4, 3.4], [-4.3, 12.6, 1.6, 2.6]]) K.box('boardV', w, h, 0.05, x, y, 0.0);
   for (const [z, y, w, h] of [[-2, 17.5, 2.6, 4.6], [-4.4, 23, 2.2, 3.6]]) K.box('boardV', 0.05, h, w, x1, y, z);
@@ -108,8 +138,8 @@ export default async function ({ env, manager, M }, G) {
   const scr = await workScreen(env, manager, 7, SW, SHh, { px: 2048, glow: 1.0, caption: false }); scr.position.set(sx, sy, sz + 0.075); G.add(scr);
   K.box('black', SW + 0.12, SHh + 0.12, 0.14, sx, sy, sz);
   for (const s of [-1, 1]) { K.box('alu', 0.03, 10.15 - sy - SHh / 2, 0.03, sx + s * (SW / 2 - 0.6), (10.15 + sy + SHh / 2) / 2, sz); K.box('alu', 0.03, sy - SHh / 2 - BY0, 0.03, sx + s * (SW / 2 - 0.6), (sy - SHh / 2 + BY0) / 2, sz); }
-  K.box('oak', BX1 - BX0 - 0.3, 0.03, BZ1 - 0.3, (BX0 + BX1) / 2, BY0 + 0.015, BZ1 / 2, 'x');                /* pale floor inside */
-  K.box('oak', BX1 - x1 - 0.3, 0.03, -BZ0 - 0.2, (BX1 + x1) / 2, BY0 + 0.016, BZ0 / 2, 'x');
+  K.box('oakN', BX1 - BX0 - 0.3, 0.03, BZ1 - 0.3, (BX0 + BX1) / 2, BY0 + 0.015, BZ1 / 2, 'x');                /* pale floor inside */
+  K.box('oakN', BX1 - x1 - 0.3, 0.03, -BZ0 - 0.2, (BX1 + x1) / 2, BY0 + 0.016, BZ0 / 2, 'x');
 
   /* the second, smaller vitrine on the far side of the pier */
   vitrine(-13.6, px0 + 0.3, -5.6, -0.6, 4.5, 9.1, [px0, 99, -99, 99], null, [-3.1]);
@@ -127,5 +157,6 @@ export default async function ({ env, manager, M }, G) {
   bikeRack(K, -13.5, 0.05, 4.6, 4); lamp(K, -17, 0.05, 6, 5.5, 0); lamp(K, 16.8, 0.05, -4, 5.5, Math.PI);
   for (const x of [8.2, 10.2]) bollard(K, x, 0.05, 11.6, 0.85);
   K.done(G);
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   return { x: 1, y: 7, z: 1 };
 }

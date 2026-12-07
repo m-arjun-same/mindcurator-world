@@ -52,12 +52,24 @@ function Plates() {
 /* a point on the quad a-b-c-d (a,b along the foot; d above a, c above b) */
 const onQ = (a, b, c, d, s, t) => a.clone().lerp(b, s).lerp(d.clone().lerp(c, s), t);
 
+import { swingDoors } from '../inkit.js';
+const doors = [];
+/* it has an inside (js/in/quote.js): the tall room in the fold between the two bodies, behind the glass slit */
+export const inside = { yMax: 10, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
+/* for the inside: floor, ceiling, the back wall's face, the front (the glass slit) */
+export const RM = { Y: 0.1, C: 8.2, zb: -5.2, zf: 3.1,
+  /* the room's left and right edges at depth z, at the floor (the two bodies' feet) */
+  xl(z) { return -3.9 + 0.055 * (3.6 - z); }, xr(z) { return 1.7 + 0.297 * (3.6 - z); } };
 export const plot = { w: 44, d: 30 };
 export default async function ({ env, manager, M }, G) {
   const ruled = new THREE.MeshStandardMaterial({ map: env.canvasTex(ruledCanvas(false), true, 1 / 4.4), bumpMap: env.canvasTex(ruledCanvas(true), false, 1 / 4.4), bumpScale: 1.6, roughness: 0.82, metalness: 0, color: 0xf4f3f0 });
   const pv = (seed, base) => new THREE.MeshStandardMaterial({ map: env.canvasTex(paveCanvas(seed, base), true, 1 / 4.2), roughness: 0.85, metalness: 0 });
   M = Object.assign({}, M, { slit: roomGlass(env, { bay: 1.3, fl: 3.4, seed: 9, warm: 0.85, glow: 0.42, color: 0x2e363c }), ruled, pale: pv(3, 186), paleD: pv(8, 160), steel: new THREE.MeshStandardMaterial({ color: 0xc9cccf, metalness: 1, roughness: 0.34 }) });
-  const K = kit(M), W = Plates(), GL = Plates();
+  M.gDoor = new THREE.MeshStandardMaterial({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  M.inF = new THREE.MeshStandardMaterial({ color: 0xc4c2bc, roughness: 0.22, metalness: 0.1, envMapIntensity: 0.5 });
+  M.inC = new THREE.MeshStandardMaterial({ color: 0xdcdad4, roughness: 0.9 });
+  const K = kit(M), KS = kit(M), W = Plates(), GL = Plates();
+  doors.length = 0;
 
   /* ---------- plaza ---------- */
   K.box('pale', 44, 0.06, 30, 0, 0.03, 0);
@@ -89,7 +101,7 @@ export default async function ({ env, manager, M }, G) {
 
   /* ---------- the glass slit ---------- */
   const g0 = V(-2.0, Y0, 3.2), g1 = V(1.9, Y0, 3.2), g2 = V(-0.1, 21.8, 4.1), g3 = V(-1.6, 21.8, 4.1), gq = (s, t) => onQ(g0, g1, g2, g3, s, t);
-  GL.sheet([g0, g1, g2, g3], V(0, 0, 1), 0.06, 0); K.add('slit', GL.geo());
+  GL.sheet([gq(0, 0.145), gq(1, 0.145), g2, g3], V(0, 0, 1), 0.06, 0); K.add('slit', GL.geo());      /* the slit starts over the doorway */
   K.bar('steel', gq(0.03, 0), gq(0.03, 1), 0.3, 0.22); K.bar('steel', gq(0.97, 0), gq(0.97, 1), 0.3, 0.22);            /* brushed steel jambs */
   K.bar('steel', gq(0.5, 0.145), gq(0.5, 1), 0.07, 0.12);
   for (let t = 0.145; t < 0.99; t += 0.105) K.bar('steel', gq(0.04, t).add(V(0, 0, 0.07)), gq(0.96, t).add(V(0, 0, 0.07)), 0.12, 0.07);
@@ -97,12 +109,14 @@ export default async function ({ env, manager, M }, G) {
   { const z = 4.25, w = 2.9, h = 3.05;
     for (const s of [-1, 1]) K.box('steel', 0.2, h, 1.1, s * (w / 2 - 0.1), Y0 + h / 2, z - 0.5);
     K.box('steel', w + 0.5, 0.2, 1.5, 0, Y0 + h + 0.1, z - 0.42); K.box('lit', w - 0.5, 0.02, 0.8, 0, Y0 + h - 0.01, z - 0.5);
-    K.box('glassDark', w - 0.4, h - 0.5, 0.05, 0, Y0 + (h - 0.5) / 2, z - 0.25); K.box('glassDark', w - 0.4, 0.5, 0.05, 0, Y0 + h - 0.25, z - 0.25);
-    K.box('steel', w - 0.4, 0.07, 0.09, 0, Y0 + h - 0.5, z - 0.23);
-    for (const x of [-1.24, -0.62, 0, 0.62, 1.24]) K.box('steel', x === 0 ? 0.05 : 0.07, h - 0.5, 0.09, x, Y0 + (h - 0.5) / 2, z - 0.23);
-    K.box('steel', w - 0.4, 0.09, 0.09, 0, Y0 + 0.045, z - 0.23);
-    for (const s of [-1, 1]) K.box('steel', 0.035, 1.1, 0.06, s * 0.1, Y0 + 1.2, z - 0.15);
+    K.box('glassDark', w - 0.4, 0.5, 0.05, 0, Y0 + h - 0.25, z - 0.25); K.box('steel', w - 0.4, 0.07, 0.09, 0, Y0 + h - 0.5, z - 0.23);
+    doors.push(swingDoors(G, { x: 0, y: Y0 + 0.04, z: z - 0.25, w: w - 0.44, h: h - 0.56, ry: 0, frame: M.steel, glass: M.gDoor, pull: M.steel }));
     K.box('paleD', w + 0.4, 0.05, 1.6, 0, Y0 + 0.025, z + 0.2); }
+
+  /* ---------- the room in the fold: a back wall of the same stone, a polished floor, a pale ceiling with a slot of light ---------- */
+  K.box('ruled', 9.6, RM.C + 0.4, 0.3, 0.5, (RM.C + 0.4) / 2, RM.zb - 0.15);
+  KS.box('inF', 9.6, 0.04, RM.zf - RM.zb + 0.4, 0.5, RM.Y - 0.02, (RM.zf + RM.zb) / 2 + 0.2);
+  KS.box('inC', 11, 0.1, RM.zf - RM.zb + 1.4, 0.5, RM.C + 0.05, (RM.zf + RM.zb) / 2 + 0.6); KS.box('lit', 0.12, 0.02, RM.zf - RM.zb - 1.5, 0.3, RM.C - 0.012, (RM.zf + RM.zb) / 2);
 
   /* ---------- the sign: a block of brushed steel on a stone pad ---------- */
   { const x = 4.2, z = 11.9; K.box('pale', 2.9, 0.16, 1.5, x, Y0 + 0.08, z); K.rbox('steel', 1.9, 1.25, 0.62, x, Y0 + 0.16 + 0.625, z, 0.025);
@@ -117,5 +131,6 @@ export default async function ({ env, manager, M }, G) {
   bikeRack(K, -6.6, Y0, 11.6, 4); bollard(K, -2.6, Y0, 12.4, 1); bollard(K, 11.4, Y0, 12.6, 1);
   lamp(K, -16, Y0, 12.6, 6, 0);
   K.done(G);
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   return { x: 0.5, y: 10, z: 4 };
 }

@@ -1,6 +1,7 @@
 /* Mind Curator World — Go-Live: a white sculptural tower. Layered planted terraces rise from a flowing podium, broad white ribbons
    sweep up around them and gather into a rocket at the top. Stands on a round launch plaza. Built to the approved concept (mcw3-go-live). */
 import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd } from '../kit.js';
+import { swingDoors } from '../inkit.js';
 
 /* one strip of a ribbon: a flattened tube that follows path(s) -> { c, B, N, k, hw, th } */
 function stripGeometry(path, off, NT, NP) {
@@ -18,13 +19,32 @@ const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(p => new THREE.Vecto
 const smooth = (pts, n) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(p => [Math.max(0.001, p.x), p.y]);
 
 export const plot = { w: 74, d: 74 };
+const doors = [];
+/* it has an inside (js/in/go-live.js): the launch hall under the podium roof, a stair that winds round the core, the lounge on the first terrace */
+export const inside = { yMax: 16, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
+/* for the inside: hall floor, glass-line radius; first terrace floor, its glass radius, its ceiling; the stair void; the core */
+export const RM = { AD: 5.5 * Math.PI * 2 / 38 /* the bearing of the door to the deck: between two ribbons */, Y: 0.34, RG: 26.3, Y1: 11.6, R1: 17.4, C1: 14.66, RV: 6.75, RC: 2.6,
+  /* the underside of the podium roof at radius r */
+  ceil(r) { const P = [[9, 11.6], [14, 10.9], [19, 9.9], [24, 8.6], [27.4, 7.4]]; if (r <= 9) return 10.74; for (let i = 1; i < P.length; i++) if (r <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (r - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 7.4; } };
 export default async function ({ env, manager, M }, G) {
   /* smooth white concrete: the plaster's fine grain without its blotchy occlusion map */
   const wh = M.white.clone(); wh.aoMap = null; wh.color.set(0xdedcd6); wh.normalScale = new THREE.Vector2(0.25, 0.25); wh.side = THREE.DoubleSide; wh.envMapIntensity = 0.7;
   /* glazing with a warm lit interior behind it */
   const gw = M.glassC.clone(); gw.color.set(0x5c6168); gw.emissive = new THREE.Color(0xffb26a); gw.emissiveIntensity = 0.5;
-  M = Object.assign({}, M, { wh, gw });
-  const K = kit(M), Y = 0.3, up = V(0, 1, 0);
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  { const o = M.oak.clone(); o.color = new THREE.Color(0x9aa2a2); M = Object.assign({}, M, { oakN: o }); }                 /* natural oak, not orange */
+  M = Object.assign({}, M, { wh, gw,
+    gIn: std({ color: 0x8fa0a8, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.16, envMapIntensity: 0.8, depthWrite: false, side: THREE.BackSide }),
+    gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
+    hallF: std({ color: 0xb9b7b0, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.5 }), deckF: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.3; return m; })(),
+    ceilW: std({ color: 0xcfcdc7, roughness: 0.9 }) });
+  const K = kit(M), KS = kit(M) /* floors and ceilings indoors: out of the sun */, Y = 0.3, up = V(0, 1, 0);
+  doors.length = 0;
+  /* a flat piece of a ring between two radii and two bearings (0 = +z, turning towards +x), th thick, its top at y */
+  const sector = (r0, r1, a0, a1, y, th) => { const sh = new THREE.Shape(), n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.08));
+    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; sh[i ? 'lineTo' : 'moveTo'](r1 * Math.sin(a), -r1 * Math.cos(a)); }
+    for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * i / n; sh.lineTo(r0 * Math.sin(a), -r0 * Math.cos(a)); }
+    const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y - th, 0); return metreUV(g); };
 
   /* ---------- the launch plaza ---------- */
   K.add('granite', new THREE.CylinderGeometry(36.4, 36.9, Y, 96).translate(0, Y / 2, 0));
@@ -49,15 +69,19 @@ export default async function ({ env, manager, M }, G) {
   /* ---------- the podium: a low flowing white roof over a glazed arcade ---------- */
   const RP = 30, RG = 26.3;                              /* rim and glass-line radius */
   K.add('wh', lathe(smooth([[9, 11.6], [14, 10.9], [19, 9.9], [24, 8.6], [27.4, 7.4], [29.2, 6.8]], 24).concat(smooth([[29.2, 6.8], [29.85, 6.4], [30, 6.0], [29.8, 5.6], [29.2, 5.35]], 10).slice(1), [[27.4, 5.3], [RG - 0.1, 5.3]]), 120));
-  K.add('gw', new THREE.CylinderGeometry(RG, RG, 5.05, 120, 1, true).translate(0, Y + 2.52, 0));
-  K.add('black', new THREE.CylinderGeometry(RG + 0.06, RG + 0.06, 0.22, 120, 1, true).translate(0, Y + 0.11, 0)); K.add('black', new THREE.CylinderGeometry(RG + 0.06, RG + 0.06, 0.1, 120, 1, true).translate(0, Y + 3.3, 0));
-  for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, m = boxM(0.08, 5.0, 0.12); m.translate(0, Y + 2.5, RG + 0.04); m.rotateY(a); K.add('black', m); }
+  const DG = 0.082;                                       /* half the doorway, as a bearing */
+  K.add('gw', new THREE.CylinderGeometry(RG, RG, 5.05, 120, 1, true, DG, TAU - 2 * DG).translate(0, Y + 2.52, 0));
+  K.add('gIn', new THREE.CylinderGeometry(RG - 0.03, RG - 0.03, 5.05, 120, 1, true, DG, TAU - 2 * DG).translate(0, Y + 2.52, 0));
+  K.add('black', new THREE.CylinderGeometry(RG + 0.06, RG + 0.06, 0.22, 120, 1, true, DG, TAU - 2 * DG).translate(0, Y + 0.11, 0)); K.add('black', new THREE.CylinderGeometry(RG + 0.06, RG + 0.06, 0.1, 120, 1, true).translate(0, Y + 3.3, 0));
+  for (let i = 2; i < 95; i++) { const a = i / 96 * TAU, m = boxM(0.08, 5.0, 0.12); m.translate(0, Y + 2.5, RG + 0.04); m.rotateY(a); K.add('black', m); }
   const NB = 24, bayW = 2 * 28.3 * Math.tan(Math.PI / NB);
   for (let i = 0; i < NB; i++) { const sh = new THREE.Shape(), hw = bayW / 2 + 0.02, top = 5.2 - Y; sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0.55, 1.0); sh.bezierCurveTo(0.7, 3.6, 1.9, top - 0.25, hw, top - 0.2); sh.lineTo(hw, top + 0.3); sh.lineTo(-hw, top + 0.3); sh.lineTo(-hw, top - 0.2); sh.bezierCurveTo(-1.9, top - 0.25, -0.7, 3.6, -0.55, 1.0); sh.closePath();
     const g = metreUV(new THREE.ExtrudeGeometry(sh, { depth: 1.3, bevelEnabled: false, curveSegments: 12 })); g.translate(0, Y, 27.5); g.rotateY((i + 0.5) / NB * TAU); K.add('wh', g); }
   for (let i = 0; i < NB; i++) { const a = i / NB * TAU; K.add('lit', new THREE.CylinderGeometry(0.16, 0.16, 0.04, 12).translate(Math.sin(a) * 27.8, 5.27, Math.cos(a) * 27.8)); }
   /* the entrance in the front bay, a work screen in the bay to its right, the name standing on the rim to the left */
-  K.box('black', 4.2, 3.1, 0.14, 0, Y + 1.55, RG + 0.1); K.box('gw', 3.9, 2.85, 0.04, 0, Y + 1.5, RG + 0.2); for (const x of [-1.95, 0, 1.95]) K.box('alu', 0.07, 2.9, 0.1, x, Y + 1.47, RG + 0.22);
+  for (const sx of [-1, 1]) { K.box('black', 0.14, 5.0, 0.2, sx * 2.12, Y + 2.5, RG - 0.05); K.box('black', 0.08, 2.9, 0.14, sx * 1.06, Y + 1.45, RG - 0.05); K.box('gDoor', 0.94, 2.8, 0.03, sx * 1.6, Y + 1.45, RG - 0.05); }
+  K.box('black', 4.2, 0.16, 0.2, 0, Y + 2.98, RG - 0.05); K.box('gDoor', 4.1, 1.9, 0.03, 0, Y + 4.02, RG - 0.05);
+  doors.push(swingDoors(G, { x: 0, y: Y + 0.04, z: RG - 0.05, w: 2.0, h: 2.82, ry: 0, frame: M.black, glass: M.gDoor, pull: M.alu }));
   K.box('wh', 5.2, 0.16, 2.6, 0, Y + 3.22, RG + 1.2);
   { const a = TAU / NB, s = await workScreen(env, manager, 8, 5.0, 2.8); s.position.set(Math.sin(a) * (RG + 0.35), Y + 2.3, Math.cos(a) * (RG + 0.35)); s.rotation.y = a; G.add(s);
     const b = boxM(5.3, 3.1, 0.2); b.translate(0, Y + 2.3, RG + 0.2); b.rotateY(a); K.add('black', b); }
@@ -67,22 +91,53 @@ export default async function ({ env, manager, M }, G) {
      glazed floors set well back; planting on every deck ---------- */
   const N = 12, FH = 4.0, yF = 11.6, T = [];
   for (let i = 0; i < N; i++) { const f = i / (N - 1), R = 7.4 + 12.6 * Math.pow(1 - f, 1.55), rot = i * 0.52, oa = 2.3 + i * 0.78, om = 1.5 * (1 - f * 0.75);
-    T.push({ R, y: yF + i * FH, m: new THREE.Matrix4().makeTranslation(Math.cos(oa) * om, 0, Math.sin(oa) * om).multiply(new THREE.Matrix4().makeRotationY(rot)).multiply(new THREE.Matrix4().makeScale(1.08, 1, 0.94)) }); }
+    T.push({ R, y: yF + i * FH, m: i === 0 ? new THREE.Matrix4() /* the first terrace is walked on: it sits square on the core */ : new THREE.Matrix4().makeTranslation(Math.cos(oa) * om, 0, Math.sin(oa) * om).multiply(new THREE.Matrix4().makeRotationY(rot)).multiply(new THREE.Matrix4().makeScale(1.08, 1, 0.94)) }); }
   const R5 = rnd(41);
   T.forEach((t, i) => {
     const R = t.R, put = (k, g) => { g.applyMatrix4(t.m); K.add(k, g); }, at = (a, r) => V(Math.cos(a) * r, 0, Math.sin(a) * r).applyMatrix4(t.m);
-    put('wh', lathe([[0.001, 0], [R - 0.55, 0], [R - 0.2, -0.08], [R - 0.03, -0.26], [R, -0.45], [R - 0.1, -0.66], [R - 0.5, -0.8], [R - 1.6, -0.86], [0.001, -0.86]], 72).translate(0, t.y, 0));
+    const ri = i ? 0.001 : RM.RV;                         /* the first slab is open in the middle for the stair */
+    put('wh', lathe([[ri, 0], [R - 0.55, 0], [R - 0.2, -0.08], [R - 0.03, -0.26], [R, -0.45], [R - 0.1, -0.66], [R - 0.5, -0.8], [R - 1.6, -0.86], [ri, -0.86]].concat(i ? [] : [[ri, 0]]), 72).translate(0, t.y, 0));
     const Rd = Math.max(3.6, i < N - 1 ? Math.min(R - 2.6, T[i + 1].R - 0.4) : R - 1.2), dh = FH - 0.86;
-    put('gw', new THREE.CylinderGeometry(Rd, Rd, dh, 64, 1, true).translate(0, t.y + dh / 2, 0));
+    const dg = i ? 0 : 1.02 / Rd;                         /* the first has a door out to its deck */
+    put('gw', new THREE.CylinderGeometry(Rd, Rd, dh, 64, 1, true, i ? 0 : RM.AD + dg, TAU - 2 * dg).translate(0, t.y + dh / 2, 0));
+    if (!i) put('gIn', new THREE.CylinderGeometry(Rd - 0.03, Rd - 0.03, dh, 64, 1, true, RM.AD + dg, TAU - 2 * dg).translate(0, t.y + dh / 2, 0));
     put('wh', new THREE.CylinderGeometry(Rd + 0.12, Rd + 0.12, 0.5, 64, 1, true).translate(0, t.y + dh - 0.25, 0));
     const nm = Math.round(Rd * 2.2); for (let j = 0; j < nm; j++) { const a = j / nm * TAU, m = boxM(0.1, dh - 0.5, 0.2); m.translate(0, t.y + (dh - 0.5) / 2, Rd + 0.06); m.rotateY(a); put(j % 3 ? 'alu' : 'wh', m); }
     /* a low white upstand at the terrace edge, then shrubs and small trees */
     put('wh', new THREE.CylinderGeometry(R - 0.5, R - 0.5, 0.5, 72, 1, true).translate(0, t.y + 0.25, 0)); put('wh', metreUV(new THREE.RingGeometry(R - 0.85, R - 0.5, 72).rotateX(-Math.PI / 2).translate(0, t.y + 0.5, 0)));
-    put('black', metreUV(new THREE.RingGeometry(R - 2.1, R - 0.85, 72).rotateX(-Math.PI / 2).translate(0, t.y + 0.3, 0)));
+    const pl = i ? 2.1 : 1.2;                            /* the planted strip; narrower on the first so its deck can be walked */
+    put('black', metreUV(new THREE.RingGeometry(R - pl, R - 0.85, 72).rotateX(-Math.PI / 2).translate(0, t.y + 0.3, 0))); if (!i) put('wh', new THREE.CylinderGeometry(R - pl, R - pl, 0.3, 72, 1, true).translate(0, t.y + 0.15, 0));
     if (i === N - 1) return;
-    const ns = Math.round(R * 1.5); for (let j = 0; j < ns; j++) { if (R5() < 0.22) continue; const a = (j + R5() * 0.6) / ns * TAU, p = at(a, R - 1.5 - R5() * 0.4), s = 0.45 + R5() * 0.35; K.add('leaf', leafBlob(p.x, t.y + 0.25 + s * 0.6, p.z, s, s * 0.7, s, 14, i * 100 + j, 0.2)); }
-    const nt = i < 3 ? 4 : i < 7 ? 2 : 1; for (let j = 0; j < nt; j++) { const a = (j + 0.3) / nt * TAU + i * 1.3, p = at(a, R - 1.6); tree(K, p.x, t.y + 0.3, p.z, 2.6 + R5() * 1.0, i * 10 + j); }
+    const ns = Math.round(R * 1.5); for (let j = 0; j < ns; j++) { if (R5() < 0.22) continue; const a = (j + R5() * 0.6) / ns * TAU, p = at(a, R - (i ? 1.5 : 0.98) - R5() * (i ? 0.4 : 0.06)), s = 0.45 + R5() * 0.35; K.add('leaf', leafBlob(p.x, t.y + 0.25 + s * 0.6, p.z, s, s * 0.7, s, 14, i * 100 + j, 0.2)); }
+    const nt = i < 3 ? 4 : i < 7 ? 2 : 1; for (let j = 0; j < nt; j++) { const a = (j + 0.3) / nt * TAU + i * 1.3, p = at(a, R - (i ? 1.6 : 0.97)); tree(K, p.x, t.y + 0.3, p.z, 2.6 + R5() * 1.0, i * 10 + j); }
   });
+  /* ---------- the first terrace's door, the core, the winding stair, the floors indoors ---------- */
+  { const Rd = RM.R1, y1 = RM.Y1, dh = FH - 0.86;
+    const tb = (k, w, h, d, x, y) => { const g = boxM(w, h, d); g.translate(x, y, Rd - 0.02); g.rotateY(RM.AD); K.add(k, g); };
+    for (const sx of [-1, 1]) tb('black', 0.1, dh - 0.5, 0.2, sx * 1.0, y1 + (dh - 0.5) / 2);
+    tb('black', 2.1, 0.1, 0.2, 0, y1 + 2.6);
+    doors.push(swingDoors(G, { x: Math.sin(RM.AD) * (Rd - 0.02), y: y1 + 0.03, z: Math.cos(RM.AD) * (Rd - 0.02), w: 1.86, h: 2.52, ry: RM.AD, frame: M.black, glass: M.gDoor, pull: M.alu }));
+    /* the core: a white drum from the hall floor to the first terrace's ceiling */
+    K.add('wh', new THREE.CylinderGeometry(RM.RC, RM.RC, RM.C1 - Y, 64, 1, true).translate(0, (RM.C1 + Y) / 2, 0));
+    /* the stair: 65 risers, oak treads sprung from the core, winding two thirds of a turn up to a landing in the first floor */
+    const NR = 65, rise = (y1 - Y) / NR, a0 = 0.6, da = 0.064, r0 = RM.RC - 0.05, r1 = 6.2, rm = (r0 + r1) / 2;
+    const P = (a, r, y) => V(Math.sin(a) * r, y, Math.cos(a) * r);
+    for (let i = 1; i < NR; i++) { const a = a0 + (i - 0.5) * da, y = Y + i * rise;
+      const g = boxM(0.46, 0.07, r1 - r0, 'z'); g.translate(0, y - 0.035, rm); g.rotateY(a); K.add('oakN', g);
+      const b = boxM(0.05, 0.16, r1 - r0); b.translate(0, y - 0.15, rm); b.rotateY(a); K.add('black', b);
+      if (i % 2) { const p = P(a, r1 - 0.04, y); K.bar('black', p, p.clone().setY(y + 1.0), 0.03); }
+      if (i > 1) for (const h of [1.0, 0.55, 0.14]) K.bar('black', P(a - da, r1 - 0.04, y - rise + h), P(a, r1 - 0.04, y + h), h > 0.9 ? 0.05 : 0.02, h > 0.9 ? 0.04 : 0.02); }
+    const aL = a0 + (NR - 1) * da, aE = aL + 0.75;         /* the landing */
+    K.add('wh', sector(r0, RM.RV + 0.02, aL - 0.02, aE, y1, 0.22));
+    K.rail(P(aE, r0 + 0.1, y1), P(aE, RM.RV, y1), 1.05, 'black');
+    /* a balustrade round the rest of the void */
+    { const n = 26, span = TAU - (aE - aL); for (let i = 0; i < n; i++) K.rail(P(aE + span * i / n, RM.RV + 0.03, y1), P(aE + span * (i + 1) / n, RM.RV + 0.03, y1), 1.05, 'black'); }
+    /* floors: polished pale stone in the hall, oak boards on the first terrace; a quiet ceiling over the lounge */
+    KS.add('hallF', new THREE.CylinderGeometry(RM.RG - 0.1, RM.RG - 0.1, 0.04, 96).translate(0, RM.Y - 0.02, 0));
+    KS.add('deckF', sector(RM.RV, Rd - 0.05, 0, TAU, y1 + 0.03, 0.03));
+    K.add('granite', sector(Rd - 0.06, T[0].R - 1.2, 0, TAU, y1 + 0.03, 0.03));       /* the deck outside, paved */
+    KS.add('ceilW', sector(RM.RC, Rd + 0.1, 0, TAU, RM.C1 + 0.06, 0.06));
+  }
   const yTop = yF + N * FH;                              /* the rocket stands here */
 
   /* ---------- the launch: a slender white rocket, three swept fins, a needle tip ---------- */
@@ -106,5 +161,6 @@ export default async function ({ env, manager, M }, G) {
       const k2 = wk * (0.45 + 1.0 * Math.pow(1 - s, 0.8)) * (1 + 0.22 * Math.sin(s * 9 + k * 2)) * (0.6 + 0.4 * THREE.MathUtils.smoothstep(s, 0, 0.12)); return { c, B, N: Nn, k: k2, hw: 1.0 * k2, th: 0.42 * (0.5 + 0.5 * Math.min(1, k2)) }; };
     for (const off of [-2.76, -0.92, 0.92, 2.76]) K.add('wh', stripGeometry(path, off, 150, 8)); }
   K.done(G);
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   return { x: 0, y: 40, z: 0 };
 }
