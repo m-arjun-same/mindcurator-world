@@ -80,6 +80,11 @@ export function board(env, kind, w, h, o = {}) {
 
 /* ---------- what every furnished room shares ---------- */
 /* the materials rooms are made from, on top of the shared library. extra({ std, tint, mk, M0 }) may add more; everything made is kept in `own` to be thrown away with the room */
+/* a material for a room the sun cannot reach: it takes the room's own light and none from the sun, so no ragged patch of
+   daylight can leak through a wall at the edge of the sun's shadow */
+export function noSun(m) { if (!m || !m.isMeshStandardMaterial || m.userData.noSun) return m; m.userData.noSun = true;
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 0.0;')); };
+  m.customProgramCacheKey = () => 'nosun'; m.needsUpdate = true; return m; }
 export function roomMats(M0, extra) {
   const own = [], mk = (m) => { own.push(m); return m; }, std = (o) => mk(new THREE.MeshStandardMaterial(o));
   const tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); if (e != null) k.envMapIntensity = e; Object.assign(k, q || {}); return mk(k); };

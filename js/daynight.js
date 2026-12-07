@@ -16,7 +16,7 @@ const RISE = 6.2, SET = 18.9, NOON = (RISE + SET) / 2;
 export function createDay(env, foot) {
   const scene = env.scene, sun = env.sun, r = env.renderer;
   const base = { sun: sun.intensity, sunC: sun.color.clone(), bg: scene.backgroundIntensity, envI: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: r.toneMappingExposure };
-  const dusk = new THREE.Color(0xff9a52), moonC = new THREE.Color(0x8fa6d8), fogN = new THREE.Color(0x0a0d15), fogD = new THREE.Color(0xb8866a), _c = new THREE.Color();
+  const dusk = new THREE.Color(0xff9a52), moonC = new THREE.Color(0x8fa6d8), fogN = new THREE.Color(0x14151c), fogD = new THREE.Color(0xb8866a), _c = new THREE.Color();
   const q = new URLSearchParams(location.search);
   let hour = q.get('hour') != null ? +q.get('hour') : 10, night = 0, inside = 0, held = q.get('hour') != null && q.get('clock') !== 'run';
 
@@ -24,6 +24,8 @@ export function createDay(env, foot) {
   const S0 = env.sunDir.clone(), el0 = Math.asin(S0.y), az0 = Math.atan2(S0.z, S0.x), sunNow = new THREE.Vector3(), moonDir = new THREE.Vector3(), _d = new THREE.Vector3();
   { const a = az0 + 2.2, e = 0.75; moonDir.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); }
   let turn = 0, sunY = 1;
+  /* after dark the sky is not black: a thin moonlit blue from above, and the city's own warm glow thrown back up off the streets */
+  const glowN = new THREE.HemisphereLight(0x6f88c4, 0x64503c, 0); scene.add(glowN);
   function place(h) {
     const day = h >= RISE && h <= SET, k = (h - NOON) / (SET - NOON);            /* -1 at sunrise, 0 at noon, 1 at sunset */
     let el; if (day) el = el0 * (1 - Math.pow(Math.abs(k), 2.4)); else { const t = h > SET ? h - SET : h < RISE ? RISE - h : 0; el = -Math.min(0.5, t * 0.17); }
@@ -47,7 +49,7 @@ export function createDay(env, foot) {
         vec3 hz = mix(vec3(0.42, 0.36, 0.46), vec3(1.25, 0.52, 0.2), pow(toSun, 2.0)), zn = vec3(0.07, 0.13, 0.32);
         vec3 dk = mix(hz, zn, pow(up, 0.42)); dk += vec3(1.3, 0.55, 0.18) * pow(sd, 14.0) * 0.9;
         /* night: near black overhead, a faint glow from the city low down, stars, a moon */
-        vec3 nt = mix(vec3(0.035, 0.04, 0.06), vec3(0.004, 0.006, 0.016), pow(up, 0.5));
+        vec3 nt = mix(vec3(0.085, 0.075, 0.085), vec3(0.008, 0.012, 0.03), pow(up, 0.45));
         vec3 sp = d * 330.0, g = floor(sp), f = fract(sp) - 0.5; float st = hash(g);
         float star = step(0.9972, st) * smoothstep(0.42, 0.05, length(f)) * smoothstep(0.03, 0.3, d.y) * (0.25 + 0.75 * hash(g + 7.0));
         nt += mix(vec3(1.0, 0.86, 0.7), vec3(0.72, 0.82, 1.0), hash(g + 3.0)) * star * 1.1;
@@ -75,9 +77,9 @@ export function createDay(env, foot) {
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false, fog: false });
     const S = SITE, spots = [];
-    for (let a = S.R_OUT + 16; a < 330; a += 34) for (const s of [-1, 1]) { const e = s * (S.A + 1.1 - 2.1), k = s * (S.A + 1.1); spots.push([e, a, k, a], [a, e, a, k], [-a, e, -a, k]); }
+    for (let a0 = S.R_OUT + 16; a0 < 330; a0 += 34) for (const s of [-1, 1]) { const a = a0 + (s < 0 ? 17 : 0), e = s * (S.A + 1.1 - 2.1), k = s * (S.A + 1.1); spots.push([e, a, k, a], [a, e, a, k], [-a, e, -a, k]); }
     const im = new THREE.InstancedMesh(geo, mat, spots.length * 2), d = new THREE.Object3D();
-    spots.forEach((p, i) => { d.position.set(p[0], 0.03, p[1]); d.scale.set(22, 1, 22); d.updateMatrix(); im.setMatrixAt(i * 2, d.matrix); d.position.set(p[2], 0.185, p[3]); d.scale.set(9, 1, 9); d.updateMatrix(); im.setMatrixAt(i * 2 + 1, d.matrix); });
+    spots.forEach((p, i) => { d.position.set(p[0], 0.03, p[1]); d.scale.set(30, 1, 30); d.updateMatrix(); im.setMatrixAt(i * 2, d.matrix); d.position.set(p[2], 0.185, p[3]); d.scale.set(9, 1, 9); d.updateMatrix(); im.setMatrixAt(i * 2 + 1, d.matrix); });
     im.renderOrder = 2; im.visible = false; im.userData.ghost = true; im.frustumCulled = false; scene.add(im);
     return { im, mat };
   })();
@@ -88,7 +90,7 @@ export function createDay(env, foot) {
   const panes = (() => { const N = 16, P = 40, c = document.createElement('canvas'); c.width = c.height = N * P; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N * P, N * P); let s = 99; const R = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (let y = 0; y < N; y++) { const busy = R(), warmF = R() < 0.7; let run = 0, l = 0, warm = true;
       for (let x = 0; x < N; x++) {
-        if (run <= 0) { run = 1 + Math.floor(R() * 4); l = R() < 0.16 + busy * 0.34 ? 0.35 + R() * 0.65 : 0; warm = R() < 0.8 ? warmF : !warmF; }
+        if (run <= 0) { run = 1 + Math.floor(R() * 4); l = R() < 0.3 + busy * 0.42 ? 0.35 + R() * 0.65 : 0; warm = R() < 0.8 ? warmF : !warmF; }
         run--; if (l <= 0) { if (R() < 0.05) { g.fillStyle = 'rgba(120,150,210,0.10)'; g.fillRect(x * P + 3, y * P + 9, P - 6, P - 14); } continue; }
         const k = l * (0.85 + R() * 0.3), cr = warm ? [255, 198 + R() * 26, 128 + R() * 40] : [205 + R() * 20, 226, 255];
         const x0 = x * P + 3, y0 = y * P + 5, w = P - 6, h = P - 10, gr = g.createLinearGradient(0, y0, 0, y0 + h);
@@ -119,16 +121,18 @@ export function createDay(env, foot) {
     if (sy > -0.035) { _d.copy(sunNow); if (_d.y < 0.07) { _d.y = 0.07; _d.normalize(); } } else _d.copy(moonDir);
     if (_d.angleTo(env.sunDir) > 0.006) env.sunDir.copy(_d);
     _c.copy(base.sunC).lerp(dusk, warm * 0.85); if (sy <= -0.035) _c.copy(moonC); sun.color.copy(_c);
-    sun.intensity = sy > -0.035 ? base.sun * up * (1 - 0.3 * warm) : 0.16 * sm(-0.05, -0.16, sy);
+    sun.intensity = sy > -0.035 ? base.sun * up * (1 - 0.3 * warm) : 0.5 * sm(-0.05, -0.16, sy);
+    glowN.intensity = 0.95 * sm(0.02, -0.14, sy) * (1 - inside);
     U.uTurn.value = turn; U.uSun.value.copy(sunNow); U.uDay.value = dayK; U.uWarm.value = warm; U.uNight.value = night; scene.environmentRotation.y = -turn;
     const dl = lerp(0.3, 1, sm(-0.05, 0.3, sy));                                     /* how much light the sky still gives */
-    scene.environmentIntensity = lerp(base.envI * dl * (1 - 0.1 * warm), lerp(0.1, 0.62, inside), night);
+    /* indoors the rooms are lit by their own lights, the same at any hour */
+    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.1 * warm), 0.24, night), 0.6, inside);
     scene.fog.color.copy(base.fog).lerp(fogD, warm * 0.45).lerp(fogN, night);
-    r.toneMappingExposure = lerp(base.exp, 1.0, out);
-    pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.5 * lampsOn * lerp(0.35, 1, night);
+    r.toneMappingExposure = lerp(lerp(base.exp, 1.0, night), 0.84, inside);
+    pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.62 * lampsOn * lerp(0.35, 1, night);
     for (const h of heads) h.m.color.copy(h.c).multiplyScalar(lerp(0.22, 1.25, lampsOn));
     for (const [m, v] of glow) m.emissiveIntensity = v * (1 + 1.3 * night);
-    for (const [m] of lit) m.emissiveIntensity = 1.15 * lampsOn * lerp(0.3, 1, night);
+    for (const [m] of lit) m.emissiveIntensity = 1.3 * lampsOn * lerp(0.3, 1, night);
     if (clk) { const t = api.time; if (t !== clkT) clk.textContent = clkT = t; }
   }
   const api = {

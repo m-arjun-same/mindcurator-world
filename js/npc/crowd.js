@@ -111,6 +111,8 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
       if (pts.length) await P.go(pts);
       if (end) { if (W.i <= 1 && Math.random() < 0.75) { await cross(W); continue; } await P.wait(rnd(0.5, 2)); if (P.has('Look around')) await P.once('Look around'); W.dir = -W.dir; W.off = -W.off; continue; }
       const r = api.want != null ? api.want : Math.random();
+      /* passing a door he can reach, he quite often has business inside */
+      if (api.want == null && Math.random() < 0.3) { const d = doors.find((d) => d.ln.lane === L && Math.abs(d.ln.i - W.i) < 9 && !(d.place.it && foot.inside)); if (d) { await enter(W, d); return; } }
       if (r < 0.16 && P.has('Look around')) { await P.wait(0.3); await P.once('Look around'); }
       else if (r < 0.32 && P.has('Phone call')) { P.loop = 'phone'; await P.wait(rnd(9, 20)); P.loop = 'idle'; await P.wait(0.8); }
       else if (r < 0.46 && P.has('Texting')) { P.loop = 'text'; await P.wait(rnd(6, 14)); P.loop = 'idle'; await P.wait(0.8); }

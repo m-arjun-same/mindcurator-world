@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V } from './kit.js';
 import { places, plotBox } from './places.js';
+import { noSun } from './inkit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const AT = { x: -58, z: -21.5, w: 18, d: 14 };
@@ -29,7 +30,7 @@ export async function buildHome(env, manager) {
     pane: std({ color: 0xbfd2da, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
     frost: std({ color: 0xe9eef0, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.86, side: THREE.DoubleSide }),
     inW: std({ color: 0xefebe3, roughness: 0.94, emissive: 0xefe7d8, emissiveIntensity: 0.03 }), inC: std({ color: 0xf6f4ee, roughness: 0.96, emissive: 0xf4ecdc, emissiveIntensity: 0.2 }),
-    tile: std({ color: 0xcfd3d2, roughness: 0.35, metalness: 0.05 }), roofT: std({ color: 0x3a3c40, roughness: 0.9 }),
+    tile: std({ color: 0xcfd3d2, roughness: 0.35, metalness: 0.05 }), oakF: M0.oak.clone(), roofT: std({ color: 0x3a3c40, roughness: 0.9 }),
     doorW: (() => { const m = M0.oak.clone(); m.color.set(0x8a5a34); return m; })(), doorP: std({ color: 0xe7e4dd, roughness: 0.6 }), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 })
   });
   const G = new THREE.Group(); G.position.set(AT.x, 0.15, AT.z); env.scene.add(G);
@@ -49,8 +50,8 @@ export async function buildHome(env, manager) {
   /* ---------- the shell ---------- */
   K.box('concreteD', x1 - x0 + 0.3, F, z1 - z0 + 0.3, 0, F / 2, (z0 + z1) / 2);                           /* the slab */
   K.box('paving', x1 - x0 + 0.3, F - 0.04, 1.75, 0, (F - 0.04) / 2, z1 + 0.15 + 0.875);                  /* the porch, one low step up */
-  KI.box('oak', xi - x0 - T, 0.02, z1 - z0 - T, (x0 + xi) / 2 + T / 4, F + 0.01, (z0 + z1) / 2, 'x');    /* boards in the big room and the bedroom */
-  KI.box('oak', x1 - xi - T, 0.02, z1 - zi - T / 2, (xi + x1) / 2 - T / 4, F + 0.01, (zi + z1) / 2 - T / 4, 'x');
+  KI.box('oakF', xi - x0 - T, 0.02, z1 - z0 - T, (x0 + xi) / 2 + T / 4, F + 0.01, (z0 + z1) / 2, 'x');    /* boards in the big room and the bedroom */
+  KI.box('oakF', x1 - xi - T, 0.02, z1 - zi - T / 2, (xi + x1) / 2 - T / 4, F + 0.01, (zi + z1) / 2 - T / 4, 'x');
   KI.box('tile', x1 - xi - T, 0.02, zi - z0 - T / 2, (xi + x1) / 2 - T / 4, F + 0.01, (z0 + zi) / 2 + T / 4);   /* tiles in the bathroom */
   const FY = F + 0.02;
   /* a wall along x (at z) or along z (at x), th thick, with openings [a, b, sill, head, kind]; mat(a, b) names each solid length */
@@ -102,6 +103,7 @@ export async function buildHome(env, manager) {
   doors.push(leaf(G, { x: xi, y: FY, z: 1.8, w: 0.9, h: 2.05, ry: Math.PI / 2, mat: M.doorP, pull: M.pull, swing: -1, reach: 1.5 }));
   K.box('frame', 1.1, 0.03, T + 0.02, H.door[0], FY + 0.005, z1 - T / 2);                                    /* the threshold */
 
+  for (const k of ['inW', 'inC', 'tile', 'oakF', 'doorP']) noSun(M[k]);
   K.done(G); for (const m of KI.done(G)) { m.castShadow = false; }
   /* after dark: light falls on the porch and the path from the lights there, and the windows show the lit rooms behind them */
   M.inW.userData.ownGlow = M.inC.userData.ownGlow = true;   /* the ceiling and inner walls carry a little of the room's own light back */

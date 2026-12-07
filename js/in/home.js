@@ -4,7 +4,7 @@
    needs are in SPOT below. */
 import * as THREE from 'three';
 import { kit } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, noSun } from '../inkit.js';
 import { H } from '../home.js';
 
 const fy = H.F + 0.02;
@@ -25,6 +25,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     wallP: std({ color: 0xefebe3, roughness: 0.94 }), skirt: std({ color: 0xf5f3ee, roughness: 0.55 }), curtain: std({ color: 0xa9a294, roughness: 1, side: THREE.DoubleSide }), blind: std({ color: 0xe9e5db, roughness: 0.9 }),
     tileF: std({ color: 0x9a9d9c, roughness: 0.9 }), mat: std({ color: 0xcfcabf, roughness: 1 }), tray: std({ color: 0xeeeeea, roughness: 0.3 }), hobG: std({ color: 0x0d0e10, roughness: 0.08, metalness: 0.4 }), plant: std({ color: 0x3f6b3a, roughness: 0.9 }), pot: std({ color: 0xb9735a, roughness: 0.85 })
   }));
+  own.forEach(noSun);
   const K = kit(M), L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'linen', base: 'steel', wood: 'oakP', leg: 'steel', hide: 'hide' });
   const x0 = H.x0 + H.T, x1 = H.x1 - H.T, z0 = H.z0 + H.T, z1 = H.z1 - H.T, xi = H.xi, zi = H.zi;
@@ -111,10 +112,30 @@ export default async function ({ env, manager, M: M0 }, host) {
         const g3 = new THREE.CircleGeometry(0.15, 32); g3.rotateX(-PI / 2); g3.translate(bx, top + 0.004, bz); K.add('enamel', g3); const g4 = new THREE.TorusGeometry(0.21, 0.008, 8, 40); g4.rotateX(PI / 2); g4.translate(bx, top + 0.12, bz); K.add('enamel', g4); K.cyl('chrome', 0.02, 0.02, 0.004, bx, top + 0.007, bz, 14); }
       const [tx, tz] = SPOT.tap; K.cyl('chrome', 0.016, 0.02, 0.25, tx, top + 0.125, tz + 0.06, 12); { const g = new THREE.CylinderGeometry(0.011, 0.011, 0.17, 10); g.rotateX(PI / 2); g.translate(tx, top + 0.235, tz - 0.02); K.add('chrome', g); } K.cyl('chrome', 0.011, 0.011, 0.03, tx, top + 0.222, tz - 0.1, 10); K.box('chrome', 0.07, 0.012, 0.018, tx, top + 0.262, tz + 0.06);
       K.cyl('cabL', 0.028, 0.028, 0.13, bx + 0.36, top + 0.065, zi - 0.2, 12); K.cyl('inox', 0.01, 0.026, 0.03, bx + 0.36, top + 0.145, zi - 0.2, 8);
-      K.box('oakP', 0.84, 0.99, 0.006, bx, fy + 1.62, zi - 0.064); K.box('mirror', 0.8, 0.95, 0.008, bx, fy + 1.62, zi - 0.07); K.box('lamp', 0.6, 0.03, 0.03, bx, fy + 2.17, zi - 0.085); L.wash(bx, fy + 1.9, zi - 0.09, 1.5, 0.9, PI); }
+      K.box('oakP', 0.84, 0.99, 0.006, bx, fy + 1.62, zi - 0.064); K.box('mirror', 0.8, 0.95, 0.008, bx, fy + 1.62, zi - 0.07);
+      /* what the mirror shows: the tiled wall behind you, the ceiling and its light, the shower screen to one side, all a little soft */
+      { const c = document.createElement('canvas'); c.width = 320; c.height = 380; const g = c.getContext('2d'), W = 320, Hh = 380;
+        const wg = g.createLinearGradient(0, 0, 0, Hh); wg.addColorStop(0, '#f1eee7'); wg.addColorStop(0.16, '#e9e6de'); wg.addColorStop(0.2, '#dfe1dd'); wg.addColorStop(1, '#c4c8c5'); g.fillStyle = wg; g.fillRect(0, 0, W, Hh);
+        g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, W, 34); const cg = g.createRadialGradient(150, 20, 2, 150, 20, 90); cg.addColorStop(0, 'rgba(255,246,226,0.95)'); cg.addColorStop(1, 'rgba(255,246,226,0)'); g.fillStyle = cg; g.fillRect(0, 0, W, 110);   /* ceiling and its lamp */
+        g.strokeStyle = 'rgba(150,154,150,0.5)'; g.lineWidth = 1; for (let y = 70; y < Hh; y += 62) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } for (let x = 30; x < W; x += 124) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, Hh); g.stroke(); }   /* tile joints */
+        const sg = g.createLinearGradient(0, 0, 96, 0); sg.addColorStop(0, 'rgba(226,234,236,0.92)'); sg.addColorStop(0.9, 'rgba(214,224,227,0.8)'); sg.addColorStop(1, 'rgba(170,176,178,0.9)'); g.fillStyle = sg; g.fillRect(0, 44, 96, Hh);       /* the frosted screen */
+        g.fillStyle = 'rgba(190,194,196,0.9)'; g.fillRect(94, 44, 3, Hh); g.fillRect(0, 42, 97, 3);
+        g.fillStyle = 'rgba(232,232,228,0.9)'; g.beginPath(); g.ellipse(250, 372, 34, 40, 0, 0, 7); g.fill();                                                    /* the cistern, low down */
+        const vg = g.createRadialGradient(W / 2, Hh / 2, 120, W / 2, Hh / 2, 260); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,24,26,0.22)'); g.fillStyle = vg; g.fillRect(0, 0, W, Hh);
+        const t = mk(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
+        const mm = mk(new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28, roughness: 0.12, metalness: 0, envMapIntensity: 0.25 })); mm.userData.ownGlow = true; noSun(mm);
+        L.hang(new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.95), mm), bx, fy + 1.62, zi - 0.0745, PI); } K.box('lamp', 0.6, 0.03, 0.03, bx, fy + 2.17, zi - 0.085); L.wash(bx, fy + 1.9, zi - 0.09, 1.5, 0.9, PI); }
     /* the lavatory on the back wall */
     { const wx = 2.05, wz = z0 + 0.02; K.rbox('enamel', 0.4, 0.42, 0.18, wx, fy + 0.6, wz + 0.1, 0.03); K.box('chrome', 0.07, 0.035, 0.008, wx, fy + 0.83, wz + 0.1); { const g = new THREE.CylinderGeometry(0.19, 0.13, 0.4, 28); g.scale(1, 1, 1.35); g.translate(wx, fy + 0.2, wz + 0.47); K.add('enamel', g); const g2 = new THREE.CylinderGeometry(0.2, 0.2, 0.025, 28); g2.scale(1, 1, 1.35); g2.translate(wx, fy + 0.415, wz + 0.47); K.add('enamel', g2); }
       K.cyl('chrome', 0.012, 0.012, 0.14, wx + 0.5, fy + 0.72, wz + 0.07, 8); K.cyl('paper', 0.055, 0.055, 0.1, wx + 0.5, fy + 0.72, wz + 0.09, 16); }
+    /* two oak shelves over the lavatory: folded towels, bottles, a small plant; a ring for the hand towel by the basin; a longer mat by the door */
+    { const wx = 2.05, zs = z0 + 0.11; for (const y of [1.25, 1.62]) { K.box('oakP', 0.7, 0.028, 0.18, wx, fy + y, zs, 'x'); for (const e of [-0.3, 0.3]) K.box('steel', 0.012, 0.09, 0.14, wx + e, fy + y - 0.055, zs - 0.01); }
+      for (let i = 0; i < 3; i++) K.rbox(i === 1 ? 'towel' : 'sheet', 0.26, 0.045, 0.15, wx - 0.17, fy + 1.287 + i * 0.047, zs, 0.018);
+      K.cyl('cabL', 0.026, 0.026, 0.15, wx + 0.1, fy + 1.34, zs, 12); K.cyl('throwB', 0.03, 0.03, 0.11, wx + 0.19, fy + 1.32, zs + 0.01, 12); K.cyl('inox', 0.012, 0.024, 0.03, wx + 0.1, fy + 1.43, zs, 8);
+      K.cyl('pot', 0.045, 0.035, 0.08, wx + 0.2, fy + 1.675, zs, 14); { const g = new THREE.IcosahedronGeometry(0.075, 1); g.scale(1, 1.25, 1); g.translate(wx + 0.2, fy + 1.79, zs); K.add('plant', g); }
+      for (let i = 0; i < 2; i++) K.rbox('sheet', 0.24, 0.045, 0.15, wx - 0.12, fy + 1.657 + i * 0.047, zs, 0.018);
+      { const g = new THREE.TorusGeometry(0.075, 0.007, 8, 24); g.translate(3.95, fy + 1.2, zi - 0.085); K.add('chrome', g); K.box('towel', 0.13, 0.36, 0.02, 3.95, fy + 0.98, zi - 0.09); }
+      K.box('rugL', 0.6, 0.012, 1.1, xi + 0.55, fy + 0.006, -1.55); }
     /* towels on the inner wall */
     { const g = new THREE.CylinderGeometry(0.01, 0.01, 0.7, 8); g.rotateX(PI / 2); g.translate(xi + 0.11, fy + 1.25, -3.2); K.add('chrome', g); K.box('towel', 0.03, 0.62, 0.42, xi + 0.11, fy + 0.95, -3.25); K.box('sheet', 0.03, 0.5, 0.2, xi + 0.115, fy + 1.0, -2.95); }
     for (const [x, z] of [[2.2, -2.4], [3.9, -2.0]]) L.spot(x, fy + C, z); L.pool(3.1, fy + 0.03, -2.2, 3.4, 2.6); }
