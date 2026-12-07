@@ -42,14 +42,6 @@ MC.WORK=[
   "url": "https://m-arjun-same.github.io/themindcurator/"
  },
  {
-  "repo": "dinesh-pro",
-  "title": "Dinesh Kumar",
-  "line": "Dinesh Kumar — creative developer & Mind Curator Studio.",
-  "desc": "Dinesh Kumar — creative developer & Mind Curator Studio. Websites that sell: designed, engineered and verified live before delivery.",
-  "img": "img/w/dinesh-pro.jpg",
-  "url": "https://m-arjun-same.github.io/dinesh-pro/"
- },
- {
   "repo": "staywell-2",
   "title": "Stay Well Physiotherapy and Pelvic Health",
   "line": "Stay Well Physiotherapy and Pelvic Health — hands-on, one-on-one physiotherapy and pelvic health care in North…",
