@@ -76,8 +76,8 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       p.s.position.set((S.x0 + S.x1) / 2 + Math.sin(a) * 0.4 - p.k * 0.7, fy + 0.4 + p.k * 2.2, (S.z0 + S.z1) / 2 + Math.cos(a * 0.7) * 0.4 + p.k * 0.7); const sc = 0.6 + p.k * 1.5; p.s.scale.set(sc, sc, 1); p.m.opacity = 0.28 * steam * Math.sin(p.k * PI); }
     /* hands under the tap: the wrists turn over one another */
     stream.visible = wash > 0;
-    if (wash > 0) { wash -= dt; if (!near(SPOT.wash, 0.5)) wash = 0; const rig = player.rig; stream.scale.x = stream.scale.z = 1 + 0.25 * Math.sin(t * 31);
-      if (rig) { const th = player.th, f = [Math.sin(th), Math.cos(th)], r = [-Math.cos(th), Math.sin(th)], k = Math.min(1, (4.6 - wash) * 2.5, wash * 2.5), a = t * 6.5;
+    if (wash > 0) { /* the tap runs until he turns it off or steps away */ wash += dt; if (!near(SPOT.wash, 0.5)) wash = 0; const rig = player.rig; stream.scale.x = stream.scale.z = 1 + 0.25 * Math.sin(t * 31);
+      if (rig) { const th = player.th, f = [Math.sin(th), Math.cos(th)], r = [-Math.cos(th), Math.sin(th)], k = Math.min(1, wash * 2.5), a = t * 6.5;
         for (const [side, q] of [['R', 1], ['L', -1]]) { toWorld(SPOT.tap[0] + q * (0.035 + 0.02 * Math.sin(a + q)), SPOT.basinTop + 0.1 + 0.018 * Math.cos(a + q * 1.3), SPOT.tap[1] - 0.1 + 0.02 * Math.sin(a * 0.5 + q));
           _pole.set(0, -1, 0); _pole.x += r[0] * q * 0.35 - f[0] * 0.3; _pole.z += r[1] * q * 0.35 - f[1] * 0.3; armTo(rig, side, _w, _pole, k); } } }
   }
@@ -109,7 +109,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       if (near(SPOT.wash, 0.75)) return ['down', w, [SPOT.basin[0] + 0.36, SPOT.basinTop + 0.004, SPOT.basin[1] + 0.02]];
       if (near(SPOT.bed.side, 1.0)) return ['down', w, SPOT.bedside]; }
     if (!c) {
-      if (wash <= 0 && near(SPOT.wash, 0.75)) return ['wash', 'Wash your hands'];
+      if (near(SPOT.wash, 0.75)) return wash > 0 ? ['wash', 'Turn the tap off'] : ['wash', 'Wash your hands'];
       if (inShower()) return ['shower', 'Turn the shower off and step out'];
       if (byShower()) return ['shower', 'Take a shower'];
       if (near(SPOT.bed.side, 1.0) || near([SPOT.bed.foot[0] - 0.5, SPOT.bed.foot[1]], 0.9) || near([SPOT.bed.side[0], SPOT.bed.head[1] * 2 - SPOT.bed.side[1]], 1.0)) return ['sleep', day && day.night > 0.5 ? 'Sleep until morning' : 'Lie down and rest']; }
@@ -133,7 +133,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
         const sx = SPOT.sink[0] + (cup ? 0.1 - (n % 2) * 0.09 : -0.07), sy = TOP + 0.03 + (cup ? 0 : n * 0.014), sz = SPOT.sink[1] + (cup ? (n > 1 ? 0.07 : -0.03) : 0);
         it.main.position.set(sx, sy, sz); it.main.rotation.set(0, n * 1.3, 0); if (it.food) { it.food.position.set(sx, sy + (it.plateTop || 0.012), sz); it.food.rotation.set(0, 0, 0); } junk.push({ t: 1e9, sink: true, cup, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } { const old = junk.filter((j) => j.set); if (old.length >= 3) old[0].t = 0; } junk.push({ t: 1e9, set: true, objs: [it.main, it.food].filter(Boolean) }); }
-      else if (k === 'wash') { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 4.6; }
+      else if (k === 'wash') { if (wash > 0) wash = 0; else { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 0.001; } }
       else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0], fy, S.head[2] + 0.02); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
       else if (k === 'sleep') return goSleep();
       return true; },
