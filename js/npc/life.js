@@ -36,7 +36,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     /* a small table a place has named (a café table: one leg, chairs close in; the grid cannot tell it from a wall) */
     let named = null; for (const p of P.list) if (p.tops) for (const tp of p.tops) if (Math.hypot(base.x + fx * 0.1 - tp.x, base.z + fz * 0.1 - tp.z) < tp.r) named = tp;
     let open = 0; for (const d of [0.2, 0.35]) for (const o of [-0.22, 0, 0.22]) if (!P.solid(base.x + fx * d + rx * o, g + 0.3, base.z + fz * d + rz * o)) open++;   /* open underneath, but for a leg: a table, not a counter or a wall */
-    return { fwd: named ? 0.1 : -0.08, tab: named ? g + named.h : at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null };
+    return { fwd: named ? 0.1 : 0.06,   /* the cup stands a forearm's length in: nearer, the wrist had to turn in through it */ tab: named ? g + named.h : at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null };
   }
   function takeBack() { const c = carry; carry = null; if (c) { c.main.visible = true; if (c.food) c.food.scale.setScalar(1); } return c; }
   const _lip = new V(), _l2 = new V(), _pa = new V(), _e = new THREE.Euler();
@@ -62,7 +62,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (!plate) {
       /* the cup: by the chest standing, over the thigh seated; its lip to the mouth for a sip */
       H.tilt = it.tilt * 0.75;
-      if (sat && tab != null) { _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, it.fwd); _lip.y = tab + 0.068; } else if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
+      if (sat && tab != null) { _lip.copy(base).addScaledVector(_r, 0.25).addScaledVector(_f, it.fwd); _lip.y = tab + 0.068; } else if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
       _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.04;
       palmFor(H, 'R', th, _lip, _g);
       if (rig) { const off = arm('R', _g, it.w, 'offR'); H.obj = it.main; holdIn(rig, 'R', H, th, it.w); learn('R', off, dt); }
@@ -78,7 +78,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (it.food) { it.food.position.copy(it.main.position); it.food.position.y += it.plateTop || 0.012; it.food.quaternion.copy(it.main.quaternion); if (H.yaw) it.food.rotateY(H.yaw); }
       return;
     }
-    if (tab != null) { _l2.copy(base).addScaledVector(_f, -0.15); _l2.y = tab; } else _l2.copy(base).addScaledVector(_f, -0.2).addScaledVector(UP, 0.585 * hk); toHost(it.main, _l2, th);
+    if (tab != null) { _l2.copy(base).addScaledVector(_f, -0.06); _l2.y = tab; } else _l2.copy(base).addScaledVector(_f, -0.2).addScaledVector(UP, 0.585 * hk); toHost(it.main, _l2, th);
     const gone = !it.food || !it.food.visible, up = k > 0.02 && !gone;
     /* where the food's lip is: on the plate, or on its way to the mouth */
     _lip.copy(_l2).addScaledVector(UP, (it.plateTop || 0.012) + (H.lipY || 0)).addScaledVector(_f, -(H.lipR || 0)); if (up) { _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.05; }
@@ -90,7 +90,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       } else {
         /* between bites: the hands on the rim of the plate */
         /* (at a table: either side of it and nearer him, by the table's edge, so the forearms lie along the top and the elbows hang) */
-        const sp = tab != null ? 0.21 : 0.125, bk = tab != null ? -0.13 : 0;
+        const sp = tab != null ? 0.21 : 0.125, bk = tab != null ? -0.2 : 0;
         _g.copy(_l2).addScaledVector(_r, sp).addScaledVector(_f, bk).addScaledVector(UP, 0.03); learn('R', arm('R', _g, it.w, 'offR'), dt);
         _g.copy(_l2).addScaledVector(_r, -sp).addScaledVector(_f, bk).addScaledVector(UP, 0.03); learn('L', arm('L', _g, it.w, 'offL'), dt);
       }
@@ -123,7 +123,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, get carry() { return carry; }, give, takeBack,
     /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */
     table(kind) { const f = ctx.foot; if (!f.active || f.mode !== 'sat') return null; const tb = tableAhead(), th = f.st.th, b = player.w, fx = Math.sin(th), fz = Math.cos(th), rx = -Math.cos(th), rz = Math.sin(th);
-      return kind === 'coffee' ? { tab: tb.tab, x: b.x + rx * 0.2 + fx * tb.fwd, z: b.z + rz * 0.2 + fz * tb.fwd } : { tab: tb.tab, x: b.x - fx * 0.15, z: b.z - fz * 0.15 }; },
+      return kind === 'coffee' ? { tab: tb.tab, x: b.x + rx * 0.25 + fx * tb.fwd, z: b.z + rz * 0.25 + fz * tb.fwd } : { tab: tb.tab, x: b.x - fx * 0.06, z: b.z - fz * 0.06 }; },
     /* the other things he can do just now, each on its own key */
     alts() { const f = ctx.foot, out = []; if (!f.active) return out;
       if (carry && carry.eat.left > 0 && !carry.eat.busy && player.v < 0.15 && (f.mode === 'sat' || (f.mode === 'walk' && carry.kind === 'coffee'))) out.push({ key: 'E', label: carry.kind === 'coffee' ? 'Take a sip' : 'Take a bite' });
