@@ -235,7 +235,7 @@ export function roomGlass(env, o = {}) {
 function limb(a, b, r0, r1, bow = 0, seg = 4, rad = 8, flare = 0) {
   const g = new THREE.CylinderGeometry(1, 1, 1, rad, seg, true), p = g.attributes.position, uv = g.attributes.uv, d = b.clone().sub(a), len = d.length(); d.normalize();
   const ex = new THREE.Vector3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(), ez = new THREE.Vector3().crossVectors(d, ex), turns = Math.max(1, Math.round(TAU * r0 / 0.45));
-  for (let i = 0; i < p.count; i++) { const f = p.getY(i) + 0.5, r = (r0 + (r1 - r0) * f) * (1 + flare * Math.exp(-f * len * 5)), c = Math.sin(f * Math.PI) * bow, x = p.getX(i), z = p.getZ(i);
+  for (let i = 0; i < p.count; i++) { const f = p.getY(i) + 0.5, r = (r0 + (r1 - r0) * f) * (1 + flare * Math.exp(-f * len * 3.2)), c = Math.sin(f * Math.PI) * bow, x = p.getX(i), z = p.getZ(i);
     p.setXYZ(i, a.x + d.x * len * f + ex.x * (x * r + c) + ez.x * z * r, a.y + d.y * len * f + ex.y * (x * r + c) + ez.y * z * r, a.z + d.z * len * f + ex.z * (x * r + c) + ez.z * z * r); uv.setXY(i, uv.getX(i) * turns, f * len / 0.9); }
   g.computeVertexNormals(); return g.toNonIndexed();
 }
@@ -245,9 +245,9 @@ function limb(a, b, r0, r1, bow = 0, seg = 4, rad = 8, flare = 0) {
 export function tree(K, x, y, z, h = 6, seed = 1) {
   const R = rnd(seed * 7919 + 13), s = h / 6, sp = ((seed % 3) + 3) % 3, small = h < 4.6;
   const th = h * (small ? 0.44 : [0.37, 0.31, 0.42][sp]), rx = h * [0.34, 0.25, 0.38][sp], ry = h * [0.3, 0.36, 0.24][sp], cy = y + h - ry * 1.02;
-  const tint = [[1.04, 1.04, 0.86], [0.9, 0.98, 0.8], [1.16, 1.12, 0.78]][sp], lean = (R() - 0.5) * 0.22 * s, r0 = (0.085 + 0.012 * s) * s;
+  const tint = [[1.04, 1.04, 0.86], [0.9, 0.98, 0.8], [1.16, 1.12, 0.78]][sp], lean = (R() - 0.5) * 0.22 * s, r0 = (0.118 + 0.014 * s) * s, bowT = (R() < 0.5 ? -1 : 1) * (0.07 + R() * 0.1) * s;
   const base = V(x, y, z), fork = V(x + lean, y + th, z + (R() - 0.5) * 0.2 * s), top = V(x + lean * 1.3, cy + ry * 0.25, fork.z);
-  K.add('bark', limb(base, fork, r0, r0 * 0.74, lean * 0.3, 6, 10, 0.55)); K.add('bark', limb(fork, top, r0 * 0.7, r0 * 0.22, (R() - 0.5) * 0.15 * s, 4, 7));
+  K.add('bark', limb(base, fork, r0, r0 * 0.7, bowT, 8, 12, 1.0)); K.add('bark', limb(fork, top, r0 * 0.7, r0 * 0.22, (R() - 0.5) * 0.15 * s, 4, 7));
   /* the lobes of the crown: a lower ring, an upper ring, the top and the heart */
   const L = [], nl = sp === 2 ? 5 : 6, a0 = R() * TAU, flat = sp === 2 ? 0.55 : 0.82;
   for (let i = 0; i < nl; i++) { const a = a0 + (i + (R() - 0.5) * 0.5) / nl * TAU, q = 0.56 + R() * 0.1; L.push([top.x + Math.cos(a) * rx * q, cy - ry * (0.22 + R() * 0.16), top.z + Math.sin(a) * rx * q, rx * (0.47 + R() * 0.09), 1]); }
@@ -259,10 +259,10 @@ export function tree(K, x, y, z, h = 6, seed = 1) {
     const c = V(lx, ly, lz), lry = lr * flat, hue = 0.94 + R() * 0.12, lum = 0.92 + R() * 0.16;
     if (low) { const from = fork.clone().lerp(top, 0.05 + R() * 0.3), mid = from.clone().lerp(c, 0.55).setY(from.y + (c.y - from.y) * 0.45);
       K.add('bark', limb(from, mid, r0 * 0.4, r0 * 0.24, 0.08 * s, 3, 6)); K.add('bark', limb(mid, c, r0 * 0.24, r0 * 0.07, -0.06 * s, 3, 5)); }
-    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.32 : 0.42), lry * (sp === 2 ? 0.3 : 0.4), lr * (sp === 2 ? 0.32 : 0.42), seed * 31 + li, TIER ? 2 : 1));
+    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.24 : 0.3), lry * (sp === 2 ? 0.22 : 0.28), lr * (sp === 2 ? 0.24 : 0.3), seed * 31 + li, TIER ? 2 : 1));
     for (let i = 0; i < per; i++) {
-      const u = R() * 2 - 1, a = R() * TAU, sn = Math.sqrt(1 - u * u), k = 0.58 + 0.42 * Math.cbrt(R()); d.set(sn * Math.cos(a), u, sn * Math.sin(a)); if (d.y < -0.5 && R() < 0.65) continue;
-      const px = lx + d.x * lr * k, py = ly + d.y * lry * k, pz = lz + d.z * lr * k, ox = (px - top.x) / rx, oy = (py - cy) / ry, oz = (pz - top.z) / rx, deep = Math.hypot(ox, oy, oz); if (deep < 0.5) continue;
+      const u = R() * 2 - 1, a = R() * TAU, sn = Math.sqrt(1 - u * u), k = 0.42 + 0.58 * Math.cbrt(R()); d.set(sn * Math.cos(a), u, sn * Math.sin(a)); if (d.y < -0.6 && R() < 0.3) continue;
+      const px = lx + d.x * lr * k, py = ly + d.y * lry * k, pz = lz + d.z * lr * k, ox = (px - top.x) / rx, oy = (py - cy) / ry, oz = (pz - top.z) / rx, deep = Math.hypot(ox, oy, oz); if (deep < 0.34) continue;
       const sz = sz0 * (0.8 + R() * 0.5), ol = Math.hypot(ox, oy * 0.8, oz) || 1;
       up.set(d.x + (R() - 0.5) * 0.8, d.y + 0.2 + (R() - 0.5) * 0.8, d.z + (R() - 0.5) * 0.8).normalize(); ax.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(up).normalize(); bx.crossVectors(up, ax);
       const sh = (0.62 + 0.38 * Math.min(1, deep)) * (0.74 + 0.26 * (oy * 0.5 + 0.5)) * (0.9 + R() * 0.2) * lum, tw = Math.floor(R() * 4) * Math.PI / 2, ct = Math.cos(tw), st = Math.sin(tw), fl = R() < 0.5 ? -1 : 1;
