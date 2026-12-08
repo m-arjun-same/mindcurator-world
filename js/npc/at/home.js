@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { armTo } from '../people.js';
 import { SPOT } from '../../in/home.js';
+import { menu as cards } from '../menu.js';
 
 const PI = Math.PI, V = THREE.Vector3;
 
@@ -41,8 +42,13 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   const spray = []; for (let i = 0; i < 7; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); spray.push({ s, m }); }
   let shower = 0, showerOn = false, steam = 0, wash = 0;
   const inShower = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > S.x0 + 0.1 && pl.x < S.x1 && pl.z > S.z0 && pl.z < S.z1 - 0.1;
+  /* the tray is too small a place for the walker to find his own way about in, so he is stepped in under the head and stepped out again:
+     from the open front, and back to it when the water stops, when he turns it off, or as soon as he presses to walk */
+  const OUT = [(S.x0 + S.x1) / 2 + 0.05, S.z1 + 0.22], byShower = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > S.x0 + 0.1 && pl.x < S.x1 + 0.2 && pl.z >= S.z1 - 0.1 && pl.z < S.z1 + 0.75;
+  function stepOut() { showerOn = false; const p = toWorld(OUT[0], fy, OUT[1]); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; }
   function tickWater(dt) {
-    if (showerOn) { shower -= dt; if (shower <= 0 || !inShower()) showerOn = false; }
+    if (inShower() && foot.mode === 'walk') { if (showerOn) shower -= dt; if (!showerOn || shower <= 0 || Math.abs(foot.input.mx) > 0.3 || Math.abs(foot.input.my) > 0.3) stepOut(); }
+    else if (showerOn) showerOn = false;
     steam += ((showerOn ? 1 : 0) - steam) * Math.min(1, dt * (showerOn ? 0.9 : 0.2));
     rain.visible = drops.visible = showerOn;
     { const [hx, hy, hz] = S.head; spray.forEach((p, i) => { p.s.visible = showerOn; if (!showerOn) return; const f = i / 6, y = i === 6 ? fy + 0.12 : hy - 0.12 - f * 1.5, sc = i === 6 ? 0.95 : 0.3 + f * 0.42; p.s.position.set(hx + Math.sin(t * 3 + i) * 0.01, y, hz); p.s.scale.set(sc, i === 6 ? 0.3 : 0.5, 1); p.m.opacity = (i === 6 ? 0.5 : 0.2) * Math.min(1, steam * 3 + 0.4); }); }
@@ -77,19 +83,22 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     else if (s.ph === 2 && s.t > 6.0) { s.ph = 3; veil.style.opacity = '0'; }
     else if (s.ph === 3 && s.t > 7.8) { foot.wake(); foot.st.th = yaw + PI; sleep = null; } }
 
+  /* he steps up to a fixture: as near the spot as he can stand and still walk away from (never into the fixture's own edge, where he would be held fast) */
+  function stepTo(lx, lz, th) { const cx = pl.x, cz = pl.z; for (let k = 0; k <= 1.0001; k += 0.04) { const p = toWorld(lx + (cx - lx) * k, fy, lz + (cz - lz) * k), g = foot.stand(p.x, p.z, p.y); if (g === g) { foot.st.x = p.x; foot.st.z = p.z; if (th != null) foot.st.th = th; return true; } } if (th != null) foot.st.th = th; return false; }
   const what = () => {
     if (!player.on || Math.abs(pl.y - fy) > 0.6) return null; const c = life.carry;
     if (food) {
       if (ready && !c && atRun(ready.x, 0.9)) return ['take', ready.kind === 'coffee' ? 'Take the coffee' : 'Take the burger'];
       if (c && atRun(SPOT.sink[0], 0.8)) return ['sink', c.kind === 'coffee' ? 'Leave the cup in the sink' : 'Leave the plate in the sink'];
-      if (!c && !job && !ready) { if (atRun(SPOT.coffee[0], 0.7)) return ['coffee', 'Make a coffee']; if (atRun(SPOT.hob[0], 0.7)) return ['burger', 'Cook a burger']; } }
+      if (!c && !job && !ready && (atRun(SPOT.coffee[0], 0.7) || atRun(SPOT.hob[0], 0.7))) return ['menu', 'Choose what to make']; }
     if (c) {   /* something in his hand: it can be set down by the basin or on the bedside table */
       const w = c.kind === 'coffee' ? 'Put the cup down' : 'Put the plate down';
       if (near(SPOT.wash, 0.75)) return ['down', w, [SPOT.basin[0] + 0.36, SPOT.basinTop + 0.004, SPOT.basin[1] + 0.02]];
       if (near(SPOT.bed.side, 1.0)) return ['down', w, SPOT.bedside]; }
     if (!c) {
       if (wash <= 0 && near(SPOT.wash, 0.75)) return ['wash', 'Wash your hands'];
-      if (inShower()) return showerOn ? ['shower', 'Turn the shower off'] : ['shower', 'Take a shower'];
+      if (inShower()) return ['shower', 'Turn the shower off and step out'];
+      if (byShower()) return ['shower', 'Take a shower'];
       if (near(SPOT.bed.side, 1.0) || near([SPOT.bed.foot[0] - 0.5, SPOT.bed.foot[1]], 0.9) || near([SPOT.bed.side[0], SPOT.bed.head[1] * 2 - SPOT.bed.side[1]], 1.0)) return ['sleep', day && day.night > 0.5 ? 'Sleep until morning' : 'Lie down and rest']; }
     return null; };
 
@@ -102,15 +111,15 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       tickWater(dt); if (sleep) tickSleep(dt); },
     hint() { const w = what(); return w ? w[1] : ''; },
     act() { const w = what(); if (!w) return false; const k = w[0];
-      if (k === 'coffee') makeCoffee(); else if (k === 'burger') cookBurger();
+      if (k === 'menu') cards.open({ title: 'In your kitchen', note: 'Choose one and it is made here on the worktop.', items: [{ key: 'coffee', name: 'Coffee', line: 'From the machine' }, { key: 'burger', name: 'Burger', line: 'Cooked on the griddle' }], pick(x) { if (!alive || job || ready || life.carry) return; if (x === 'coffee') makeCoffee(); else cookBurger(); } });
       else if (k === 'take') { const r = ready; ready = null; const N = 5; if (r.fd) G.attach(r.fd.group);
         life.give({ kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n: N, bite: (left) => { if (r.kind === 'coffee') r.main.setLevel(left / N); else { r.fd.setEaten(1 - left / N); if (left <= 0) r.fd.group.visible = false; } } }); }
       else if (k === 'sink') { const it = life.takeBack(); it.main.position.set(SPOT.sink[0], TOP + 0.03, SPOT.sink[1]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(SPOT.sink[0], TOP + 0.03 + (it.plateTop || 0.012), SPOT.sink[1]); it.food.rotation.set(0, 0, 0); } junk.push({ t: 8, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } junk.push({ t: 600, objs: [it.main, it.food].filter(Boolean) }); }
-      else if (k === 'wash') { const p = toWorld(SPOT.wash[0], fy, SPOT.wash[1]); foot.st.x = p.x; foot.st.z = p.z; foot.st.th = yaw; wash = 4.6; }
-      else if (k === 'shower') { showerOn = !showerOn; shower = 14; if (showerOn) { /* he steps under the head, facing the way out */ const p = toWorld(S.head[0] - 0.1, fy, S.head[2]); foot.st.x = p.x; foot.st.z = p.z; foot.st.th = yaw; } }
+      else if (k === 'wash') { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 4.6; }
+      else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0] - 0.1, fy, S.head[2] + 0.1); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
       else if (k === 'sleep') return goSleep();
       return true; },
-    dispose() { alive = false; if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
+    dispose() { alive = false; cards.close(); if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
   };
 }

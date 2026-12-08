@@ -16,6 +16,7 @@ import { solids } from './solids.js';
 import { createLife } from './npc/life.js';
 import { brain, mountBrains } from './npc/brain.js';
 import { buildHome } from './home.js';
+import { createResume } from './resume.js';
 import { createDay } from './daynight.js';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
@@ -49,6 +50,7 @@ async function boot() {
   const foot = await createFoot(env, drive, car);
   const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
   const life = createLife(env, { foot, drive, places, solids, q, day });   /* the people in the places, and what the player carries */
+  const resume = createResume({ drive, foot, day, life, places, lifts });
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const chk = () => (loaded >= total ? res() : setTimeout(chk, 80)); chk(); });
@@ -62,7 +64,7 @@ async function boot() {
     if (ui.pageOpen()) return;
     if (foot.active) { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 0; foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run; }
     if (drive.docked && drive.input.gas > 0 && (W.state === 'docked' || W.state === 'parked')) leave();
-    if (driving) { foot.update(dt); life.update(dt); day.update(dt); }
+    if (driving) { foot.update(dt); life.update(dt); day.update(dt); resume.tick(dt); }
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st);
     env.render(); frames++;
@@ -84,11 +86,12 @@ async function boot() {
   await ui.reveal();
   W.state = 'start';
   mountBrains();
-  const go = () => { W.state = 'driving'; driving = true; if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); };
+  const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
+  resume.mount();
   ui.start(go, () => ui.page(true));
 
   /* hooks for checking the build in a headless browser */
-  Object.assign(W, { brain, home, life, lifts, leds, q, drive, car, env, foot, studio, places, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
+  Object.assign(W, { resume, brain, home, life, lifts, leds, q, drive, car, env, foot, studio, places, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
   if (qs.get('autostart')) ui.skipStart();
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */

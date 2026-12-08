@@ -14,7 +14,7 @@ import { subtitle } from './voice.js';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 export const MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
-const CAP = 8, TPM = 5200, BUDGET = 240, COOL_LIMIT = 45, COOL_FAIL = 60;   /* calls and (roughly counted) tokens a minute, calls a visit, seconds of rest after a refusal */
+const CAP = 8, TPM = 7000, BUDGET = 240, COOL_LIMIT = 45, COOL_FAIL = 60;   /* calls and (roughly counted) tokens a minute, calls a visit, seconds of rest after a refusal */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const relay = (() => { try { return new URLSearchParams(location.search).get('ai') || (window.MC && MC.AI) || ''; } catch (e) { return ''; } })();

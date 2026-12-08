@@ -155,9 +155,9 @@ export function embody(o) {
   async function sitDown() { const all = (o.seats ? o.seats() : []).map((s) => { const q = toL(_a.set(s.x, s.y, s.z)), f = toL(_a.set(s.x + Math.sin(s.th), s.y, s.z + Math.cos(s.th))); return { s, x: q[0], y: q[1], z: q[2], th: Math.atan2(f[0] - q[0], f[2] - q[2]) }; }).filter((c) => Math.abs(c.y - pl.y) < 0.6 && Math.abs(c.y - P.pos.y) < 0.9 && Math.hypot(c.x - pl.x, c.z - pl.z) > 0.45 && Math.hypot(c.x - pl.x, c.z - pl.z) < 4.5 && !(o.taken && o.taken(c.x, c.z)));
     all.sort((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(b.x - pl.x, b.z - pl.z));
     for (const c of all.slice(0, 4)) { let w = null; for (const r of [0.45, 0.7, 0.95, 1.2]) { let bd = 1e9; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; if (!clear(x, z, c.y) || Math.abs(yAt(x, z, c.y) - c.y) > 0.05 || Math.hypot(x - pl.x, z - pl.z) < 0.6) continue; const f = find(P.pos.x, P.pos.y, P.pos.z, x, c.y, z, 2500); if (f && f.length < bd) { bd = f.length; w = f; } } if (w) break; } if (!w) continue; c.from = w[w.length - 1]; w.push([c.x, c.y, c.z]); stop(); mode = 'sit'; const g = gen; trackOwn(); pushOwn([c.x, c.y, c.z]);
-      try { await P.go(w, P.pace); if (g !== gen) return; await P.turn(c.th); if (g !== gen) return; P.seated = true; seat = c.s; seatFrom = c.from; if (o.seatUse) o.seatUse(c.s, true); P.look = eye; await P.once('Sit down'); } catch (e) {} return; }
+      try { const last = w.pop(); await P.go(w, P.pace); if (g !== gen) return; { /* the last step is into the seat itself: a sofa is solid to the walker */ const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { await P.go([last], P.pace * 0.8); } finally { P.wall = wl; P.blocked = bl; } } if (g !== gen) return; await P.turn(c.th); if (g !== gen) return; P.seated = true; seat = c.s; seatFrom = c.from; if (o.seatUse) o.seatUse(c.s, true); P.look = eye; await P.once('Sit down'); } catch (e) {} return; }
     ev.push('There is no free seat near the visitor that you can get to.'); }
-  async function standUp() { if (!P.seated) return; P.seated = false; try { await P.once('Stand up'); if (seatFrom) await P.go([seatFrom], P.pace); } catch (e) {} if (seat && o.seatUse) o.seatUse(seat, false); seat = null; seatFrom = null; if (mode === 'sit') mode = 'stay'; }
+  async function standUp() { if (!P.seated) return; P.seated = false; try { await P.once('Stand up'); if (seatFrom) { const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { await P.go([seatFrom], P.pace); } finally { P.wall = wl; P.blocked = bl; } } } catch (e) {} if (seat && o.seatUse) o.seatUse(seat, false); seat = null; seatFrom = null; if (mode === 'sit') mode = 'stay'; }
   /* a clear spot about d from the visitor, tried on the side they are already on first */
   function spotBy(d, spread) { const ax = P.pos.x - pl.x, az = P.pos.z - pl.z, base = Math.atan2(ax, az); for (const da of spread) { const x = pl.x + Math.sin(base + da) * d, z = pl.z + Math.cos(base + da) * d; if (free(x, z, P.pos.y) && lineFree(P.pos.x, P.pos.z, x, z, P.pos.y)) return [x, z]; } return null; }
 
@@ -292,7 +292,7 @@ export function embody(o) {
         if (on && sf && d < 5 && r < 0.6) P.look = eye; else if (ks.length && r < 0.85) { const s = spots[ks[Math.floor(Math.random() * ks.length)]]; if (s.at) P.look = new V(s.at[0], (s.y == null ? P.pos.y : s.y) + (s.lookY || 1.5), s.at[1]); } else P.look = null; }
     },
     dispose() { alive = false; api.end(); if (o.ring) o.ring.off = false; if (seat && o.seatUse) o.seatUse(seat, false); const L = myLift(); if (L && (inLift || aboard)) L.release(); },
-    spots, find, dbg: { gap, steps, landing, clear, free, yAt, narrow, sitDown, besideVisitor, pl }, bad: () => narrow(P.pos.x, P.pos.z, P.pos.y), get seated() { return P.seated; }, get inLift() { return inLift || liftJob; }
+    spots, find, clear, dbg: { gap, steps, landing, clear, free, yAt, narrow, sitDown, besideVisitor, pl }, bad: () => narrow(P.pos.x, P.pos.z, P.pos.y), get seated() { return P.seated; }, get inLift() { return inLift || liftJob; }
   };
   return api;
 }

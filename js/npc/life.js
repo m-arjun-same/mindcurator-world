@@ -30,6 +30,14 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       can: () => player.on && player.v < 0.15 && (it.kind === 'coffee' || player.seated),
       hand: (k, tilt) => { it.k = k; it.tilt = tilt; }, bite: (left) => it.bite(left) });
   }
+  /* seated at a table, what he has stands on it, not on his lap: is there a top in front of him at table height? { tab: its height (world) or null, fwd } */
+  function tableAhead() {
+    const f = ctx.foot, th = f.st.th, base = player.w, P = ctx.places, g = f.st.g, fx = Math.sin(th), fz = Math.cos(th), rx = -Math.cos(th), rz = Math.sin(th), at = (d, y) => P.solid(base.x + fx * d, g + y, base.z + fz * d);
+    /* a small table a place has named (a café table: one leg, chairs close in; the grid cannot tell it from a wall) */
+    let named = null; for (const p of P.list) if (p.tops) for (const tp of p.tops) if (Math.hypot(base.x + fx * 0.1 - tp.x, base.z + fz * 0.1 - tp.z) < tp.r) named = tp;
+    let open = 0; for (const d of [0.2, 0.35]) for (const o of [-0.22, 0, 0.22]) if (!P.solid(base.x + fx * d + rx * o, g + 0.3, base.z + fz * d + rz * o)) open++;   /* open underneath, but for a leg: a table, not a counter or a wall */
+    return { fwd: named ? 0.1 : -0.08, tab: named ? g + named.h : at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null };
+  }
   function takeBack() { const c = carry; carry = null; if (c) { c.main.visible = true; if (c.food) c.food.scale.setScalar(1); } return c; }
   const _lip = new V(), _l2 = new V(), _pa = new V(), _e = new THREE.Euler();
   /* one arm of the player's to a palm point (world), what was learnt last frame about wrist and palm carried over */
@@ -44,10 +52,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     it.eat.tick(dt);
     const sat = player.seated, base = player.w, hk = (f.who.height || 1.77) / 1.77, kind = it.kind, plate = kind !== 'coffee';
     /* seated at a table, what he has stands on it, not on his lap: is there a top in front of him at table height? */
-    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); { /* a small table a place has named (a café table: one leg, chairs close in; the grid cannot tell it from a wall) */
-      let named = null; for (const p of P.list) if (p.tops) for (const tp of p.tops) if (Math.hypot(base.x + _f.x * 0.1 - tp.x, base.z + _f.z * 0.1 - tp.z) < tp.r) named = tp;
-      let open = 0; for (const d of [0.2, 0.35]) for (const o of [-0.22, 0, 0.22]) if (!P.solid(base.x + _f.x * d + _r.x * o, g + 0.3, base.z + _f.z * d + _r.z * o)) open++;   /* open underneath, but for a leg: a table, not a counter or a wall */
-      it.fwd = named ? 0.1 : -0.08; it.tab = named ? g + named.h : at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null; } }
+    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const tb = tableAhead(); it.fwd = tb.fwd; it.tab = tb.tab; }
     const tab = sat ? it.tab : null;
     it.w = Math.min(1, it.w + dt * 3);
     /* at a table he leans in over his plate a little */
@@ -114,7 +119,10 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (FULL) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
       bar.tick();
     },
-    get scene() { return scene && scene.live; }, get carry() { return carry; }, give, takeBack,
+    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, get carry() { return carry; }, give, takeBack,
+    /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */
+    table(kind) { const f = ctx.foot; if (!f.active || f.mode !== 'sat') return null; const tb = tableAhead(), th = f.st.th, b = player.w, fx = Math.sin(th), fz = Math.cos(th), rx = -Math.cos(th), rz = Math.sin(th);
+      return kind === 'coffee' ? { tab: tb.tab, x: b.x + rx * 0.2 + fx * tb.fwd, z: b.z + rz * 0.2 + fz * tb.fwd } : { tab: tb.tab, x: b.x - fx * 0.15, z: b.z - fz * 0.15 }; },
     /* the other things he can do just now, each on its own key */
     alts() { const f = ctx.foot, out = []; if (!f.active) return out;
       if (carry && carry.eat.left > 0 && !carry.eat.busy && player.v < 0.15 && (f.mode === 'sat' || (f.mode === 'walk' && carry.kind === 'coffee'))) out.push({ key: 'E', label: carry.kind === 'coffee' ? 'Take a sip' : 'Take a bite' });

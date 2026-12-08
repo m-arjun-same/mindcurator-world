@@ -11,7 +11,7 @@ const fy = H.F + 0.02;
 export const SPOT = { fy,
   counter: fy + 0.92, coffee: [-4.65, -3.98], hob: [-1.55, -3.95], sink: [-3.2, -3.93],
   basin: [3.1, -0.86], tap: [3.1, -0.74], basinTop: fy + 0.86, wash: [3.1, -1.36],
-  shower: { x0: 4.02, x1: 5.24, z0: -4.24, z1: -3.02, head: [5.02, fy + 2.06, -3.63] },
+  shower: { x0: 4.02, x1: 5.24, z0: -4.24, z1: -3.02, head: [4.8, fy + 2.06, -3.63] },
   bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.97, fy + 0.462, 2.15] };
 
 /* a house plant in a pot: a rosette of stalked leaves, the inner ones upright, the outer ones arching over; (x, y, z) is the middle of the pot's rim */
@@ -111,10 +111,10 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.box('tileW', x1 - xi - 0.07, 2.1, 0.012, (xi + x1) / 2 + 0.03, fy + 1.05, z0 + 0.007); K.box('tileW', 0.012, 2.1, zi - z0 - 0.07, x1 - 0.007, fy + 1.05, (z0 + zi) / 2 - 0.03); K.box('tileW', x1 - xi - 0.07, 1.25, 0.012, (xi + x1) / 2 + 0.03, fy + 0.625, zi - 0.067);
     for (let y = 0.3; y < 2.1; y += 0.3) { K.box('grout', x1 - xi - 0.07, 0.004, 0.002, (xi + x1) / 2 + 0.03, fy + y, z0 + 0.0142); K.box('grout', 0.002, 0.004, zi - z0 - 0.07, x1 - 0.0142, fy + y, (z0 + zi) / 2 - 0.03); }
     for (let x = xi + 0.4; x < x1; x += 0.6) K.box('grout', 0.004, 2.1, 0.002, x, fy + 1.05, z0 + 0.0142); for (let z = z0 + 0.4; z < zi; z += 0.6) K.box('grout', 0.002, 2.1, 0.004, x1 - 0.0142, fy + 1.05, z);
-    /* the shower: a low tray, a frosted screen with a steel edge, a fixed head on an arm, a mixer, a drain */
+    /* the shower: a low tray, one frosted screen with a steel edge on the room side, open across the front to walk in, a fixed head on an arm, a mixer, a drain */
     K.box('tray', S.x1 - S.x0, 0.035, S.z1 - S.z0, (S.x0 + S.x1) / 2, fy + 0.0175, (S.z0 + S.z1) / 2); K.cyl('inox', 0.045, 0.045, 0.004, (S.x0 + S.x1) / 2, fy + 0.037, (S.z0 + S.z1) / 2, 18);
-    K.box('frost', 0.012, 1.98, S.z1 - S.z0, S.x0, fy + 0.035 + 0.99, (S.z0 + S.z1) / 2); K.box('frost', 0.5, 1.98, 0.012, S.x1 - 0.25, fy + 0.035 + 0.99, S.z1);
-    K.box('chrome', 0.02, 2.0, 0.02, S.x0, fy + 1.03, S.z1); K.box('chrome', 0.02, 0.02, S.z1 - S.z0, S.x0, fy + 2.03, (S.z0 + S.z1) / 2); K.box('chrome', 0.5, 0.02, 0.02, S.x1 - 0.25, fy + 2.03, S.z1); K.box('chrome', 0.02, 2.0, 0.02, S.x1 - 0.5, fy + 1.03, S.z1);
+    K.box('frost', 0.012, 1.98, S.z1 - S.z0, S.x0, fy + 0.035 + 0.99, (S.z0 + S.z1) / 2);
+    K.box('chrome', 0.02, 2.0, 0.02, S.x0, fy + 1.03, S.z1); K.box('chrome', 0.02, 0.02, S.z1 - S.z0, S.x0, fy + 2.03, (S.z0 + S.z1) / 2);
     { const [hx, hy, hz] = S.head; const g = new THREE.CylinderGeometry(0.011, 0.011, x1 - hx, 10); g.rotateZ(PI / 2); g.translate((hx + x1) / 2, hy + 0.03, hz); K.add('chrome', g); K.cyl('chrome', 0.1, 0.1, 0.012, hx, hy, hz, 28); K.cyl('chrome', 0.012, 0.012, 0.04, hx, hy + 0.02, hz, 10);
       K.box('chrome', 0.02, 0.1, 0.16, x1 - 0.022, fy + 1.15, hz); { const g2 = new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12); g2.rotateZ(PI / 2); g2.translate(x1 - 0.06, fy + 1.15, hz); K.add('chrome', g2); }
       K.box('inox', 0.1, 0.02, 0.3, x1 - 0.062, fy + 1.0, S.z0 + 0.25); K.cyl('cabL', 0.028, 0.028, 0.16, x1 - 0.06, fy + 1.09, S.z0 + 0.18, 12); K.cyl('throwB', 0.028, 0.028, 0.13, x1 - 0.06, fy + 1.075, S.z0 + 0.3, 12); }

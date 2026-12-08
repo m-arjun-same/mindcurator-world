@@ -29,9 +29,10 @@ export async function createCharacter(env) {
   /* his shadow: a soft dark pool under the feet, leaning away from the sun. The sun's shadow map is far too coarse to draw a person; it made a row of blocks. */
   const blob = softBlob(); env.scene.add(blob); const cast = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); cast(cur.group);
   const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), eye: (v) => (cur.eye ? cur.eye(v) : null), dispose: () => cur.dispose() };
-  api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
+  /* the real one is fetched when the drive begins, not while the start screen is still loading */
+  api.load = () => api.loaded || (api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
     const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
-  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; });
+  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; }));
   return api;
 }
 
