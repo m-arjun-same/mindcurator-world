@@ -16,6 +16,8 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const fy = LV.Y0 + 0.04, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const ID = 'build', TOP = fy + 1.09, BAR = fy + 0.918, TABLE = fy + 0.775, AX = 2.06;   /* counter top, back bar top, table top, the aisle behind the counter */
   const pl = new V(), eye = new V(), _v = new V(), _w = new V(); let alive = true, t = 0;
+  /* the two small tables at the glass, named so that what is carried to them is set down on them (see life.js) */
+  place.tops = [[-4.25, 2.2], [1.45, 2.2]].map(([x, z]) => { const w = host.localToWorld(new V(x, fy, z)); return { x: w.x, z: w.z, r: 0.42, h: 0.762 }; });
   const run = (f) => f().catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('build life: ' + (e && e.message || e)); } });
   const inRoom = () => player.on && pl.x > -5.5 && pl.x < 2.9 && pl.z > -4.2 && pl.z < 3.25 && Math.abs(pl.y - fy) < 0.7;
   const dist = (P) => Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z);
@@ -193,6 +195,6 @@ export default async function ({ env, host, place, people, voice, food, player, 
       if (greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4) { tourAsk = true; return true; }
       return false;
     },
-    dispose() { alive = false; voice.stop(); food.dispose(); for (const r of rings) solids.remove([r.c]); for (const p of all) p.dispose(); menu.dispose(); host.remove(G); }
+    dispose() { alive = false; place.tops = null; voice.stop(); food.dispose(); for (const r of rings) solids.remove([r.c]); for (const p of all) p.dispose(); menu.dispose(); host.remove(G); }
   };
 }

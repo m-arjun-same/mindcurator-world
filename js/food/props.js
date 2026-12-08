@@ -484,10 +484,11 @@ export function createFood(env) {
     const set = (c) => (o) => o.copy(c);
     return [
       { name: 'bunBottom', skin: 'm', cutA: 'm', R: (p) => 0.056 * (1 + 0.02 * Math.sin(2 * p + 0.5) + 0.012 * Math.sin(5 * p)), uv: 16,
-        top: () => yb, bot: (x, z, dn) => 0.013 * (1 - Math.pow(1 - Math.pow(dn, 3.2), 0.45)), rt: [1], rb: [0.72, 0.9, 1], botSkin: true, crispTop: true, topInCut: true,
-        cTop: set(BC.crumb), cBot: (o, x, z, dn) => mixc(BC.bunBase, BC.crustLow, sstep(0.7, 1, dn), o), cSide: set(BC.crustLow), cut: [[0, BC.crumb], [0.82, BC.crumb], [1, BC.bunBase]] },
+        top: () => yb, bot: (x, z, dn) => 0.013 * (1 - Math.pow(1 - Math.pow(dn, 3.2), 0.45)), rt: [0.6, 0.82, 0.93, 1], rb: [0.72, 0.9, 1], botSkin: true, crispTop: true, topInCut: true,
+        /* the cut face is pale crumb only in the middle; out by the rim it is toasted and lies in the patty's shadow, so no pale ring shows in the gap */
+        cTop: (o, x, z, dn) => mixc(BC.crumb, BC.bunBase, sstep(0.55, 0.9, dn), o).multiplyScalar(1 - 0.5 * sstep(0.7, 1, dn)), cBot: (o, x, z, dn) => mixc(BC.bunBase, BC.crustLow, sstep(0.7, 1, dn), o), cSide: set(BC.crustLow), cut: [[0, BC.crumb], [0.82, BC.crumb], [1, BC.bunBase]] },
       { name: 'patty', skin: 'm', cutA: 'm', R: (p) => 0.0575 * (1 + 0.03 * Math.sin(3 * p + 1) + 0.02 * Math.sin(7 * p + 2)), uv: 30,
-        top: (x, z, dn) => yp - 0.0045 * Math.pow(dn, 5) + 0.0016 * (fbm(x * 110, z * 110) - 0.5), bot: (x, z, dn) => yb + 0.004 * Math.pow(dn, 5), rt: [0.6, 0.88, 1], rb: [1], botSkin: true,
+        top: (x, z, dn) => yp - 0.0045 * Math.pow(dn, 5) + 0.0016 * (fbm(x * 110, z * 110) - 0.5), bot: (x, z, dn) => yb + 0.0018 * Math.pow(dn, 5), rt: [0.6, 0.88, 1], rb: [1], botSkin: true,
         cTop: (o, x, z) => mixc(BC.patty, BC.pattyDark, fbm(x * 140 + 5, z * 140), o), cBot: set(BC.patty), cSide: set(BC.patty), cut: [[0, BC.pattySear], [0.2, BC.pattyIn], [0.8, BC.pattyIn], [1, BC.pattySear]] },
       { name: 'cheese', skin: 'g', cutA: 'g', R: (p) => { const a = p + 0.35, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return 0.05 / Math.pow(Math.pow(c, 6) + Math.pow(s, 6), 1 / 6); }, uv: 8,
         top: (x, z) => { const d = Math.hypot(x, z), e = Math.max(0, d - 0.054); return yc - 0.0125 * (1 - Math.exp(-e / 0.005)); }, bot: (x, z) => { const d = Math.hypot(x, z), e = Math.max(0, d - 0.054); return yc - 0.0024 - 0.0125 * (1 - Math.exp(-e / 0.005)); },

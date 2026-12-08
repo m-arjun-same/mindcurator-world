@@ -10,7 +10,7 @@ import { FULL } from '../life.js';
 
 const V = THREE.Vector3;
 
-export async function hostScene({ host, place, people, voice, player, solids }, cfg) {
+export async function hostScene({ env, host, place, people, voice, player, solids }, cfg) {
   const fy = cfg.fy, ID = cfg.id, R = cfg.room, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const pl = new V(), eye = new V(), _w = new V(), _v = new V(); let alive = true, t = 0;
   const own = [];
@@ -57,17 +57,31 @@ export async function hostScene({ host, place, people, voice, player, solids }, 
     const kR = at(0.085, (d.reach || 0.47) - 0.05), kL = at(-0.085, (d.reach || 0.47) - 0.05), ph = Math.random() * 9;
     run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); P.look = Math.abs(pl.y - dy) < 1 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < (d.see || 2.6) && Math.random() < 0.6 ? eye : new V(c[0], d.top + 0.12, c[1]); } });
     P.look = new V(c[0], d.top + 0.12, c[1]);
-    return { P, tick() { const a = t * 7 + ph, burst = Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
+    return { P, d, tick(dt) { if (this.off) { if (this.shut) { lid.rotation.x += (1.56 - lid.rotation.x) * Math.min(1, (dt || 0.016) * 3.5); pane.visible = lid.rotation.x < 0.9; } return; } const a = t * 7 + ph, burst = Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
       P.held.R.tap = P.held.L.tap = burst;
       P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
       P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; };
   const typists = staff.map((P, i) => typist(P, desks[i]));
-  const wake = () => { for (const d of later) if (!d.asked && player.on && (pl.y > (d.fy == null ? fy : d.fy) - d.far || t > 14)) {   /* or once the ground floor has settled: fetched quietly, so nobody appears from nowhere on the stair */ d.asked = true;
+  /* closing time with the visitor still in the building: each of them shuts the laptop, gets up, and goes; by the door if the
+     way to it is clear, otherwise once the visitor is looking elsewhere. Nobody vanishes while watched. */
+  let left = false; const _n = new V();
+  const seen = (P) => { if (!env || !env.camera || !player.on) return false; P.rig.B.Head.getWorldPosition(_n); if (_n.distanceTo(env.camera.position) > 28) return false; _n.project(env.camera); return _n.z > -1 && _n.z < 1 && Math.abs(_n.x) < 1.15 && Math.abs(_n.y) < 1.25; };
+  const clear = (ax, az, bx, bz, k0) => { const dx = bx - ax, dz = bz - az, n = Math.hypot(dx, dz); for (let k = k0; k < n - 0.3; k += 0.25) if (M.wall(ax + dx * k / n, az + dz * k / n)) return false; return true; };
+  /* a way from where he stands to the door: straight, or round the end of his desk by one of a ring of points about him */
+  const wayOut = (P) => { const x = P.pos.x, z = P.pos.z, D = mc.door; if (clear(x, z, D[0], D[1], 0.5)) return [[D[0], P.pos.y, D[1]]];
+    for (const r of [1.2, 1.8, 2.6]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, mx = x + Math.sin(a) * r, mz = z + Math.cos(a) * r; if (!M.wall(mx, mz) && clear(x, z, mx, mz, 0.5) && clear(mx, mz, D[0], D[1], 0)) return [[mx, P.pos.y, mz], [D[0], P.pos.y, D[1]]]; }
+    return null; };
+  const leave = (s) => run(async () => { const P = s.P; await P.wait(Math.random() * 6); s.off = true; P.look = null; P.drop('R'); P.drop('L'); P.hold('R', null); P.hold('L', null); await P.wait(0.5); s.shut = true; await P.wait(1.2);
+    if (P.seated) { P.seated = false; await P.once('Stand up'); } P.loop = 'idle';
+    const same = Math.abs((s.d.fy == null ? fy : s.d.fy) - fy) < 0.5;
+    for (let i = 0; i < 600 && seen(P); i++) { if (i === 1 && same) { const w = wayOut(P); if (w) { await P.go(w); break; } } await P.wait(0.5); }
+    P.dispose(); });
+  const wake = () => { for (const d of later) if (!d.asked && !left && !(day && !day.work) && player.on && (pl.y > (d.fy == null ? fy : d.fy) - d.far || t > 14)) {   /* or once the ground floor has settled: fetched quietly, so nobody appears from nowhere on the stair */ d.asked = true;
     people.spawn({ model: d.model, host: G, height: d.height || 1.7 }).then((P) => { if (!alive) { P.dispose(); return; } got.push(P); staff.push(P); typists.push(typist(P, d)); }).catch((e) => { if (e !== CANCEL) console.error(e); }); } };
 
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G },
-    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); if (later.length) wake(); for (const s of typists) { s.tick(); s.P.tick(dt); }
+    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
       _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
     hint: () => can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
     dispose() { alive = false; voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };

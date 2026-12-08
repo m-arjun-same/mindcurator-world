@@ -47,7 +47,7 @@ export function createDay(env, foot) {
         float up = clamp(d.y, 0.0, 1.0), toSun = max(dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0), sd = max(dot(d, uSun), 0.0);
         /* dusk and dawn: a warm band low towards the sun, mauve away from it, deepening blue overhead */
         vec3 hz = mix(vec3(0.42, 0.36, 0.46), vec3(1.25, 0.52, 0.2), pow(toSun, 2.0)), zn = vec3(0.07, 0.13, 0.32);
-        vec3 dk = mix(hz, zn, pow(up, 0.42)); dk += vec3(1.3, 0.55, 0.18) * pow(sd, 14.0) * 0.9;
+        vec3 dk = mix(hz, zn, pow(up, mix(0.42, 0.62, pow(toSun, 2.0)))); dk += vec3(1.3, 0.55, 0.18) * (pow(sd, 14.0) * 0.9 + pow(sd, 3.0) * 0.28);   /* towards the sun the warm band stands taller */
         /* night: near black overhead, a faint glow from the city low down, stars, a moon */
         vec3 nt = mix(vec3(0.085, 0.075, 0.085), vec3(0.008, 0.012, 0.03), pow(up, 0.45));
         vec3 sp = d * 330.0, g = floor(sp), f = fract(sp) - 0.5; float st = hash(g);
@@ -60,7 +60,7 @@ export function createDay(env, foot) {
         float own = smoothstep(0.90, 0.985, dot(p, uSun0)) * (1.0 - uDay);
         vec3 sky = mix(dk, pd, clamp(uDay * (1.0 - own) + 0.22 * (1.0 - uDay) * (1.0 - own) * smoothstep(0.25, 0.6, lum.r), 0.0, 1.0));
         /* the sun's disc, once the photograph's no longer stands for it */
-        sky += vec3(1.6, 1.05, 0.6) * (smoothstep(0.99986, 0.99993, sd) * 3.0 + pow(sd, 600.0) * 0.6) * (1.0 - uDay) * (1.0 - uNight) * smoothstep(-0.02, 0.01, d.y);
+        sky += vec3(1.6, 1.05, 0.6) * (smoothstep(0.99962, 0.99982, sd) * 3.0 + pow(sd, 600.0) * 0.8 + pow(sd, 90.0) * 0.3) * (1.0 - uDay) * (1.0 - uNight) * smoothstep(-0.02, 0.01, d.y);
         sky = mix(sky, nt + lum * vec3(0.5, 0.6, 0.9) * 0.02, uNight);
         gl_FragColor = vec4(sky, 1.0);
         #include <tonemapping_fragment>
@@ -90,7 +90,7 @@ export function createDay(env, foot) {
   const panes = (() => { const N = 16, P = 40, c = document.createElement('canvas'); c.width = c.height = N * P; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N * P, N * P); let s = 99; const R = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (let y = 0; y < N; y++) { const busy = R(), warmF = R() < 0.7; let run = 0, l = 0, warm = true;
       for (let x = 0; x < N; x++) {
-        if (run <= 0) { run = 1 + Math.floor(R() * 4); l = R() < 0.3 + busy * 0.42 ? 0.35 + R() * 0.65 : 0; warm = R() < 0.8 ? warmF : !warmF; }
+        if (run <= 0) { run = 1 + Math.floor(R() * 4); l = R() < 0.44 + busy * 0.4 ? 0.45 + R() * 0.55 : 0; warm = R() < 0.8 ? warmF : !warmF; }
         run--; if (l <= 0) { if (R() < 0.05) { g.fillStyle = 'rgba(120,150,210,0.10)'; g.fillRect(x * P + 3, y * P + 9, P - 6, P - 14); } continue; }
         const k = l * (0.85 + R() * 0.3), cr = warm ? [255, 198 + R() * 26, 128 + R() * 40] : [205 + R() * 20, 226, 255];
         const x0 = x * P + 3, y0 = y * P + 5, w = P - 6, h = P - 10, gr = g.createLinearGradient(0, y0, 0, y0 + h);

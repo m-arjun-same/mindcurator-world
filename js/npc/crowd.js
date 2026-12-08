@@ -96,8 +96,8 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   }
 
   async function enter(W, d) {
-    const P = W.P, a = d.ln.lane.pts[d.ln.i]; W.entering = d;
-    await P.go([[a.x, Y, a.z], [d.x, d.y, d.z]]);
+    const P = W.P, a = d.ln.lane.pts[d.ln.i]; W.entering = d; d.t = t + 12;   /* a doorway takes one at a time */
+    d.t = 1e9; try { await P.go([[a.x, Y, a.z], [d.x, d.y, d.z]]); } finally { d.t = t + 5; }
     W.gone = true;                                  /* inside: someone else is set down somewhere */
   }
 
@@ -105,6 +105,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     const P = W.P;
     if (W.from) { const d = W.from, a = d.ln.lane.pts[d.ln.i]; W.from = null; await P.go([[a.x, Y, a.z]]); }
     for (;;) {
+      if (api.wantCross && W.i <= 8 && !W.crossed) { W.crossed = true; await cross(W); continue; }   /* (a test's hook) */
       /* a stretch of pavement */
       const L = W.lane, pts = []; let n = Math.round(rnd(7, 22)), end = false;
       while (n-- > 0) { const j = W.i + W.dir; if (j < 0 || j >= L.pts.length || !L.pts[j]) { end = true; break; } W.i = j; pts.push(on(W, L.pts[j])); }
@@ -112,12 +113,12 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
       if (end) { if (W.i <= 1 && Math.random() < 0.75) { await cross(W); continue; } await P.wait(rnd(0.5, 2)); if (P.has('Look around')) await P.once('Look around'); W.dir = -W.dir; W.off = -W.off; continue; }
       const r = api.want != null ? api.want : Math.random();
       /* passing a door he can reach, he quite often has business inside */
-      if (api.want == null && Math.random() < 0.3) { const d = doors.find((d) => d.ln.lane === L && Math.abs(d.ln.i - W.i) < 9 && !(d.place.it && foot.inside)); if (d) { await enter(W, d); return; } }
+      if (api.want == null && Math.random() < 0.3) { const d = doors.find((d) => d.ln.lane === L && Math.abs(d.ln.i - W.i) < 9 && !(d.place.it && foot.inside) && !(d.t > t)); if (d) { await enter(W, d); return; } }
       if (r < 0.16 && P.has('Look around')) { await P.wait(0.3); await P.once('Look around'); }
       else if (r < 0.32 && P.has('Phone call')) { P.loop = 'phone'; await P.wait(rnd(9, 20)); P.loop = 'idle'; await P.wait(0.8); }
       else if (r < 0.46 && P.has('Texting')) { P.loop = 'text'; await P.wait(rnd(6, 14)); P.loop = 'idle'; await P.wait(0.8); }
       else if (r < 0.68) { const b = benches.find((b) => !b.by && b.ln.lane === L && Math.abs(b.ln.i - W.i) < 5); if (b) await sit(W, b); }
-      else if (r < 0.82) { const d = doors.find((d) => d.ln.lane === L && Math.abs(d.ln.i - W.i) < 9 && !(d.place.it && foot.inside)); if (d) { await enter(W, d); return; } }
+      else if (r < 0.82) { const d = doors.find((d) => d.ln.lane === L && Math.abs(d.ln.i - W.i) < 9 && !(d.place.it && foot.inside) && !(d.t > t)); if (d) { await enter(W, d); return; } }
       else if (r < 0.9) { await P.wait(rnd(1, 3)); W.dir = -W.dir; W.off = -W.off; }
     }
   }
@@ -125,7 +126,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   /* where to set someone down: on a lane, not near, not far, ahead of the car if it is moving; or coming out of a door */
   function spot() {
     const px = player.w.x, pz = player.w.z, moving = !foot.active && Math.abs(drive.st.v) > 3, fx = Math.sin(drive.st.th), fz = Math.cos(drive.st.th), c = [];
-    if (api.wantDoor || Math.random() < 0.25) { const ds = doors.filter((d) => { const k = Math.hypot(d.x - px, d.z - pz); return k > 14 && k < FAR - 10 && !(d.place.it && foot.inside); }); if (ds.length) return { door: pick(ds) }; }
+    if (api.wantDoor || Math.random() < 0.25) { const ds = doors.filter((d) => { const k = Math.hypot(d.x - px, d.z - pz); return k > 14 && k < FAR - 10 && !(d.place.it && foot.inside) && !(d.t > t); }); if (ds.length) { const d = pick(ds); d.t = t + 9; return { door: d }; } }
     for (const lane of lanes) for (let i = 0; i < lane.pts.length; i++) { const p = lane.pts[i]; if (!p) continue; const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz);
       if (d < NEAR || d > FAR - 12) continue; if (moving && dx * fx + dz * fz < 0) continue; if (others(null, p.x, p.z, 7)) continue; c.push({ lane, i }); }
     return c.length ? pick(c) : null;
@@ -146,7 +147,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   function drop(W) { if (!W.P) return; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P.dispose(); W.P = null; }
 
   const api = {
-    list, lanes, benches, doors, want: null, wantDoor: false,
+    list, lanes, benches, doors, want: null, wantDoor: false, wantCross: false,
     update(dt) {
       t += dt;
       if (state === 0) { if (!player.on && !(drive.st && Math.abs(drive.st.v) > 0.5) && t < 6) return; state = 1;

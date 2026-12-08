@@ -43,8 +43,10 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     it.eat.tick(dt);
     const sat = player.seated, base = player.w, hk = (f.who.height || 1.77) / 1.77, kind = it.kind, plate = kind !== 'coffee';
     /* seated at a table, what he has stands on it, not on his lap: is there a top in front of him at table height? */
-    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); { let open = 0; for (const d of [0.2, 0.35]) for (const o of [-0.22, 0, 0.22]) if (!P.solid(base.x + _f.x * d + _r.x * o, g + 0.3, base.z + _f.z * d + _r.z * o)) open++;   /* open underneath, but for a leg: a table, not a counter or a wall */
-      it.tab = at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null; } }
+    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); { /* a small table a place has named (a café table: one leg, chairs close in; the grid cannot tell it from a wall) */
+      let named = null; for (const p of P.list) if (p.tops) for (const tp of p.tops) if (Math.hypot(base.x + _f.x * 0.1 - tp.x, base.z + _f.z * 0.1 - tp.z) < tp.r) named = tp;
+      let open = 0; for (const d of [0.2, 0.35]) for (const o of [-0.22, 0, 0.22]) if (!P.solid(base.x + _f.x * d + _r.x * o, g + 0.3, base.z + _f.z * d + _r.z * o)) open++;   /* open underneath, but for a leg: a table, not a counter or a wall */
+      it.fwd = named ? 0.1 : -0.08; it.tab = named ? g + named.h : at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null; } }
     const tab = sat ? it.tab : null;
     it.w = Math.min(1, it.w + dt * 3);
     /* at a table he leans in over his plate a little */
@@ -54,7 +56,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (!plate) {
       /* the cup: by the chest standing, over the thigh seated; its lip to the mouth for a sip */
       H.tilt = it.tilt * 0.75;
-      if (sat && tab != null) { _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, -0.08); _lip.y = tab + 0.068; } else if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
+      if (sat && tab != null) { _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, it.fwd); _lip.y = tab + 0.068; } else if (sat) _lip.copy(base).addScaledVector(_r, 0.19).addScaledVector(_f, -0.12).addScaledVector(UP, 0.76 * hk); else _lip.copy(base).addScaledVector(_r, 0.2).addScaledVector(_f, 0.27).addScaledVector(UP, 1.14 * hk);
       _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.04;
       palmFor(H, 'R', th, _lip, _g);
       if (rig) { const off = arm('R', _g, it.w, 'offR'); H.obj = it.main; holdIn(rig, 'R', H, th, it.w); learn('R', off, dt); }

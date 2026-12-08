@@ -234,7 +234,7 @@ export function createPeople(env) {
           else { h.s = null; h.near = false; const it = P.held[side]; if (it) { it.w = damp(it.w || 0, 1, 9, dt); holdIn(rig, side, it, hy, it.w); } } }
         blob.position.set(root.position.x - (P.seated ? Math.sin(P.th) * 0.5 : 0), root.position.y + 0.02, root.position.z - (P.seated ? Math.cos(P.th) * 0.5 : 0));
       },
-      dispose() { P.dead = true; for (const x of P._wait) x.rej(CANCEL); P._wait.length = 0; if (P._res) P._res[1](CANCEL); if (P._turn) P._turn[2](CANCEL); if (P._once) P._once.rej(CANCEL); mixer.stopAllAction(); mixer.uncacheRoot(body); o.host.remove(root); o.host.remove(blob); for (const m of dyed) m.dispose(); release(o.model); }
+      dispose() { if (P.dead) return; P.dead = true; for (const x of P._wait) x.rej(CANCEL); P._wait.length = 0; if (P._res) P._res[1](CANCEL); if (P._turn) P._turn[2](CANCEL); if (P._once) P._once.rej(CANCEL); mixer.stopAllAction(); mixer.uncacheRoot(body); o.host.remove(root); o.host.remove(blob); for (const m of dyed) m.dispose(); release(o.model); }
     };
     { const e = new THREE.Euler(); o.host.updateWorldMatrix(true, false); e.setFromQuaternion(o.host.getWorldQuaternion(_q), 'YXZ'); P._hostYaw = e.y; }
     return P;
