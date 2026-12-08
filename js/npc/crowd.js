@@ -6,6 +6,7 @@
    has begun, not with the page. */
 import * as THREE from 'three';
 import { CANCEL, handFrame } from './people.js';
+import { brain, mind, speak as aloud, caption, bar } from './brain.js';
 
 const Y = 0.15, STEP = 2.5, A0 = 30.5, A1 = 322;
 const ARMS = [[-1, 0], [1, 0], [0, 1]];
@@ -141,9 +142,34 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     if (s.door) { const d = s.door; W.lane = d.ln.lane; W.i = d.ln.i; W.dir = Math.random() < 0.5 ? 1 : -1; W.from = d; const a = W.lane.pts[W.i]; P.place(d.x, d.y, d.z, Math.atan2(a.x - d.x, a.z - d.z)); }
     else { W.lane = s.lane; W.i = s.i; W.dir = Math.random() < 0.5 ? 1 : -1; W.off = Math.abs(W.off) * (W.dir > 0 ? 1 : -1); const p = on(W, s.lane.pts[s.i]); P.place(p[0], Y, p[2], Math.atan2(W.lane.u[0] * W.dir, W.lane.u[1] * W.dir)); }
     W.busy = false; const me = ++serial; W.me = me;
-    live(W).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('crowd: ' + (e && e.message || e)); } });
+    start(W);
   }
-  function drop(W) { if (!W.P) return; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P.dispose(); W.P = null; }
+  const start = (W) => live(W).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('crowd: ' + (e && e.message || e)); } });
+  /* ---- someone in the street has a mind of their own too, but keeps it to themselves: they speak only when the visitor speaks to them ---- */
+  const KIND = { 'street-man-33': ['a man in his thirties out on an errand', false], 'street-woman-24': ['a young woman on her way through town', true], 'street-man-68': ['a retired man out for his walk', false] };
+  const _eye = new THREE.Vector3(), woman = (W) => KIND[MODELS[W.k % MODELS.length]][1];
+  const card = (W) => { const F = window.MC && MC.FACTS || [], S = window.MC && MC.STEPS || [], d = window.MCW && MCW.day;
+    return { name: ['Ravi', 'Sana', 'Mr Rao'][W.k % MODELS.length], job: KIND[MODELS[W.k % MODELS.length]][0] + ', walking in the street (you do not work for the studio)', place: 'the streets around the buildings', nature: 'You are polite but on your way somewhere.',
+      facts: ['This small city is laid out by Mind Curator Studio, a web studio in Hyderabad, India: each building is one step of how they make a website.', S.length ? 'The buildings along the streets, in order: ' + S.map((x) => x.name).join(', ') + '; the Studio stands at the roundabout, and there are Showroom, Packages, Papers and Contact buildings too.' : '', 'There is a cafe on the ground floor of the Build building: coffee, burgers and pizza.', 'In each building a manager by the door can explain what happens there; for what a website costs, people go to the Contact building.', 'You are only passing by: you know the town, not the studio\'s business. You were not waiting for anyone.'].filter(Boolean),
+      spots: {}, gestures: [W.P.has('Wave') && 'wave', W.P.has('Point') && 'point', W.P.has('Talk with gestures') && 'talk_with_hands'].filter(Boolean), actions: { stay: 'stop and talk a moment longer', walk_on: 'say goodbye and carry on your way' }, rule: 'A stranger has stopped you in the street; you were not waiting for anyone.' }; };
+  const near = () => { if (!brain.on || !player.on || foot.inside || foot.mode !== 'walk') return null; let best = null, bd = 2.3; for (const W of list) { const P = W.P; if (!P || W.busy || W.gone || W.crossing || W.entering || P.seated || W.from) continue; const e = Math.hypot(P.pos.x - player.w.x, P.pos.z - player.w.z); if (Math.abs(P.pos.y - player.w.y) < 0.6 && e < bd) { bd = e; best = W; } } return best; };
+  async function answer(W, text) {
+    if (W.think) return; W.think = true; const P = W.P;
+    try { W.m = W.m || mind(card(W)); const d0 = window.MCW && MCW.day, say = { time: d0 ? d0.time : '', happening: 'A stranger stops you in the street and says to you: "' + text.replace(/"/g, "'") + '"' };
+      let d = await W.m.think(say); if (!d && brain.why === 'cap') { await P.wait(6); d = await W.m.think(say); }
+      if (W.P !== P || !W.chat) return;
+      if (!d) { caption('', 'No answer just now.', 3); return; }
+      if (d.gesture === 'wave') P.once('Wave').catch(() => {}); else if (d.gesture === 'point') P.once('Point').catch(() => {});
+      if (d.say) { P.loop = d.gesture === 'talk_with_hands' && P.has('Talk with gestures') ? 'talk2' : P.has('Talk') ? 'talk' : 'idle'; bar.line(who(W).name, d.say); await aloud(who(W).name, d.say, woman(W)); if (W.P === P) P.loop = 'idle'; }
+      if (d.action === 'walk_on') release(W);
+    } catch (e) { if (e !== CANCEL) throw e; } finally { W.think = false; } }
+  const who = (W) => (W.who = W.who || { name: woman(W) ? 'this woman' : 'this man', hear: (x) => { if (!W.P) return; if (!W.chat) stop(W); W.heard = performance.now(); caption(W.who.name, '\u2026', 8); answer(W, x).catch((e) => console.error(e)); } });
+  function stop(W) {
+    const P = W.P; W.chat = true; P.halt(); if (W.bench) { W.bench.by = null; W.bench = null; } P.loop = 'idle'; P._speed = P.pace; W.dodged = 0; W.pace0 = 0;
+    P.turn([player.w.x, player.w.z]).catch(() => {}); P.look = _eye;
+  }
+  function release(W) { const P = W.P; if (!P || !W.chat) return; W.chat = false; P.look = null; P.loop = 'idle'; W.i = Math.max(0, Math.min(W.lane.pts.length - 1, W.i)); start(W); }
+  function drop(W) { if (!W.P) return; W.chat = false; W.m = null; W.who = null; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P.dispose(); W.P = null; }
 
   const api = {
     list, lanes, benches, doors, want: null, wantDoor: false,
@@ -158,9 +184,18 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
         for (const W of list) { if (W.busy) continue;
           /* after dark the streets thin out: one in three stays */
           const late = W.k >= cap();
+          if (W.chat) continue;
           if (W.P && (W.gone || Math.hypot(W.P.pos.x - px, W.P.pos.z - pz) > (late ? 26 : FAR))) drop(W);
           if (!W.P && !late) { add(W); break; } } }
+      { const N = near(); if (N) bar.offer(who(N), Math.hypot(N.P.pos.x - player.w.x, N.P.pos.z - player.w.z) + 0.5); }
       for (const W of list) if (W.P) { const P = W.P;
+        { /* walked into by someone on foot: a step to the side, as anyone would, walking or standing */
+          const e = Math.hypot(P.pos.x - player.w.x, P.pos.z - player.w.z);
+          if (player.on && e < 0.72 && !P._nudge && !P.seated && !W.crossing && !W.entering && Math.abs(P.pos.y - player.w.y) < 0.6) { const hx = Math.sin(player.th || 0), hz = Math.cos(player.th || 0), s0 = (P.pos.x - player.w.x) * hz - (P.pos.z - player.w.z) * hx >= 0 ? 1 : -1;
+            for (const sd of [s0, -s0]) { const x = P.pos.x + hz * sd * 0.85, z = P.pos.z - hx * sd * 0.85; if (solids.blocked(x, z, 0.3)) continue; P.nudge(x, z, W.chat ? Math.atan2(player.w.x - P.pos.x, player.w.z - P.pos.z) : null); break; } W.ring.off = true; W.ringT = performance.now() + 1500; } }
+        if (W.chat) { _eye.set(player.w.x, player.w.y + 1.55, player.w.z); const e = Math.hypot(P.pos.x - player.w.x, P.pos.z - player.w.z);
+          if (e > 4.5 || !player.on || (!W.think && performance.now() - (W.heard || 0) > 25000)) release(W); }
+        if (W.ringT && performance.now() > W.ringT) { W.ring.off = false; W.ringT = 0; }
         if (W.dodged) { W.dodged -= dt; if (W.dodged <= 0) { W.dodged = 0; if (W.pace0) { P._speed = W.pace0; W.pace0 = 0; } } } else dodge(W);
         /* caught on the crossing with the car coming: he hurries */
         if (W.crossing && P._path && carNear(P.pos.x, P.pos.z, 30)) P._speed = Math.max(P._speed, P.pace * 1.7);

@@ -7,10 +7,17 @@
 import * as THREE from 'three';
 import { CANCEL } from '../people.js';
 import { FULL } from '../life.js';
+import { brain, caption, bar, speak as aloud, mind } from '../brain.js';
+import { embody } from '../mindbody.js';
 
 const V = THREE.Vector3;
 
-export async function hostScene({ env, host, place, people, voice, player, solids }, cfg) {
+/* who runs each place: a first name each, so they can be spoken to as people */
+const HER = ['Ananya', 'Kavya', 'Nisha', 'Farah', 'Aditi', 'Lakshmi', 'Priya', 'Meenal', 'Sunita', 'Divya', 'Rekha', 'Pooja', 'Anjali'], HIM = ['Rohan', 'Suresh', 'Imran', 'Karthik', 'Naveen', 'Arun', 'Sanjay', 'Manoj', 'Rahul', 'Vivek', 'Ajay', 'Nikhil', 'Harish'];
+const ORDER = ['studio', 'understand', 'free-sample', 'quote', 'approval', 'showroom', 'packages', 'go-live', 'handover', 'after-care', 'papers', 'contact'];
+const DESK_HER = ['Asha', 'Ritu', 'Tara', 'Zoya', 'Neha', 'Isha'], DESK_HIM = ['Dev', 'Sameer', 'Varun', 'Kiran', 'Amit', 'Yash'];
+
+export async function hostScene({ env, host, place, people, voice, player, solids, day: clock }, cfg) {
   const fy = cfg.fy, ID = cfg.id, R = cfg.room, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const pl = new V(), eye = new V(), _w = new V(), _v = new V(); let alive = true, t = 0;
   const own = [];
@@ -28,17 +35,42 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
   const speak = async (key) => { M.loop = Math.random() < 0.5 ? 'talk2' : 'talk'; M.talking = true; const ok = await voice.say(ID, 'manager', key, mc.name || 'Manager'); M.talking = false; M.loop = 'idle'; return ok; };
   const home = async () => { M.look = null; await M.go((cfg.back || []).map((p) => [p[0], fy, p[1]]).concat([POST])); await M.turn(doorYaw); };
-  let greeted = false, tourAsk = false, touring = false;
-  run(async () => { for (;;) {
-    M.look = null; await M.until(inRoom); await M.wait(0.5); M.look = eye; await face(); M.once('Wave'); await speak('hello'); greeted = true;
+  let greeted = false, tourAsk = false, touring = false, scripted = false, awayT = 0, after = false;
+  /* with no mind to ask: the recorded greeting, and the recorded tour on your word */
+  async function script() { scripted = true; try {
+    M.look = null; await M.wait(0.5); M.look = eye; await face(); M.once('Wave'); await speak('hello'); greeted = true;
     tourAsk = false; let gone = 0; await M.until(() => { gone = inRoom() ? 0 : gone + 1; return tourAsk || gone > 240; });
-    if (!tourAsk) { greeted = false; await home(); continue; }
+    if (!tourAsk) { greeted = false; await home(); return; }
     touring = true; let ok = true;
     for (const s of cfg.stops) { M.look = null; if (s.path.length) await M.go(s.path.map((p) => [p[0], fy, p[1]])); M.look = eye; await face();
       if (!(await M.until(() => dM() < (cfg.far || 7) && inRoom(), 9))) { await speak('wait'); if (!(await M.until(() => dM() < (cfg.far || 7) && inRoom(), 25))) { ok = false; break; } }
       M.look = new V(s.at[0], fy + (s.lookY || 1.6), s.at[1]); await M.turn(Math.atan2(s.at[0] - M.pos.x, s.at[1] - M.pos.z) + 0.5); M.once('Point'); await M.wait(0.9); M.look = eye; await speak(s.key); await M.wait(0.4); }
     touring = false; tourAsk = false; if (ok) await speak('bye'); await home();
-    await M.until(() => !inRoom() || dM() > 5); greeted = false; await M.wait(4); } });
+    await M.until(() => !inRoom() || dM() > 5); await M.wait(4); } finally { scripted = false; greeted = false; touring = false; tourAsk = false; } }
+
+  /* ---- a mind and a body of their own (js/npc/mindbody.js): told who they are and what is true of this step; the rest is theirs.
+     The places they know are the door and the stops of the recorded tour, joined by the same clear lines, either way. ---- */
+  const WOMAN = /woman/.test(mc.model), RECEP = mc.name === 'Reception', NAME = (WOMAN ? HER : HIM)[Math.max(0, ORDER.indexOf(ID))], said = voice.lines ? voice.lines(ID, 'manager') : {};
+  const KEYS = ['first_stop', 'second_stop', 'third_stop', 'fourth_stop', 'fifth_stop', 'sixth_stop'], nodes = [{ k: 'entrance', p: [POST[0], POST[2]], seg: [] }];
+  const SP = { entrance: { p: [POST[0], POST[2]], y: fy, at: mc.door, lookY: 1.5, what: 'your usual place by the door' } };
+  cfg.stops.forEach((s, i) => { const p = s.path.length ? s.path[s.path.length - 1] : nodes[i].p, k = KEYS[i]; if (!k) return; nodes.push({ k, p, seg: s.path }); SP[k] = { p, y: fy, at: s.at, lookY: s.lookY || 1.6, what: (said[s.key] || 'a part of this step').slice(0, 80) }; });
+  const route = (from, to) => { const a = nodes.findIndex((n) => n.k === from), b = nodes.findIndex((n) => n.k === to), out = []; if (a < 0 || b < 0) return null;
+    if (b > a) { for (let k = a + 1; k <= b; k++) for (const q of nodes[k].seg) out.push(q); } else for (let k = a; k > b; k--) { const sg = nodes[k].seg; for (let n = sg.length - 2; n >= 0; n--) out.push(sg[n]); out.push(nodes[k - 1].p); } return out; };
+  const CARD = (() => { const S = window.MC && MC.STEPS || [], n = S.findIndex((x) => x.slug === ID), st = S[n] || {}, F = window.MC && MC.FACTS || [], age = (mc.model.match(/-(\d\d)$/) || [])[1];
+    return { name: NAME, age: age ? +age : 0, job: RECEP ? 'the receptionist' : 'the manager', place: 'the ' + (st.name || place.name || ID) + ' building' + (n >= 0 ? ' (step ' + (n + 1) + ' of ' + S.length + ': ' + st.full + ')' : ''),
+      nature: 'You are friendly and unhurried, and good at putting people at ease.',
+      facts: F.concat((st.about || []).map((x) => String(x).slice(0, 200)), S.length ? ['The steps in order: ' + S.map((x) => x.name).join(', ') + '; each has its own building in this city.'] : [],
+        [ID === 'contact' ? 'What a project costs is talked about once the visitor gets in touch with the studio in one of the ways shown here.' : 'To start a project or to ask what one costs, the visitor should go to the Contact building.']) }; })();
+  const E = embody({ id: ID + '.manager', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, time: () => (clock ? clock.time : ''),
+    here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < Math.max(16, (R[1] - R[0]) * 0.8), onHome: () => { M.turn(doorYaw).catch(() => {}); } });
+  function managerTick(dt) {
+    if (E.minded) { const h = player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 30; awayT = inRoom() || (h && E.mode === 'follow') ? 0 : awayT + dt;
+      if (E.mode === 'follow' && !h) { E.stop(); awayT = 99; }
+      if (E.failed || !brain.on || awayT > 20) { after = E.failed || !brain.on; E.end(); E.goHome(); } return; }
+    if (scripted) return;
+    if (after) { if (!inRoom()) after = false; return; }
+    if (inRoom() && E.mode === 'stay') { if (brain.ready) { awayT = 0; E.begin('A visitor has just walked in through the door.'); } else if (Math.hypot(M.pos.x - POST[0], M.pos.z - POST[2]) < 0.3) run(script); else E.goHome(); }
+  }
 
   /* the people at work: seated, a laptop in front of them, the hands on its keys */
   const mDark = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.45, metalness: 0.6 }), mKeys = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.8 });
@@ -57,7 +89,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     const kR = at(0.085, (d.reach || 0.47) - 0.05), kL = at(-0.085, (d.reach || 0.47) - 0.05), ph = Math.random() * 9;
     run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); P.look = Math.abs(pl.y - dy) < 1 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < (d.see || 2.6) && Math.random() < 0.6 ? eye : new V(c[0], d.top + 0.12, c[1]); } });
     P.look = new V(c[0], d.top + 0.12, c[1]);
-    return { P, d, tick(dt) { if (this.off) { if (this.shut) { lid.rotation.x += (1.56 - lid.rotation.x) * Math.min(1, (dt || 0.016) * 3.5); pane.visible = lid.rotation.x < 0.9; } return; } const a = t * 7 + ph, burst = Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
+    return { P, d, tick(dt) { if (this.off) { if (this.shut) { lid.rotation.x += (1.56 - lid.rotation.x) * Math.min(1, (dt || 0.016) * 3.5); pane.visible = lid.rotation.x < 0.9; } return; } const a = t * 7 + ph, burst = !this.pause && Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
       P.held.R.tap = P.held.L.tap = burst;
       P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
       P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; };
@@ -79,10 +111,18 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const wake = () => { for (const d of later) if (!d.asked && !left && !(day && !day.work) && player.on && (pl.y > (d.fy == null ? fy : d.fy) - d.far || t > 14)) {   /* or once the ground floor has settled: fetched quietly, so nobody appears from nowhere on the stair */ d.asked = true;
     people.spawn({ model: d.model, host: G, height: d.height || 1.7 }).then((P) => { if (!alive) { P.dispose(); return; } got.push(P); staff.push(P); typists.push(typist(P, d)); }).catch((e) => { if (e !== CANCEL) console.error(e); }); } };
 
+  /* the people at the desks answer when spoken to (never first): they stay where they are, and stop typing while they talk */
+  const deskCard = (s, i) => { const w = /woman/.test(s.d.model), age = (s.d.model.match(/-(\d\d)$/) || [])[1], S = window.MC && MC.STEPS || [], st = S.find((x) => x.slug === ID) || {};
+    return { name: (w ? DESK_HER : DESK_HIM)[(i + ID.length) % 6], age: age ? +age : 0, job: 'one of the people who work at a desk', place: 'the ' + (st.name || place.name || ID) + ' building', nature: 'You are in the middle of your work but glad of a short chat.',
+      facts: (window.MC && MC.FACTS || []).concat((st.about || []).map((x) => String(x).slice(0, 200)), ['You are working on a client website at your laptop. ' + NAME + ' runs this building and shows visitors round.', 'For what a project costs, the visitor should go to the Contact building.']), spots: {}, gestures: [], actions: { stay: 'carry on at your desk' }, rule: 'You stay at your desk.' }; };
+  function deskTalk() { if (!brain.on || !player.on) return; typists.forEach((s, i) => { if (s.off) return; const P = s.P, dy = s.d.fy == null ? fy : s.d.fy; if (Math.abs(pl.y - dy) > 1) return; const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d > 2.6) { if (s.m && s.heard && t - s.heard > 40) { s.m.forget(); s.heard = 0; } return; }
+    if (!s.who) { const c = deskCard(s, i); s.who = { name: c.name, hear: (text) => { if (s.busy) return; s.busy = true; s.heard = t; s.m = s.m || mind(c); P.look = eye; s.pause = true; caption(c.name, '\u2026', 8);
+      s.m.think({ time: clock ? clock.time : '', you_are: 'sitting at your desk, working', happening: 'The visitor, standing by your desk, says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', 'No answer just now.', 3); return; } bar.line(c.name, d.say); P.talking = true; return aloud(c.name, d.say, /woman/.test(s.d.model)).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { s.busy = false; s.pause = false; }); } }; }
+    bar.offer(s.who, d + 0.6); }); }
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
-  return { dbg: { M, staff, G },
-    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
-      _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
+  return { dbg: { M, staff, G, E, typists },
+    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); managerTick(dt); E.tick(dt); M.tick(dt); if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
+      _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; deskTalk(); if (voice.busy) voice.volume(1.25 - dM() / 9); },
     hint: () => can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
-    dispose() { alive = false; voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };
+    dispose() { alive = false; E.dispose(); voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };
 }
