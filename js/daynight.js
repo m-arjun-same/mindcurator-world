@@ -105,7 +105,7 @@ export function createDay(env, foot) {
   function scan() {
     scene.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshStandardMaterial || m.userData.ownGlow || glow.has(m) || lit.has(m)) continue;
       if (m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05) { glow.set(m, m.emissiveIntensity); continue; }
-      if (m.metalness >= 0.9 && m.roughness <= 0.1 && !m.transparent && !m.emissiveMap && m.normalMap) { const t = panes.t.clone(); t.repeat.copy(m.normalMap.repeat).multiplyScalar(1 / panes.N); t.needsUpdate = true; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.needsUpdate = true; lit.set(m, t); } } });
+      if (m.metalness >= 0.9 && m.roughness <= 0.1 && !m.transparent && !m.emissiveMap && m.normalMap) { const t = panes.t.clone(); t.repeat.copy(m.normalMap.repeat).multiplyScalar(4 / panes.N);   /* the normal map holds four panes a side: one cell of ours to one pane of glass */ t.needsUpdate = true; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.needsUpdate = true; lit.set(m, t); } } });
   }
   /* the lamp heads: off by day */
   const heads = []; scene.traverse((o) => { if (o.isInstancedMesh && o.material && o.material.isMeshBasicMaterial && o.material.color.r > 1.2 && !o.material.map) heads.push({ m: o.material, c: o.material.color.clone() }); });

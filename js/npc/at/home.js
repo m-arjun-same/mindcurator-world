@@ -34,22 +34,27 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   const S = SPOT.shower, NS = 210, sp = new Float32Array(NS * 6), sv = [];
   for (let i = 0; i < NS; i++) { const a = Math.random() * PI * 2, r = Math.sqrt(Math.random()) * 0.095; sv.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r, y: Math.random() * 2, v: 3.6 + Math.random() * 1.2, sp: 1 + r * 3.2 }); }
   const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xeaf4f7, transparent: true, opacity: 0.85, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; G.add(rain); own.push(rainG, rain.material);
+  /* the lines are a pixel wide: the body of the water is a streak of real thickness on each, and a soft column of spray round them */
+  const drops = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0035, 0.0022, 1, 5), new THREE.MeshBasicMaterial({ color: 0xf2f8fa, transparent: true, opacity: 0.55, depthWrite: false }), NS); drops.frustumCulled = false; drops.visible = false; G.add(drops); own.push(drops.geometry, drops.material); const _dm = new THREE.Matrix4();
   const steamT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(); own.push(steamT);
-  const puffs = []; for (let i = 0; i < 14; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); puffs.push({ s, m, k: i / 14 }); }
+  const puffs = []; for (let i = 0; i < 26; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); puffs.push({ s, m, k: i / 26 }); }
+  const spray = []; for (let i = 0; i < 7; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); spray.push({ s, m }); }
   let shower = 0, showerOn = false, steam = 0, wash = 0;
   const inShower = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > S.x0 + 0.1 && pl.x < S.x1 && pl.z > S.z0 && pl.z < S.z1 - 0.1;
   function tickWater(dt) {
     if (showerOn) { shower -= dt; if (shower <= 0 || !inShower()) showerOn = false; }
-    steam += ((showerOn ? 1 : 0) - steam) * Math.min(1, dt * (showerOn ? 0.5 : 0.25));
-    rain.visible = showerOn;
+    steam += ((showerOn ? 1 : 0) - steam) * Math.min(1, dt * (showerOn ? 0.9 : 0.2));
+    rain.visible = drops.visible = showerOn;
+    { const [hx, hy, hz] = S.head; spray.forEach((p, i) => { p.s.visible = showerOn; if (!showerOn) return; const f = i / 6, y = i === 6 ? fy + 0.12 : hy - 0.12 - f * 1.5, sc = i === 6 ? 0.95 : 0.3 + f * 0.42; p.s.position.set(hx + Math.sin(t * 3 + i) * 0.01, y, hz); p.s.scale.set(sc, i === 6 ? 0.3 : 0.5, 1); p.m.opacity = (i === 6 ? 0.5 : 0.2) * Math.min(1, steam * 3 + 0.4); }); }
     if (showerOn) { const [hx, hy, hz] = S.head, y0 = fy + 0.04, hd = player.on && inShower() ? fy + 1.72 : -1;
       for (let i = 0; i < NS; i++) { const d = sv[i]; d.y += d.v * dt; const fall = hy - y0; if (d.y > fall) d.y -= fall; const x = hx + d.dx * (1 + d.y * 0.5), z = hz + d.dz * (1 + d.y * 0.5); let y = hy - 0.01 - d.y;
         /* the water breaks on his head and shoulders */
         const hit = hd > 0 && Math.hypot(x - pl.x, z - pl.z) < 0.2 && y < hd - (Math.hypot(x - pl.x, z - pl.z) > 0.1 ? 0.28 : 0); if (hit) y = hy - 0.01 - (d.y % Math.max(0.05, hy - hd));
-        sp[i * 6] = x; sp[i * 6 + 1] = y; sp[i * 6 + 2] = z; sp[i * 6 + 3] = x; sp[i * 6 + 4] = y - 0.13; sp[i * 6 + 5] = z; }
+        sp[i * 6] = x; sp[i * 6 + 1] = y; sp[i * 6 + 2] = z; sp[i * 6 + 3] = x; sp[i * 6 + 4] = y - 0.13; sp[i * 6 + 5] = z; _dm.makeScale(1, 0.2, 1).setPosition(x, y - 0.1, z); drops.setMatrixAt(i, _dm); }
+      drops.instanceMatrix.needsUpdate = true;
       rainG.attributes.position.needsUpdate = true; }
     for (const p of puffs) { const on = steam > 0.02; p.s.visible = on; if (!on) continue; p.k = (p.k + dt * 0.11) % 1; const a = p.k * 40 + puffs.indexOf(p) * 2.4;
-      p.s.position.set((S.x0 + S.x1) / 2 + Math.sin(a) * 0.35 - p.k * 0.5, fy + 0.5 + p.k * 2.0, (S.z0 + S.z1) / 2 + Math.cos(a * 0.7) * 0.35 + p.k * 0.5); const sc = 0.5 + p.k * 1.1; p.s.scale.set(sc, sc, 1); p.m.opacity = 0.6 * steam * Math.sin(p.k * PI); }
+      p.s.position.set((S.x0 + S.x1) / 2 + Math.sin(a) * 0.4 - p.k * 0.7, fy + 0.4 + p.k * 2.2, (S.z0 + S.z1) / 2 + Math.cos(a * 0.7) * 0.4 + p.k * 0.7); const sc = 0.6 + p.k * 1.5; p.s.scale.set(sc, sc, 1); p.m.opacity = 0.5 * steam * Math.sin(p.k * PI); }
     /* hands under the tap: the wrists turn over one another */
     stream.visible = wash > 0;
     if (wash > 0) { wash -= dt; if (!near(SPOT.wash, 0.5)) wash = 0; const rig = player.rig; stream.scale.x = stream.scale.z = 1 + 0.25 * Math.sin(t * 31);

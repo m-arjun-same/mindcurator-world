@@ -46,6 +46,8 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); it.tab = at(0.2, 0.7) && at(0.35, 0.7) && !at(0.2, 0.5) && !at(0.35, 0.5) ? g + 0.742 : null; }
     const tab = sat ? it.tab : null;
     it.w = Math.min(1, it.w + dt * 3);
+    /* at a table he leans in over his plate a little */
+    if (rig && rig.B.Spine1) { const b = rig.B.Spine1; if (b.rotation.x === it.spSet) b.rotation.x -= it.spAdd; const add = sat && tab != null && plate ? 0.2 * it.w : 0; b.rotation.x += add; it.spSet = b.rotation.x; it.spAdd = add; }
     if (rig) { rig.B.Head.getWorldPosition(_m); _m.addScaledVector(UP, (it.kind === 'coffee' ? -0.05 : -0.065) * hk).addScaledVector(_f, 0.1 * hk); } else _m.copy(base).addScaledVector(UP, 1.56 * hk).addScaledVector(_f, 0.1);
     const k = it.k, H = it.hold;
     if (!plate) {

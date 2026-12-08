@@ -12,7 +12,20 @@ export const SPOT = { fy,
   counter: fy + 0.92, coffee: [-4.65, -3.98], hob: [-1.55, -3.95], sink: [-3.2, -3.93],
   basin: [3.1, -0.86], tap: [3.1, -0.74], basinTop: fy + 0.86, wash: [3.1, -1.36],
   shower: { x0: 4.02, x1: 5.24, z0: -4.24, z1: -3.02, head: [5.02, fy + 2.06, -3.63] },
-  bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.9, fy + 0.462, 2.11] };
+  bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.94, fy + 0.462, 2.16] };
+
+/* a house plant in a pot: a rosette of stalked leaves, the inner ones upright, the outer ones arching over; (x, y, z) is the middle of the pot's rim */
+function potPlant(K, x, y, z, s, seed, n = 15) {
+  let q = seed * 7919 + 13; const R = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+  K.cyl('soil', 0.27 * s, 0.27 * s, 0.004, x, y - 0.006, z, 14);
+  for (let i = 0; i < n; i++) { const f = i / (n - 1), tilt = 0.12 + f * 1.05 + (R() - 0.5) * 0.2, yaw = i * 2.39996 + R() * 0.5, L = s * (0.55 - f * 0.22 + R() * 0.12), lw = s * (0.2 + R() * 0.07), ll = s * (0.38 + R() * 0.14);
+    const st = new THREE.CylinderGeometry(0.02 * s, 0.028 * s, L, 5); st.translate(0, L / 2, 0);
+    const lf = new THREE.SphereGeometry(1, 10, 8); lf.scale(lw, ll, 0.012 * s + 0.004);
+    { const p = lf.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getY(j) / ll, v = p.getX(j) / lw; p.setX(j, p.getX(j) * (1 - 0.35 * Math.max(0, u)) ); p.setZ(j, p.getZ(j) + 0.1 * s * (v * v) - 0.14 * s * (u + 1) * (u + 1) * 0.5); } lf.computeVertexNormals(); }
+    lf.translate(0, ll * 0.9, 0); lf.rotateX(-(0.25 + f * 0.5 + R() * 0.2)); lf.translate(0, L, 0);
+    for (const g of [st, lf]) { g.rotateX(-tilt); g.rotateY(yaw); g.translate(x + (R() - 0.5) * 0.02 * s, y - 0.01, z + (R() - 0.5) * 0.02 * s); }
+    K.add('plant', st); K.add(i % 3 === 1 ? 'plant2' : 'plant', lf); }
+}
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = H.C;
@@ -23,7 +36,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     frost: std({ color: 0xe6ecee, roughness: 0.6, transparent: true, opacity: 0.8, side: THREE.DoubleSide }), mirror: std({ color: 0xdfe5e8, metalness: 1, roughness: 0.03, envMapIntensity: 1.4 }),
     duvet: std({ color: 0xdcd8cf, roughness: 0.95 }), sheet: std({ color: 0xf1efe9, roughness: 0.9 }), throwB: std({ color: 0x4d5f6b, roughness: 0.95 }), towel: std({ color: 0x7c8f95, roughness: 1 }),
     wallP: std({ color: 0xefebe3, roughness: 0.94 }), skirt: std({ color: 0xf5f3ee, roughness: 0.55 }), curtain: std({ color: 0xa9a294, roughness: 1, side: THREE.DoubleSide }), blind: std({ color: 0xe9e5db, roughness: 0.9 }),
-    tileF: std({ color: 0x9a9d9c, roughness: 0.9 }), mat: std({ color: 0xcfcabf, roughness: 1 }), tray: std({ color: 0xeeeeea, roughness: 0.3 }), hobG: std({ color: 0x0d0e10, roughness: 0.08, metalness: 0.4 }), plant: std({ color: 0x3f6b3a, roughness: 0.9 }), pot: std({ color: 0xb9735a, roughness: 0.85 })
+    tileF: std({ color: 0x9a9d9c, roughness: 0.9 }), mat: std({ color: 0xcfcabf, roughness: 1 }), tray: std({ color: 0xeeeeea, roughness: 0.3 }), hobG: std({ color: 0x0d0e10, roughness: 0.08, metalness: 0.4 }), plant: std({ color: 0x35612f, roughness: 0.5 }), plant2: std({ color: 0x5b8a3c, roughness: 0.5 }), soil: std({ color: 0x2a211a, roughness: 1 }), pot: std({ color: 0xb9735a, roughness: 0.85 })
   }));
   own.forEach(noSun);
   const K = kit(M), L = fittings(env, K, G, mk);
@@ -65,8 +78,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     L.pool(-2.9, fy + 0.925, zc + 0.02, 4.0, 0.7); }
 
   /* ================= the table for two ================= */
-  { const tx = -3.1, tz = -1.5; F.table(tx, fy, tz, 1.15, 0.78); F.seat(tx, fy, tz - 0.68, 0); F.seat(tx, fy, tz + 0.68, PI); L.pendant(tx, fy + C - 0.02, tz, C - 1.72, 0.2); L.pool(tx, fy + 0.76, tz, 1.5, 1.1);
-    K.cyl('pot', 0.06, 0.045, 0.1, tx + 0.36, fy + 0.79, tz, 16); const g = new THREE.IcosahedronGeometry(0.1, 1); g.scale(1, 1.2, 1); g.translate(tx + 0.36, fy + 0.93, tz); K.add('plant', g); }
+  { const tx = -3.1, tz = -1.5; F.table(tx, fy, tz, 1.15, 0.78); F.seat(tx, fy, tz - 0.56, 0); F.seat(tx, fy, tz + 0.56, PI); L.pendant(tx, fy + C - 0.02, tz, C - 1.72, 0.2); L.pool(tx, fy + 0.76, tz, 1.5, 1.1);
+    K.cyl('pot', 0.06, 0.045, 0.1, tx + 0.36, fy + 0.79, tz, 16); potPlant(K, tx + 0.36, fy + 0.84, tz, 0.2, 3); }
 
   /* ================= the sitting corner ================= */
   { K.box('rugL', 2.9, 0.012, 2.1, -3.75, fy + 0.006, 1.25); F.sofa(-3.75, fy, 2.22, 2.2, PI); F.low(-3.75, fy, 0.95, 1.0, 0.55); L.books(-3.95, fy + 0.385, 0.95, 3, 2); K.cyl('cup', 0.04, 0.032, 0.075, -3.45, fy + 0.422, 1.02, 16);
@@ -75,7 +88,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     const sx = xi - 0.06 - 0.16; for (const y of [0.42, 0.84, 1.26, 1.68]) K.box('oakP', 0.3, 0.03, 1.5, sx, fy + y, -0.1, 'z'); for (const z of [-0.84, 0.64]) K.box('oakP', 0.3, 1.72, 0.03, sx, fy + 0.86, z);
     let s = 7; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (const y of [0.435, 0.855, 1.275]) { let z = -0.8; while (z < 0.5) { const t = 0.022 + r() * 0.03, h = 0.2 + r() * 0.1; if (r() < 0.14) { z += 0.12; continue; } K.box(r() < 0.5 ? 'paper' : r() < 0.5 ? 'gap' : r() < 0.5 ? 'throwB' : 'pot', 0.17 + r() * 0.05, h, t, sx + 0.02, fy + y + h / 2, z + t / 2); z += t + 0.003; } }
-    K.cyl('pot', 0.08, 0.06, 0.13, sx, fy + 1.76, 0.25, 16); { const g = new THREE.IcosahedronGeometry(0.15, 1); g.scale(1, 1.3, 1); g.translate(sx, fy + 1.98, 0.25); K.add('plant', g); }
+    K.cyl('pot', 0.08, 0.06, 0.13, sx, fy + 1.76, 0.25, 16); potPlant(K, sx, fy + 1.825, 0.25, 0.27, 5, 18);
     L.pendant(-3.75, fy + C - 0.02, 1.0, C - 1.9, 0.24); L.pool(-3.75, fy + 0.03, 1.2, 2.6, 2.0);
     K.box('oakP', 0.7, 0.07, 0.02, -0.2, fy + 1.62, z1 - 0.012); for (const d of [-0.24, 0, 0.24]) K.cyl('inox', 0.008, 0.008, 0.05, -0.2 + d, fy + 1.61, z1 - 0.04, 8); K.box('mat', 0.9, 0.012, 0.55, H.door[0], fy + 0.006, z1 - 0.45); }
 
@@ -88,7 +101,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.rbox('duvet', bl * 0.6, 0.06, bw + 0.08, bx - bl * 0.2, fy + 0.53, bz, 0.03); K.rbox('throwB', 0.5, 0.03, bw + 0.1, bx - bl / 2 + 0.3, fy + 0.57, bz, 0.012);
     for (const sg of [-1, 1]) { const g = new THREE.SphereGeometry(1, 16, 10); g.scale(0.2, 0.06, 0.32); g.translate(x1 - 0.3, fy + 0.56, bz + sg * 0.38); K.add('sheet', g); }
     for (const sg of [-1, 1]) { const z = bz + sg * (bw / 2 + 0.3); K.box('oakP', 0.4, 0.46, 0.4, x1 - 0.24, fy + 0.23, z); K.box('gap', 0.36, 0.006, 0.01, x1 - 0.445, fy + 0.3, z);
-      K.cyl('inox', 0.05, 0.06, 0.012, x1 - 0.24, fy + 0.466, z, 14); K.cyl('inox', 0.006, 0.006, 0.2, x1 - 0.24, fy + 0.57, z, 6); K.cyl('shade', 0.07, 0.1, 0.14, x1 - 0.24, fy + 0.72, z, 20); K.cyl('lamp', 0.06, 0.06, 0.005, x1 - 0.24, fy + 0.652, z, 14); L.pool(x1 - 0.24, fy + 0.47, z, 0.7, 0.7); }
+      { const lx = x1 - 0.14, lz = z + sg * 0.09; K.cyl('inox', 0.05, 0.06, 0.012, lx, fy + 0.466, lz, 14); K.cyl('inox', 0.006, 0.006, 0.2, lx, fy + 0.57, lz, 6); K.cyl('shade', 0.07, 0.1, 0.14, lx, fy + 0.72, lz, 20); K.cyl('lamp', 0.06, 0.06, 0.005, lx, fy + 0.652, lz, 14); } L.pool(x1 - 0.24, fy + 0.47, z, 0.7, 0.7); }
     /* the wardrobe on the wall behind the bathroom */
     { const a = xi + 0.1, c = xi + 1.9, n = 3, w = (c - a) / n; for (let i = 0; i < n; i++) { K.box('cabL', w - 0.006, 2.1, 0.56, a + w * (i + 0.5), fy + 1.05, zi + 0.06 + 0.29); K.box('inox', 0.012, 0.22, 0.012, a + w * (i + 0.5) + (w / 2 - 0.05), fy + 1.05, zi + 0.06 + 0.58); } }
     L.pendant(bx - 0.6, fy + C - 0.02, bz, 0.5, 0.22); }
@@ -132,7 +145,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     { const wx = 2.05, zs = z0 + 0.11; for (const y of [1.25, 1.62]) { K.box('oakP', 0.7, 0.028, 0.18, wx, fy + y, zs, 'x'); for (const e of [-0.3, 0.3]) K.box('steel', 0.012, 0.09, 0.14, wx + e, fy + y - 0.055, zs - 0.01); }
       for (let i = 0; i < 3; i++) K.rbox(i === 1 ? 'towel' : 'sheet', 0.26, 0.045, 0.15, wx - 0.17, fy + 1.287 + i * 0.047, zs, 0.018);
       K.cyl('cabL', 0.026, 0.026, 0.15, wx + 0.1, fy + 1.34, zs, 12); K.cyl('throwB', 0.03, 0.03, 0.11, wx + 0.19, fy + 1.32, zs + 0.01, 12); K.cyl('inox', 0.012, 0.024, 0.03, wx + 0.1, fy + 1.43, zs, 8);
-      K.cyl('pot', 0.045, 0.035, 0.08, wx + 0.2, fy + 1.675, zs, 14); { const g = new THREE.IcosahedronGeometry(0.075, 1); g.scale(1, 1.25, 1); g.translate(wx + 0.2, fy + 1.79, zs); K.add('plant', g); }
+      K.cyl('pot', 0.045, 0.035, 0.08, wx + 0.2, fy + 1.675, zs, 14); potPlant(K, wx + 0.2, fy + 1.715, zs, 0.13, 9, 11);
       for (let i = 0; i < 2; i++) K.rbox('sheet', 0.24, 0.045, 0.15, wx - 0.12, fy + 1.657 + i * 0.047, zs, 0.018);
       { const g = new THREE.TorusGeometry(0.075, 0.007, 8, 24); g.translate(3.95, fy + 1.2, zi - 0.085); K.add('chrome', g); K.box('towel', 0.13, 0.36, 0.02, 3.95, fy + 0.98, zi - 0.09); }
       K.box('rugL', 0.6, 0.012, 1.1, xi + 0.55, fy + 0.006, -1.55); }
