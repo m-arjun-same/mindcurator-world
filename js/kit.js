@@ -170,6 +170,8 @@ export function materials(env) {
   };
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
+  /* glass with no pane lines of its own: how wide a pane and how high a storey the rooms behind it are, for the lights after dark */
+  M.glassDark.userData.panes = [1.6, 3.3]; M.glassPlain.userData.panes = [1.6, 3.3]; M.lobby.userData.panes = [2.9, 5.2];
   return (_M = M);
 }
 

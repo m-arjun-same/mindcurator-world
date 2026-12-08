@@ -62,7 +62,7 @@ export async function hostScene({ host, place, people, voice, player, solids }, 
       P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
       P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; };
   const typists = staff.map((P, i) => typist(P, desks[i]));
-  const wake = () => { for (const d of later) if (!d.asked && player.on && pl.y > (d.fy == null ? fy : d.fy) - d.far) { d.asked = true;
+  const wake = () => { for (const d of later) if (!d.asked && player.on && (pl.y > (d.fy == null ? fy : d.fy) - d.far || t > 14)) {   /* or once the ground floor has settled: fetched quietly, so nobody appears from nowhere on the stair */ d.asked = true;
     people.spawn({ model: d.model, host: G, height: d.height || 1.7 }).then((P) => { if (!alive) { P.dispose(); return; } got.push(P); staff.push(P); typists.push(typist(P, d)); }).catch((e) => { if (e !== CANCEL) console.error(e); }); } };
 
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);

@@ -43,7 +43,8 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     it.eat.tick(dt);
     const sat = player.seated, base = player.w, hk = (f.who.height || 1.77) / 1.77, kind = it.kind, plate = kind !== 'coffee';
     /* seated at a table, what he has stands on it, not on his lap: is there a top in front of him at table height? */
-    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); it.tab = at(0.2, 0.7) && at(0.35, 0.7) && !at(0.2, 0.5) && !at(0.35, 0.5) ? g + 0.742 : null; }
+    if (!sat) it.tab = undefined; else if (it.tab === undefined) { const P = ctx.places, g = f.st.g, at = (d, y) => P.solid(base.x + _f.x * d, g + y, base.z + _f.z * d); { let open = 0; for (const d of [0.2, 0.35]) for (const o of [-0.22, 0, 0.22]) if (!P.solid(base.x + _f.x * d + _r.x * o, g + 0.3, base.z + _f.z * d + _r.z * o)) open++;   /* open underneath, but for a leg: a table, not a counter or a wall */
+      it.tab = at(0.2, 0.7) && at(0.35, 0.7) && open >= 2 ? g + 0.742 : null; } }
     const tab = sat ? it.tab : null;
     it.w = Math.min(1, it.w + dt * 3);
     /* at a table he leans in over his plate a little */
@@ -80,8 +81,10 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
         if (kind === 'burger') { palmFor(H, 'L', th, _lip, _g); const o2 = arm('L', _g, it.w, 'offL'); H.obj = null; holdIn(rig, 'L', H, th, it.w); learn('L', o2, dt); }
       } else {
         /* between bites: the hands on the rim of the plate */
-        _g.copy(_l2).addScaledVector(_r, 0.125).addScaledVector(UP, 0.03); learn('R', arm('R', _g, it.w, 'offR'), dt);
-        _g.copy(_l2).addScaledVector(_r, -0.125).addScaledVector(UP, 0.03); learn('L', arm('L', _g, it.w, 'offL'), dt);
+        /* (at a table: either side of it and nearer him, by the table's edge, so the forearms lie along the top and the elbows hang) */
+        const sp = tab != null ? 0.21 : 0.125, bk = tab != null ? -0.13 : 0;
+        _g.copy(_l2).addScaledVector(_r, sp).addScaledVector(_f, bk).addScaledVector(UP, 0.03); learn('R', arm('R', _g, it.w, 'offR'), dt);
+        _g.copy(_l2).addScaledVector(_r, -sp).addScaledVector(_f, bk).addScaledVector(UP, 0.03); learn('L', arm('L', _g, it.w, 'offL'), dt);
       }
     }
     if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }

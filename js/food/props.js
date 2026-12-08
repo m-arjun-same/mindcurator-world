@@ -478,12 +478,12 @@ export function createFood(env) {
     }
   }
   const seedTpl = (() => { const g = new THREE.SphereGeometry(1, 5, 3); const o = { p: Array.from(g.attributes.position.array), i: Array.from(g.index.array) }; g.dispose(); return o; })();
-  const BC = { crustTop: col(0xa85b1d), crustLow: col(0xdba559), crustDark: col(0x7c3f12), crumb: col(0xf1dba4), crumbEdge: col(0xe3bd78), bunBase: col(0xb97a35), patty: col(0x4a2815), pattyDark: col(0x23120a), pattyIn: col(0x8a5a48), pattySear: col(0x2c170c), cheese: col(0xf5a41c), cheeseIn: col(0xf8b83a), tomSkin: col(0xb31d0e), tomFlesh: col(0xd9503a), letIn: col(0xb4d06a), letOut: col(0x3f8a22), seed: col(0xf5e7bd) };
+  const BC = { crustTop: col(0xa85b1d), crustLow: col(0xdba559), crustDark: col(0x7c3f12), crumb: col(0xf1dba4), crumbEdge: col(0xe3bd78), bunBase: col(0xb97a35), patty: col(0x4a2815), pattyDark: col(0x23120a), pattyIn: col(0x8a5a48), pattySear: col(0x2c170c), cheese: col(0xf5a41c), cheeseIn: col(0xf8b83a), tomSkin: col(0xb31d0e), tomFlesh: col(0xd9503a), letIn: col(0xa3bf5c), letOut: col(0x2f6b1d), seed: col(0xf5e7bd) };
   const BL = (() => {
     const yb = 0.019, yp = 0.033, yc = 0.0355, yt = 0.0395, yl = 0.041, yu = 0.0425, H = 0.0335;
     const set = (c) => (o) => o.copy(c);
     return [
-      { name: 'bunBottom', skin: 'g', cutA: 'm', R: (p) => 0.056 * (1 + 0.02 * Math.sin(2 * p + 0.5) + 0.012 * Math.sin(5 * p)), uv: 16,
+      { name: 'bunBottom', skin: 'm', cutA: 'm', R: (p) => 0.056 * (1 + 0.02 * Math.sin(2 * p + 0.5) + 0.012 * Math.sin(5 * p)), uv: 16,
         top: () => yb, bot: (x, z, dn) => 0.013 * (1 - Math.pow(1 - Math.pow(dn, 3.2), 0.45)), rt: [1], rb: [0.72, 0.9, 1], botSkin: true, crispTop: true, topInCut: true,
         cTop: set(BC.crumb), cBot: (o, x, z, dn) => mixc(BC.bunBase, BC.crustLow, sstep(0.7, 1, dn), o), cSide: set(BC.crustLow), cut: [[0, BC.crumb], [0.82, BC.crumb], [1, BC.bunBase]] },
       { name: 'patty', skin: 'm', cutA: 'm', R: (p) => 0.0575 * (1 + 0.03 * Math.sin(3 * p + 1) + 0.02 * Math.sin(7 * p + 2)), uv: 30,
@@ -494,12 +494,12 @@ export function createFood(env) {
         rt: [0.7, 0.86, 0.94, 1], rb: null, cTop: set(BC.cheese), cSide: set(BC.cheese), cut: [[0, BC.cheeseIn], [1, BC.cheeseIn]] },
       { name: 'tomato', skin: 'g', cutA: 'g', R: (p) => 0.047 * (1 + 0.02 * Math.sin(4 * p)), uv: 12,
         top: () => yt, bot: () => yc, rt: [1], rb: null, cTop: set(BC.tomFlesh), cSide: set(BC.tomSkin), cut: [[0, BC.tomFlesh], [1, BC.tomFlesh]], crispTop: true },
-      { name: 'lettuce', skin: 'g', cutA: 'g', R: (p) => 0.062 + 0.004 * Math.sin(5 * p + 1) + 0.002 * Math.sin(9 * p + 2), uv: 14, wall: false,
-        top: (x, z, dn, p) => yl + 0.0036 * Math.pow(dn, 2.5) * Math.sin(7 * p + 2 * Math.sin(2 * p)) - 0.007 * sstep(0.84, 1, dn) + 0.0006 * Math.sin(13 * p) * dn,
+      { name: 'lettuce', skin: 'g', cutA: 'g', R: (p) => 0.062 + 0.005 * Math.sin(5 * p + 1) + 0.003 * Math.sin(9 * p + 2) + 0.0015 * Math.sin(17 * p), uv: 14, wall: false,
+        top: (x, z, dn, p) => yl + 0.0052 * Math.pow(dn, 2.5) * Math.sin(7 * p + 2 * Math.sin(2 * p)) - 0.007 * sstep(0.84, 1, dn) + 0.0022 * Math.sin(15 * p + 1.3) * dn * dn,
         rt: [0.55, 0.75, 0.86, 0.94, 1], rb: null, cTop: (o, x, z, dn) => mixc(BC.letIn, BC.letOut, sstep(0.6, 1, dn) * (0.7 + 0.3 * fbm(x * 60, z * 60)), o) },
-      { name: 'bunTop', skin: 'g', cutA: 'm', R: (p) => 0.0565 * (1 + 0.015 * Math.sin(2 * p + 1) + 0.01 * Math.sin(3 * p)), uv: 16,
+      { name: 'bunTop', skin: 'm', cutA: 'm', R: (p) => 0.0565 * (1 + 0.015 * Math.sin(2 * p + 1) + 0.01 * Math.sin(3 * p)), uv: 16,
         top: (x, z, dn) => yu + H * Math.pow(Math.max(0, 1 - Math.pow(dn, 2.6)), 0.5) * (1 + 0.035 * (fbm(x * 30 + 2, z * 30) - 0.5)), bot: () => yu, rt: [0.4, 0.66, 0.84, 0.95, 1], rb: [1], botSkin: false,
-        cTop: (o, x, z, dn, y) => { const t = sstep(0.0, 1, (y - yu) / H); mixc(BC.crustLow, BC.crustTop, t, o); return o.lerp(BC.crustDark, 0.35 * t * fbm(x * 60, z * 60 + 4)); }, cBot: set(BC.crumb), cSide: set(BC.crustLow), cut: [[0, BC.crustTop], [0.07, BC.crumbEdge], [0.2, BC.crumb], [1, BC.crumb]] },
+        cTop: (o, x, z, dn, y) => { const t = sstep(0.0, 1, (y - yu) / H); mixc(BC.crustLow, BC.crustTop, t, o); return o.lerp(BC.crustDark, 0.55 * t * fbm(x * 60, z * 60 + 4)); }, cBot: set(BC.crumb), cSide: set(BC.crustLow), cut: [[0, BC.crustTop], [0.07, BC.crumbEdge], [0.2, BC.crumb], [1, BC.crumb]] },
     ];
   })();
   function burgerGeometry(step) {

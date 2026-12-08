@@ -136,7 +136,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     const model = MODELS[W.k % MODELS.length], tint = TINTS[Math.floor(W.k / MODELS.length) % TINTS.length];
     let P; try { P = await people.spawn({ model, host: G, height: (model === 'street-man-68' ? 1.69 : model === 'street-woman-24' ? 1.63 : 1.76) + rnd(-0.03, 0.04), speed: rnd(1.0, 1.35), tint: tint && new THREE.Color(tint[0], tint[1], tint[2]) }); } catch (e) { W.busy = false; return; }
     W.phone = new THREE.Mesh(phoneGeo, phoneMat); W.phone.visible = false; W.phone.userData.ghost = true; G.add(W.phone); W.held = 0;
-    W.P = P; W.gone = false; W.bench = null; W.off = rnd(0.25, 0.6) * (Math.random() < 0.5 ? 1 : -1); W.ring = solids.circle(0, 0, 0.28);
+    W.P = P; W.gone = false; W.bench = null; W.entering = null; W.outOf = s.door || null; W.off = rnd(0.25, 0.6) * (Math.random() < 0.5 ? 1 : -1); W.ring = solids.circle(0, 0, 0.28);
     P.blocked = (x, z) => (player.on && Math.hypot(x - player.w.x, z - player.w.z) < 0.6) || others(W, x, z, 0.5) || (!W.dodged && inCar(x, z, 0.25));
     if (s.door) { const d = s.door; W.lane = d.ln.lane; W.i = d.ln.i; W.dir = Math.random() < 0.5 ? 1 : -1; W.from = d; const a = W.lane.pts[W.i]; P.place(d.x, d.y, d.z, Math.atan2(a.x - d.x, a.z - d.z)); }
     else { W.lane = s.lane; W.i = s.i; W.dir = Math.random() < 0.5 ? 1 : -1; W.off = Math.abs(W.off) * (W.dir > 0 ? 1 : -1); const p = on(W, s.lane.pts[s.i]); P.place(p[0], Y, p[2], Math.atan2(W.lane.u[0] * W.dir, W.lane.u[1] * W.dir)); }
