@@ -88,7 +88,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     const sw = host.localToWorld(_v.set(P.pos.x, fy, P.pos.z)); place.seats = place.seats.filter((s) => Math.hypot(s.x - sw.x, s.z - sw.z) > 0.35);
     const f = [Math.sin(face), Math.cos(face)], r = [-Math.cos(face), Math.sin(face)], at = (a, b) => [sx + f[0] * b + r[0] * a, sz + f[1] * b + r[1] * a];   /* a to his right, b ahead of the chair */
     /* hands at rest lie on the table, palms down, fingers eased: not held up like claws */
-    const R = at(0.19, 0.3), L = at(-0.19, 0.29); P.rest = () => { P.reach('R', R[0], TABLE + 0.02, R[1]); P.reach('L', L[0], TABLE + 0.02, L[1]); P.hold('R', null, HOLD.rest); P.hold('L', null, HOLD.rest); }; P.rest(); P.at = at; return P; }
+    const R = at(0.19, 0.4), L = at(-0.19, 0.39);   /* well onto the table: at 0.3 the fingers hung off its edge */ P.rest = () => { P.reach('R', R[0], TABLE + 0.02, R[1]); P.reach('L', L[0], TABLE + 0.02, L[1]); P.hold('R', null, HOLD.rest); P.hold('L', null, HOLD.rest); }; P.rest(); P.at = at; return P; }
   seat(A, -2.35, -0.7, 0); if (B) seat(B, -1.05, 0.8, PI);
   const things = [];
   function eater(P, kind) {

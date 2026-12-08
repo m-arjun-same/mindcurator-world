@@ -97,12 +97,26 @@ export default async function ({ env, manager, M: M0 }, host) {
     const ring = (b, fy, l = 2.2) => { const [x, z] = pt(b, RM.RC + 0.42); Fd.bench(x, fy, z, l, b); };          /* a bench against the core, looking out */
     const word = (b, fy, o) => { const [x, z] = pt(b, RM.RC + 0.1), [bx, bz] = pt(b, RM.RC + 0.07); L.hang(note(env, 1.2, 1.5, o), x, fy + 1.75, z, b); { const g = boxM(1.28, 1.58, 0.04); g.rotateY(b); g.translate(bx, fy + 1.75, bz); K.add('steel', g); } L.wash(x, fy + 1.8, z, 1.8, 2.4, b); };
     const rel = (q) => LA + q;
+    /* a counter along the glass to sit at and look out: oak top on a dark base, stools on the room side */
+    const bar = (b0, b1, r, fy) => { const n = Math.max(2, Math.round((b1 - b0) * r / 0.9)); for (let q = 0; q < n; q++) { const b = b0 + (q + 0.5) * (b1 - b0) / n, w = (b1 - b0) * r / n + 0.03, [x, z] = pt(b, r);
+        for (const [k, h, d, y, dr] of [['oakD', 0.04, 0.46, 0.74, 0], ['gap', 0.7, 0.05, 0.37, 0.16]]) { const [gx, gz] = pt(b, r + dr), g = boxM(w, h, d); g.rotateY(b); g.translate(gx, fy + y, gz); K.add(k, g); }
+        if (q % 2 === 0 || n < 4) { const [sx, sz] = pt(b, r - 0.62); F.stool(sx, fy, sz, b); } } };
+    /* a telescope on a tripod at the glass */
+    const scope = (b, r, fy) => { const [x, z] = pt(b, r), top = new THREE.Vector3(x, fy + 1.32, z), o = new THREE.Vector3(Math.sin(b), 0, Math.cos(b));
+      for (let q = 0; q < 3; q++) { const a = b + q * PI * 2 / 3 + 0.5; K.bar('steel', top, new THREE.Vector3(x + Math.sin(a) * 0.42, fy, z + Math.cos(a) * 0.42), 0.028); }
+      K.cyl('brassI', 0.05, 0.05, 0.08, x, fy + 1.36, z, 14); const a0 = top.clone().addScaledVector(o, -0.34).setY(fy + 1.42), a1 = top.clone().addScaledVector(o, 0.5).setY(fy + 1.52);
+      K.bar('gap', a0, a1, 0.085); K.bar('brassI', a1.clone().addScaledVector(o, -0.06), a1.clone().addScaledVector(o, 0.02), 0.1); K.bar('brassI', a0.clone().addScaledVector(o, -0.07), a0, 0.05); };
     /* what every floor has, so none is a bare slab under a blank lid: oak fins fanning out from the core under the ceiling with two rings of light let into them,
        a ring of oak boards round the core, a runner from the lift to the terrace door, a plant either side of the lift and a row of them along the glass */
     const dress = (i, v) => { const fy = v.y, ch = v.ch, R = v.rs, n = Math.max(10, Math.round(R * 1.5)), P = (b, r, y) => new THREE.Vector3(Math.sin(b) * r, y, Math.cos(b) * r);
       for (let q = 0; q < n; q++) { const b = LA + (q + 0.5) * PI * 2 / n; K.bar('oakC', P(b, RM.RC + 0.35, ch - 0.12), P(b, R - 0.15, ch - 0.12), 0.08, 0.22); }
       for (const r of [RM.RC + 0.9, Math.max(RM.RC + 1.8, R * 0.66)]) { const g = new THREE.RingGeometry(r - 0.045, r + 0.045, 96); g.rotateX(PI / 2); g.translate(0, ch - 0.236, 0); K.add('lamp', g); const c = new THREE.RingGeometry(r - 0.09, r + 0.09, 96); c.rotateX(PI / 2); c.translate(0, ch - 0.232, 0); K.add('oakC', metreUV(c)); }
-      { const g = new THREE.RingGeometry(RM.RC + 0.1, RM.RC + 1.75, 72); g.rotateX(-PI / 2); g.translate(0, fy + 0.006, 0); K.add('oakR', metreUV(g)); }
+      /* the ceiling between the fins: thin oak laths in rings, crossing the fins into coffers, and a small downlight in every other bay */
+      for (let r = RM.RC + 1.5; r < R - 0.4; r += 1.15) { const c = new THREE.RingGeometry(r - 0.03, r + 0.03, 96); c.rotateX(PI / 2); c.translate(0, ch - 0.2, 0); K.add('oakC', metreUV(c)); }
+      for (let q = 0; q < n; q += 2) { const b = LA + q * PI * 2 / n; for (const r of [RM.RC + 2.1, R - 1.2]) { if (r < RM.RC + 1.2 || (r > R - 1.3 && R - RM.RC < 4.2 && r !== R - 1.2)) continue; const p = P(b, r, ch - 0.03); K.cyl('steel', 0.075, 0.075, 0.03, p.x, p.y, p.z, 16); K.cyl('lamp', 0.05, 0.05, 0.012, p.x, p.y - 0.02, p.z, 16); } }
+      /* underfoot: oak round the core; on the small upper floors oak right out to the glass, on the wide ones a band of it along the glass, so the tile is a path and not a field */
+      { const small = R - RM.RC < 6.5, g = new THREE.RingGeometry(RM.RC + 0.1, small ? R - 0.12 : RM.RC + 1.75, 72); g.rotateX(-PI / 2); g.translate(0, fy + 0.006, 0); K.add('oakR', metreUV(g));
+        if (!small) { const o = new THREE.RingGeometry(R - 1.7, R - 0.12, 96); o.rotateX(-PI / 2); o.translate(0, fy + 0.006, 0); K.add('oakR', metreUV(o)); } }
       if (R - 1.3 - (RM.RC + 2.0) > 0.8) { const len = R - 1.3 - (RM.RC + 2.0), g = boxM(1.7, 0.012, len); g.translate(0, fy + 0.008, RM.RC + 2.0 + len / 2); g.rotateY(LA); K.add('rugL', g); }
       for (const q of [-0.62, 0.62]) { const p = P(LA + q, RM.RC + 0.55, 0); floorPlant(K, p.x, fy, p.z, 0.5, 0.72, i * 3 + (q > 0 ? 1 : 5), 'stoneW'); }
       const k = Math.max(5, Math.round(R * 0.8)); for (let q = 0; q < k; q++) { const b = LA + (q + 0.5) * PI * 2 / k; if (Math.abs(Math.atan2(Math.sin(b - LA), Math.cos(b - LA))) < 0.4) continue; const p = P(b, R - 0.5, 0); floorPlant(K, p.x, fy, p.z, 0.46 + (q % 3) * 0.06, 0.66 + (q % 2) * 0.12, i * 7 + q, 'stoneW'); } };
@@ -115,13 +129,13 @@ export default async function ({ env, manager, M: M0 }, host) {
           Fd.bench(x + (ax ? -3.2 : 0), fy, z + (ax ? 0 : 3.2), 3.2, ry + PI); L.wash(x + (ax ? -0.26 : 0), fy + 1.6, z + (ax ? 0 : 0.26), 7.2, 3.2, ry); }
         lounge(2.0, 7.6, fy, ch); cafe(rel(0.8), 7, fy, ch); cafe(rel(-0.8), 7, fy, ch); }
       else if (i === 3) { work(5.4, -3.4, fy, ch, true); lounge(1.2, 6.3, fy, ch); ring(rel(PI - 0.9), fy); }
-      else if (i === 4) { shelves(6.6, 0.5, fy, -PI / 2); shelves(0.5, -6.6, fy, 0); pair(rel(-1.9), 5.4, fy, ch); }
+      else if (i === 4) { shelves(6.6, 0.5, fy, -PI / 2); shelves(0.5, -6.6, fy, 0); pair(rel(1.9), 5.4, fy, ch); cafe(rel(-1.15), 5.6, fy, ch); ring(rel(PI + 1.0), fy); }
       else if (i === 5) { for (const q of [1.15, 2.2, PI + 0.55, -1.15]) pair(rel(q), 5.2, fy, ch); K.cyl('rug', 6.6, 6.6, 0.012, 0, fy + 0.006, 0, 64); }
       else if (i === 6) { for (const q of [1.05, 2.1, Math.PI, -2.1, -1.05]) cafe(rel(q), 4.9, fy, ch); }
-      else if (i === 7) { for (const q of [1.2, 2.4, -2.4, -1.2]) pair(rel(q), 4.3, fy, ch); }
-      else if (i === 8) { for (const q of [1.25, 2.3, -2.3, -1.25]) ring(rel(q), fy, 2.0); }
-      else if (i === 9) { for (const q of [1.3, -1.3]) ring(rel(q), fy, 2.4); for (const q of [2.25, -2.25]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, q > 0 ? 2 : 6); } }
-      else if (i === 10) { for (const q of [1.2, 2.2, -2.2, -1.2]) ring(rel(q), fy, 1.8); }
+      else if (i === 7) { for (const q of [1.2, 2.4, -2.4, -1.2]) pair(rel(q), 4.3, fy, ch); for (const q of [1.8, -1.8]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, q > 0 ? 3 : 5); } }
+      else if (i === 8) { for (const q of [1.25, -1.25]) ring(rel(q), fy, 2.0); for (const q of [2.2, -2.2]) pair(rel(q), v.rs - 1.3, fy, ch); bar(rel(PI - 0.5), rel(PI + 0.5), v.rs - 0.25, fy); }
+      else if (i === 9) { for (const q of [1.3, -1.3]) ring(rel(q), fy, 2.4); bar(rel(-2.9), rel(-1.9), v.rs - 0.25, fy);   /* one side only: the other way round the core stays clear */ for (const q of [2.25]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, 2); } }
+      else if (i === 10) { for (const q of [1.2, -1.2]) ring(rel(q), fy, 1.8); for (const q of [2.0, 2.75]) scope(rel(q), v.rs - 0.4, fy); ring(rel(-2.2), fy, 1.8); }
       else { for (const q of [1.1, 1.95, -1.95, -1.1]) ring(rel(q), fy, 1.9); for (const q of [0.95, -0.95]) pair(rel(PI + q * 0.0 + q), 4.2, fy, ch); }
       L.pool(0, fy + 0.02, 0, Math.min(16, v.rs * 1.4), Math.min(16, v.rs * 1.4)); }
   }

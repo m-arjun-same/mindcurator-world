@@ -67,7 +67,12 @@ function rigged(env, gltf) {
   tuck(root);
   /* under a fringe the hair parts and what showed through was the dark inside of the hair: a plain crown of skin sits just under it, moving with the head */
   { let hb = null; root.traverse((o) => { if (!hb && o.isSkinnedMesh && o.skeleton) hb = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });
-    if (hb) { const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.62); g.scale(0.078, 0.098, 0.098); const cap = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(0xd7aa87).multiplyScalar(0.72), roughness: 0.62, metalness: 0, envMapIntensity: 0.55, name: 'Scalp' }));
+    if (hb) { const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.62); g.scale(0.078, 0.098, 0.098);
+      /* skin only at the front under the fringe; round the temples and the back it is the brown of his hair, so a gap between two locks shows hair and not a wedge of bare skin */
+      { const P = g.attributes.position, C = new Float32Array(P.count * 3), sk = new THREE.Color(0xd7aa87).multiplyScalar(0.72), hr = new THREE.Color(0x4a3d33).multiplyScalar(0.72), c = new THREE.Color();
+        for (let i = 0; i < P.count; i++) { const k = Math.min(1, Math.max(0, (Math.abs(P.getX(i)) - 0.03) / 0.022)), b = Math.min(1, Math.max(0, (0.02 - P.getZ(i)) / 0.03)); c.copy(sk).lerp(hr, Math.max(k, b)); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
+      const cap = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.55, name: 'Scalp' }));
       cap.position.set(0, 1.675, 0.05); root.add(cap); root.updateWorldMatrix(true, true); hb.attach(cap); cap.frustumCulled = false; } }
   /* wet through: under the shower his shirt and hair darken and cling to the light; they dry again in a minute or so */
   const wetM = []; root.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { const n = m.name || ''; const kind = /^hair/i.test(n) ? 'hair' : /^outfit/i.test(n) ? 'cloth' : /^skin$/i.test(n) ? 'skin' : null; if (kind && !wetM.some((w) => w.m === m)) wetM.push({ m, kind, c: m.color.clone(), r: m.roughness }); } });
