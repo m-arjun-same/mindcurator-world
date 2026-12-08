@@ -105,7 +105,6 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     const P = W.P;
     if (W.from) { const d = W.from, a = d.ln.lane.pts[d.ln.i]; W.from = null; await P.go([[a.x, Y, a.z]]); }
     for (;;) {
-      if (api.wantCross && W.i <= 8 && !W.crossed) { W.crossed = true; await cross(W); continue; }   /* (a test's hook) */
       /* a stretch of pavement */
       const L = W.lane, pts = []; let n = Math.round(rnd(7, 22)), end = false;
       while (n-- > 0) { const j = W.i + W.dir; if (j < 0 || j >= L.pts.length || !L.pts[j]) { end = true; break; } W.i = j; pts.push(on(W, L.pts[j])); }
@@ -147,7 +146,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   function drop(W) { if (!W.P) return; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P.dispose(); W.P = null; }
 
   const api = {
-    list, lanes, benches, doors, want: null, wantDoor: false, wantCross: false,
+    list, lanes, benches, doors, want: null, wantDoor: false,
     update(dt) {
       t += dt;
       if (state === 0) { if (!player.on && !(drive.st && Math.abs(drive.st.v) > 0.5) && t < 6) return; state = 1;

@@ -809,7 +809,11 @@ export function createFood(env) {
       return { A, hw: ax * Math.cos(chiMax), hh: ay * Math.cos(chiMax), rows, ax };
     }
     const STUCCO = col(0xe9e2d3), DECK = col(0xcfbb95);
-    const outer = shell(AX, AY, CB, CF, ZF, 12, 8, 22, (o, x, y) => o.copy(STUCCO).multiplyScalar(0.93 + 0.07 * sstep(y0, y0 + 0.2, y)), false, 1);
+    const outer = shell(AX, AY, CB, CF, ZF, 12, 8, 22, (o, x, y, z) => { o.copy(STUCCO).multiplyScalar(0.93 + 0.07 * sstep(y0, y0 + 0.2, y));
+      /* years of smoke: a soot tongue up the crown from the mouth, strongest at the front edge, and a grey bloom round the flue */
+      const soot = sstep(ZF - 0.2, ZF, z) * sstep(y0 + 0.13, y0 + 0.27, y) * (1 - sstep(0.03, 0.2, Math.abs(x))) * (0.75 + 0.25 * Math.sin(x * 190 + z * 70) * Math.sin(z * 130));
+      const flue = (1 - sstep(0.03, 0.1, Math.hypot(x, z - zc))) * sstep(y0 + 0.2, y0 + 0.29, y) * 0.45, k = clamp(soot * 0.62 + flue, 0, 0.8);
+      o.r *= 1 - k * 0.80; o.g *= 1 - k * 0.83; o.b *= 1 - k * 0.84; }, false, 1);
     mineral.push(accGeo(outer.A));
     // flat front with the arched mouth
     const MA = 0.15, MJ = 0.04, MB = 0.10;

@@ -35,10 +35,32 @@ export async function createCharacter(env) {
   return api;
 }
 
+/* skin under the clothes is drawn in a few millimetres, so it never shows through the cloth when a shoulder or a hip bends.
+   (every part of the body shares one list of points; a part uses those its triangles name) */
+function tuck(root) {
+  const skin = [], cloth = [];
+  root.traverse((o) => { if (!o.isMesh || !o.geometry.index || !o.geometry.attributes.normal) return; const n = [].concat(o.material)[0].name || ''; if (/^skin/i.test(n)) skin.push(o); else if (/^outfit/i.test(n)) cloth.push(o); });
+  if (!skin.length || !cloth.length) return;
+  const NEAR = 0.02, IN = 0.006, r2 = NEAR * NEAR, grid = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(), key = (x, y, z) => x + ',' + y + ',' + z;
+  const used = (g) => { const s = new Set(), ix = g.index; for (let i = 0; i < ix.count; i++) s.add(ix.getX(i)); return s; };
+  for (const o of cloth) { const p = o.geometry.attributes.position; for (const i of used(o.geometry)) { v.fromBufferAttribute(p, i); const k = key(Math.floor(v.x / NEAR), Math.floor(v.y / NEAR), Math.floor(v.z / NEAR)); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(v.x, v.y, v.z); } }
+  for (const o of skin) {
+    const p = o.geometry.attributes.position, nr = o.geometry.attributes.normal, out = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { out[i * 3] = p.getX(i); out[i * 3 + 1] = p.getY(i); out[i * 3 + 2] = p.getZ(i); }
+    for (const i of used(o.geometry)) {
+      v.fromBufferAttribute(p, i); let hit = false; const cx = Math.floor(v.x / NEAR), cy = Math.floor(v.y / NEAR), cz = Math.floor(v.z / NEAR);
+      for (let a = -1; a <= 1 && !hit; a++) for (let b = -1; b <= 1 && !hit; b++) for (let c = -1; c <= 1 && !hit; c++) { const l = grid.get(key(cx + a, cy + b, cz + c)); if (!l) continue; for (let j = 0; j < l.length; j += 3) { const dx = l[j] - v.x, dy = l[j + 1] - v.y, dz = l[j + 2] - v.z; if (dx * dx + dy * dy + dz * dz < r2) { hit = true; break; } } }
+      if (!hit) continue; n.fromBufferAttribute(nr, i).normalize(); out[i * 3] -= n.x * IN; out[i * 3 + 1] -= n.y * IN; out[i * 3 + 2] -= n.z * IN;
+    }
+    o.geometry = o.geometry.clone(); o.geometry.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  }
+}
+
 function rigged(env, gltf) {
   const root = gltf.scene, box = new THREE.Box3().setFromObject(root), k = HEIGHT / Math.max(0.5, box.max.y - box.min.y); root.scale.setScalar(k);
   root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
+  tuck(root);
   const mixer = new THREE.AnimationMixer(root), A = {};
   for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(c); }
   for (const key of ['idle', 'walk', 'run']) if (A[key]) { A[key].play(); A[key].setEffectiveWeight(key === 'idle' ? 1 : 0); }

@@ -20,7 +20,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
   const getFood = () => import('../food/props.js?v=' + (window.MC && MC.V || 1)).then((m) => m.createFood(env));   /* a set of things per place, thrown away with it */
   const player = { on: false, w: new V(), th: 0, seated: false, v: 0, rig: null, mode: '' };
   let scene = null, carry = null, pr = null, prRoot = null;
-  const _t = new V(), _m = new V(), _r = new V(), _f = new V(), _g = new V(), _pole = new V();
+  const _lp = new V(), _t = new V(), _m = new V(), _r = new V(), _f = new V(), _g = new V(), _pole = new V();
 
   /* what the player holds. it: { kind: 'coffee' | 'burger' | 'pizza', main (cup or plate, an Object3D in the world), food? (what lies on the plate), n, bite(left), plateTop? } */
   function give(it) {
@@ -36,7 +36,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     const rig = player.rig, it = carry; _pole.set(0, -1, 0).addScaledVector(_r, side === 'R' ? 0.35 : -0.35).addScaledVector(_f, -0.3);
     const off = it[key] || (it[key] = new V()); _pa.copy(palm).add(off); armTo(rig, side, _pa, _pole, w); return off;
   }
-  const learn = (side, off, dt) => { player.rig[side][2].getWorldPosition(_pa); palmOf(player.rig, side, _l2); _pa.sub(_l2); off.lerp(_pa, Math.min(1, dt * 10)); };
+  const learn = (side, off, dt) => { player.rig[side][2].getWorldPosition(_pa); palmOf(player.rig, side, _lp); _pa.sub(_lp); off.lerp(_pa, Math.min(1, dt * 10)); };
   const toHost = (o, p, yaw) => { _pa.copy(p); carry.host.worldToLocal(_pa); o.position.copy(_pa); o.rotation.set(0, yaw - (carry.hostYaw || 0), 0); };
   function carryTick(dt) {
     const it = carry, f = ctx.foot, th = f.st.th, rig = player.rig; _f.set(Math.sin(th), 0, Math.cos(th)); _r.set(-Math.cos(th), 0, Math.sin(th));
