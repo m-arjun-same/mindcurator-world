@@ -256,7 +256,7 @@ export default async function ({ env, manager, M }, G) {
       for (const s of [-1, 1]) { B('alu', 0.05, HT - 0.4, 0.07, LX + 0.1, HT / 2, LZ + s * (LW / 2 + 0.07)); for (let y = 1.2; y < HT - 0.5; y += 2.2) B('dark', 0.1, 0.08, 0.1, LX + 0.1, y, LZ + s * (LW / 2 + 0.13)); }   /* guide rails and their brackets */
       B('black', 2 * hx + 0.24, 0.08, 2 * hz + 0.24, LX, HT + 0.04, LZ); B('yellow', 0.16, 0.2, 2 * hz + 0.5, LX, HT + 0.2, LZ); B('dark', 0.5, 0.34, 0.5, LX, HT + 0.27, LZ - 0.25);   /* the cap, the hoist beam and its motor */
       const lw = LW, ld = LDp;
-      makeLift(G, { x: LX, z: LZ, ry: -Math.PI / 2, w: lw, d: ld, floors: [{ y: 0.06, label: 'G', name: 'Street and the cafe' }, { y: y1, label: '1', name: 'First room' }, { y: y2, label: '2', name: 'Second room' }, { y: y3, label: '3', name: 'Third room and the terrace' }], name: 'build' }); } }
+      makeLift(G, { x: LX, z: LZ, ry: -Math.PI / 2, w: lw, d: ld, glass: true, floors: [{ y: 0.06, label: 'G', name: 'Street and the cafe' }, { y: y1, label: '1', name: 'First room' }, { y: y2, label: '2', name: 'Second room' }, { y: y3, label: '3', name: 'Third room and the terrace' }], name: 'build' }); } }
 
   /* ---------- the phone on the front ---------- */
   { const px = -4.45, pw = 2.85, ph = 8.9, py = y1 + 0.1 + ph / 2, pz = 4.05;

@@ -27,7 +27,11 @@ export function furniture(K, seats, keys = {}) {
     bench(x, y, z, l, face = 0) { const g = [[k.wood, rb(l, 0.07, 0.56, 0, 0.425, 0, 0.02)]]; for (const t of [-l / 2 + 0.35, l / 2 - 0.35]) g.push([k.leg, rb(0.05, 0.39, 0.46, t, 0.195, 0)]); put(g, x, y, z, face);
       const n = Math.max(1, Math.floor((l - 0.4) / 0.9)); for (let i = 0; i < n; i++) { const p = at(x, z, face, (i - (n - 1) / 2) * 0.9, 0); seats.push([p[0], y, p[1], face]); } },
     /* a round stool on a steel stem */
-    stool(x, y, z, face = 0) { K.cyl(k.hide, 0.2, 0.2, 0.06, x, y + 0.43, z, 24); K.cyl(k.leg, 0.03, 0.03, 0.4, x, y + 0.2, z, 10); K.cyl(k.leg, 0.17, 0.17, 0.02, x, y + 0.01, z, 20); seats.push([x, y, z, face]); },
+    stool(x, y, z, face = 0) { const L = (pts, key, seg = 28) => { const g = new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg); g.translate(x, y, z); K.add(key, g); };
+      L([[0.001, 0.4], [0.165, 0.4], [0.188, 0.408], [0.198, 0.426], [0.198, 0.446], [0.186, 0.464], [0.15, 0.472], [0.001, 0.474]], k.hide);            /* a padded seat with a rolled edge */
+      L([[0.001, 0.37], [0.075, 0.372], [0.085, 0.385], [0.16, 0.398], [0.001, 0.4]], k.leg, 20);                                                   /* the pan under it */
+      L([[0.001, 0], [0.19, 0], [0.2, 0.008], [0.192, 0.018], [0.09, 0.03], [0.04, 0.06], [0.03, 0.09], [0.027, 0.37], [0.001, 0.37]], k.leg, 24);    /* a trumpet foot running into the stem */
+      seats.push([x, y, z, face]); },
     /* a dining chair: seat, four legs, a back */
     seat(x, y, z, face = 0) { const g = [[k.wood, rb(0.41, 0.055, 0.41, 0, 0.405, 0)], [k.hide, rb(0.45, 0.05, 0.45, 0, 0.455, 0.005, 0.022)]];   /* the frame under the seat, and a pad on it */
       for (const sx of [-1, 1]) { g.push([k.leg, rb(0.038, 0.4, 0.038, sx * 0.185, 0.2, 0.185, 0.006)], [k.leg, rb(0.038, 0.44, 0.038, sx * 0.185, 0.22, -0.185, 0.006)], [k.leg, rb(0.02, 0.022, 0.34, sx * 0.185, 0.16, 0, 0.004)]);

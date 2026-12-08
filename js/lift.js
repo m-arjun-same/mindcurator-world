@@ -25,6 +25,7 @@ function mats() {
     dark: std({ color: 0x191b1f, metalness: 0.7, roughness: 0.42, emissive: 0x0b0c0e, emissiveIntensity: 0.6 }),
     mirror: std({ color: 0xe9eef1, metalness: 1, roughness: 0.03, envMapIntensity: 1.25, emissive: 0x30353a, emissiveIntensity: 0.55 }),
     floor: std({ color: 0x2c2e31, roughness: 0.55, metalness: 0.2, emissive: 0x101113, emissiveIntensity: 0.6 }),
+    glass: std({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false }),
     lit: new THREE.MeshBasicMaterial({ color: 0xfff3dd }), glowB: new THREE.MeshBasicMaterial({ color: 0xffb65c }), btn: std({ color: 0xc8ccd0, metalness: 1, roughness: 0.25, emissive: 0x2a2c2f, emissiveIntensity: 0.6 }) };
   return MAT;
 }
@@ -82,8 +83,11 @@ export function makeLift(host, o) {
   const car = new THREE.Group(); G.add(car); const w = W - 0.16, d = D - 0.16, hw = w / 2, hd = d / 2;
   box(car, M.floor, w, 0.05, d, 0, -0.025, 0); box(car, M.steel, w, 0.05, d, 0, CH + 0.025, 0); box(car, M.lit, w - 0.5, 0.012, d - 0.5, 0, CH - 0.006, 0); box(car, M.dark, w - 0.36, 0.03, d - 0.36, 0, CH - 0.016, 0).scale.set(1, 1, 1);
   box(car, M.lit, w - 0.5, 0.012, d - 0.5, 0, CH - 0.04, 0);
-  box(car, M.steel, w, CH, 0.04, 0, CH / 2, -hd); box(car, M.mirror, w - 0.3, 1.25, 0.012, 0, 1.62, -hd + 0.027); box(car, M.dark, w - 0.04, 0.86, 0.016, 0, 0.47, -hd + 0.03);
-  for (const s of [-1, 1]) { box(car, M.steel, 0.04, CH, d, s * hw, CH / 2, 0); box(car, M.dark, 0.016, 0.86, d - 0.04, s * (hw - 0.03), 0.47, 0); for (const q of [-1, 0, 1]) box(car, M.dark, 0.006, CH - 0.95, 0.012, s * (hw - 0.023), 0.9 + (CH - 0.95) / 2, q * d / 3.2);
+  /* o.glass: a panoramic car for a glazed shaft: steel to the handrail, glass above it between slim corner posts, so whoever rides is seen from the street */
+  const GL = !!o.glass, DADO = 0.98, wall = (ww, dd, x, z) => { if (!GL) return box(car, M.steel, ww, CH, dd, x, CH / 2, z); box(car, M.steel, ww, DADO, dd, x, DADO / 2, z); box(car, M.dark, ww, 0.05, dd + 0.02, x, DADO + 0.025, z); box(car, M.steel, ww, 0.16, dd, x, CH - 0.08, z); return box(car, M.glass, Math.max(0.012, ww - 0.1), CH - DADO - 0.21, Math.max(0.012, dd - 0.1), x, (DADO + 0.05 + CH - 0.16) / 2, z); };
+  if (GL) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(car, M.dark, 0.06, CH, 0.06, sx * hw, CH / 2, sz * hd); box(car, M.dark, w + 0.06, 0.14, d + 0.06, 0, -0.12, 0); box(car, M.dark, w + 0.06, 0.1, d + 0.06, 0, CH + 0.1, 0); box(car, M.btn, 0.5, 0.18, 0.3, 0, CH + 0.24, 0); }
+  wall(w, GL ? 0.02 : 0.04, 0, -hd); if (!GL) box(car, M.mirror, w - 0.3, 1.25, 0.012, 0, 1.62, -hd + 0.027); box(car, M.dark, w - 0.04, 0.86, 0.016, 0, 0.47, -hd + 0.03);
+  for (const s of [-1, 1]) { wall(GL ? 0.02 : 0.04, d, s * hw, 0); box(car, M.dark, 0.016, 0.86, d - 0.04, s * (hw - 0.03), 0.47, 0); if (!GL) for (const q of [-1, 0, 1]) box(car, M.dark, 0.006, CH - 0.95, 0.012, s * (hw - 0.023), 0.9 + (CH - 0.95) / 2, q * d / 3.2);
     const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, d - 0.35, 12).rotateX(Math.PI / 2), M.btn); rail.position.set(s * (hw - 0.085), 0.95, 0); car.add(rail);
     const fr = (w - DW) / 2; box(car, M.steel, fr, CH, 0.04, s * (DW / 2 + fr / 2), CH / 2, hd); }
   { const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, w - 0.35, 12).rotateZ(Math.PI / 2), M.btn); rail.position.set(0, 0.95, -hd + 0.085); car.add(rail); }

@@ -98,9 +98,23 @@ export default async function ({ env, manager, M: M0 }, host) {
     const word = (b, fy, o) => { const [x, z] = pt(b, RM.RC + 0.1), [bx, bz] = pt(b, RM.RC + 0.07); L.hang(note(env, 1.2, 1.5, o), x, fy + 1.75, z, b); { const g = boxM(1.28, 1.58, 0.04); g.rotateY(b); g.translate(bx, fy + 1.75, bz); K.add('steel', g); } L.wash(x, fy + 1.8, z, 1.8, 2.4, b); };
     const rel = (q) => LA + q;
     /* a counter along the glass to sit at and look out: oak top on a dark base, stools on the room side */
-    const bar = (b0, b1, r, fy) => { const n = Math.max(2, Math.round((b1 - b0) * r / 0.9)); for (let q = 0; q < n; q++) { const b = b0 + (q + 0.5) * (b1 - b0) / n, w = (b1 - b0) * r / n + 0.03, [x, z] = pt(b, r);
-        for (const [k, h, d, y, dr] of [['oakD', 0.04, 0.46, 0.74, 0], ['gap', 0.7, 0.05, 0.37, 0.16]]) { const [gx, gz] = pt(b, r + dr), g = boxM(w, h, d); g.rotateY(b); g.translate(gx, fy + y, gz); K.add(k, g); }
-        if (q % 2 === 0 || n < 4) { const [sx, sz] = pt(b, r - 0.62); F.stool(sx, fy, sz, b); } } };
+    /* a slab bent to the room: the piece of a ring between bearings b0 and b1, radii r0 to r1, heights y0 to y1 */
+    const arcSlab = (key, b0, b1, r0, r1, y0, y1) => { const n = Math.max(6, Math.ceil(Math.abs(b1 - b0) * r1 / 0.25)), p = [], q4 = (a, b, c, d) => p.push(...a, ...b, ...c, ...a, ...c, ...d), at = (b, r, y) => { const [x, z] = pt(b, r); return [x, y, z]; };
+      for (let i = 0; i < n; i++) { const a = b0 + (b1 - b0) * i / n, c = b0 + (b1 - b0) * (i + 1) / n;
+        q4(at(a, r0, y1), at(a, r1, y1), at(c, r1, y1), at(c, r0, y1)); q4(at(a, r0, y0), at(c, r0, y0), at(c, r1, y0), at(a, r1, y0)); q4(at(a, r1, y0), at(c, r1, y0), at(c, r1, y1), at(a, r1, y1)); q4(at(a, r0, y0), at(a, r0, y1), at(c, r0, y1), at(c, r0, y0)); }
+      q4(at(b0, r0, y0), at(b0, r1, y0), at(b0, r1, y1), at(b0, r0, y1)); q4(at(b1, r0, y0), at(b1, r0, y1), at(b1, r1, y1), at(b1, r1, y0));
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
+      { /* every face turned outward from the middle of the slab */ const ar = g.attributes.position.array, rm = (r0 + r1) / 2, ym = (y0 + y1) / 2;
+        for (let i = 0; i < ar.length; i += 9) { const cx = (ar[i] + ar[i + 3] + ar[i + 6]) / 3, cy = (ar[i + 1] + ar[i + 4] + ar[i + 7]) / 3, cz = (ar[i + 2] + ar[i + 5] + ar[i + 8]) / 3, l = Math.hypot(cx, cz) || 1, ox = cx - cx / l * rm, oy = cy - ym, oz = cz - cz / l * rm;
+          const ux = ar[i + 3] - ar[i], uy = ar[i + 4] - ar[i + 1], uz = ar[i + 5] - ar[i + 2], vx = ar[i + 6] - ar[i], vy = ar[i + 7] - ar[i + 1], vz = ar[i + 8] - ar[i + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const end = Math.abs(nx * cx / l + nz * cz / l) < 0.2 * Math.hypot(nx, ny, nz) && Math.abs(ny) < 0.2 * Math.hypot(nx, ny, nz), bm = Math.atan2(cx, cz), ex = Math.cos(bm), ez = -Math.sin(bm), mid = (b0 + b1) / 2, sgn = Math.sin(bm - mid) >= 0 ? 1 : -1;
+          const dot = end ? (nx * ex + nz * ez) * sgn : nx * ox + ny * oy + nz * oz;
+          if (dot < 0) for (let j = 0; j < 3; j++) { const t = ar[i + 3 + j]; ar[i + 3 + j] = ar[i + 6 + j]; ar[i + 6 + j] = t; } }
+        g.computeVertexNormals(); }
+      K.add(key, metreUV(g)); };
+    /* a counter along the glass to sit at and look out: one curved oak top with a thick edge on a dark plinth that reaches the floor, stools on the room side */
+    const bar = (b0, b1, r, fy) => { arcSlab('oakD', b0, b1, r - 0.25, r + 0.25, fy + 0.7, fy + 0.76); arcSlab('gap', b0 + 0.01 * Math.sign(b1 - b0), b1 - 0.01 * Math.sign(b1 - b0), r + 0.1, r + 0.2, fy, fy + 0.7);
+      const n = Math.max(2, Math.round(Math.abs(b1 - b0) * r / 1.5)); for (let q = 0; q < n; q++) { const b = b0 + (q + 0.5) * (b1 - b0) / n, [sx, sz] = pt(b, r - 0.62); F.stool(sx, fy, sz, b); } };
     /* a telescope on a tripod at the glass */
     const scope = (b, r, fy) => { const [x, z] = pt(b, r), top = new THREE.Vector3(x, fy + 1.32, z), o = new THREE.Vector3(Math.sin(b), 0, Math.cos(b));
       for (let q = 0; q < 3; q++) { const a = b + q * PI * 2 / 3 + 0.5; K.bar('steel', top, new THREE.Vector3(x + Math.sin(a) * 0.42, fy, z + Math.cos(a) * 0.42), 0.028); }
