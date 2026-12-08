@@ -13,7 +13,7 @@ export const HOLD = {
   burger: { grip: 'wrap', r: 0.05, mid: 0.036, lipY: 0.04, lipR: 0.05, curl: 0.5, yaw: PI },      /* its bitten side is its +z: turned to the mouth */
   slice: { grip: 'under', lipY: 0.012, lipR: 0.085, curl: 1 },                                      /* lies on the fingers, its tip to the mouth */
   plate: { grip: 'under', curl: 1 },
-  rest: { grip: 'keys', tap: 0, curl: 0.36 }                                                       /* nothing in it: the hand lies on the table, palm down, fingers eased */
+  rest: { grip: 'keys', tap: 0, curl: 0.55 }                                                       /* nothing in it: the hand lies on the table, palm down, fingers eased */
 };
 
 /* where P's palm goes (his host's metres) to take or set down a thing standing at x, y, z */

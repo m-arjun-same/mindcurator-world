@@ -14,7 +14,7 @@ function ruledCanvas(bump) {
     g.fillStyle = bump ? '#000' : 'rgba(84,88,96,0.72)'; g.fillRect(0, y - 1.5, N, 3);
     g.fillStyle = bump ? '#fff' : 'rgba(255,255,255,0.5)'; g.fillRect(0, y + 1.5, N, 1.5);
     /* faint engraved handwriting on some lines */
-    if (r % 3 === 1) { g.strokeStyle = bump ? 'rgba(0,0,0,0.5)' : 'rgba(110,114,122,0.3)'; g.lineWidth = 1.5; let x = 60 + R() * 200; const end = 500 + R() * 400; g.beginPath(); g.moveTo(x, y - 14);
+    if (r % 3 === 1) { g.strokeStyle = bump ? 'rgba(0,0,0,0.16)' : 'rgba(110,114,122,0.1)'; g.lineWidth = 1.5; let x = 60 + R() * 200; const end = 500 + R() * 400; g.beginPath(); g.moveTo(x, y - 14);
       while (x < end) { const w = 6 + R() * 10; if (R() < 0.14) { x += 16; g.moveTo(x, y - 14); continue; } g.quadraticCurveTo(x + w / 2, y - 14 - (R() - 0.3) * 22, x + w, y - 14 + (R() - 0.5) * 5); x += w; } g.stroke(); } }
   return c;
 }
@@ -66,7 +66,7 @@ export default async function ({ env, manager, M }, G) {
   const pv = (seed, base) => new THREE.MeshStandardMaterial({ map: env.canvasTex(paveCanvas(seed, base), true, 1 / 4.2), roughness: 0.85, metalness: 0 });
   M = Object.assign({}, M, { slit: roomGlass(env, { bay: 1.3, fl: 3.4, seed: 9, warm: 0.85, glow: 0.42, color: 0x2e363c }), ruled, pale: pv(3, 186), paleD: pv(8, 160), steel: new THREE.MeshStandardMaterial({ color: 0xc9cccf, metalness: 1, roughness: 0.34 }) });
   M.gDoor = new THREE.MeshStandardMaterial({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
-  M.inF = new THREE.MeshStandardMaterial({ color: 0xc4c2bc, roughness: 0.22, metalness: 0.1, envMapIntensity: 0.5 });
+  M.inF = M.granite.clone(); M.inF.color.set(0xa39f98); M.inF.envMapIntensity = 0.5;   /* honed grey stone, not a blank sheet */
   M.inC = new THREE.MeshStandardMaterial({ color: 0xdcdad4, roughness: 0.9 });
   const K = kit(M), KS = kit(M), W = Plates(), GL = Plates();
   doors.length = 0;

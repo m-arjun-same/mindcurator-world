@@ -78,6 +78,43 @@ export function board(env, kind, w, h, o = {}) {
   }, { px: o.px || 1400, glow: o.glow == null ? 0.72 : o.glow });
 }
 
+/* a house plant in a pot: a rosette of stalked leaves, the inner ones upright, the outer ones arching over; (x, y, z) is the middle of the pot's rim */
+export function potPlant(K, x, y, z, s, seed, n = 15) {
+  let q = seed * 7919 + 13; const R = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
+  K.cyl('soil', 0.27 * s, 0.27 * s, 0.004, x, y - 0.006, z, 14);
+  for (let i = 0; i < n; i++) { const f = i / (n - 1), tilt = 0.12 + f * 1.05 + (R() - 0.5) * 0.2, yaw = i * 2.39996 + R() * 0.5, L = s * (0.55 - f * 0.22 + R() * 0.12), lw = s * (0.2 + R() * 0.07), ll = s * (0.38 + R() * 0.14);
+    const st = new THREE.CylinderGeometry(0.02 * s, 0.028 * s, L, 5); st.translate(0, L / 2, 0);
+    const lf = new THREE.SphereGeometry(1, 10, 8); lf.scale(lw, ll, 0.012 * s + 0.004);
+    { const p = lf.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getY(j) / ll, v = p.getX(j) / lw; p.setX(j, p.getX(j) * (1 - 0.35 * Math.max(0, u)) ); p.setZ(j, p.getZ(j) + 0.1 * s * (v * v) - 0.14 * s * (u + 1) * (u + 1) * 0.5); } lf.computeVertexNormals(); }
+    lf.translate(0, ll * 0.9, 0); lf.rotateX(-(0.25 + f * 0.5 + R() * 0.2)); lf.translate(0, L, 0);
+    for (const g of [st, lf]) { g.rotateX(-tilt); g.rotateY(yaw); g.translate(x + (R() - 0.5) * 0.02 * s, y - 0.01, z + (R() - 0.5) * 0.02 * s); }
+    K.add('plant', st); K.add(i % 3 === 1 ? 'plant2' : 'plant', lf); }
+}
+/* a plant standing on the floor in a tall pot of key k: (x, y, z) is the floor under it, h the height of the pot, s the spread of the leaves */
+export function floorPlant(K, x, y, z, h = 0.42, s = 0.62, seed = 1, k = 'pot') { K.cyl(k, 0.17, 0.12, h, x, y + h / 2, z, 20); K.cyl(k, 0.185, 0.185, 0.02, x, y + h - 0.01, z, 20); potPlant(K, x, y + h + 0.005, z, s, seed, 19); }
+/* a flat-woven rug drawn here: a field of fine weft lines, a darker border, one thin stripe inside it. Returns a material for
+   rugPlane; mk keeps it for the room to throw away. */
+export function wovenMat(env, mk, field = '#8d8a84', border = '#5a5650', stripe = '#cfc8b8', glow = 0) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d'); g.fillStyle = field; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 3) { g.fillStyle = y % 6 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.09)'; g.fillRect(0, y, 512, 2); }
+  for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.03)'; g.fillRect((i * 193) % 512, (i * 71) % 512, 1, 3); }
+  g.fillStyle = border; g.fillRect(0, 0, 512, 22); g.fillRect(0, 490, 512, 22); g.fillRect(0, 0, 22, 512); g.fillRect(490, 0, 22, 512);
+  g.fillStyle = stripe; g.fillRect(32, 32, 448, 3); g.fillRect(32, 477, 448, 3); g.fillRect(32, 32, 3, 448); g.fillRect(477, 32, 3, 448);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso || 4;
+  const m = mk(new THREE.MeshStandardMaterial({ map: t, roughness: 1, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: glow })); m.userData.tex = t; return m; }
+/* lay it: w along x, d along z, its top at y */
+export function rugPlane(K, k, x, y, z, w, d) { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); g.translate(x, y + 0.012, z); K.add(k, g); }
+/* a sideboard against a wall: a long oak case on a recessed plinth, doors with shadow gaps; face: the way its doors look. Its top is at y + 0.72 */
+export function sideboard(K, k, x, y, z, w, face = 0, d = 0.45) { const ax = Math.abs(Math.sin(face)) > 0.5, n = Math.max(2, Math.round(w / 0.62)), dw = w / n, B = (kk, lw, h, dd, t, yy, f) => { const c = Math.cos(face), sn = Math.sin(face); K.box(kk, ax ? dd : lw, h, ax ? lw : dd, x + c * t + sn * f, y + yy, z - sn * t + c * f, ax ? 'z' : 'x'); };
+  B('gap', w - 0.1, 0.08, d - 0.08, 0, 0.04, 0); B(k, w, 0.6, d, 0, 0.39, 0); B(k, w + 0.03, 0.03, d + 0.03, 0, 0.705, 0);
+  for (let i = 0; i < n; i++) { B(k, dw - 0.012, 0.57, 0.02, -w / 2 + dw * (i + 0.5), 0.39, d / 2 + 0.004); B('steel', 0.012, 0.16, 0.012, -w / 2 + dw * (i + 0.5) + (i % 2 ? -1 : 1) * (dw / 2 - 0.05), 0.5, d / 2 + 0.02); } }
+/* a table lamp: a turned base, a drum shade lit from within; (x, y, z) is where it stands */
+export function tableLamp(K, x, y, z, k = 'steel') { K.cyl(k, 0.06, 0.07, 0.02, x, y + 0.01, z, 16); K.cyl(k, 0.012, 0.012, 0.26, x, y + 0.15, z, 8); K.cyl('shade', 0.085, 0.11, 0.16, x, y + 0.34, z, 20); K.cyl('lamp', 0.07, 0.07, 0.004, x, y + 0.262, z, 14); }
+/* a floor lamp: a thin stem on a disc, a drum shade */
+export function floorLamp(K, x, y, z, k = 'steel') { K.cyl(k, 0.15, 0.15, 0.02, x, y + 0.01, z, 18); K.cyl(k, 0.012, 0.012, 1.45, x, y + 0.74, z, 8); K.cyl('shade', 0.13, 0.17, 0.26, x, y + 1.56, z, 24); K.cyl('lamp', 0.11, 0.11, 0.004, x, y + 1.432, z, 16); }
+/* a glass carafe of water and n tumblers on a small tray */
+export function carafe(K, x, y, z, n = 4) { K.box('steel', 0.42, 0.012, 0.26, x, y + 0.006, z); K.cyl('glassClear', 0.04, 0.05, 0.2, x - 0.12, y + 0.112, z, 16); K.cyl('glassClear', 0.022, 0.03, 0.06, x - 0.12, y + 0.24, z, 12);
+  for (let i = 0; i < n; i++) K.cyl('glassClear', 0.03, 0.026, 0.085, x + 0.0 + (i % 2) * 0.09, y + 0.055, z - 0.06 + (i >> 1) * 0.11, 12); }
 /* ---------- what every furnished room shares ---------- */
 /* the materials rooms are made from, on top of the shared library. extra({ std, tint, mk, M0 }) may add more; everything made is kept in `own` to be thrown away with the room */
 /* a material for a room the sun cannot reach: it takes the room's own light and none from the sun, so no ragged patch of
@@ -92,7 +129,7 @@ export function roomMats(M0, extra) {
     ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
     felt: std({ color: 0x5d6064, roughness: 0.96 }), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
     steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }), paper: std({ color: 0xe6e2d8, roughness: 0.8 }),
-    shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
+    shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), plant: std({ color: 0x35612f, roughness: 0.5 }), plant2: std({ color: 0x5b8a3c, roughness: 0.5 }), pot: std({ color: 0xb9735a, roughness: 0.85 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
   });
   if (extra) Object.assign(M, extra({ std, tint, mk, M0 }));
   return { M, own, std, tint, mk };
@@ -126,7 +163,7 @@ export function fittings(env, K, G, mk) {
   };
 }
 /* everything in a room's kit is furniture and fittings: walked round, never stood on; rugs and lamps are not in the way at all */
-export function settle(K, G, ghost = /^(lamp|rug|rugL|shade)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k)) m.userData.ghost = true; else m.userData.block = true; } return out; }
+export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k)) m.userData.ghost = true; else m.userData.block = true; } return out; }
 /* an interior's result: the group, its seats, and how to throw it away */
 export function room(G, seats, own, fit, more) { return Object.assign({ group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); if (fit) fit.dispose(); own.forEach((m) => m.dispose()); } }, more || {}); }
 /* a dark board of words for a wall or a stele: o = { k: small gold line, t: the title (string or lines), body: a paragraph, list: short lines with a gold tick } */

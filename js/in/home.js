@@ -4,7 +4,7 @@
    needs are in SPOT below. */
 import * as THREE from 'three';
 import { kit } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, noSun } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, noSun, potPlant } from '../inkit.js';
 import { H } from '../home.js';
 
 const fy = H.F + 0.02;
@@ -14,18 +14,6 @@ export const SPOT = { fy,
   shower: { x0: 4.02, x1: 5.24, z0: -4.24, z1: -3.02, head: [4.8, fy + 2.06, -3.63] },
   bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.97, fy + 0.462, 2.15] };
 
-/* a house plant in a pot: a rosette of stalked leaves, the inner ones upright, the outer ones arching over; (x, y, z) is the middle of the pot's rim */
-function potPlant(K, x, y, z, s, seed, n = 15) {
-  let q = seed * 7919 + 13; const R = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
-  K.cyl('soil', 0.27 * s, 0.27 * s, 0.004, x, y - 0.006, z, 14);
-  for (let i = 0; i < n; i++) { const f = i / (n - 1), tilt = 0.12 + f * 1.05 + (R() - 0.5) * 0.2, yaw = i * 2.39996 + R() * 0.5, L = s * (0.55 - f * 0.22 + R() * 0.12), lw = s * (0.2 + R() * 0.07), ll = s * (0.38 + R() * 0.14);
-    const st = new THREE.CylinderGeometry(0.02 * s, 0.028 * s, L, 5); st.translate(0, L / 2, 0);
-    const lf = new THREE.SphereGeometry(1, 10, 8); lf.scale(lw, ll, 0.012 * s + 0.004);
-    { const p = lf.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getY(j) / ll, v = p.getX(j) / lw; p.setX(j, p.getX(j) * (1 - 0.35 * Math.max(0, u)) ); p.setZ(j, p.getZ(j) + 0.1 * s * (v * v) - 0.14 * s * (u + 1) * (u + 1) * 0.5); } lf.computeVertexNormals(); }
-    lf.translate(0, ll * 0.9, 0); lf.rotateX(-(0.25 + f * 0.5 + R() * 0.2)); lf.translate(0, L, 0);
-    for (const g of [st, lf]) { g.rotateX(-tilt); g.rotateY(yaw); g.translate(x + (R() - 0.5) * 0.02 * s, y - 0.01, z + (R() - 0.5) * 0.02 * s); }
-    K.add('plant', st); K.add(i % 3 === 1 ? 'plant2' : 'plant', lf); }
-}
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = H.C;

@@ -5,13 +5,15 @@
    Same local metres as js/lm/free-sample.js. */
 import * as THREE from 'three';
 import { kit, V, workScreen } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant } from '../inkit.js';
 import { RM } from '../lm/free-sample.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'free-sample') || {}, si = (MC.STEPS || []).indexOf(ST);
-  const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakD: tint(M0.oak, 0x6f6a62, 0.3), leather: std({ color: 0x4a3a2e, roughness: 0.62 }), wool: std({ color: 0xb4b0a6, roughness: 0.98 }), bronzeI: tint(M0.bronze, 0x8a7558, 0.7) }));
+  const { M, own, mk } = roomMats(M0, ({ std, tint, mk }) => ({
+    oakD: tint(M0.oak, 0x6f6a62, 0.3), leather: std({ color: 0x4a3a2e, roughness: 0.62 }), wool: std({ color: 0xb4b0a6, roughness: 0.98 }), bronzeI: tint(M0.bronze, 0x8a7558, 0.7), pot: std({ color: 0x2c2d2f, roughness: 0.5 }), weave: wovenMat(env, mk, '#6b665e', '#3a3733', '#a39c8c', 0.1),
+    plant: std({ color: 0x3d6b35, roughness: 0.5, emissive: 0x16260f, emissiveIntensity: 0.6 }), plant2: std({ color: 0x66943f, roughness: 0.5, emissive: 0x1c2e12, emissiveIntensity: 0.6 }) }));
+  own.push(M.weave.userData.tex);
   const K = kit(M), KW = kit(M) /* what is walked on: the stair and its landing */, L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'birch', leg: 'steel', hide: 'leather' }), Fd = furniture(K, seats, { fabric: 'leather', base: 'steel', wood: 'oakD', leg: 'steel', hide: 'leather' });
   const FS = furniture(KW, [], { wood: 'birch', leg: 'steel' });
@@ -27,7 +29,15 @@ export default async function ({ env, manager, M: M0 }, host) {
   /* ---------- the lobby ---------- */
   { L.framed(board(env, 'step', 2.3, 1.45, { i: si }), 2.3, 1.45, RM.x1 - 0.03, y0 + 1.7, -3.4, -PI / 2); L.wash(RM.x1 - 0.07, y0 + 1.8, -3.4, 3.0, 3.0, -PI / 2);
     Fd.bench(RM.x1 - 0.42, y0, -4.6, 1.9, -PI / 2); L.pendant(-1.3, y1 - 0.2, -3.2, 1.0, 0.24); L.pool(-1.3, y0 + 0.02, -3.2, 2.6, 2.6);
-    L.spot(-1.3, y1 - 0.2, -1.2); }
+    L.spot(-1.3, y1 - 0.2, -1.2);
+    /* a rug under the lamp; birch boarding to dado height along the right wall; against the back wall a console with a lamp, books
+       and a plant under one more of the studio's sites; a tall plant in the corner by the stair */
+    rugPlane(K, 'weave', -1.35, y0, -3.2, 2.2, 3.0);
+    L.panelledZ('birch', RM.z0 + 0.05, -0.75, y0 + 0.02, y0 + 0.95, RM.x1 - 0.012, 1.02, -1); K.box('steel', 0.03, 0.02, -0.75 - RM.z0 - 0.05, RM.x1 - 0.03, y0 + 0.96, (RM.z0 - 0.7) / 2);
+    { const cx = -1.75, cz = RM.z0 + 0.24; K.rbox('birch', 1.5, 0.045, 0.38, cx, y0 + 0.8, cz, 0.015); for (const s of [-1, 1]) K.box('steel', 0.03, 0.78, 0.3, cx + s * 0.68, y0 + 0.39, cz); K.box('steel', 1.36, 0.03, 0.03, cx, y0 + 0.2, cz);
+      tableLamp(K, cx - 0.52, y0 + 0.823, cz, 'steel'); L.books(cx + 0.05, y0 + 0.823, cz, 3, 5); K.cyl('pot', 0.07, 0.055, 0.12, cx + 0.52, y0 + 0.883, cz, 14); potPlant(K, cx + 0.52, y0 + 0.948, cz, 0.22, 4, 14); L.pool(cx - 0.52, y0 + 0.83, cz, 0.9, 0.45);
+      const w = await workScreen(env, manager, 12, 1.3, 0.82, { caption: false, glow: 0.6, px: 512 }); L.framed(w, 1.3, 0.82, cx, y0 + 1.75, RM.z0 + 0.03, 0); L.wash(cx, y0 + 1.8, RM.z0 + 0.07, 2.2, 2.2, 0); }
+    floorPlant(K, RM.sx + 0.42, y0, -0.85, 0.5, 0.72, 7); }
 
   /* ---------- upstairs in the core ---------- */
   { L.framed(note(env, 2.4, 2.0, { k: ST.nick, t: ST.aboutHead ? ['See it first.', 'Decide after.'] : [], body: ST.about, bs: 5.4 }), 2.4, 2.0, -1.35, y1 + 1.6, RM.z0 + 0.03, 0); L.wash(-1.35, y1 + 1.7, RM.z0 + 0.07, 3.0, 3.0, 0);

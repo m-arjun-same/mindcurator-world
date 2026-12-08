@@ -24,16 +24,16 @@ const HEIGHT = 1.77;                       /* metres: the model is scaled to thi
 const CLIPS = { idle: 'Idle', walk: 'Walk', run: 'Run', door: 'Open door', board: 'Board SUV (driver)', alight: 'Alight from SUV (driver)', sit: 'Sit down (chair)', sitidle: 'Sit idle (chair)', stand: 'Stand up (chair)' };
 const PACE = { walk: 1.45, run: 4.2 };     /* ground speed (m/s) each loop was made for, so feet do not slide */
 
-/* the character the world gets: the stand-in at once, replaced by the real one as soon as its file has arrived */
+/* the character the world gets: the real one as soon as its file has arrived; until then nobody is drawn (the stand-in is kept hidden) */
 export async function createCharacter(env) {
-  const g = new THREE.Group(); let cur = standIn(); g.add(cur.group);
+  const g = new THREE.Group(); let cur = standIn(); g.add(cur.group); cur.group.visible = false;   /* never seen while the real one is on its way: only if it cannot be had at all */
   /* his shadow: a soft dark pool under the feet, leaning away from the sun. The sun's shadow map is far too coarse to draw a person; it made a row of blocks. */
   const blob = softBlob(); env.scene.add(blob); const cast = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); cast(cur.group);
   const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), soak: (dt) => { if (cur.soak) cur.soak(dt); }, get wet() { return cur.wet || 0; }, eye: (v) => (cur.eye ? cur.eye(v) : null), dispose: () => cur.dispose() };
   /* the real one is fetched when the drive begins, not while the start screen is still loading */
   api.load = () => api.loaded || (api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
     const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
-  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; }));
+  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); cur.group.visible = true; return false; }));
   return api;
 }
 
@@ -63,9 +63,13 @@ function rigged(env, gltf) {
   root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
   tuck(root);
+  /* under a fringe the hair parts and what showed through was the dark inside of the hair: a plain crown of skin sits just under it, moving with the head */
+  { let hb = null; root.traverse((o) => { if (!hb && o.isSkinnedMesh && o.skeleton) hb = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });
+    if (hb) { const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.62); g.scale(0.078, 0.098, 0.098); const cap = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(0xd7aa87).multiplyScalar(0.72), roughness: 0.62, metalness: 0, envMapIntensity: 0.55, name: 'Scalp' }));
+      cap.position.set(0, 1.675, 0.05); root.add(cap); root.updateWorldMatrix(true, true); hb.attach(cap); cap.frustumCulled = false; } }
   /* wet through: under the shower his shirt and hair darken and cling to the light; they dry again in a minute or so */
   const wetM = []; root.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { const n = m.name || ''; const kind = /^hair/i.test(n) ? 'hair' : /^outfit/i.test(n) ? 'cloth' : /^skin$/i.test(n) ? 'skin' : null; if (kind && !wetM.some((w) => w.m === m)) wetM.push({ m, kind, c: m.color.clone(), r: m.roughness }); } });
-  let wet = 0, wetShown = -1; const DARK = { hair: 0.5, cloth: 0.36, skin: 0.06 }, SHINE = { hair: 0.3, cloth: 0.5, skin: 0.38 };
+  let wet = 0, wetShown = -1; const DARK = { hair: 0.55, cloth: 0.5, skin: 0.08 }, SHINE = { hair: 0.22, cloth: 0.34, skin: 0.3 };
   function wetTick(dt) { if (wet > 0) wet = Math.max(0, wet - dt / 70); if (Math.abs(wet - wetShown) < 0.004) return; wetShown = wet; const k = wet * wet * (3 - 2 * wet); for (const w of wetM) { w.m.color.copy(w.c).multiplyScalar(1 - DARK[w.kind] * k); w.m.roughness = w.r + (SHINE[w.kind] - w.r) * k * (w.r > SHINE[w.kind] ? 1 : 0); } }
   const mixer = new THREE.AnimationMixer(root), A = {};
   for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(key === 'sitidle' ? calm(c) : c); }

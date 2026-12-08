@@ -33,15 +33,16 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0035, 1, 8), mWater); own.push(stream.geometry);
   { const y1 = SPOT.basinTop + 0.207, y0 = SPOT.basinTop + 0.012; stream.scale.y = y1 - y0; stream.position.set(SPOT.tap[0], (y0 + y1) / 2, SPOT.tap[1] - 0.1); stream.visible = false; G.add(stream); }
   const S = SPOT.shower, NS = 760, sv = [];
-  for (let i = 0; i < NS; i++) { const a = Math.random() * PI * 2, r = Math.sqrt(Math.random()) * 0.13; sv.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r, y: Math.random() * 2, v: 4.2 + Math.random() * 1.6, len: 0.1 + Math.random() * 0.16, w: 0.6 + Math.random() * 0.9 }); }
+  for (let i = 0; i < NS; i++) { const a = Math.random() * PI * 2, r = Math.sqrt(Math.random()) * 0.17; sv.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r, y: Math.random() * 2, v: 4.2 + Math.random() * 1.6, len: 0.1 + Math.random() * 0.16, w: 0.6 + Math.random() * 0.9 }); }
   /* water, not sticks: every drop is a short soft streak, see-through and faded at both ends, turned to the eye; hundreds of them, spreading as they fall */
   const dropT = (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d'), im = g.createImageData(16, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 16; x++) { const u = 1 - Math.abs(x - 7.5) / 7.5, v = Math.sin(PI * y / 63), i = (y * 16 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * Math.pow(u, 1.5) * Math.pow(v, 0.8); } g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; })(); own.push(dropT);
-  const drops = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.014, 1), new THREE.MeshBasicMaterial({ map: dropT, color: 0xf6fbff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }), NS); drops.frustumCulled = false; drops.visible = false; drops.renderOrder = 3; G.add(drops); own.push(drops.geometry, drops.material);
+  const drops = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.02, 1), new THREE.MeshBasicMaterial({ map: dropT, color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide }), NS); drops.frustumCulled = false; drops.visible = false; drops.renderOrder = 3; G.add(drops); own.push(drops.geometry, drops.material);
   const _dm = new THREE.Matrix4(), _dq = new THREE.Quaternion(), _ds = new V(), _dp = new V(), _up = new V(0, 1, 0), _cam = new V();
   /* where it lands it breaks: fine drops thrown off his head and shoulders, and up off the tray */
   const NP = 150, pp = new Float32Array(NP * 3).fill(-99), pv = []; for (let i = 0; i < NP; i++) pv.push({ x: 0, y: 0, z: 0, life: 0 }); let pn = 0;
   const splashG = new THREE.BufferGeometry(); splashG.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  const splash = new THREE.Points(splashG, new THREE.PointsMaterial({ color: 0xf2f9fc, size: 0.026, sizeAttenuation: true, transparent: true, opacity: 0.8, depthWrite: false })); splash.frustumCulled = false; splash.visible = false; splash.renderOrder = 3; G.add(splash); own.push(splashG, splash.material);
+  const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); own.push(t); return t; })();   /* round soft drops, not squares */
+  const splash = new THREE.Points(splashG, new THREE.PointsMaterial({ map: dotT, color: 0xf2f9fc, size: 0.03, sizeAttenuation: true, transparent: true, opacity: 0.8, depthWrite: false })); splash.frustumCulled = false; splash.visible = false; splash.renderOrder = 3; G.add(splash); own.push(splashG, splash.material);
   function burst(x, y, z, k) { const i = pn; pn = (pn + 1) % NP; const a = Math.random() * PI * 2, sp = (0.25 + Math.random() * 0.75) * k, q = pv[i]; q.x = Math.cos(a) * sp; q.z = Math.sin(a) * sp; q.y = 0.35 + Math.random() * 0.9 * k; q.life = 0.22 + Math.random() * 0.25; pp[i * 3] = x; pp[i * 3 + 1] = y; pp[i * 3 + 2] = z; }
   /* the tray under it runs wet: a thin shining film that comes with the water and dries off after */
   const film = new THREE.Mesh(new THREE.CircleGeometry(0.52, 28), new THREE.MeshStandardMaterial({ color: 0x8fa2a8, roughness: 0.03, metalness: 0.2, transparent: true, opacity: 0, depthWrite: false, envMapIntensity: 1.6 })); film.rotation.x = -PI / 2; film.position.set(S.head[0], fy + 0.047, S.head[2]); film.visible = false; G.add(film); own.push(film.geometry, film.material);
@@ -66,7 +67,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       G.worldToLocal(_cam.copy(env.camera.position)); _dq.setFromAxisAngle(_up, Math.atan2(_cam.x - hx, _cam.z - hz));
       for (let i = 0; i < NS; i++) { const d = sv[i]; d.y += d.v * dt; const k = 1 + d.y * 0.55, x = hx + d.dx * k, z = hz + d.dz * k, r = hd > 0 ? Math.hypot(x - pl.x, z - pl.z) : 9;
         /* it ends on his head, on his shoulders, or on the tray */
-        const end = r < 0.11 ? hy - hd : r < 0.24 ? hy - hd + 0.27 : hy - y0;
+        const end = r < 0.1 ? hy - hd : r < 0.23 ? hy - hd + 0.27 : hy - y0;
         if (d.y > end) { if (Math.random() < (end < hy - y0 - 0.1 ? 0.5 : 0.16)) burst(x, hy - end + 0.01, z, end < hy - y0 - 0.1 ? 1 : 0.55); d.y = Math.random() * 0.12; }
         _dm.compose(_dp.set(x, hy - 0.01 - d.y, z), _dq, _ds.set(d.w * (0.8 + d.y * 0.25), d.len * (0.6 + Math.min(1, d.y * 1.6)), 1)); drops.setMatrixAt(i, _dm); }
       drops.instanceMatrix.needsUpdate = true; }
@@ -133,7 +134,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
         it.main.position.set(sx, sy, sz); it.main.rotation.set(0, n * 1.3, 0); if (it.food) { it.food.position.set(sx, sy + (it.plateTop || 0.012), sz); it.food.rotation.set(0, 0, 0); } junk.push({ t: 1e9, sink: true, cup, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } { const old = junk.filter((j) => j.set); if (old.length >= 3) old[0].t = 0; } junk.push({ t: 1e9, set: true, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'wash') { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 4.6; }
-      else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0] - 0.1, fy, S.head[2] + 0.1); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
+      else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0], fy, S.head[2] + 0.02); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
       else if (k === 'sleep') return goSleep();
       return true; },
     dispose() { alive = false; cards.close(); if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
