@@ -29,7 +29,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   /* ---------- limestone: the lobby ---------- */
   { const y = y0;
     K.box('top', 0.75, 1.05, 2.3, 17.9, y + 0.525, 3.9); K.box('birch', 0.85, 0.04, 2.4, 17.9, y + 1.07, 3.9); K.box('lit', 0.02, 0.03, 2.1, 17.51, y + 0.12, 3.9);
-    L.framed(board(env, 'step', 2.4, 1.5, { i: si }), 2.4, 1.5, RM.xo - 0.035, y + 1.8, 1.15, -PI / 2); L.wash(RM.xo - 0.08, y + 1.9, 1.15, 3.2, 3.0, -PI / 2);   /* moved along the wall: the lift's doors are where it hung */
+    L.framed(board(env, 'step', 2.4, 1.5, { i: si }), 2.4, 1.5, RM.xo - 0.035, y + 1.8, 0.2, -PI / 2); L.wash(RM.xo - 0.08, y + 1.9, 0.2, 3.2, 3.0, -PI / 2);
     K.box('rugL', 3.2, 0.014, 4.4, 13.9, y + 0.007, -1.2); FB.sofa(13.0, y, -1.2, 3.0, PI / 2); FB.low(14.6, y, -1.2, 0.6, 1.3); L.books(14.6, y + 0.385, -1.0, 3, 4);
     FB.chair(15.9, y, -0.3, -PI / 2); L.pool(14.2, y + 0.3, -1.2, 3.4, 4.0);
     for (const z of [-2.4, 0]) L.pendant(14.6, RM.C0, z, 1.0);

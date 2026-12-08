@@ -1,7 +1,6 @@
 /* Mind Curator World — Handover: two volumes reaching toward each other across a plaza.
    Left: dark bronze, tall textured panels, upper storeys cantilevered. Right: pale limestone with deep punched windows,
    its upper part cantilevered over a chamfered soffit. One slender glass bridge with a timber soffit joins them. */
-import { makeLift } from '../lift.js';
 import { swingDoors } from '../inkit.js';
 import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd } from '../kit.js';
 
@@ -15,8 +14,7 @@ const Z0 = -13, Z1 = 9;                                    /* back and front fac
 /* both volumes are walked into (js/in/handover.js): a lobby at the ground, a stair of two flights, a hall on the third floor,
    and the bridge between the two halls. All in |x| so one drawing serves both sides. */
 export const RM = { SH, Y: 0.1, Y1: SH, Y2: 2 * SH + 0.03, C0: SH - 0.2, C2: 3 * SH - 0.2, z0: -10, z1: 3, zB: 6.4, xo: 18.7, xiA: 10.0, xiB: 10.4, xgB: 12.1,
-  LA: 17.85, LB: 16.15, xs: 15.3, xm: 17.0, zs: -3.2, zt: -8.6, BZ: [-8, -5], DZ: 1.0, DW: 2.0, DH: 2.7,
-  LX: 19.82, LZ: -1.8 /* the lift behind the limestone rooms' outer wall: its middle */ };
+  LA: 17.85, LB: 16.15, xs: 15.3, xm: 17.0, zs: -3.2, zt: -8.6, BZ: [-8, -5], DZ: 1.0, DW: 2.0, DH: 2.7 };
 const doors = [];
 export const inside = { yMax: 11.4, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
@@ -90,14 +88,11 @@ export default async function ({ env, manager, M }, G) {
 
   /* ================= the limestone volume ================= */
   { const a = BX0 + 0.8, b = BX1 - 0.8, za = Z0 + 0.8, zb = Z1 - 0.8, xo = RM.xo + 0.1, xs = RM.xs - 0.1, g = 'winG', rz0 = RM.z0 - 0.1, rz1 = RM.z1 + 0.1, rzs = RM.zs + 0.1;        /* the lit core behind the windows, left open where the rooms are */
-    { const hx = RM.LX + 1.1, h0 = RM.LZ - 1.2, h1 = RM.LZ + 1.2, yt = 3 * SH;                   /* left open where the lift runs */
-      bx(K, g, xo, b, yt, H, za, zb); bx(K, g, hx, b, SH, yt, za, zb); bx(K, g, xo, hx, SH, yt, za, h0); bx(K, g, xo, hx, SH, yt, h1, zb); }
-    bx(K, g, a, xo, SH, H, za, rz0); bx(K, g, a, xo, SH, H, rz1, zb); bx(K, g, a, xo, 3 * SH, H, rz0, rz1);
+    bx(K, g, xo, b, SH, H, za, zb); bx(K, g, a, xo, SH, H, za, rz0); bx(K, g, a, xo, SH, H, rz1, zb); bx(K, g, a, xo, 3 * SH, H, rz0, rz1);
     bx(K, g, a, xs, SH, 2 * SH, rz0, rz1); bx(K, g, xs, xo, SH, 2 * SH, rzs, rz1);
     bx(K, g, a - 0.03, a + 0.01, 2 * SH, 3 * SH, rz0, RM.BZ[0]); bx(K, g, a - 0.03, a + 0.01, 2 * SH, 3 * SH, RM.BZ[1], rz1); }
   K.box('winG', BX0 - BT, H - YC, Z1 - Z0 - 1.6, (BT + BX0) / 2 + 0.5, (H + YC) / 2, (Z0 + Z1) / 2);
-  { const hx = RM.LX + 1.1, h0 = RM.LZ - 1.2, h1 = RM.LZ + 1.2; bx(K, 'lobby', hx, BX1 - 0.45, 0, SH, Z0 + 0.45, RM.zB); bx(K, 'lobby', RM.xo + 0.1, hx, 0, SH, Z0 + 0.45, h0); bx(K, 'lobby', RM.xo + 0.1, hx, 0, SH, h1, RM.zB);
-    makeLift(G, { x: RM.LX, z: RM.LZ, ry: -Math.PI / 2, floors: [{ y: RM.Y, label: 'G', name: 'Lobby' }, { y: RM.Y2, label: '2', name: 'Hall' }], name: 'handover' }); } bx(K, 'lobby', RM.xgB, RM.xo + 0.1, 0, SH, Z0 + 0.45, RM.z0 - 0.1);
+  bx(K, 'lobby', RM.xo + 0.1, BX1 - 0.45, 0, SH, Z0 + 0.45, RM.zB); bx(K, 'lobby', RM.xgB, RM.xo + 0.1, 0, SH, Z0 + 0.45, RM.z0 - 0.1);
   bx(K, 'glassClear', RM.xgB - 0.02, RM.xgB + 0.02, 0, SH - 0.2, RM.z0, RM.zB);
   /* a band of wall with openings cut in it; each opening gets a recessed dark frame (the glass is the core behind) */
   const T = 0.85;
@@ -169,8 +164,7 @@ export default async function ({ env, manager, M }, G) {
     /* ceilings */
     X(KS, ck, xg, RM.xs, RM.C0, SH, RM.z0, zf); X(KS, ck, RM.xs, xo, RM.C0, SH, RM.zs, zf); X(KS, ck, xi, xo, RM.C2, top, RM.z0, RM.z1);
     /* walls: back, outer, front; the shaft through the second floor; the plaza side */
-    X(KS, wk, xg, xo, 0, top, RM.z0 - t, RM.z0); X(KS, wk, xi, xg, 2 * SH, top, RM.z0 - t, RM.z0); if (!B) X(KS, wk, xo, xo + t, 0, top, RM.z0, zf); else { const h0 = RM.LZ - 1.15, h1 = RM.LZ + 1.15;                      /* the limestone's outer wall is open at both floors where the lift's doors are */
-      X(KS, wk, xo, xo + t, 0, top, RM.z0, h0); X(KS, wk, xo, xo + t, 0, top, h1, zf); X(KS, wk, xo, xo + t, 0, RM.Y, h0, h1); X(KS, wk, xo, xo + t, RM.Y + 2.6, RM.Y2, h0, h1); X(KS, wk, xo, xo + t, RM.Y2 + 2.6, top, h0, h1); }
+    X(KS, wk, xg, xo, 0, top, RM.z0 - t, RM.z0); X(KS, wk, xi, xg, 2 * SH, top, RM.z0 - t, RM.z0); X(KS, wk, xo, xo + t, 0, top, RM.z0, zf);
     if (!B) X(KS, wk, xg, xo, 0, SH, zf, zf + t);
     X(KS, wk, xi, xo, 2 * SH, top, RM.z1, RM.z1 + t); if (B) X(KS, wk, xg, xo, SH, 2 * SH, RM.z1, RM.z1 + t);
     X(KS, wk, RM.xs - t, RM.xs, SH, 2 * SH - 0.2, RM.z0, RM.zs); X(KS, wk, RM.xs, xo, SH, 2 * SH - 0.2, RM.zs, RM.zs + t);

@@ -47,7 +47,9 @@ export async function buildHome(env, manager) {
   tree(K, 6.9, 0.09, 5.6, 5.5, 31); tree(K, -7.4, 0.09, -3.2, 6.2, 44);
   { const p = plaque(env, 'Home', 0.34, 0.2, { bg: '#1d1f22', fg: '#f0ede6', edge: 0x24262a, metal: 0.4, rough: 0.5, glow: 0.1, size: 0.5, depth: 0.012 }); p.position.set(-0.35, 0.78, 6.97); G.add(p); }
 
-  /* ---------- the shell ---------- */
+  /* ---------- the shell ----------
+     Door openings are a full metre of clear quarter-metre cells of the walking grid (cell edges fall on local x = -1.9, -0.9 and z = -2.15, -1.15, 0.85, 1.85):
+     so each jamb stands 2 cm clear of a cell edge. A jamb exactly on an edge lost a cell to rounding and the door was too narrow to walk through. */
   K.box('concreteD', x1 - x0 + 0.3, F, z1 - z0 + 0.3, 0, F / 2, (z0 + z1) / 2);                           /* the slab */
   K.box('paving', x1 - x0 + 0.3, F - 0.04, 1.75, 0, (F - 0.04) / 2, z1 + 0.15 + 0.875);                  /* the porch, one low step up */
   KI.box('oakF', xi - x0 - T, 0.02, z1 - z0 - T, (x0 + xi) / 2 + T / 4, F + 0.01, (z0 + z1) / 2, 'x');    /* boards in the big room and the bedroom */
@@ -72,11 +74,11 @@ export async function buildHome(env, manager) {
     put(mat(p, b), p, b, F, top);
   };
   const front = (a, b) => (a >= -2.75 && b <= xi + 0.2 ? 'cedar' : 'render'), rend = () => 'render', inn = () => 'inW';
-  wall(true, z1 - T / 2, x0, x1, T, [[-5.0, -2.75, 0.45, 2.3, 'pane'], [-1.9, -0.9, 0, 2.1], [2.0, 4.7, 0.85, 2.3, 'pane']], front, 1);
+  wall(true, z1 - T / 2, x0, x1, T, [[-5.0, -2.75, 0.45, 2.3, 'pane'], [-1.92, -0.88, 0, 2.1], [2.0, 4.7, 0.85, 2.3, 'pane']], front, 1);
   wall(true, z0 + T / 2, x0, x1, T, [[-4.3, -2.1, 1.12, 2.2, 'pane'], [3.3, 4.5, 1.75, 2.3, 'frost']], rend, -1);
   wall(false, x0 + T / 2, z0 + T, z1 - T, T, [[-2.2, 0.6, 0.45, 2.3, 'pane']], rend, -1);
   wall(false, x1 - T / 2, z0 + T, z1 - T, T, [], rend);
-  wall(false, xi, z0 + T, z1 - T, 0.12, [[-2.0, -1.1, 0, 2.05], [0.9, 1.8, 0, 2.05]], inn);
+  wall(false, xi, z0 + T, z1 - T, 0.12, [[-2.17, -1.1, 0, 2.05], [0.83, 1.87, 0, 2.05]], inn);
   wall(true, zi, xi + 0.06, x1 - T, 0.12, [], inn);
   /* the roof: a flat slab with a deep fascia, carried out over the porch on two slim posts; the ceiling under it */
   KI.box('inC', x1 - x0 - T, 0.04, z1 - z0 - T, 0, C + 0.02 + FY - F, (z0 + z1) / 2);
@@ -86,21 +88,21 @@ export async function buildHome(env, manager) {
   K.box('roofT', x1 - x0 + 1.1, 0.06, z1 - z0 + 2.5, 0, top + 0.41, (z0 + z1) / 2 + 0.7);
   { const gx = x1 + 0.45, gz = z0 - 0.5; K.cyl('frame', 0.04, 0.04, top - 0.1, gx, (top + 0.1) / 2, gz, 12); K.box('frame', 0.3, 0.05, 0.08, gx - 0.12, top + 0.02, gz); }   /* the rainwater pipe at the back corner */
   /* a plinth course round the foot of the walls, a shade darker and a finger proud */
-  for (const [a, b] of [[x0, -1.9], [-0.9, x1]]) K.box('concreteD', b - a, 0.3, 0.03, (a + b) / 2, F + 0.15, z1 + 0.012);
+  for (const [a, b] of [[x0, -1.92], [-0.88, x1]]) K.box('concreteD', b - a, 0.3, 0.03, (a + b) / 2, F + 0.15, z1 + 0.012);
   K.box('concreteD', x1 - x0, 0.3, 0.03, 0, F + 0.15, z0 - 0.012); for (const x of [x0 - 0.012, x1 + 0.012]) K.box('concreteD', 0.03, 0.3, z1 - z0, x, F + 0.15, (z0 + z1) / 2);
   /* the porch: three small lights let into the soffit, a lantern by the door, a mat, two planted tubs, a bench under the bedroom window */
   for (const x of [-4.2, H.door[0], 3.3]) { K.cyl('frame', 0.055, 0.055, 0.012, x, top - 0.022, z1 + 0.95, 18); K.cyl('lit', 0.04, 0.04, 0.008, x, top - 0.03, z1 + 0.95, 16); }
   K.box('frame', 0.09, 0.26, 0.06, -0.62, FY + 1.72, z1 + 0.03); K.box('lit', 0.062, 0.2, 0.02, -0.62, FY + 1.72, z1 + 0.066);
-  K.box('soil', 0.85, 0.016, 0.5, H.door[0], F - 0.04 + 0.01, z1 + 0.5);
+  K.box('dark', 0.85, 0.016, 0.5, H.door[0], F - 0.04 + 0.01, z1 + 0.5);   /* the door mat. Not 'soil': soil is a planted bed to the grid, a thing nobody walks on, and it shut the doorway */
   planter(K, -2.5, F - 0.04, z1 + 0.55, 0.5, 0.5, 0.5, 71, 'dark'); planter(K, -0.2, F - 0.04, z1 + 0.55, 0.5, 0.5, 0.5, 73, 'dark');
   bench(K, 3.35, F - 0.04, z1 + 0.5, 1.6, 0, 'oak');
   /* low lights along the path */
   for (const [x, z] of [[H.door[0] - 0.95, 5.9], [H.door[0] + 0.95, 4.4]]) { K.cyl('frame', 0.035, 0.04, 0.5, x, 0.3, z, 12); K.cyl('lit', 0.042, 0.042, 0.05, x, 0.52, z, 12); K.cyl('frame', 0.06, 0.06, 0.015, x, 0.555, z, 14); }
   for (const x of [x0 + 0.1, x1 - 0.1]) K.box('frame', 0.09, top - F, 0.09, x, (top + F) / 2, z1 + 1.75);
   /* the doors: timber at the front, painted inside */
-  doors.push(leaf(G, { x: -1.9, y: FY, z: z1 - T / 2, w: 1.0, h: 2.1, ry: 0, mat: M.doorW, pull: M.pull, swing: 1, reach: 2.2 }));
-  doors.push(leaf(G, { x: xi, y: FY, z: -1.1, w: 0.9, h: 2.05, ry: Math.PI / 2, mat: M.doorP, pull: M.pull, swing: -1, reach: 1.5 }));
-  doors.push(leaf(G, { x: xi, y: FY, z: 1.8, w: 0.9, h: 2.05, ry: Math.PI / 2, mat: M.doorP, pull: M.pull, swing: -1, reach: 1.5 }));
+  doors.push(leaf(G, { x: -1.92, y: FY, z: z1 - T / 2, w: 1.04, h: 2.1, ry: 0, mat: M.doorW, pull: M.pull, swing: 1, reach: 2.2 }));
+  doors.push(leaf(G, { x: xi, y: FY, z: -1.1, w: 1.07, h: 2.05, ry: Math.PI / 2, mat: M.doorP, pull: M.pull, swing: -1, reach: 1.5 }));
+  doors.push(leaf(G, { x: xi, y: FY, z: 1.87, w: 1.04, h: 2.05, ry: Math.PI / 2, mat: M.doorP, pull: M.pull, swing: -1, reach: 1.5 }));
   K.box('frame', 1.1, 0.03, T + 0.02, H.door[0], FY + 0.005, z1 - T / 2);                                    /* the threshold */
 
   for (const k of ['inW', 'inC', 'tile', 'oakF', 'doorP']) noSun(M[k]);

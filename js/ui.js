@@ -216,6 +216,10 @@ export function createUI() {
   };
   /* the small prompt for stepping out of the car and getting back in */
   let lastF = null;
+  /* the other things he can do just now, each on its own key: [{ key: 'E', label: 'Take a bite' }] */
+  let lastA = '';
+  api.alts = (list, run) => { const k = (list || []).map((a) => a.key + a.label).join('|'); if (k === lastA) return; lastA = k; const el = $('alts'); el.innerHTML = '';
+    for (const a of list || []) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + esc(a.key) + '</kbd><span>' + esc(a.label) + '</span>'; b.onclick = () => run(a.key); el.appendChild(b); } };
   api.foot = (on, hint) => { body.classList.toggle('onfoot', on); const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up', lift: 'Call lift' }[k] || k; };
   api.mapOpen = () => mapOn;
 
@@ -239,7 +243,7 @@ export function createUI() {
     const keys = {};
     const walk = api.walk = { mx: 0, my: 0, run: false };
     const apply = api.applyKeys = () => { walk.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); walk.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); walk.run = !!(keys.ShiftLeft || keys.ShiftRight); input.steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0); input.gas = keys.KeyW || keys.ArrowUp ? 1 : 0; input.brake = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0; };
-    addEventListener('keydown', (e) => { if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { h.open(); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); e.preventDefault(); } });
+    addEventListener('keydown', (e) => { if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); e.preventDefault(); } });
     addEventListener('keyup', (e) => { keys[e.code] = 0; apply(); });
     addEventListener('blur', () => { for (const k in keys) keys[k] = 0; apply(); });
     /* dragging on the view turns the camera when on foot */

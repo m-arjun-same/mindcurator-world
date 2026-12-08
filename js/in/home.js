@@ -158,14 +158,14 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* a painted lining on the room side of an outer wall: along x at z (ax) or along z at x, leaving the openings [a, b, sill, head] */
     const lining = (ax, at, a, b, holes) => { const put = (p, q, ya, yb) => { if (q - p < 0.01 || yb - ya < 0.01) return; ax ? K.box('wallP', q - p, yb - ya, 0.008, (p + q) / 2, fy + (ya + yb) / 2, at) : K.box('wallP', 0.008, yb - ya, q - p, at, fy + (ya + yb) / 2, (p + q) / 2); };
       let p = a; for (const h of holes.slice().sort((u, v) => u[0] - v[0])) { put(p, h[0], 0, CH); put(h[0], h[1], 0, h[2]); put(h[0], h[1], h[3], CH); p = h[1]; } put(p, b, 0, CH); };
-    lining(true, z1 - 0.004, x0, x1, [[-5.0, -2.75, 0.45, 2.3], [-1.9, -0.9, 0, 2.1], [2.0, 4.7, 0.85, 2.3]]);
+    lining(true, z1 - 0.004, x0, x1, [[-5.0, -2.75, 0.45, 2.3], [-1.92, -0.88, 0, 2.1], [2.0, 4.7, 0.85, 2.3]]);
     lining(true, z0 + 0.004, x0, x1, [[-4.3, -2.1, 1.12, 2.2], [3.3, 4.5, 1.75, 2.3]]);
     lining(false, x0 + 0.004, z0, z1, [[-2.2, 0.6, 0.45, 2.3]]); lining(false, x1 - 0.004, z0, z1, []);
     /* skirting */
     const sk = (ax, at, a, b) => (ax ? K.box('skirt', b - a, 0.085, 0.014, (a + b) / 2, fy + 0.0425, at) : K.box('skirt', 0.014, 0.085, b - a, at, fy + 0.0425, (a + b) / 2));
     sk(true, z1 - 0.012, x0, -1.95); sk(true, z1 - 0.012, -0.85, xi - 0.06); sk(true, z1 - 0.012, xi + 0.06, x1); sk(false, x0 + 0.012, z0 + 0.62, z1); sk(true, z0 + 0.012, 0.3, xi - 0.06);
     sk(false, x1 - 0.012, zi + 0.06, z1); sk(true, zi + 0.067, xi + 1.92, x1);
-    for (const sd of [-1, 1]) { sk(false, xi + sd * 0.067, z0 + (sd < 0 ? 0.62 : 0), -2.02); sk(false, xi + sd * 0.067, -1.08, sd > 0 ? zi - 0.06 : 0.88); if (sd > 0) sk(false, xi + 0.067, zi + 0.06, 0.88); sk(false, xi + sd * 0.067, 1.82, z1); }
+    for (const sd of [-1, 1]) { sk(false, xi + sd * 0.067, z0 + (sd < 0 ? 0.62 : 0), -2.19); sk(false, xi + sd * 0.067, -1.08, sd > 0 ? zi - 0.06 : 0.81); if (sd > 0) sk(false, xi + 0.067, zi + 0.06, 0.81); sk(false, xi + sd * 0.067, 1.89, z1); }
     /* small lights let into the ceiling: a row over the kitchen run, two by the door, two in the bedroom */
     for (const [x, z] of [[-4.5, z0 + 0.8], [-3.3, z0 + 0.8], [-2.1, z0 + 0.8], [-0.9, z0 + 0.8], [-1.4, 2.0], [-0.2, 0.4], [1.9, 2.1], [1.9, 0.3]]) { K.cyl('skirt', 0.062, 0.062, 0.006, x, yc - 0.003, z, 20); K.cyl('lamp', 0.044, 0.044, 0.004, x, yc - 0.007, z, 16); }
     L.pool(-1.4, fy + 0.03, 2.0, 1.8, 1.8); L.pool(-0.2, fy + 0.03, 0.4, 1.8, 1.8);

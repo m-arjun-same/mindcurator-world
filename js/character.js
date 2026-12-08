@@ -28,7 +28,7 @@ export async function createCharacter(env) {
   const g = new THREE.Group(); let cur = standIn(); g.add(cur.group);
   /* his shadow: a soft dark pool under the feet, leaning away from the sun. The sun's shadow map is far too coarse to draw a person; it made a row of blocks. */
   const blob = softBlob(); env.scene.add(blob); const cast = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); cast(cur.group);
-  const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), dispose: () => cur.dispose() };
+  const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), eye: (v) => (cur.eye ? cur.eye(v) : null), dispose: () => cur.dispose() };
   api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
     const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
   }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); return false; });
@@ -81,7 +81,8 @@ function rigged(env, gltf) {
   function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
   update(0, { speed: 0, run: false });
   const dur = (name, speed) => (A[name] ? A[name].getClip().duration / (speed || 1.25) - 0.02 : 0);
-  return { group: root, height: HEIGHT, side, update, play, dur, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
+  let headB = null; root.traverse((o) => { if (!headB && o.isSkinnedMesh && o.skeleton) headB = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });   /* the head the skin hangs on, not a same-named node elsewhere in the file */
+  return { group: root, height: HEIGHT, side, update, play, dur, /* where his eyes are, in the world */ eye(v) { if (!headB) return null; root.updateWorldMatrix(true, true); return headB.getWorldPosition(v); }, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
 }
 
 /* a soft shadow: a dark pool that fades to nothing at its edge, laid just above the floor */

@@ -25,7 +25,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
   /* what the player holds. it: { kind: 'coffee' | 'burger' | 'pizza', main (cup or plate, an Object3D in the world), food? (what lies on the plate), n, bite(left), plateTop? } */
   function give(it) {
     carry = it; it.host = it.main.parent; { const e = new THREE.Euler(); it.host.updateWorldMatrix(true, false); e.setFromQuaternion(it.host.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); it.hostYaw = e.y; } it.k = 0; it.tilt = 0; it.w = 0; it.lifted = false; it.hold = Object.assign({ tilt: 0 }, it.kind === 'coffee' ? HOLD.cup : it.kind === 'burger' ? HOLD.burger : HOLD.slice);
-    it.eat = mouthfuls({ n: it.n, every: it.kind === 'coffee' ? [3.2, 5.5] : [3.6, 6], first: 1.6, hold: it.kind === 'coffee' ? 1.0 : 0.7,
+    it.eat = mouthfuls({ n: it.n, every: [1e9, 1e9], first: 1e9 /* never by itself: each bite or sip is asked for (alt 'E') */, hold: it.kind === 'coffee' ? 1.0 : 0.7,
       can: () => player.on && player.v < 0.15 && (it.kind === 'coffee' || player.seated),
       hand: (k, tilt) => { it.k = k; it.tilt = tilt; }, bite: (left) => it.bite(left) });
   }
@@ -113,6 +113,12 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (FULL) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
     },
     get scene() { return scene && scene.live; }, get carry() { return carry; }, give, takeBack,
+    /* the other things he can do just now, each on its own key */
+    alts() { const f = ctx.foot, out = []; if (!f.active) return out;
+      if (carry && carry.eat.left > 0 && !carry.eat.busy && player.v < 0.15 && (f.mode === 'sat' || (f.mode === 'walk' && carry.kind === 'coffee'))) out.push({ key: 'E', label: carry.kind === 'coffee' ? 'Take a sip' : 'Take a bite' });
+      if (scene && scene.live && scene.live.alts) for (const a of scene.live.alts() || []) out.push(a);
+      return out; },
+    alt(key) { const a = api.alts().find((x) => x.key === key); if (!a) return false; if (a.run) { a.run(); return true; } if (key === 'E' && carry) { carry.eat.now(); return true; } return false; },
     /* what the one key would do here, in words, or '' */
     hint() { const f = ctx.foot; if (!f.active || f.mode !== 'walk' || !scene || !scene.live) return ''; return scene.live.hint() || ''; },
     act() { const f = ctx.foot; if (!f.active || f.mode !== 'walk' || !scene || !scene.live || !scene.live.hint()) return false; return !!scene.live.act(); }

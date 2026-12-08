@@ -88,6 +88,7 @@ export async function createFoot(env, drive, car) {
   /* F: out of the car when it is nearly still; on foot: sit, stand, or back into the car */
   function act() { if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); { const n = lifts.near(st.x, st.g, st.z); if (n) { ride = n.L; mode = 'lift'; st.v = 0; return ride.board(n.i, st, look); } } return enter(); }
 
+  const fp = { yaw: 0, pitch: 0.3 }, _eye = new THREE.Vector3(), _es = new THREE.Vector3(); let fpOn = false;
   const q = { x: 0, z: 0 };
   function step(dt) {
     /* the way to go: the stick is read against where the camera is looking */
@@ -114,6 +115,20 @@ export async function createFoot(env, drive, car) {
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
     else { who.group.position.set(st.x, st.y, st.z); who.group.rotation.y = st.th; }
     who.update(dt, { speed: mode === 'walk' ? st.v : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && st.run, seated: mode === 'sit' || mode === 'sat' });
+    /* seated: through his own eyes. The view sits where his eyes are and looks where he faces, a little down, so the table, the plate
+       and his hands are what he sees; dragging looks round within what a neck allows. His head is behind the lens, never in it. */
+    if (mode === 'sat' || mode === 'sit') {
+      roofY = places.roof(st.x, st.z, st.y); who.group.visible = true; who.blob.material.opacity = 0;
+      const e = who.eye ? who.eye(_eye) : null, fx = Math.sin(st.th), fz = Math.cos(st.th);
+      if (!e) _eye.set(st.x - fx * 0.4, st.y + 1.14, st.z - fz * 0.4);
+      if (mode === 'sit' && !fpOn) { fpOn = true; fp.yaw = 0; fp.pitch = 0.5; _es.copy(_eye); }
+      _es.lerp(_eye, 1 - Math.exp(-8 * dt));                                   /* the small sway of sitting is eased out of the view */
+      const yaw = st.th + fp.yaw, cp = Math.cos(fp.pitch);
+      ext.p.set(_es.x + fx * 0.11, _es.y + 0.075, _es.z + fz * 0.11);
+      ext.l.set(ext.p.x + Math.sin(yaw) * cp * 3, ext.p.y - Math.sin(fp.pitch) * 3, ext.p.z + Math.cos(yaw) * cp * 3);
+      ext.fov = innerHeight > innerWidth ? 76 : 64; ext.k = damp(ext.k, mode === 'sat' ? 14 : 5, 4, dt); ext.aim.x = st.x; ext.aim.z = st.z; return;
+    }
+    if (fpOn) { fpOn = false; ext.k = 3; }
     /* the camera: behind and above, pulled in where a wall or a ceiling is in the way */
     const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
     { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(0.8, 1, 0.8 + 0.75 * sunLen * k); b.material.opacity = seated ? 0 : roofY ? 0.6 : 1; }
@@ -151,9 +166,9 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    get active() { return active; }, get mode() { return mode; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    get active() { return active; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
-    turn(dx, dy) { look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
+    turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */
     teleport(x, z, th, y) { st.x = x; st.z = z; let g = NaN; if (y != null) g = places.ground(x, z, y); else for (let h = baseY(x, z); h < 12 && g !== g; h += 0.3) g = stand(x, z, h); st.g = st.y = g === g ? g : (y == null ? baseY(x, z) : y); if (th != null) { st.th = th; look.yaw = th + Math.PI; } }
   };
