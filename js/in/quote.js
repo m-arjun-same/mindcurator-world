@@ -42,6 +42,10 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.add('gap', slab([at(z0, fy, 0.04), at(z1, fy, 0.04), at(z1, fy + 0.1, 0.04), at(z0, fy + 0.1, 0.04)], sx, 0.012));                                   /* a recessed dark plinth */
     K.bar('oakF', at(z0, fy + PH + 0.03, 0.07), at(z1, fy + PH + 0.03, 0.07), 0.12, 0.06);                                                             /* a capping shelf, and light thrown up the stone from behind it */
     K.bar('lamp', at(z0 - 0.1, fy + PH + 0.062, 0.035), at(z1 + 0.1, fy + PH + 0.062, 0.035), 0.03, 0.006);
+    /* above the boards: the same lime plaster as the back wall, up to a shadow gap under the ceiling, with an oak fin over each wall light */
+    { const lo = fy + PH + 0.07, hi = cy - 0.06; K.add('plas', slab([at(z0, lo, 0.03), at(z1, lo, 0.03), at(z1, hi, 0.03), at(z0, hi, 0.03)], sx, 0.012));
+      K.add('gap', slab([at(z0, hi, 0.03), at(z1, hi, 0.03), at(z1, cy, 0.03), at(z0, cy, 0.03)], sx, 0.004));
+      for (const z of [2.9, 0.3, -2.5, -5.05]) K.add('oakF', slab([at(z + 0.05, lo, 0.042), at(z - 0.05, lo, 0.042), at(z - 0.05, hi, 0.042), at(z + 0.05, hi, 0.042)], sx, 0.03)); }
     for (const z of [1.7, -1.1, -3.9]) { const m = on(f, z, fy + PH + 1.5); L.wash(m.x + sx * 0.05, fy + PH + 1.3, z, 3.4, 3.6, sx * PI / 2); }
     /* three wall lights a side: a brass plate and arm, a linen drum, its glow on the boards */
     for (const z of [1.7, -1.1, -3.9]) { const p = at(z, fy + 2.0, 0.062), x = p.x;

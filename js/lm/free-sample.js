@@ -1,12 +1,13 @@
 /* Mind Curator World — Free Sample: a slim board-marked concrete core with a clear glass vitrine cantilevered off it,
    and one of the studio's real sites hung inside like an exhibit. */
+import { makeLift } from '../lift.js';
 import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js';
 import { swingDoors } from '../inkit.js';
 const doors = [];
 /* it has an inside (js/in/free-sample.js): a lobby in the foot of the core, a stair, and the glass vitrine walked round in the air */
 export const inside = { yMax: 12, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 /* for the inside: ground floor, the upper floor (the vitrine's), the core's inner faces, where the stair well ends, the room's ceiling */
-export const RM = { Y: 0.08, Y1: 4.03, x0: -5.2, x1: 0.2, z0: -5.9, z1: -0.3, sx: -2.9, C: 7.4, BX1: 7.2, BZ0: -5.4, BZ1: 3.3, door: -0.65 };
+export const RM = { Y: 0.08, Y1: 4.03, x0: -5.2, x1: 0.2, z0: -5.9, z1: -0.3, sx: -2.9, C: 7.4, BX1: 7.2, BZ0: -5.4, BZ1: 3.3, door: -0.65, LIFT: { x: -0.62, z: -5.05, x0: -1.4, z1: -4.25 } };
 
 /* board-marked concrete, drawn in code: boards 20 cm tall running along u, a pour joint every 4 m, tie holes */
 function boardCanvas(seed, bump) {
@@ -80,7 +81,12 @@ export default async function ({ env, manager, M }, G) {
   doors.push(swingDoors(G, { x: DX, y: RM.Y, z: -WT / 2, w: DW - 0.14, h: DH - 0.14, ry: 0, frame: M.black, glass: M.gDoor, pull: M.brass }));
   /* floors and ceilings indoors, the landing and the upper floor round the stair well */
   KS.box('inF', RM.x1 - RM.x0, 0.03, RM.z1 - RM.z0, (RM.x0 + RM.x1) / 2, RM.Y - 0.015, (RM.z0 + RM.z1) / 2);
-  KS.box('inC', RM.x1 - RM.sx, 0.2, RM.z1 - RM.z0, (RM.sx + RM.x1) / 2, RM.Y1 - 0.1, (RM.z0 + RM.z1) / 2); KS.box('inC', RM.sx - RM.x0, 0.2, 1.5, (RM.x0 + RM.sx) / 2, RM.Y1 - 0.1, RM.z1 - 0.75);
+  /* the upper floor, with a hole in the back corner for the lift */
+  { const LF = RM.LIFT; KS.box('inC', LF.x0 - RM.sx, 0.2, RM.z1 - RM.z0, (RM.sx + LF.x0) / 2, RM.Y1 - 0.1, (RM.z0 + RM.z1) / 2); KS.box('inC', RM.x1 - LF.x0, 0.2, RM.z1 - LF.z1, (LF.x0 + RM.x1) / 2, RM.Y1 - 0.1, (LF.z1 + RM.z1) / 2);
+    /* the lift core: one more pour of the same smooth concrete, a bronze reveal round each doorway (js/lift.js draws the car and the doors) */
+    for (const [ya, yb] of [[RM.Y, RM.Y1 - 0.2], [RM.Y1, RM.C]]) { KS.box('smooth', 0.12, yb - ya, LF.z1 - RM.z0 + 0.12, LF.x0 - 0.06, (ya + yb) / 2, (RM.z0 + LF.z1) / 2 + 0.06); KS.box('smooth', RM.x1 - LF.x0 + 0.12, yb - ya - 2.62, 0.12, (LF.x0 + RM.x1) / 2 - 0.06, (ya + 2.62 + yb) / 2, LF.z1 + 0.1);
+      KS.box('bronze', RM.x1 - LF.x0 + 0.12, 0.04, 0.16, (LF.x0 + RM.x1) / 2 - 0.06, ya + 2.64, LF.z1 + 0.12); }
+    makeLift(G, { x: LF.x, z: LF.z, ry: 0, w: 1.4, d: 1.6, dw: 0.9, floors: [{ y: RM.Y, label: 'G', name: 'Lobby' }, { y: RM.Y1, label: '1', name: 'The sample in the glass' }], name: 'free-sample' }); } KS.box('inC', RM.sx - RM.x0, 0.2, 1.5, (RM.x0 + RM.sx) / 2, RM.Y1 - 0.1, RM.z1 - 0.75);
   KS.box('inC', RM.x1 - RM.x0, 0.06, RM.z1 - RM.z0, (RM.x0 + RM.x1) / 2, RM.C + 0.03, (RM.z0 + RM.z1) / 2);
   KS.box('oakN', 1.1, 0.03, WT + 0.1, (UO[0] + UO[1]) / 2 + 0.25, RM.Y1 - 0.015, -WT / 2, 'x'); KS.box('oakN', WT + 0.1, 0.03, RO[1] - RO[0], x1 - WT / 2, RM.Y1 - 0.015, (RO[0] + RO[1]) / 2, 'x');
   K.box('board', x1 - x0, TH - SM, -zb, (x0 + x1) / 2, (TH + SM) / 2, zb / 2);

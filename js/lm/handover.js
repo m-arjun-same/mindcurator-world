@@ -2,6 +2,7 @@
    Left: dark bronze, tall textured panels, upper storeys cantilevered. Right: pale limestone with deep punched windows,
    its upper part cantilevered over a chamfered soffit. One slender glass bridge with a timber soffit joins them. */
 import { swingDoors } from '../inkit.js';
+import { makeLift } from '../lift.js';
 import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd } from '../kit.js';
 
 export const plot = { w: 52, d: 30 };
@@ -14,7 +15,7 @@ const Z0 = -13, Z1 = 9;                                    /* back and front fac
 /* both volumes are walked into (js/in/handover.js): a lobby at the ground, a stair of two flights, a hall on the third floor,
    and the bridge between the two halls. All in |x| so one drawing serves both sides. */
 export const RM = { SH, Y: 0.1, Y1: SH, Y2: 2 * SH + 0.03, C0: SH - 0.2, C2: 3 * SH - 0.2, z0: -10, z1: 3, zB: 6.4, xo: 18.7, xiA: 10.0, xiB: 10.4, xgB: 12.1,
-  LA: 17.85, LB: 16.15, xs: 15.3, xm: 17.0, zs: -3.2, zt: -8.6, BZ: [-8, -5], DZ: 1.0, DW: 2.0, DH: 2.7 };
+  LA: 17.85, LB: 16.15, xs: 15.3, xm: 17.0, zs: -3.2, zt: -8.6, BZ: [-8, -5], DZ: 1.0, DW: 2.0, DH: 2.7, LIFT: { x: 14.1, z: -9.05, x0: 13.05, x1: 15.15, z1: -8.2 } };
 const doors = [];
 export const inside = { yMax: 11.4, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
@@ -156,13 +157,15 @@ export default async function ({ env, manager, M }, G) {
   for (const s of [-1, 1]) { const B = s > 0, wk = B ? 'wallB' : 'wallA', ck = B ? 'ceilB' : 'ceilA', xi = B ? RM.xiB : RM.xiA, xg = B ? RM.xgB : RM.xiA, zf = B ? RM.zB : RM.z1, xo = RM.xo, t = 0.08;
     const X = (kt, k, x0, x1, y0, y1, z0, z1) => bx(kt, k, s * x0, s * x1, y0, y1, z0, z1), top = RM.C2 + 0.2;
     /* floors: ground, the landing of the stair, the hall with its opening over the second flight */
+    /* the limestone volume has a lift in its back corner beside the stair: a hole for it through the lobby ceiling and the hall floor */
+    const LF = RM.LIFT, holed = (k, x0, x1, y0, y1, z0, z1) => { if (!B) return X(KS, k, x0, x1, y0, y1, z0, z1); X(KS, k, x0, LF.x0, y0, y1, z0, z1); X(KS, k, LF.x0, LF.x1, y0, y1, LF.z1, z1); X(KS, k, LF.x1, x1, y0, y1, z0, z1); };
     X(KS, B ? 'floorB' : 'floorA', xg - (B ? 0 : 0.5), xo, 0.02, RM.Y, RM.z0, zf + (B ? 0.2 : 0));
     const hf = B ? 'oakR' : 'floorA';
-    X(KS, hf, xi, RM.xs, RM.Y2 - 0.2, RM.Y2, RM.z0, RM.z1); X(KS, hf, RM.xm, xo, RM.Y2 - 0.2, RM.Y2, RM.z0, RM.z1);
+    holed(hf, xi, RM.xs, RM.Y2 - 0.2, RM.Y2, RM.z0, RM.z1); X(KS, hf, RM.xm, xo, RM.Y2 - 0.2, RM.Y2, RM.z0, RM.z1);
     X(KS, hf, RM.xs, RM.xm, RM.Y2 - 0.2, RM.Y2, RM.z0, RM.zt); X(KS, hf, RM.xs, RM.xm, RM.Y2 - 0.2, RM.Y2, RM.zs, RM.z1);
     X(KS, hf, 9.7, xi, RM.Y2 - 0.2, RM.Y2, RM.BZ[0] + 0.06, RM.BZ[1] - 0.06);
     /* ceilings */
-    X(KS, ck, xg, RM.xs, RM.C0, SH, RM.z0, zf); X(KS, ck, RM.xs, xo, RM.C0, SH, RM.zs, zf); X(KS, ck, xi, xo, RM.C2, top, RM.z0, RM.z1);
+    holed(ck, xg, RM.xs, RM.C0, SH, RM.z0, zf); X(KS, ck, RM.xs, xo, RM.C0, SH, RM.zs, zf); X(KS, ck, xi, xo, RM.C2, top, RM.z0, RM.z1);
     /* walls: back, outer, front; the shaft through the second floor; the plaza side */
     X(KS, wk, xg, xo, 0, top, RM.z0 - t, RM.z0); X(KS, wk, xi, xg, 2 * SH, top, RM.z0 - t, RM.z0); X(KS, wk, xo, xo + t, 0, top, RM.z0, zf);
     if (!B) X(KS, wk, xg, xo, 0, SH, zf, zf + t);
@@ -170,6 +173,10 @@ export default async function ({ env, manager, M }, G) {
     X(KS, wk, RM.xs - t, RM.xs, SH, 2 * SH - 0.2, RM.z0, RM.zs); X(KS, wk, RM.xs, xo, SH, 2 * SH - 0.2, RM.zs, RM.zs + t);
     X(KS, wk, xi - t, xi, 2 * SH, top, RM.z0, RM.BZ[0]); X(KS, wk, xi - t, xi, 2 * SH, top, RM.BZ[1], RM.z1);
     if (!B) { const d0 = RM.DZ - RM.DW / 2, d1 = RM.DZ + RM.DW / 2; X(KS, wk, xi - t, xi, 0, SH, RM.z0, d0); X(KS, wk, xi - t, xi, 0, SH, d1, RM.z1); X(KS, wk, xi - t, xi, RM.DH, SH, d0, d1); }
+    /* the lift core: lined in the grey oak of the hall floor, boards upright, a dark shadow gap at floor and ceiling (js/lift.js draws the car and the doors) */
+    if (B) { for (const [ya, yb] of [[RM.Y, RM.C0], [RM.Y2, RM.C2]]) { for (const x of [LF.x0 - 0.04, LF.x1 + 0.04]) KS.box('oakR', 0.08, yb - ya - 0.1, LF.z1 - RM.z0 + 0.1, x, (ya + yb) / 2, (RM.z0 + LF.z1) / 2 + 0.05, 'y');
+        KS.box('oakR', LF.x1 - LF.x0 + 0.16, yb - ya - 2.62 - 0.05, 0.08, LF.x, (ya + 2.62 + yb - 0.05) / 2, LF.z1 + 0.1, 'y'); KS.box('black', LF.x1 - LF.x0 + 0.2, 0.05, 0.12, LF.x, yb - 0.025, LF.z1 + 0.09); for (const x of [LF.x0 - 0.04, LF.x1 + 0.04]) KS.box('black', 0.1, 0.05, LF.z1 - RM.z0 + 0.12, x, ya + 0.025, (RM.z0 + LF.z1) / 2 + 0.05); }
+      makeLift(G, { x: LF.x, z: LF.z, ry: 0, w: 1.6, d: 1.7, floors: [{ y: RM.Y, label: 'G', name: 'Lobby' }, { y: RM.Y2, label: '2', name: 'The hall and the bridge' }], name: 'handover' }); }
     /* rails round the opening in the hall floor */
     const ry = RM.Y2; K.rail(V(s * RM.xs, ry, RM.zt), V(s * RM.xs, ry, RM.zs - 0.15), 1.05, 'black'); K.rail(V(s * RM.xm, ry, RM.zt), V(s * RM.xm, ry, RM.zs - 0.15), 1.05, 'black'); K.rail(V(s * RM.xs, ry, RM.zt), V(s * RM.xm, ry, RM.zt), 1.05, 'black');
     /* a dark portal where the bridge lands */

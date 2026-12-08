@@ -59,7 +59,14 @@ export async function buildInterior(env, manager, o) {
   /* ---- the upper floor: a deck across the back, a gallery down the east side, a lounge at the window ---- */
   const EDGE = -3.5, GX = 14.5, LX = 10.5, LZ = 5.5, SX = R.x0 + 1.8;        /* deck edge, gallery edge, lounge edges, stair's open side */
   const slab = (x0, x1, z0, z1) => { K.box('steel', x1 - x0, 0.3, z1 - z0, (x0 + x1) / 2, UP - 0.15, (z0 + z1) / 2); K.box('oak', x1 - x0, 0.022, z1 - z0, (x0 + x1) / 2, UP + 0.011, (z0 + z1) / 2, 'x'); };
-  slab(R.x0, R.x1, R.z0, EDGE); slab(GX, R.x1, EDGE, LZ); slab(LX, R.x1, LZ, R.z1);
+  slab(R.x0, R.x1, R.z0, EDGE); slab(LX, R.x1, LZ, R.z1);
+  /* the gallery, with a hole for the lift against the east wall (js/studio.js makes the lift; here its core: black plate like the walls, a brass line at the head of each doorway) */
+  { const LF = o.LIFT, x0 = LF.x - 1.1, za = LF.z - 1.2, zb = LF.z + 1.2, top = UP + 2.95;
+    slab(GX, R.x1, EDGE, za); slab(GX, R.x1, zb, LZ); slab(GX, x0, za, zb);
+    for (const z of [za, zb]) K.box('plate', R.x1 - x0, top, 0.1, (x0 + R.x1) / 2, top / 2, z);
+    K.box('plate', 0.1, UP - 0.3 - 2.6, zb - za, x0 + 0.05, (2.6 + UP - 0.3) / 2, LF.z); K.box('plate', 0.1, top - UP - 2.6, zb - za, x0 + 0.05, (UP + 2.6 + top) / 2, LF.z);
+    K.box('steel', R.x1 - x0 + 0.06, 0.06, zb - za + 0.16, (x0 + R.x1) / 2, top + 0.03, LF.z);
+    for (const y of [2.63, UP + 2.63]) K.box('brass', 0.03, 0.03, zb - za + 0.1, x0 - 0.02, y, LF.z); }
   /* the soffit under it: lines of light over the gallery of work */
   for (let x = R.x0 + 3; x < R.x1 - 1; x += 3.4) K.box('light', 0.06, 0.02, EDGE - R.z0 - 1.6, x, UP - 0.311, (R.z0 + EDGE) / 2);
   /* a brass line along every open edge, glass above it */

@@ -27,20 +27,20 @@ export default async function ({ env, manager, M: M0 }, host) {
   KW.rail(V(RM.x0 + 0.1, y1, -1.82), V(-4.05, y1, -1.82), 1.05, 'steel');
 
   /* ---------- the lobby ---------- */
-  { L.framed(board(env, 'step', 2.3, 1.45, { i: si }), 2.3, 1.45, RM.x1 - 0.03, y0 + 1.7, -3.4, -PI / 2); L.wash(RM.x1 - 0.07, y0 + 1.8, -3.4, 3.0, 3.0, -PI / 2);
-    Fd.bench(RM.x1 - 0.42, y0, -4.6, 1.9, -PI / 2); L.pendant(-1.3, y1 - 0.2, -3.2, 1.0, 0.24); L.pool(-1.3, y0 + 0.02, -3.2, 2.6, 2.6);
+  { L.framed(board(env, 'step', 2.3, 1.45, { i: si }), 2.3, 1.45, RM.x1 - 0.03, y0 + 1.7, -2.5, -PI / 2); L.wash(RM.x1 - 0.07, y0 + 1.8, -2.5, 3.0, 3.0, -PI / 2);
+    Fd.bench(RM.sx + 0.34, y0, -3.3, 1.5, PI / 2);   /* against the stair, clear of the lift */ L.pendant(-1.3, y1 - 0.2, -3.2, 1.0, 0.24); L.pool(-1.3, y0 + 0.02, -3.2, 2.6, 2.6);
     L.spot(-1.3, y1 - 0.2, -1.2);
     /* a rug under the lamp; birch boarding to dado height along the right wall; against the back wall a console with a lamp, books
        and a plant under one more of the studio's sites; a tall plant in the corner by the stair */
     rugPlane(K, 'weave', -1.35, y0, -3.2, 2.2, 3.0);
-    L.panelledZ('birch', RM.z0 + 0.05, -0.75, y0 + 0.02, y0 + 0.95, RM.x1 - 0.012, 1.02, -1); K.box('steel', 0.03, 0.02, -0.75 - RM.z0 - 0.05, RM.x1 - 0.03, y0 + 0.96, (RM.z0 - 0.7) / 2);
-    { const cx = -1.75, cz = RM.z0 + 0.24; K.rbox('birch', 1.5, 0.045, 0.38, cx, y0 + 0.8, cz, 0.015); for (const s of [-1, 1]) K.box('steel', 0.03, 0.78, 0.3, cx + s * 0.68, y0 + 0.39, cz); K.box('steel', 1.36, 0.03, 0.03, cx, y0 + 0.2, cz);
+    L.panelledZ('birch', RM.LIFT.z1 + 0.2, -0.75, y0 + 0.02, y0 + 0.95, RM.x1 - 0.012, 1.02, -1); K.box('steel', 0.03, 0.02, -0.75 - RM.LIFT.z1 - 0.2, RM.x1 - 0.03, y0 + 0.96, (RM.LIFT.z1 + 0.2 - 0.75) / 2);
+    { const cx = -2.17, cz = RM.z0 + 0.24;   /* moved along: the lift stands in the corner */ K.rbox('birch', 1.5, 0.045, 0.38, cx, y0 + 0.8, cz, 0.015); for (const s of [-1, 1]) K.box('steel', 0.03, 0.78, 0.3, cx + s * 0.68, y0 + 0.39, cz); K.box('steel', 1.36, 0.03, 0.03, cx, y0 + 0.2, cz);
       tableLamp(K, cx - 0.52, y0 + 0.823, cz, 'steel'); L.books(cx + 0.05, y0 + 0.823, cz, 3, 5); K.cyl('pot', 0.07, 0.055, 0.12, cx + 0.52, y0 + 0.883, cz, 14); potPlant(K, cx + 0.52, y0 + 0.948, cz, 0.22, 4, 14); L.pool(cx - 0.52, y0 + 0.83, cz, 0.9, 0.45);
       const w = await workScreen(env, manager, 12, 1.3, 0.82, { caption: false, glow: 0.6, px: 512 }); L.framed(w, 1.3, 0.82, cx, y0 + 1.75, RM.z0 + 0.03, 0); L.wash(cx, y0 + 1.8, RM.z0 + 0.07, 2.2, 2.2, 0); }
     floorPlant(K, RM.sx + 0.42, y0, -0.85, 0.5, 0.72, 7); }
 
   /* ---------- upstairs in the core ---------- */
-  { L.framed(note(env, 2.4, 2.0, { k: ST.nick, t: ST.aboutHead ? ['See it first.', 'Decide after.'] : [], body: ST.about, bs: 5.4 }), 2.4, 2.0, -1.35, y1 + 1.6, RM.z0 + 0.03, 0); L.wash(-1.35, y1 + 1.7, RM.z0 + 0.07, 3.0, 3.0, 0);
+  { L.framed(note(env, 1.8, 1.5, { k: ST.nick, t: ST.aboutHead ? ['See it first.', 'Decide after.'] : [], body: ST.about, bs: 5.4 }), 1.8, 1.5, -0.75, y1 + 1.6, RM.z1 - 0.03, PI); L.wash(-0.75, y1 + 1.7, RM.z1 - 0.07, 2.4, 2.6, PI);
     for (const z of [-4.6, -2.0]) L.spot(-1.35, RM.C, z); }
 
   /* ---------- in the glass ---------- */

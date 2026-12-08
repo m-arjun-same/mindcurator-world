@@ -33,7 +33,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.box('rugL', 3.2, 0.014, 4.4, 13.9, y + 0.007, -1.2); FB.sofa(13.0, y, -1.2, 3.0, PI / 2); FB.low(14.6, y, -1.2, 0.6, 1.3); L.books(14.6, y + 0.385, -1.0, 3, 4);
     FB.chair(15.9, y, -0.3, -PI / 2); L.pool(14.2, y + 0.3, -1.2, 3.4, 4.0);
     for (const z of [-2.4, 0]) L.pendant(14.6, RM.C0, z, 1.0);
-    FB.bench(13.6, y, -9.5, 2.4, 0); L.framed(note(env, 1.6, 2.0, { k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.6, 2.0, 13.6, y + 1.75, RM.z0 + 0.035, 0); L.wash(13.6, y + 1.8, RM.z0 + 0.09, 2.4, 3.0, 0);
+    /* the lift stands in the back corner now; the headline hangs behind the desk */
+    L.framed(note(env, 1.6, 2.0, { k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.6, 2.0, RM.xo - 0.035, y + 2.05, 3.9, -PI / 2); L.wash(RM.xo - 0.08, y + 2.1, 3.9, 2.4, 3.0, -PI / 2);
     for (const [x, z] of [[15.4, 4.6], [13.4, 3.0], [16.6, 1.2]]) L.spot(x, RM.C0, z); }
 
   /* ---------- limestone: the hall. What you receive, five in a row; a bench to read them from; two chairs by the bridge ---------- */

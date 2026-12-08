@@ -6,6 +6,7 @@ import { merge as mergeGeometries } from './env.js';
 import { SITE, boxM } from './city.js';
 import { places } from './places.js';
 import { ledScreen } from './led.js';
+import { makeLift } from './lift.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -163,9 +164,13 @@ export async function buildStudio(env, manager, mats) {
   /* the doors slide apart for anyone on foot who comes up to them */
   function door(on, dt) { open += ((on && inner ? 1 : 0) - open) * Math.min(1, dt * 3.2); const e = open * open * (3 - 2 * open); leaves[0].position.x = 3 - 0.7875 - e * 1.5; leaves[1].position.x = 3 + 0.7875 + e * 1.5; }
   const doorAt = { x: ox + 3, z: oz + 19.5 };
+  /* a lift against the east wall of the hall, up to the gallery (its core is drawn with the lobby, js/interior-studio.js; 4.6 is that file's upper floor) */
+  const LIFT = { x: ROOM.x1 - 0.95, z: 2.0 };
+  /* hung on the site, not on the raised building: a lift's floors are heights in the world */
+  makeLift(g, { x: LIFT.x, z: LIFT.z, ry: -Math.PI / 2, floors: [{ y: PL + 0.02, label: 'G', name: 'The hall' }, { y: PL + 4.6 + 0.022, label: '1', name: 'The gallery and the lounge' }], name: 'studio' });
   /* the Studio as a place: the lobby is built when someone comes near and thrown away when they have gone; what is solid is read from the building */
   places.add({ id: 'studio', name: 'Studio', box: { x0: ox - 43.6, x1: ox + 43.6, z0: oz - 44.6, z1: oz + 39.6 }, roots: [g], yMax: 12.5,
-    inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && MC.V || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM })) },
+    inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && MC.V || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM, LIFT })) },
     onInner(on) { inner = on; backdrop.visible = !on; for (const l of lamps) l.intensity = on ? 60 : 0; },
     tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 
