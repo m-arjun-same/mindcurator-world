@@ -3,7 +3,7 @@
    with its words underneath, sentence by sentence; with no sound (blocked, or no audio at all) the words still run. */
 const ver = () => '?v=' + (window.MC && MC.V || 1);
 let box = null;
-function subtitle() {
+export function subtitle() {
   if (box) return box;
   const st = document.createElement('style');
   st.textContent = '#mcw-sub{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);max-width:min(720px,88vw);padding:10px 16px 11px;background:rgba(11,12,15,.78);color:#f2f0ea;font:400 17px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.01em;border-radius:3px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:30;box-sizing:border-box}' +

@@ -8,11 +8,12 @@ import { CANCEL } from '../people.js';
 import { FULL } from '../life.js';
 import { HOLD, sipper, muncher, palmAt } from '../acts.js';
 import { LV } from '../../lm/build.js';
+import { brain, mind, speak as aloud, talk, hush } from '../brain.js';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
 
-export default async function ({ env, host, place, people, voice, food, player, life, q, solids }) {
+export default async function ({ env, host, place, people, voice, food, player, life, q, solids, day }) {
   const fy = LV.Y0 + 0.04, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const ID = 'build', TOP = fy + 1.09, BAR = fy + 0.918, TABLE = fy + 0.775, AX = 2.06;   /* counter top, back bar top, table top, the aisle behind the counter */
   const pl = new V(), eye = new V(), _v = new V(), _w = new V(); let alive = true, t = 0;
@@ -106,9 +107,43 @@ export default async function ({ env, host, place, people, voice, food, player, 
     { key: 't3', path: [[0.4, fy, -1.5]], at: [1.45, -1.9], lookY: 1.6 },
     { key: 't4', path: [[0.35, fy, 1.45], [POST[0], fy, POST[2]]], at: [2.9, 3.6], lookY: 2.2 }];
   async function speak(key) { M.loop = Math.random() < 0.5 ? 'talk2' : 'talk'; const ok = await say(M, 'manager', key, 'Manager'); M.loop = 'idle'; return ok; }
+  /* ---- his own mind (js/npc/brain.js): told who he is, what he knows and what he can see; he decides the rest ---- */
+  const SP = {
+    door_post: { p: [POST[0], POST[2]], via: 1.45, at: [-1.39, 3.3], y: 1.5, what: 'your usual post just inside the entrance' },
+    step_wall: { p: [-1.75, -1.75], via: -1.55, at: [-3.55, -4.2], y: 2.0, what: 'the wall panel that explains step 4, the mobile-first build' },
+    live_site_screen: { p: [-0.75, -2.45], via: -1.55, at: [-0.45, -4.2], y: 2.0, what: 'the screen playing a live website the studio built' },
+    counter: { p: [0.4, -1.5], via: -1.5, at: [1.45, -1.9], y: 1.6, what: 'the cafe counter where coffee, burgers and pizza are made to order' },
+    long_table: { p: [0.35, 0.1], via: 0.1, at: [-1.7, 0.05], y: 1.0, what: 'the long table where guests sit' },
+    way_upstairs: { p: [0.35, 1.45], via: 1.45, at: [2.9, 3.6], y: 2.2, what: 'the stair up to the three container rooms and the terrace' } };
+  const CARD = (() => { const st = (window.MC && MC.STEPS || []).find((x) => x.slug === 'build') || {}, F = window.MC && MC.FACTS || [];
+    return { name: 'the manager', role: 'the manager who welcomes visitors', place: 'the Build building (step 4 of 8: ' + (st.full || 'Mobile-first build') + ')',
+      facts: F.concat(st.about || [], st.stops && st.stops.length ? ['A website from the studio is: ' + st.stops.join(', ') + '.'] : [], ['The eight steps in order: ' + (MC.STEPS || []).map((x) => x.name).join(', ') + '.', 'The ground floor of this building is a cafe: coffee, burgers and pizza are made to order at the counter by your colleague.', 'To start a project or to ask what one costs, the visitor should go to the Contact building.']),
+      spots: Object.fromEntries(Object.keys(SP).map((k) => [k, SP[k].what])), gestures: ['wave', 'point', 'talk_with_hands'] }; })();
+  const ev = []; let minded = false, wasNear = false;
+  const route = (from, to) => { const a = SP[from], b = SP[to], pts = []; if (a.via === b.via && a.p[0] !== 0.35 && b.p[0] !== 0.35) return [[b.p[0], fy, b.p[1]]]; if (Math.abs(M.pos.x - 0.35) > 0.08 || Math.abs(M.pos.z - a.via) > 0.08) pts.push([0.35, fy, a.via]); if (b.via !== a.via) pts.push([0.35, fy, b.via]); if (b.p[0] !== 0.35 || b.p[1] !== b.via) pts.push([b.p[0], fy, b.p[1]]); return pts.length ? pts : [[b.p[0], fy, b.p[1]]]; };
+  const nearSpot = () => { let k = '', d = 1e9; for (const n in SP) { const e = Math.hypot(SP[n].p[0] - pl.x, SP[n].p[1] - pl.z); if (e < d) { d = e; k = n; } } return k; };
+  /* resolves true when the visitor has gone, false when the mind went quiet (no key, a refusal, the allowance spent) */
+  async function withMind() {
+    const m = mind(CARD); let cur = 'door_post', idle = 0, said = false, miss = 0; ev.length = 0; ev.push('A visitor has just walked in through the entrance.'); minded = true; wasNear = dist(M) < 3;
+    try { for (;;) {
+      const what = ev.splice(0).join(' '), c = life.carry;
+      const d = await m.think({ time: day ? day.time : '', you_are_at: cur, visitor: { metres_away: +dist(M).toFixed(1), nearest_place: nearSpot(), is: player.seated ? 'sitting' : player.v > 0.3 ? 'walking' : 'standing', holding: c ? c.kind : 'nothing' }, happening: what });
+      if (!alive) return true;
+      if (!d) { if ((brain.why === 'cap' || brain.why === 'bad') && ++miss < 3) { await M.wait(5); if (brain.why === 'cap') ev.unshift(what); if (!ev.length) ev.push('You were about to answer the visitor.'); continue; } return said ? null : false; }
+      miss = 0; if (d.go && d.go !== cur) { M.look = null; await M.go(route(cur, d.go)); cur = d.go; }
+      const la = d.look_at || (d.say ? 'visitor' : null);
+      if (la === 'visitor') { eyes(M); await face(M); } else if (la) { const t = SP[la]; M.look = new V(t.at[0], fy + t.y, t.at[1]); await M.turn(Math.atan2(t.at[0] - M.pos.x, t.at[1] - M.pos.z) + (d.gesture === 'point' ? 0.5 : 0)); }
+      if (d.gesture === 'wave') M.once('Wave'); else if (d.gesture === 'point') { M.once('Point'); await M.wait(0.7); }
+      if (d.say) { said = true; M.talking = true; M.loop = d.gesture === 'talk_with_hands' ? 'talk2' : 'talk'; await aloud('Manager', d.say, false); M.loop = 'idle'; M.talking = false; if (la && la !== 'visitor') eyes(M); }
+      let gone = 0; const got = await M.until(() => { gone = inRoom() ? 0 : gone + 1; return ev.length > 0 || gone > 240; }, idle < 2 ? 15 + Math.random() * 10 : 1e9);
+      if (gone > 240) { M.look = null; if (cur !== 'door_post') await M.go(route(cur, 'door_post')); await M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); return true; }
+      if (!got) { idle++; ev.push('Nothing has happened for a little while.'); } else idle = 0;
+    } } finally { minded = false; talk.end(); hush(); M.talking = false; M.loop = 'idle'; }
+  }
   async function manager() {
     for (;;) {
       M.look = null; await M.until(inRoom); await M.wait(0.5);
+      if (brain.ready) { const r = await withMind(); if (r === true) { await M.wait(4); continue; } if (r === null) { /* he had been talking when his mind went quiet: he waits by the door rather than greet twice */ await home(); await M.until(() => !inRoom()); await M.wait(4); continue; } }
       eyes(M); await face(M); M.once('Wave'); await speak('hello'); greeted = true;
       /* a step or two towards you, staying in the clear floor by the door */
       { const d = dist(M); if (d > 2.3) { const k = (d - 1.7) / d, x = Math.max(-3.0, Math.min(0.5, M.pos.x + (pl.x - M.pos.x) * k)), z = Math.max(1.3, Math.min(1.85, M.pos.z + (pl.z - M.pos.z) * k)); await M.go([[x, fy, z]]); await face(M); } }
@@ -123,7 +158,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
         await speak(s.key); await M.wait(0.4);
       }
       touring = false; tourAsk = false; if (!ok) await home();
-      M.look = null; await M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); await M.until(() => !inRoom()); await M.wait(4);
+      M.look = null; await M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); await M.until(() => !inRoom()); greeted = false; await M.wait(4);
     }
   }
   async function home() { M.look = null; const back = M.pos.z < 1.0 ? [[0.35, fy, M.pos.z], [0.35, fy, 1.45], POST] : [POST]; await M.go(back); await M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); }
@@ -166,7 +201,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   run(worker);
 
   return {
-    dbg: { M, W, A, B, eats, esp, grill, oven, G },
+    dbg: { M, W, A, B, eats, esp, grill, oven, G, ev, get minded() { return minded; } },
     tick(dt) {
       t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
       for (const e of eats) e.tick(dt);
@@ -176,12 +211,14 @@ export default async function ({ env, host, place, people, voice, food, player, 
       for (let i = junk.length - 1; i >= 0; i--) { const j = junk[i]; j.t -= dt; if (j.t <= 0) { for (const o of j.objs) if (o.parent) o.parent.remove(o); junk.splice(i, 1); } }
       /* the one speaking is heard less from further off */
       if (voice.busy) { const P = voice.who === 'manager' ? M : W; voice.volume(1.25 - dist(P) / 9); }
+      if (minded) { const n = inRoom() && dist(M) < 3; if (n && !wasNear) ev.push('The visitor has walked up to you.'); wasNear = n || (wasNear && dist(M) < 3.8); if (talk.open && (!inRoom() || dist(M) > 6.5)) talk.end(); }
     },
     hint() {
       const c = life.carry, z = zone();
       if (ready && !c && player.on && pl.x > 0.1 && pl.x < 1.25 && Math.abs(pl.z - ready.z) < 1.1) return ready.kind === 'coffee' ? 'Take the coffee' : ready.kind === 'burger' ? 'Take the burger' : 'Take the pizza';
       if (c && z) return c.kind === 'coffee' ? 'Hand back the cup' : 'Hand back the plate';
       if (!c && !order && !ready && z) return z.label;
+      if (minded && !talk.open && inRoom() && dist(M) < 2.8) return 'Talk to the manager';
       if (greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4) return 'Take the tour';
       return '';
     },
@@ -192,9 +229,10 @@ export default async function ({ env, host, place, people, voice, food, player, 
         life.give({ kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n: N, bite: (left) => { if (r.kind === 'coffee') r.main.setLevel(left / N); else { r.fd.setEaten(1 - left / N); if (left <= 0) r.fd.group.visible = false; } } }); return true; }
       if (c && z) { const it = life.takeBack(); it.main.position.set(1.36, TOP, z.pick + 0.3); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(1.36, TOP + (it.plateTop || 0.012), z.pick + 0.3); it.food.rotation.set(0, 0, 0); } junk.push({ t: 5, objs: [it.main, it.food].filter(Boolean) }); return true; }
       if (!c && !order && !ready && z) { order = z; return true; }
+      if (minded && !talk.open && inRoom() && dist(M) < 2.8) { talk.start('Manager', (t) => ev.push('The visitor says to you: "' + t.replace(/"/g, "'") + '"')); return true; }
       if (greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4) { tourAsk = true; return true; }
       return false;
     },
-    dispose() { alive = false; place.tops = null; voice.stop(); food.dispose(); for (const r of rings) solids.remove([r.c]); for (const p of all) p.dispose(); menu.dispose(); host.remove(G); }
+    dispose() { alive = false; talk.end(); hush(); place.tops = null; voice.stop(); food.dispose(); for (const r of rings) solids.remove([r.c]); for (const p of all) p.dispose(); menu.dispose(); host.remove(G); }
   };
 }
