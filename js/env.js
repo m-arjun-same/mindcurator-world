@@ -52,7 +52,7 @@ export async function createEnv(canvas, q, manager) {
   scene.fog = new THREE.Fog(HAZE, 260, 1500);
 
   /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ---- */
-  const hdr = await new HDRLoader(manager).loadAsync('assets/sky_1k.hdr' + V);
+  const hdr = await new HDRLoader(manager).loadAsync('assets/sky_env.hdr' + V);
   hdr.mapping = THREE.EquirectangularReflectionMapping;
   groundBounce(hdr);
   const pm = new THREE.PMREMGenerator(renderer);

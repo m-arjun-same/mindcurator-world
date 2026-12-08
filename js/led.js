@@ -79,10 +79,10 @@ export function ledScreen(env, o) {
 export const leds = {
   list, stats,
   /* who: where the person (or the car) is. The nearest screens in view play; the rest hold or go back to their poster */
-  update(dt, camera, who) { if (!list.length) return; const tier = (leds.tier || 0), max = tier >= 2 ? 2 : 1; _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_m);
+  update(dt, camera, who, indoors) { if (!list.length) return; const tier = (leds.tier || 0), max = tier >= 2 ? 2 : 1; _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_m);
     for (let i = list.length - 1; i >= 0; i--) { const S = list[i]; let r = S.G; while (r.parent) r = r.parent; if (r.isScene) S.seen = true; else if (S.seen) { S.release(); list.splice(i, 1); } }
     const can = []; for (const S of list) { if (!S.seen) continue; S.G.getWorldPosition(_p); const d = Math.hypot(_p.x - who.x, _p.z - who.z); S.G.getWorldDirection(_n); _c.copy(camera.position).sub(_p); _s.center.copy(_p); _s.radius = S.rad;
-      let vis = true; for (let q = S.G; q; q = q.parent) if (!q.visible) { vis = false; break; } if (vis && d < S.range && (S.o.curve || _n.dot(_c) > 0) && _f.intersectsSphere(_s)) can.push([d, S]); }
+      let vis = true; for (let q = S.G; q; q = q.parent) if (!q.visible) { vis = false; break; } if (vis && d < (indoors ? Math.min(S.range, 14) : S.range) &&   /* under a roof he cannot see a screen across town */ (S.o.curve || _n.dot(_c) > 0) && _f.intersectsSphere(_s)) can.push([d, S]); }
     can.sort((a, b) => a[0] - b[0]); const on = can.slice(0, max).map((c) => c[1]); let n = 0;
     for (const S of list) { if (on.includes(S)) { S.play(); n++; } else S.pause(); S.tick(dt, tier < 1); } stats.playing = n; }
 };
