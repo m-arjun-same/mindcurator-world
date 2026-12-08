@@ -16,6 +16,7 @@
      blob             a soft shadow kept under his feet by the controller
      dispose()
 */
+import { calm, SIT_PACE } from './still.js';
 import * as THREE from 'three';
 
 const FILE = 'assets/char/driver.glb';
@@ -63,7 +64,8 @@ function rigged(env, gltf) {
     for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
   tuck(root);
   const mixer = new THREE.AnimationMixer(root), A = {};
-  for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(c); }
+  for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(key === 'sitidle' ? calm(c) : c); }
+  if (A.sitidle) A.sitidle.timeScale = SIT_PACE;
   for (const key of ['idle', 'walk', 'run']) if (A[key]) { A[key].play(); A[key].setEffectiveWeight(key === 'idle' ? 1 : 0); }
   if (A.sitidle) { A.sitidle.play(); A.sitidle.setEffectiveWeight(0); }
   for (const key of ['door', 'board', 'alight', 'sit', 'stand']) if (A[key]) { A[key].setLoop(THREE.LoopOnce, 1); A[key].clampWhenFinished = true; }

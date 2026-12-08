@@ -4,6 +4,7 @@
    A person is a small machine: loops that blend (idle, walk, sit, talk), one-off moves laid over them (wave, point), and
    three things done by hand after the clips each frame: the head turns to what he is looking at, an arm reaches for a
    point (a cup, a keyboard, his mouth), and what he holds stays in his hand. Nothing here knows about any building. */
+import { calm, SIT_PACE } from '../still.js';
 import * as THREE from 'three';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
@@ -123,7 +124,7 @@ export function createPeople(env) {
   const blobMat = new THREE.MeshBasicMaterial({ map: softTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false });
   const hip = (root) => { let y = 1; root.traverse((o) => { if (o.name === 'Hips') y = o.position.y; }); return y; };
 
-  function loadMotions() { return motions || (motions = getLoader().then((l) => l.loadAsync(DIR + 'motions.glb' + ver())).then((g) => { refHip = hip(g.scene); const m = {}; for (const c of g.animations) m[c.name] = c; return m; })); }
+  function loadMotions() { return motions || (motions = getLoader().then((l) => l.loadAsync(DIR + 'motions.glb' + ver())).then((g) => { refHip = hip(g.scene); const m = {}; for (const c of g.animations) m[c.name] = c.name === 'Sit idle' ? calm(c) : c; return m; })); }
   /* more clips, in a file of their own, for those who need them (the street: a phone call, texting, a look round) */
   const more = new Map();
   function loadMore(name) { let p = more.get(name); if (!p) { p = Promise.all([loadMotions(), getLoader().then((l) => l.loadAsync(DIR + name + '.glb' + ver()))]).then(([m, g]) => { for (const c of g.animations) if (!m[c.name]) { /* standing clips: the hips keep the body's own height */ c.tracks = c.tracks.filter((t) => !/Hips\.position$/.test(t.name)); m[c.name] = c; } return m; }); more.set(name, p); } return p; }
@@ -152,8 +153,9 @@ export function createPeople(env) {
     /* the same person twice in one street: the second in clothes of another shade */
     const dyed = []; if (o.tint) body.traverse((b) => { if (b.isMesh && /outfit|suit|shirt|trouser/i.test(b.material.name)) { const m = b.material.clone(); m.color.multiply(o.tint); b.material = m; dyed.push(m); } });
     const rig = rigOf(body), mixer = new THREE.AnimationMixer(body), hipK = hip(body) / refHip, A = {};
-    const action = (name) => { if (A[name]) return A[name]; const src = clips[name]; if (!src) return null; const c = src.clone(); for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= hipK; } return (A[name] = mixer.clipAction(c)); };
+    const action = (name) => { if (A[name]) return A[name]; const src = clips[name]; if (!src) return null; const c = src.clone(); for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= hipK; } A[name] = mixer.clipAction(c); if (name === 'Sit idle') A[name].timeScale = SIT_PACE; return A[name]; };
     const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 2; blob.userData.ghost = true; blob.scale.set(0.85, 1, 0.85); o.host.add(blob); o.host.add(root);
+    const HB = [rig.B.Spine2, rig.B.Neck, rig.B.Head];
     const LOOPS = { idle: 'Idle', walk: 'Walk', sit: 'Sit idle', talk: 'Talk', talk2: 'Talk with gestures', phone: 'Phone call', text: 'Texting' }, w = {}, seed = Math.random() * 100;
     for (const key in LOOPS) { const a = action(LOOPS[key]); w[key] = 0; if (a) { a.play(); a.setEffectiveWeight(0); a.time = Math.random() * a.getClip().duration; } }
     w.idle = 1; if (A.Idle) A.Idle.timeScale = 0.85 + Math.random() * 0.3;
@@ -221,7 +223,11 @@ export function createPeople(env) {
         if (P._once) { const x = P._once; x.t -= dt; P._onceW = damp(P._onceW, x.t > 0.28 ? 1 : 0, x.t > 0.28 ? 10 : 7, dt); if (x.t <= 0) { x.a.stop(); P._once = null; P._onceW = 0; x.res(true); } else x.a.setEffectiveWeight(P._onceW); }
         for (const key in w) { const a = A[LOOPS[key]]; if (a) a.setEffectiveWeight(w[key] / sum * (1 - P._onceW)); }
         if (A.Walk) A.Walk.timeScale = Math.max(0.55, Math.min(1.4, P.v / (PACE * H / 1.77)));
+        /* the turn of the head is laid over what the clips give. A clip that holds a bone still is not written again by the mixer,
+           so yesterday's turn would be turned once more, every frame: the bones are first put back as the clips last left them */
+        if (P._hq) HB.forEach((b, i) => { if (b) b.quaternion.copy(P._hq[i]); });
         mixer.update(dt);
+        if (!P._hq) P._hq = HB.map((b) => (b ? b.quaternion.clone() : null)); else HB.forEach((b, i) => { if (b) P._hq[i].copy(b.quaternion); });
         /* by hand, over the clips: a slow sway so no two stand alike, the head to what he looks at, the arms to what they reach for */
         const tm = performance.now() / 1000 + seed; root.updateMatrixWorld(true);
         let yaw = 0, pitch = 0;
