@@ -18,11 +18,13 @@ const CAP = 8, TPM = 5200, BUDGET = 240, COOL_LIMIT = 45, COOL_FAIL = 60;   /* c
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const relay = (() => { try { return new URLSearchParams(location.search).get('ai') || (window.MC && MC.AI) || ''; } catch (e) { return ''; } })();
-let cfg = { key: '', model: MODELS[0], on: true };
-try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s === 'object') cfg = { key: typeof s.key === 'string' ? s.key : '', model: MODELS.includes(s.model) ? s.model : MODELS[0], on: s.on !== false }; } catch (e) {}
+let cfg = { key: '', model: MODELS[0], on: true, idle: false };
+try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s === 'object') cfg = { key: typeof s.key === 'string' ? s.key : '', model: MODELS.includes(s.model) ? s.model : MODELS[0], on: s.on !== false, idle: s.idle === true }; } catch (e) {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} mark(); };
 
-const stamps = []; let spent = 0, coolUntil = 0, lastWhy = '';
+const stamps = []; let spent = 0, coolUntil = 0, lastWhy = '', lastSize = 0;
+const lim = { tpm: 0, left: -1, until: 0, rleft: -1, runtil: 0 };   /* what Groq itself says is left this minute, when it tells (its x-ratelimit headers) */
+const secs = (v) => { if (!v) return 0; const m = String(v).match(/^(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?(?:([\d.]+)ms)?$/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) + (+m[4] || 0) / 1000 : parseFloat(v) || 0; };
 const now = () => performance.now() / 1000;
 const log = [];   /* what was decided, for looking at afterwards: never the key, never a header */
 
@@ -31,8 +33,9 @@ async function post(messages, max, key) {
   const headers = { 'Content-Type': 'application/json' }; if (!relay) headers.Authorization = 'Bearer ' + (key == null ? cfg.key : key);
   try {
     const r = await fetch(relay || GROQ, { method: 'POST', headers, body: JSON.stringify({ model: cfg.model, messages, max_tokens: max, temperature: 0.7 }) });
+    try { const H = (k) => r.headers.get(k), tl = H('x-ratelimit-limit-tokens'), tr = H('x-ratelimit-remaining-tokens'); if (tl) lim.tpm = +tl || 0; if (tr != null && tr !== '') { lim.left = +tr; lim.until = now() + secs(H('x-ratelimit-reset-tokens')); } const rr = H('x-ratelimit-remaining-requests'); if (rr != null && rr !== '') { lim.rleft = +rr; lim.runtil = now() + secs(H('x-ratelimit-reset-requests')); } } catch (e) {}
     if (!r.ok) { let after = 0; try { after = parseFloat(r.headers.get('retry-after')) || 0; } catch (e) {} return { ok: false, status: r.status, text: '', after }; }
-    const d = await r.json(); const c = d && d.choices && d.choices[0] && d.choices[0].message; return { ok: !!(c && typeof c.content === 'string'), status: 200, text: c ? String(c.content || '') : '' };
+    const d = await r.json(); if (d && d.usage && d.usage.total_tokens) lastSize = d.usage.total_tokens; const c = d && d.choices && d.choices[0] && d.choices[0].message; return { ok: !!(c && typeof c.content === 'string'), status: 200, text: c ? String(c.content || '') : '' };
   } catch (e) { return { ok: false, status: 0, text: '' }; }
 }
 /* the one object in what came back, or null */
@@ -45,15 +48,22 @@ export const brain = {
   get ready() { return cfg.on && (!!relay || !!cfg.key) && now() >= coolUntil && spent < BUDGET; },
   get on() { return cfg.on && (!!relay || !!cfg.key); },
   get why() { return lastWhy; }, get spent() { return spent; }, log,
-  /* may a call be made this moment (the per-minute cap)? */
-  get free() { const t = now(); while (stamps.length && t - stamps[0][0] > 60) stamps.shift(); let k = 0; for (const x of stamps) k += x[1]; return stamps.length < CAP && k < TPM; },
+  /* may a call be made this moment? Answering someone who was spoken to comes first: anything else (a greeting, a thought of
+     their own) may only use the first part of the minute's allowance, so there is always room left for a reply. */
+  room(pri) { const t = now(); if (!brain.ready) return false; while (stamps.length && t - stamps[0][0] > 60) stamps.shift(); let k = 0; for (const x of stamps) k += x[1];
+    const need = (lastSize || 900) + 150; if (lim.left >= 0 && t < lim.until && lim.left < (pri ? need : need * 2.5)) return false; if (lim.rleft === 0 && t < lim.runtil) return false;
+    const tpm = lim.tpm ? lim.tpm * 0.92 : TPM; return stamps.length < (pri ? CAP : CAP - 3) && k < (pri ? tpm : tpm * 0.5); },
+  get free() { return brain.room(true); },
+  /* seconds until a call may be made again (0: now) */
+  get wait() { const t = now(); let w = Math.max(0, coolUntil - t); if (lim.left >= 0 && t < lim.until && lim.left < (lastSize || 900) + 150) w = Math.max(w, lim.until - t); if (lim.rleft === 0 && t < lim.runtil) w = Math.max(w, lim.runtil - t); return w; },
+  get idle() { return cfg.idle; }, get size() { return lastSize; }, lim,
   /* ask for one decision. messages: [{ role, content }]. Resolves the object, or null (lastWhy says why: off, cap, limit, error, bad). */
-  async decide(who, messages, max = 220) {
-    if (!brain.ready) { lastWhy = 'off'; return null; }
-    if (!brain.free) { lastWhy = 'cap'; return null; }
+  async decide(who, messages, max = 220, pri = true) {
+    if (!brain.ready) { lastWhy = brain.on && spent < BUDGET ? 'limit' : 'off'; return null; }
+    if (!brain.room(pri)) { lastWhy = 'cap'; return null; }
     { let n = 0; for (const m of messages) n += m.content.length; stamps.push([now(), n / 3.6 + 110]); } spent++;
     const r = await post(messages, max);
-    if (!r.ok) { coolUntil = now() + (r.status === 429 ? Math.min(300, Math.max(COOL_LIMIT, (r.after || 0) + 2)) : COOL_FAIL); lastWhy = r.status === 429 ? 'limit' : 'error'; log.push({ who, fail: r.status }); mark(); return null; }
+    if (!r.ok) { coolUntil = now() + (r.status === 429 ? (r.after ? Math.min(900, Math.max(2, r.after + 1)) : Math.max(COOL_LIMIT / 3, brain.wait)) : COOL_FAIL); lastWhy = r.status === 429 ? 'limit' : 'error'; log.push({ who, fail: r.status }); mark(); return null; }
     const o = parse(r.text); if (!o) { lastWhy = 'bad'; log.push({ who, bad: r.text.slice(0, 160) }); return null; }
     lastWhy = ''; log.push({ who, d: o }); if (log.length > 200) log.shift(); return o;
   }
@@ -100,14 +110,15 @@ function style() {
     '#ait button{padding:0 12px;min-width:40px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#fff;border:1px solid rgba(255,255,255,.3);background:rgba(10,11,13,.62);cursor:pointer}#ait button.rec,#ait button.open{border-color:#c9a36a;color:#c9a36a}#ait button[hidden]{display:none}' +
     '#ait .lg{position:absolute;left:0;right:0;bottom:calc(100% + 8px);max-height:38vh;overflow:auto;padding:10px 13px;background:rgba(10,11,13,.86);border:1px solid rgba(255,255,255,.2);font:400 14px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#f2f0ea}#ait .lg[hidden]{display:none}#ait .lg p{margin:0 0 7px}#ait .lg p:last-child{margin:0}#ait .lg b{font:500 10px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#c9a36a;margin-right:8px}#ait .lg p.me b{color:rgba(255,255,255,.6)}' +
     'body.cantalk #mcw-sub{bottom:186px}.touch #ait{bottom:218px}.touch body.cantalk #mcw-sub,body.touch.cantalk #mcw-sub{bottom:272px}' +
-    '@media (max-width:700px){#ait{bottom:218px;width:calc(100vw - 24px)}#ait input{font-size:16px;padding:10px 11px}#ait button{padding:0 9px;min-width:36px;letter-spacing:.1em}body.cantalk #mcw-sub,body.touch.cantalk #mcw-sub{bottom:auto}}' +
+    '@media (max-width:700px){#ait,.touch #ait{left:146px;right:12px;width:auto;transform:none;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px))}#ait input{font-size:16px;padding:9px 11px;text-overflow:ellipsis}#ait button{padding:0 9px;min-width:36px;letter-spacing:.1em;display:none}body.cantalk #mcw-sub,body.touch.cantalk #mcw-sub{bottom:auto}' +
+    '#ait:focus-within,.touch #ait:focus-within{left:12px;right:12px;bottom:auto;top:152px}#ait:focus-within button:not([hidden]){display:block}#ait:focus-within .lg{bottom:auto;top:calc(100% + 8px)}body:has(#ait:focus-within) #mcw-sub{top:204px}}' +
     '@media (max-width:700px){#aib{font-size:0!important;padding:10px 4px!important}#aib i{width:8px;height:8px;margin:0}}';
   document.head.appendChild(st);
 }
 
 /* ---------------- the panel: the key, a test, the model, on and off ---------------- */
 let panel = null, btn = null;
-function mark() { if (!btn) return; btn.classList.toggle('on', brain.on); btn.classList.toggle('cool', brain.on && !brain.ready); btn.title = brain.on ? (brain.ready ? 'AI brains on' : 'AI brains resting') : 'AI brains off'; }
+function mark() { if (!btn) return; btn.classList.toggle('on', brain.on); btn.classList.toggle('cool', brain.on && !brain.ready); btn.title = brain.on ? (brain.wait > 0.5 ? 'AI brains resting, back in ' + fmtWait(brain.wait) : brain.ready ? 'AI brains on' : 'AI brains resting') : 'AI brains off'; }
 function build() {
   style(); panel = document.createElement('div'); panel.id = 'aip'; panel.hidden = true;
   panel.innerHTML = '<div class="bx" role="dialog" aria-label="AI brains"><button class="x" type="button" id="aipx">Close</button><h2>AI brains</h2>' +
@@ -115,6 +126,7 @@ function build() {
     (relay ? '<p>A relay address is set for this visit, so no key is needed.</p>' : '<label for="aipk">Groq API key</label><input id="aipk" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key">') +
     '<label for="aipm">Model</label><select id="aipm">' + MODELS.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
     '<label class="sw"><input id="aipo" type="checkbox"> <span>Brains on</span></label>' +
+    '<label class="sw"><input id="aipi" type="checkbox"> <span>Let them think on their own between conversations (uses more of the limit)</span></label>' +
     '<div class="row">' + (relay ? '' : '<button class="pri" type="button" id="aips">Save</button>') + '<button type="button" id="aipt">Test</button>' + (relay ? '' : '<button type="button" id="aipr">Remove key</button>') + '</div><div class="st" id="aipst" aria-live="polite"></div></div>';
   document.body.appendChild(panel);
   const $ = (id) => panel.querySelector('#' + id), st = (t, bad) => { const e = $('aipst'); e.textContent = t; e.classList.toggle('bad', !!bad); };
@@ -123,6 +135,7 @@ function build() {
   panel.addEventListener('pointerdown', (e) => { if (e.target === panel) show(false); });
   $('aipx').onclick = () => show(false);
   $('aipm').onchange = () => { cfg.model = $('aipm').value; save(); };
+  $('aipi').onchange = () => { cfg.idle = $('aipi').checked; save(); };
   $('aipo').onchange = () => { cfg.on = $('aipo').checked; save(); st(cfg.on ? (brain.on ? 'Brains on.' : 'On. Add a key to wake them.') : 'Brains off. The people follow their recorded routines.'); };
   if (!relay) {
     $('aips').onclick = () => { const v = $('aipk').value.trim(); if (!v) return st('Paste a key first.', true); cfg.key = v; $('aipk').value = ''; $('aipk').placeholder = 'A key is saved in this browser'; coolUntil = 0; save(); st('Saved in this browser.'); };
@@ -131,14 +144,18 @@ function build() {
   $('aipt').onclick = async () => {
     const typed = relay ? '' : $('aipk').value.trim(), key = typed || cfg.key; if (!relay && !key) return st('Paste a key first.', true);
     st('Testing\u2026'); const r = await post([{ role: 'user', content: 'Reply with the one word: ok' }], 8, key);
-    if (r.status === 200) { coolUntil = 0; st('Working.'); } else if (r.status === 401 || r.status === 403) st('Wrong key: Groq did not accept it.', true); else if (r.status === 429) st('Limit reached: Groq is refusing calls for now.', true); else st('Could not reach Groq' + (r.status ? ' (' + r.status + ').' : '.'), true);
+    if (r.status === 200) { coolUntil = 0; st('Working.'); } else if (r.status === 401 || r.status === 403) st('Wrong key: Groq did not accept it.', true); else if (r.status === 429) { coolUntil = now() + (r.after ? Math.min(900, Math.max(2, r.after + 1)) : Math.max(COOL_LIMIT / 3, brain.wait)); st(status()); mark(); } else st('Could not reach Groq' + (r.status ? ' (' + r.status + ').' : '.'), true);
     mark();
   };
 }
+let stT = 0;
+const fmtWait = (w) => (w >= 90 ? Math.ceil(w / 60) + ' min' : Math.ceil(w) + ' s');
+function status() { if (!brain.on) return ''; if (spent >= BUDGET) return 'This visit\u2019s allowance of ' + BUDGET + ' calls is used up; recorded routines until the page is reloaded.'; const w = brain.wait;
+  return w > 0.5 ? 'Resting, back in ' + fmtWait(w) + ': Groq asked for a pause.' : 'Brains on.' + (lastSize ? ' Last call: ' + lastSize + ' tokens' + (lim.tpm ? ' of ' + lim.tpm + ' a minute' + (lim.left >= 0 && now() < lim.until ? ', ' + lim.left + ' left' : '') : '') + '.' : ''); }
 function show(on) {
   if (!panel) build(); panel.hidden = !on; if (!on) return;
-  const $ = (id) => panel.querySelector('#' + id); $('aipm').value = cfg.model; $('aipo').checked = cfg.on; if ($('aipk')) { $('aipk').value = ''; $('aipk').placeholder = cfg.key ? 'A key is saved in this browser' : 'Paste the key'; }
-  $('aipst').textContent = brain.on ? (brain.ready ? 'Brains on.' : 'Brains resting after a refusal or the visit\u2019s allowance; recorded routines for now.') : ''; $('aipst').classList.remove('bad');
+  const $ = (id) => panel.querySelector('#' + id); $('aipm').value = cfg.model; $('aipo').checked = cfg.on; $('aipi').checked = cfg.idle; if ($('aipk')) { $('aipk').value = ''; $('aipk').placeholder = cfg.key ? 'A key is saved in this browser' : 'Paste the key'; }
+  $('aipst').textContent = status(); $('aipst').classList.remove('bad'); clearInterval(stT); stT = setInterval(() => { if (panel.hidden) return clearInterval(stT); const e = $('aipst'); if (brain.on && (brain.wait > 0.5 || /^Resting|^Brains on/.test(e.textContent))) { e.textContent = status(); e.classList.remove('bad'); } mark(); }, 500);
   window.dispatchEvent(new Event('blur'));   /* let go of any held walking key */
 }
 brain.panel = show;
@@ -202,8 +219,8 @@ export function mind(card) {
   const str = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
   return {
     card,
-    async think(perception) {
-      const u = { role: 'user', content: JSON.stringify(perception) }, o = await brain.decide(card.name, [{ role: 'system', content: sys }].concat(hist, [u])); if (!o) return null;
+    async think(perception, pri) {
+      const u = { role: 'user', content: JSON.stringify(perception) }, o = await brain.decide(card.name, [{ role: 'system', content: sys }].concat(hist, [u]), 220, pri !== false); if (!o) return null;
       const brief = { role: 'user', content: JSON.stringify({ happening: perception.happening }) };
       let say = str(o.say, 360); if (say) { for (const k of spots) if (k.includes('_') && say.includes(k)) say = say.split(k).join(k.replace(/_/g, ' ')); const parts = say.match(/[^.!?]+[.!?]*/g) || [say]; say = parts.slice(0, 3).join('').trim(); }
       const a = str(o.action, 40), tg = str(o.target, 40), g = str(o.gesture, 30), f = str(o.face, 40);

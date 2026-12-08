@@ -105,12 +105,12 @@ export function makeLift(host, o) {
   /* ---- a ride: board(i, st, look) starts it, step(dt) runs it and says 'done' at the end; pick(i) chooses the floor ---- */
   let T = 0, D0 = 1, y0 = 0, from = null, st = null, look = null, to = null;
   const go = (ph, t) => { L.ph = ph; T = D0 = t; };
-  L.board = (i, s, lk) => { st = s; look = lk; riding = L; L.call = i; L.dest = -1; y0 = L.y; L.to = i; const dist = Math.abs(floors[i].y - L.y); if (dist > 0.01) { L.dir = Math.sign(floors[i].y - L.y); go('come', clamp(dist / 4, 0.8, 4)); } else go('open', 0.8); show(); return true; };
+  L.board = (i, s, lk) => { if (auto) { const r = auto.res; auto = null; if (r) r(false); } L.shut = 0; st = s; look = lk; riding = L; L.call = i; L.dest = -1; y0 = L.y; L.to = i; const dist = Math.abs(floors[i].y - L.y); if (dist > 0.01) { L.dir = Math.sign(floors[i].y - L.y); go('come', clamp(dist / 4, 0.8, 4)); } else go('open', 0.8); show(); return true; };
   L.pick = (i) => { if (riding !== L || L.ph !== 'pick' || !(i >= 0 && i < floors.length)) return false; panel().hide(); L.dest = i; if (i === L.at) { from = { x: st.x, z: st.z }; to = L.spot(i).clone(); go('out', 1.5); } else go('close', 0.8); return true; };
   const slide = (k, facing) => { st.x = from.x + (to.x - from.x) * k; st.z = from.z + (to.z - from.z) * k; st.pace = k < 1 ? 1.2 : 0; let dth = facing - st.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth)); st.th += dth * Math.min(1, k * 1.6 + 0.06); };
   L.step = (dt) => { T -= dt; const k = clamp(1 - T / D0, 0, 1), yw = L.yaw(); st.v = 0; st.pace = 0;
     if (L.ph === 'come') { L.y = y0 + (floors[L.to].y - y0) * sm(k); const n = floors.reduce((b, f, j) => Math.abs(f.y - L.y) < Math.abs(floors[b].y - L.y) ? j : b, 0); if (n !== L.shown) { L.shown = n; show(); } if (k >= 1) { L.at = L.to; L.dir = 0; show(); go('open', 0.8); } }
-    else if (L.ph === 'open') { L.carOpen = L.open[L.at] = k; if (k >= 1) { L.call = -1; if (L.dest < 0) { from = { x: st.x, z: st.z }; to = toW(0, floors[L.at].y, 0.12).clone(); go('in', 1.7); } else { from = { x: st.x, z: st.z }; to = L.spot(L.at).clone(); go('out', 1.5); } } }
+    else if (L.ph === 'open') { L.carOpen = L.open[L.at] = L.dest < 0 ? Math.max(k, L.carOpen) : k; if (k >= 1) { L.call = -1; if (L.dest < 0) { from = { x: st.x, z: st.z }; to = toW(0, floors[L.at].y, 0.12).clone(); go('in', 1.7); } else { from = { x: st.x, z: st.z }; to = L.spot(L.at).clone(); go('out', 1.5); } } }
     else if (L.ph === 'in') { slide(sm(clamp(k / 0.75, 0, 1)), k < 0.7 ? yw + Math.PI : yw); if (k > 0.7) { let e = yw + Math.PI - look.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); look.yaw += e * Math.min(1, dt * 6); look.pitch += (0.06 - look.pitch) * Math.min(1, dt * 6); }
       if (k >= 1) { st.th = yw; look.yaw = yw + Math.PI; L.ph = 'pick'; panel().show(L); } }
     else if (L.ph === 'pick') { /* waiting for a floor */ }
@@ -120,8 +120,26 @@ export function makeLift(host, o) {
     if (L.ph !== 'out' || true) { st.y = st.g = L.ph === 'out' || L.ph === 'come' || (L.ph === 'open' && L.dest < 0) || L.ph === 'in' ? floors[L.ph === 'come' ? L.call : L.at].y : L.y; }
     look.cap = L.ph === 'pick' || L.ph === 'close' || L.ph === 'travel' || (L.ph === 'open' && L.dest >= 0) ? 0.8 : 0;
     place(); return ''; };
+  /* someone of the building using it without the visitor: send(i) brings the car to floor i and holds it there, doors open,
+     until release(); resolves true when it stands open (false if the visitor took the lift meanwhile). While it is held the
+     visitor can step in as usual. inside(k): where a second and third person stand in the car; beside(i, s): out of the doorway at a landing. */
+  let auto = null;
+  L.send = (i) => new Promise((res) => { if (riding === L) return res(false); if (auto && auto.res) auto.res(false); auto = { to: i, ph: 'start', t: 0, res }; });
+  L.release = () => { if (auto) { const r = auto.res; auto = null; if (r) r(false); if (riding !== L) L.shut = 0.9; } };
+  L.inside = (k, v = _v) => toW(k ? -0.5 : 0.5, L.y, -0.36, v);
+  L.beside = (i, s, v = _v) => toW(s * 1.3, floors[i].y, zf + 1.3, v);
+  L.floorAt = (y) => floors.reduce((b, f, j) => Math.abs(f.y - y) < Math.abs(floors[b].y - y) ? j : b, 0);
+  Object.defineProperty(L, 'busy', { get: () => !!auto && auto.ph !== 'hold' });
+  Object.defineProperty(L, 'held', { get: () => !!auto && auto.ph === 'hold' });
   /* the doors close behind him once he has stepped out */
-  L.idle = (dt) => { if (L.shut > 0 && riding !== L) { L.shut -= dt; const k = clamp(L.shut / 0.9, 0, 1); L.carOpen = L.open[L.at] = k; place(); } };
+  L.idle = (dt) => { if (auto && riding !== L) { const a = auto;
+      if (a.ph === 'start') { L.shut = 0; a.ph = a.to === L.at ? 'open' : L.carOpen > 0.02 ? 'close' : 'go'; }
+      if (a.ph === 'close') { L.carOpen = L.open[L.at] = Math.max(0, L.carOpen - dt / 0.8); if (L.carOpen <= 0) a.ph = 'go'; }
+      else if (a.ph === 'go') { a.t = 0; a.y0 = L.y; a.d = clamp(Math.abs(floors[a.to].y - L.y) / 3.2, 1.6, 8); L.dir = Math.sign(floors[a.to].y - L.y); show(); a.ph = 'travel'; }
+      else if (a.ph === 'travel') { a.t += dt; const k = clamp(a.t / a.d, 0, 1); L.y = a.y0 + (floors[a.to].y - a.y0) * sm(k); const n = L.floorAt(L.y); if (n !== L.shown) { L.shown = n; show(); } if (k >= 1) { L.at = a.to; L.shown = L.at; L.dir = 0; show(); a.ph = 'open'; } }
+      else if (a.ph === 'open') { L.carOpen = L.open[L.at] = Math.min(1, L.carOpen + dt / 0.8); if (L.carOpen >= 1) { a.ph = 'hold'; const r = a.res; a.res = null; if (r) r(true); } }
+      place(); return; }
+    if (L.shut > 0 && riding !== L) { L.shut -= dt; const k = clamp(L.shut / 0.9, 0, 1); L.carOpen = L.open[L.at] = k; place(); } };
   L.dispose = () => { host.remove(G); const i = list.indexOf(L); if (i >= 0) list.splice(i, 1); it.dispose(); G.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); };
   list.push(L); return L;
 }
@@ -131,7 +149,7 @@ export const lifts = {
   /* is this spot inside a lift shaft? (never walked into; the lift carries him) */
   blocked(x, y, z) { for (const L of list) if (L.inShaft(x, y, z)) return true; return false; },
   /* the lift whose landing he is standing at: { L, i } */
-  near(x, y, z) { for (const L of list) { const i = L.floorNear(x, y, z); if (i >= 0) return { L, i }; } return null; },
+  near(x, y, z) { for (const L of list) { if (L.busy) continue; const i = L.floorNear(x, y, z); if (i >= 0) return { L, i }; } return null; },
   update(dt) { for (const L of list) L.idle(dt); },
   get riding() { return riding; }
 };

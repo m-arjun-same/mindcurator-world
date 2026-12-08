@@ -9,6 +9,7 @@ import { CANCEL } from '../people.js';
 import { FULL } from '../life.js';
 import { brain, caption, bar, speak as aloud, mind } from '../brain.js';
 import { embody } from '../mindbody.js';
+import { lifts } from '../../lift.js';
 
 const V = THREE.Vector3;
 
@@ -31,7 +32,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const day = window.MCW && MCW.day, allDesks = FULL && !(day && !day.work) ? (cfg.desks || []) : [], desks = allDesks.filter((d) => !d.far), later = allDesks.filter((d) => d.far);
   const got = await Promise.all([people.spawn({ model: mc.model, host: G, height: mc.height || 1.76 })].concat(desks.map((d) => people.spawn({ model: d.model, host: G, height: d.height || 1.7 }))));
   if (!alive) { for (const p of got) p.dispose(); return { tick() {}, hint: () => '', act: () => false, dispose() {} }; }
-  const M = got[0], staff = got.slice(1), ring = solids.circle(0, 0, 0.3); M.blocked = near; M.wall = (x, z) => { host.localToWorld(_w.set(x, fy + 0.6, z)); return !!(place.vox && (place.vox.solid(_w.x, _w.y, _w.z) || place.vox.solid(_w.x, _w.y - 0.35, _w.z))); }; M.place(POST[0], fy, POST[2], doorYaw);
+  const M = got[0], staff = got.slice(1), ring = solids.circle(0, 0, 0.3); M.blocked = near; M.wall = (x, z) => { host.localToWorld(_w.set(x, M.pos.y + 0.6, z)); return !!(place.vox && (place.vox.solid(_w.x, _w.y, _w.z) || place.vox.solid(_w.x, _w.y - 0.35, _w.z))); }; M.place(POST[0], fy, POST[2], doorYaw);
   const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
   const speak = async (key) => { M.loop = Math.random() < 0.5 ? 'talk2' : 'talk'; M.talking = true; const ok = await voice.say(ID, 'manager', key, mc.name || 'Manager'); M.talking = false; M.loop = 'idle'; return ok; };
   const home = async () => { M.look = null; await M.go((cfg.back || []).map((p) => [p[0], fy, p[1]]).concat([POST])); await M.turn(doorYaw); };
@@ -54,6 +55,12 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const KEYS = ['first_stop', 'second_stop', 'third_stop', 'fourth_stop', 'fifth_stop', 'sixth_stop'], nodes = [{ k: 'entrance', p: [POST[0], POST[2]], seg: [] }];
   const SP = { entrance: { p: [POST[0], POST[2]], y: fy, at: mc.door, lookY: 1.5, what: 'your usual place by the door' } };
   cfg.stops.forEach((s, i) => { const p = s.path.length ? s.path[s.path.length - 1] : nodes[i].p, k = KEYS[i]; if (!k) return; nodes.push({ k, p, seg: s.path }); SP[k] = { p, y: fy, at: s.at, lookY: s.lookY || 1.6, what: (said[s.key] || 'a part of this step').slice(0, 80) }; });
+  /* the other floors the lift goes to, and the floor a colleague works on up the stair: places with a name too */
+  const LIFT = lifts.list.find((L) => L.name === ID);
+  if (LIFT) LIFT.floors.forEach((f, i) => { const q = host.worldToLocal(LIFT.beside(i, -1).clone()); if (Math.abs(q.y - fy) < 0.8) return; SP['floor_' + String(f.label).toLowerCase()] = { p: [q.x, q.z], y: q.y, lift: i, what: (f.name || 'floor ' + f.label) + ' (by lift)' }; });
+  (cfg.desks || []).forEach((d) => { if (d.far && d.fy != null && !SP.upstairs) SP.upstairs = { p: [d.chair[0] + Math.sin(d.face) * 1.6, d.chair[1] + Math.cos(d.face) * 1.6], y: d.fy, what: 'the upper floor, where a colleague works' }; });
+  for (const r of cfg.rooms || []) SP[r.key] = { p: r.p, y: r.y == null ? fy : r.y, at: r.at, lookY: r.lookY, what: r.what };
+  const seatUse = (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); };
   const route = (from, to) => { const a = nodes.findIndex((n) => n.k === from), b = nodes.findIndex((n) => n.k === to), out = []; if (a < 0 || b < 0) return null;
     if (b > a) { for (let k = a + 1; k <= b; k++) for (const q of nodes[k].seg) out.push(q); } else for (let k = a; k > b; k--) { const sg = nodes[k].seg; for (let n = sg.length - 2; n >= 0; n--) out.push(sg[n]); out.push(nodes[k - 1].p); } return out; };
   const CARD = (() => { const S = window.MC && MC.STEPS || [], n = S.findIndex((x) => x.slug === ID), st = S[n] || {}, F = window.MC && MC.FACTS || [], age = (mc.model.match(/-(\d\d)$/) || [])[1];
@@ -61,11 +68,11 @@ export async function hostScene({ env, host, place, people, voice, player, solid
       nature: 'You are friendly and unhurried, and good at putting people at ease.',
       facts: F.concat((st.about || []).map((x) => String(x).slice(0, 200)), S.length ? ['The steps in order: ' + S.map((x) => x.name).join(', ') + '; each has its own building in this city.'] : [],
         [ID === 'contact' ? 'What a project costs is talked about once the visitor gets in touch with the studio in one of the ways shown here.' : 'To start a project or to ask what one costs, the visitor should go to the Contact building.']) }; })();
-  const E = embody({ id: ID + '.manager', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, time: () => (clock ? clock.time : ''),
+  const E = embody({ id: ID + '.manager', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, lift: LIFT ? ID : '-', seats: () => place.seats, seatUse, time: () => (clock ? clock.time : ''),
     here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < Math.max(16, (R[1] - R[0]) * 0.8), onHome: () => { M.turn(doorYaw).catch(() => {}); } });
   function managerTick(dt) {
-    if (E.minded) { const h = player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 30; awayT = inRoom() || (h && E.mode === 'follow') ? 0 : awayT + dt;
-      if (E.mode === 'follow' && !h) { E.stop(); awayT = 99; }
+    if (E.minded) { const h = player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 48; awayT = inRoom() || (h && (E.mode === 'follow' || E.mode === 'lead' || E.inLift || (Math.abs(M.pos.y - pl.y) < 1.2 && dM() < 9))) ? 0 : awayT + dt;
+      if (E.mode === 'follow' && !h && !E.inLift) { E.stop(); awayT = 99; }
       if (E.failed || !brain.on || awayT > 20) { after = E.failed || !brain.on; E.end(); E.goHome(); } return; }
     if (scripted) return;
     if (after) { if (!inRoom()) after = false; return; }
