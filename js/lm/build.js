@@ -241,12 +241,22 @@ export default async function ({ env, manager, M }, G) {
     for (const [x, z] of [[xb - 0.03, zb - LD + 0.03], [xb - 0.03, zf + LD - 0.03], [xa + 0.03, zb - LD + 0.03]]) K.box('black', 0.14, y3 + 1.05, 0.14, x, (y3 + 1.05) / 2, z);
     K.box('black', 0.14, y1, 0.14, xa + 0.03, y1 / 2, zf + LD - 0.03);
     K.box('wall', 3.4, 0.1, 2.2, 8.75, 0.05, 3.3);
-    /* the lift: a charcoal container stood on end beside the stair, its doors opening on to every front landing (js/lift.js draws the car and the doors) */
-    { const LX = xb * SX + 0.16 + 0.95, LZ = zf + LD / 2, HT = y3 + 2.9, q = (x) => x / SX, B = (k, w, h, d, x, y, z) => K.box(k, w / SX, h, d, q(x), y, z);
-      B('cChar', 0.1, HT, 2.2, LX + 1.0, HT / 2, LZ); for (const s of [-1, 1]) B('cChar', 2.0, HT, 0.1, LX + 0.02, HT / 2, LZ + s * 1.05);
-      const fl = [0.06, y1, y2, y3]; fl.forEach((y, i) => { const top = i < 3 ? fl[i + 1] : HT, a = y + 2.6; B('cChar', 0.08, top - a, 2.2, LX - 1.0, (a + top) / 2, LZ); });
-      B('black', 2.3, 0.14, 2.4, LX, HT + 0.07, LZ); for (const s of [-1, 1]) for (const t of [-1, 1]) B('black', 0.12, HT, 0.12, LX + t * 1.02, HT / 2, LZ + s * 1.07);
-      makeLift(G, { x: LX, z: LZ, ry: -Math.PI / 2, floors: [{ y: 0.06, label: 'G', name: 'Street and the cafe' }, { y: y1, label: '1', name: 'First room' }, { y: y2, label: '2', name: 'Second room' }, { y: y3, label: '3', name: 'Third room and the terrace' }], name: 'build' }); } }
+    /* the lift: an open black steel frame like the stair beside it, glazed, so the car is seen riding up and down; a slim tower set at the
+       outer end of the front landings, its hoist beam in the crane's yellow (js/lift.js draws the car and the doors) */
+    { const LW = 1.6, LDp = 1.6, LX = xb * SX + 0.16 + LDp / 2, LZ = zf + LD / 2, HT = y3 + 3.0, hx = LDp / 2 + 0.07, hz = LW / 2 + 0.2, q = (x) => x / SX, B = (k, w, h, d, x, y, z) => K.box(k, w / SX, h, d, q(x), y, z);
+      const P = (x, y, z) => V(q(x), y, z), fl = [0.06, y1, y2, y3];
+      B('wall', 2 * hx + 0.3, 0.3, 2 * hz + 0.3, LX + 0.05, 0.15, LZ);                                                  /* a concrete pit kerb */
+      for (const s of [-1, 1]) for (const t of [-1, 1]) B('black', 0.1, HT, 0.1, LX + t * hx, HT / 2, LZ + s * hz);       /* four posts */
+      const ring = (y, front) => { for (const s of [-1, 1]) B('black', 2 * hx, 0.1, 0.08, LX, y, LZ + s * hz); B('black', 0.08, 0.1, 2 * hz, LX + hx, y, LZ); if (front) B('black', 0.08, 0.1, 2 * hz, LX - hx, y, LZ); };
+      fl.forEach((y, i) => { const top = i < 3 ? fl[i + 1] : HT, a = y + 2.62; ring(y - 0.05, false); ring(a, true);
+        B('glassClear', 0.02, top - a - 0.1, 2 * hz - 0.1, LX - hx, (a + top) / 2, LZ);                                  /* glass over each doorway */
+        for (const s of [-1, 1]) { K.bar('black', P(LX - hx, y + 0.1, LZ + s * hz), P(LX + hx, a - 0.05, LZ + s * hz), 0.022); K.bar('black', P(LX + hx, y + 0.1, LZ + s * hz), P(LX - hx, a - 0.05, LZ + s * hz), 0.022); } });   /* tie rods crossing each bay */
+      ring(HT - 0.05, true);
+      for (const s of [-1, 1]) B('glassClear', 2 * hx - 0.1, HT - 0.3, 0.02, LX, HT / 2 + 0.1, LZ + s * hz); B('glassClear', 0.02, HT - 0.3, 2 * hz - 0.1, LX + hx, HT / 2 + 0.1, LZ);
+      for (const s of [-1, 1]) { B('alu', 0.05, HT - 0.4, 0.07, LX + 0.1, HT / 2, LZ + s * (LW / 2 + 0.07)); for (let y = 1.2; y < HT - 0.5; y += 2.2) B('dark', 0.1, 0.08, 0.1, LX + 0.1, y, LZ + s * (LW / 2 + 0.13)); }   /* guide rails and their brackets */
+      B('black', 2 * hx + 0.24, 0.08, 2 * hz + 0.24, LX, HT + 0.04, LZ); B('yellow', 0.16, 0.2, 2 * hz + 0.5, LX, HT + 0.2, LZ); B('dark', 0.5, 0.34, 0.5, LX, HT + 0.27, LZ - 0.25);   /* the cap, the hoist beam and its motor */
+      const lw = LW, ld = LDp;
+      makeLift(G, { x: LX, z: LZ, ry: -Math.PI / 2, w: lw, d: ld, floors: [{ y: 0.06, label: 'G', name: 'Street and the cafe' }, { y: y1, label: '1', name: 'First room' }, { y: y2, label: '2', name: 'Second room' }, { y: y3, label: '3', name: 'Third room and the terrace' }], name: 'build' }); } }
 
   /* ---------- the phone on the front ---------- */
   { const px = -4.45, pw = 2.85, ph = 8.9, py = y1 + 0.1 + ph / 2, pz = 4.05;
