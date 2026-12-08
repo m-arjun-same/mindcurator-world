@@ -35,10 +35,10 @@ export default async function ({ env, manager, M: M0 }, G) {
   const lit = (m, i) => { const c = m.clone(); c.emissive = new THREE.Color(0xffc48a); c.emissiveMap = m.map; c.emissiveIntensity = i; return c; };
   const [bc, bb] = brickCanvas();
   const M = Object.assign({}, M0, {
-    brick: new THREE.MeshStandardMaterial({ map: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), bumpMap: env.canvasTex(bb, false, 1 / 1.8, 1 / 1.2), bumpScale: 1.2, roughness: 0.93, metalness: 0, color: new THREE.Color(1.0, 0.965, 0.9) }),
+    brick: new THREE.MeshStandardMaterial({ map: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), bumpMap: env.canvasTex(bb, false, 1 / 1.8, 1 / 1.2), bumpScale: 1.6, roughness: 0.93, metalness: 0, color: new THREE.Color(0.9, 0.84, 0.74) }),
     cMast: new THREE.MeshStandardMaterial({ color: 0x7a623c, metalness: 1, roughness: 0.34 }),
     cPave: new THREE.MeshStandardMaterial({ map: env.canvasTex(paveCanvas(), true, 1 / 4.8), roughness: 0.85, metalness: 0, color: 0xb9b2a6 }),
-    cSoldier: new THREE.MeshStandardMaterial({ color: 0xd9ccb4, roughness: 0.92, metalness: 0 }),
+    cSoldier: new THREE.MeshStandardMaterial({ color: 0xc9b99c, roughness: 0.92, metalness: 0 }),
     cOak: (() => { const m = lit(M0.oak, 0.34); m.color.set(0xcdbfa8); m.emissive.set(0xffe2c0); return m; })(), cFloor: (() => { const m = lit(M0.oak, 0.2); m.color.set(0x86867f); m.emissive.set(0xffe2c0); return m; })(),
     cBrass: new THREE.MeshStandardMaterial({ color: 0xa3854f, metalness: 1, roughness: 0.3, emissive: 0x6b4a1c, emissiveIntensity: 0.12 }),
     cPot: new THREE.MeshStandardMaterial({ color: 0xcfc4b2, roughness: 0.7, emissive: 0xffb873, emissiveIntensity: 0.15 }),

@@ -153,6 +153,22 @@ function paintGriddle() { // seasoned steel: colour map; roughness in a second c
   for (let i = 0; i < 90; i++) disc(x, 4 + r() * 248, 4 + r() * 248, 0.4 + r() * 0.9, `rgba(10,8,6,${0.15 + r() * 0.3})`);
   return [c, c2];
 }
+function paintGrillWear() { // what years of service leave on a grill, on clear canvases: [the splash-back, the cooking plate]
+  const [c, x] = canvas(512, 96), [c2, x2] = canvas(256), r = rng(4117);
+  // splash-back: straw-to-brown heat tint rising from the plate, baked-on spatter, a few runs, wipe marks
+  const g = x.createLinearGradient(0, 96, 0, 0); g.addColorStop(0, 'rgba(70,44,18,0.62)'); g.addColorStop(0.25, 'rgba(120,84,34,0.42)'); g.addColorStop(0.55, 'rgba(150,120,60,0.18)'); g.addColorStop(0.8, 'rgba(110,110,150,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 96);
+  for (let i = 0; i < 26; i++) blob(x, r() * 340, 96 - r() * 30, 18 + r() * 40, '46,28,12', 0.1 + r() * 0.16);
+  for (let i = 0; i < 520; i++) { const X = Math.pow(r(), 1.5) * 512, Y = 96 - Math.pow(r(), 1.8) * 92, R = 0.5 + r() * r() * 3.2; disc(x, X, Y, R, `rgba(${40 + r() * 40 | 0},${24 + r() * 22 | 0},${8 + r() * 10 | 0},${0.25 + r() * 0.5})`); }
+  for (let i = 0; i < 9; i++) { const X = r() * 360, Y = 20 + r() * 40, L = 14 + r() * 40; const d = x.createLinearGradient(0, Y, 0, Y + L); d.addColorStop(0, 'rgba(60,36,14,0.5)'); d.addColorStop(1, 'rgba(60,36,14,0)'); x.fillStyle = d; x.fillRect(X, Y, 1.2 + r() * 1.6, L); disc(x, X + 1, Y, 2 + r() * 1.5, 'rgba(52,30,12,0.55)'); }
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++) { x.strokeStyle = `rgba(0,0,0,${0.1 + r() * 0.2})`; x.lineWidth = 8 + r() * 14; x.beginPath(); const Y = 10 + r() * 60; x.moveTo(r() * 200, Y); x.quadraticCurveTo(256, Y + (r() - 0.5) * 40, 300 + r() * 212, Y + (r() - 0.5) * 20); x.stroke(); } x.globalCompositeOperation = 'source-over';
+  // plate: carbon baked on round the rim and in the corners, the middle scraped bright in long strokes, old grease rings
+  for (let i = 0; i < 240; i++) { const e = r() * 4 | 0, t = r() * 256, d = Math.pow(r(), 2) * 34, X = e === 0 ? d : e === 1 ? 256 - d : t, Y = e === 2 ? d : e === 3 ? 256 - d : t; blob(x2, X, Y, 6 + r() * 16, '8,6,5', 0.16 + r() * 0.3); }
+  for (const [X, Y] of [[0, 0], [256, 0], [0, 256], [256, 256]]) blob(x2, X, Y, 60, '6,5,4', 0.7);
+  for (let i = 0; i < 7; i++) { const X = 50 + r() * 156, Y = 50 + r() * 156, R = 12 + r() * 20; x2.strokeStyle = `rgba(20,14,8,${0.12 + r() * 0.16})`; x2.lineWidth = 1.5 + r() * 3; x2.beginPath(); x2.ellipse(X, Y, R, R * (0.75 + r() * 0.25), r() * 3, 0, TAU); x2.stroke(); blob(x2, X, Y, R * 0.9, '70,50,24', 0.07); }
+  for (let i = 0; i < 160; i++) disc(x2, r() * 256, r() * 256, 0.5 + r() * 1.4, `rgba(12,9,6,${0.2 + r() * 0.4})`);
+  return [c, c2];
+}
 function paintAtlas() { // 512: gauge face (0..256), three button faces along the right; emissive twin
   const [c, x] = canvas(512), [e, y] = canvas(512);
   x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, 512, 512); y.fillStyle = '#000'; y.fillRect(0, 0, 512, 512);
@@ -539,8 +555,8 @@ export function createFood(env) {
   // height of the top surface at distance r from the tip
   function pizzaH(r, x, z) {
     const bl = 0.0045 * (fbm(x * 55 + 3, z * 55 + 9) - 0.4), lump = 0.0016 * (fbm(x * 80 + 1, z * 80) - 0.5);
-    if (r <= 0.146) { const t = sstep(0.124, 0.146, r); return 0.0065 + lump * (1 - t) + (0.012 + bl) * t; }
-    const q = (r - 0.146) / 0.014; return (0.0185 + bl) * Math.pow(Math.max(0, 1 - q * q), 0.55);
+    if (r <= 0.146) { const t = sstep(0.124, 0.146, r); return 0.0065 + lump * (1 - t) + (0.017 + bl * 1.3) * t; }
+    const q = (r - 0.146) / 0.014; return (0.0235 + bl * 1.3) * Math.pow(Math.max(0, 1 - q * q), 0.5);
   }
   const PZ_STEPS = 6;
   function sliceGeometry(step) {
@@ -770,6 +786,10 @@ export function createFood(env) {
     chrome.push([tube([[0.118, 0.088, 0.214], [0.121, 0.088, 0.229], [0.133, 0.088, 0.236], [0.175, 0.088, 0.237], [0.217, 0.088, 0.236], [0.229, 0.088, 0.229], [0.232, 0.088, 0.214]], 0.0042, 24, 8), CHROME]);
     if (!mPlate) { const [a, b] = paintGriddle(); mPlate = M(new THREE.MeshStandardMaterial({ vertexColors: true, map: tex(a, true, true), roughnessMap: tex(b, false, true), roughness: 1, metalness: 0.75 })); }
     group.add(mesh(merge(steel, 9), mSteel()), mesh(merge(chrome), mChrome()), mesh(merge(plastic), mPlastic()), mesh(merge(lamp), mLamp()), mesh(merge(plate, 2.3), mPlate));
+    // wear: heat tint and spatter up the splash-back, carbon and scraper marks on the plate
+    { const [wa, wb] = paintGrillWear();
+      const back = mesh(G(new THREE.PlaneGeometry(0.552, 0.09)), M(new THREE.MeshStandardMaterial({ map: tex(wa, true, false), transparent: true, depthWrite: false, metalness: 0.5, roughness: 0.55 })), true); back.position.set(0, 0.204, -0.2247); back.renderOrder = 2; group.add(back);
+      const top = mesh(G(new THREE.PlaneGeometry(0.343, 0.358)), M(new THREE.MeshStandardMaterial({ map: tex(wb, true, false), transparent: true, depthWrite: false, metalness: 0, roughness: 0.85 })), true); top.rotation.x = -PI / 2; top.position.set(-0.0975, 0.1724, -0.045); top.renderOrder = 2; group.add(top); }
     // patty and smoke
     const RAW = col(0xb5524a), DONE = col(0x3a2013), spot = new THREE.Vector3(-0.0975, 0.172, -0.045);
     const mPatty = M(new THREE.MeshStandardMaterial({ vertexColors: true, map: tGrain(), bumpMap: tGrain(), bumpScale: 3, roughness: 0.5 }));

@@ -97,7 +97,7 @@ export async function createEnv(canvas, q, manager) {
       aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 2, rings: 2, samples: 12 });
       /* cut-out foliage stays out of the occlusion pass: there a leaf card is a whole square, and it came out as black squares in the crowns */
       { const ov = aoPass._overrideVisibility.bind(aoPass); aoPass._overrideVisibility = function () { ov(); const cache = this._visibilityCache;
-          this.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && o.material.alphaTest > 0) { o.visible = false; cache.push(o); } }); }; }
+          this.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && (o.material.alphaTest > 0 || o.material.transparent && o.material.depthWrite === false && o.userData.ghost)) {   /* nor steam, smoke, flames and stains: they have no body to shade and showed as dark squares */ o.visible = false; cache.push(o); } }); }; }
       composer.addPass(aoPass);
     }
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.55, 1.15));
