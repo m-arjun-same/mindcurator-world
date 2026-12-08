@@ -11,7 +11,8 @@ export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = (window.MC || {}).CONFIG || {};
   /* the runner: a flat-woven wool strip, a darker border and a fine stripe, drawn here */
   const weave = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#5b4032'; g.fillRect(0, 0, 256, 1024);
-    for (let y = 0; y < 1024; y += 3) { g.fillStyle = 'rgba(' + (y % 6 ? '255,230,200,0.05' : '0,0,0,0.08') + ')'; g.fillRect(0, y, 256, 2); }
+    /* a flat weave: fine flecks, no ruled lines (ruled lines showed as bands along the runner) */
+    for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? 'rgba(255,230,200,0.05)' : 'rgba(0,0,0,0.07)'; g.fillRect((i * 193) % 256, (i * 419) % 1024, 2, 1 + (i % 3)); }
     g.fillStyle = '#33221a'; g.fillRect(0, 0, 22, 1024); g.fillRect(234, 0, 22, 1024); g.fillRect(0, 0, 256, 20); g.fillRect(0, 1004, 256, 20); g.fillStyle = '#b08d5a'; for (const x of [30, 222]) g.fillRect(x, 26, 4, 972); g.fillRect(30, 26, 196, 4); g.fillRect(30, 994, 196, 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso || 4; return t; })();
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({

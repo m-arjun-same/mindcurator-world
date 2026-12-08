@@ -32,8 +32,8 @@ export async function createCharacter(env) {
   const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), soak: (dt) => { if (cur.soak) cur.soak(dt); }, get wet() { return cur.wet || 0; }, eye: (v) => (cur.eye ? cur.eye(v) : null), dispose: () => cur.dispose() };
   /* the real one is fetched when the drive begins, not while the start screen is still loading */
   api.load = () => api.loaded || (api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
-    const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
-  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); cur.group.visible = true; return false; }));
+    const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; api.here = true; return true;
+  }).catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); cur.group.visible = true; api.here = true; return false; }));
   return api;
 }
 
@@ -61,7 +61,9 @@ function tuck(root) {
 function rigged(env, gltf) {
   const root = gltf.scene, box = new THREE.Box3().setFromObject(root), k = HEIGHT / Math.max(0.5, box.max.y - box.min.y); root.scale.setScalar(k);
   root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
+    for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; }
+      /* hair is cut out of a picture: cut hard, its fringe is a saw; blended at the edge it is hair (as on everyone else in the world) */
+      if (/^hair/i.test(m.name || '')) { m.transparent = true; m.alphaTest = 0.08; m.depthWrite = true; } } });
   tuck(root);
   /* under a fringe the hair parts and what showed through was the dark inside of the hair: a plain crown of skin sits just under it, moving with the head */
   { let hb = null; root.traverse((o) => { if (!hb && o.isSkinnedMesh && o.skeleton) hb = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });

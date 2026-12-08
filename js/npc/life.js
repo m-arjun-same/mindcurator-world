@@ -3,7 +3,7 @@
    are they. One place at a time, so a phone only ever holds one room of people. What each place holds is in js/npc/at/<id>.js.
    This file also looks after what the player carries: a cup or a plate in his hand, the sips and bites, by hand over his clips.
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
-import { bar } from './brain.js';
+import { bar, hush } from './brain.js';
 import * as THREE from 'three';
 import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, CANCEL } from './people.js';
 import { mouthfuls, HOLD } from './acts.js';
@@ -107,7 +107,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (f.who.real && prRoot !== f.who.group.children[0]) { prRoot = f.who.group.children[0]; pr = rigOf(prRoot); } player.rig = f.who.real ? pr : null;
       /* the place whose inside stands: bring its life; any other: let it go */
       let want = null; for (const p of ctx.places.list) if (p.it && SCENES[p.id]) { want = p; break; }
-      if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); }
+      if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); }
       if (want && !scene) {
         const s = scene = { place: want, it: want.it, id: want.id, live: null, dead: false };
         Promise.all([import('./at/' + want.id + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })

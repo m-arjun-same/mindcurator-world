@@ -1,5 +1,6 @@
 /* Mind Curator World — Build: a stack of painted shipping-container modules with steel stairs, balconies, a small roof crane
    and a tall phone on the front that shows the studio's real work. Built to the approved concept (mcw3-build). */
+import { makeLift } from '../lift.js';
 import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd } from '../kit.js';
 import { ledScreen } from '../led.js';
 import { swingDoors } from '../inkit.js';
@@ -233,13 +234,19 @@ export default async function ({ env, manager, M }, G) {
       deck(xa, xb, ym, zb - LD, zb); bal(V(xa + 0.03, ym, zb - LD + 0.03), V(xb - 0.03, ym, zb - LD + 0.03)); bal(V(xb - 0.03, ym, zb - LD), V(xb - 0.03, ym, zb)); bal(V(xa + 0.03, ym, zb - LD), V(xa + 0.03, ym, zb));
       flight(xa, xm - 0.03, zb, ym, zf, yt, [xa + 0.03, xm - 0.06]);                       /* inner lane, coming forward */
       const x0 = i === 0 ? 7.15 : i === 1 ? 7.0 : 5.2;                                     /* the front landing reaches that floor's balcony */
-      deck(x0, xb, yt, zf, zf + LD); bal(V(i === 0 ? 7.08 : i === 1 ? xm : x0 + 0.03, yt, zf + LD - 0.03), V(xb - 0.03, yt, zf + LD - 0.03)); bal(V(xb - 0.03, yt, zf), V(xb - 0.03, yt, zf + LD));
+      deck(x0, xb, yt, zf, zf + LD); bal(V(i === 0 ? 7.08 : i === 1 ? xm : x0 + 0.03, yt, zf + LD - 0.03), V(xb - 0.03, yt, zf + LD - 0.03));   /* the landing's outer end is open: the lift's doors are there */
       if (i === 0) bal(V(7.08, yt, 3.45), V(7.08, yt, zf + LD - 0.03));
       if (i === 1) { deck(7.0, xm, yt, zf + LD, 4.5); bal(V(7.03, yt, 4.47), V(xm, yt, 4.47)); bal(V(xm - 0.03, yt, zf + LD), V(xm - 0.03, yt, 4.5)); K.box('grate', 0.4, 0.06, 0.4, 6.8, yt - 0.03, 2.6); bal(V(6.62, yt, zf), V(xa, yt, zf)); }
       if (i === 2) { bal(V(5.23, yt, 2.78), V(5.23, yt, zf + LD - 0.03)); bal(V(xm, yt, zf), V(xb - 0.03, yt, zf)); bal(V(6.6, yt, zf), V(xa + 0.03, yt, zf)); } }
     for (const [x, z] of [[xb - 0.03, zb - LD + 0.03], [xb - 0.03, zf + LD - 0.03], [xa + 0.03, zb - LD + 0.03]]) K.box('black', 0.14, y3 + 1.05, 0.14, x, (y3 + 1.05) / 2, z);
     K.box('black', 0.14, y1, 0.14, xa + 0.03, y1 / 2, zf + LD - 0.03);
-    K.box('wall', 3.4, 0.1, 2.2, 8.75, 0.05, 3.3); }
+    K.box('wall', 3.4, 0.1, 2.2, 8.75, 0.05, 3.3);
+    /* the lift: a charcoal container stood on end beside the stair, its doors opening on to every front landing (js/lift.js draws the car and the doors) */
+    { const LX = xb * SX + 0.16 + 0.95, LZ = zf + LD / 2, HT = y3 + 2.9, q = (x) => x / SX, B = (k, w, h, d, x, y, z) => K.box(k, w / SX, h, d, q(x), y, z);
+      B('cChar', 0.1, HT, 2.2, LX + 1.0, HT / 2, LZ); for (const s of [-1, 1]) B('cChar', 2.0, HT, 0.1, LX + 0.02, HT / 2, LZ + s * 1.05);
+      const fl = [0.06, y1, y2, y3]; fl.forEach((y, i) => { const top = i < 3 ? fl[i + 1] : HT, a = y + 2.6; B('cChar', 0.08, top - a, 2.2, LX - 1.0, (a + top) / 2, LZ); });
+      B('black', 2.3, 0.14, 2.4, LX, HT + 0.07, LZ); for (const s of [-1, 1]) for (const t of [-1, 1]) B('black', 0.12, HT, 0.12, LX + t * 1.02, HT / 2, LZ + s * 1.07);
+      makeLift(G, { x: LX, z: LZ, ry: -Math.PI / 2, floors: [{ y: 0.06, label: 'G', name: 'Street and the cafe' }, { y: y1, label: '1', name: 'First room' }, { y: y2, label: '2', name: 'Second room' }, { y: y3, label: '3', name: 'Third room and the terrace' }], name: 'build' }); } }
 
   /* ---------- the phone on the front ---------- */
   { const px = -4.45, pw = 2.85, ph = 8.9, py = y1 + 0.1 + ph / 2, pz = 4.05;

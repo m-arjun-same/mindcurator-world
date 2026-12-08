@@ -6,13 +6,14 @@
    Same local metres as js/lm/go-live.js. */
 import * as THREE from 'three';
 import { kit, workScreen, metreUV, boxM } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, floorPlant } from '../inkit.js';
 import { RM } from '../lm/go-live.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'go-live') || {}, si = (MC.STEPS || []).indexOf(ST);
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
     oakD: tint(M0.oak, 0x6f6a62, 0.3), stoneB: tint(M0.basalt, 0x2c2d31, 0.4), stoneW: std({ color: 0xd6d3cc, roughness: 0.55 }), leather: std({ color: 0x4a3a2e, roughness: 0.62 }),
+    oakC: (() => { const m = tint(M0.oak, 0xa3927c, 0.25); m.emissive = new THREE.Color(0xffe8cc); m.emissiveMap = m.map; m.emissiveIntensity = 0.22; return m; })(), oakR: tint(M0.oak, 0x6f6a62, 0.3),
     wool: std({ color: 0xbdb9ae, roughness: 0.98 }), woolD: std({ color: 0x55585c, roughness: 0.98 }), brassI: tint(M0.brass, 0xb8975a, 0.9) }));
   const K = kit(M), L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'oakD', leg: 'steel', hide: 'leather' }), Fd = furniture(K, seats, { fabric: 'leather', base: 'steel', wood: 'birch', leg: 'steel', hide: 'leather' });
@@ -96,13 +97,23 @@ export default async function ({ env, manager, M: M0 }, host) {
     const ring = (b, fy, l = 2.2) => { const [x, z] = pt(b, RM.RC + 0.42); Fd.bench(x, fy, z, l, b); };          /* a bench against the core, looking out */
     const word = (b, fy, o) => { const [x, z] = pt(b, RM.RC + 0.1), [bx, bz] = pt(b, RM.RC + 0.07); L.hang(note(env, 1.2, 1.5, o), x, fy + 1.75, z, b); { const g = boxM(1.28, 1.58, 0.04); g.rotateY(b); g.translate(bx, fy + 1.75, bz); K.add('steel', g); } L.wash(x, fy + 1.8, z, 1.8, 2.4, b); };
     const rel = (q) => LA + q;
+    /* what every floor has, so none is a bare slab under a blank lid: oak fins fanning out from the core under the ceiling with two rings of light let into them,
+       a ring of oak boards round the core, a runner from the lift to the terrace door, a plant either side of the lift and a row of them along the glass */
+    const dress = (i, v) => { const fy = v.y, ch = v.ch, R = v.rs, n = Math.max(10, Math.round(R * 1.5)), P = (b, r, y) => new THREE.Vector3(Math.sin(b) * r, y, Math.cos(b) * r);
+      for (let q = 0; q < n; q++) { const b = LA + (q + 0.5) * PI * 2 / n; K.bar('oakC', P(b, RM.RC + 0.35, ch - 0.12), P(b, R - 0.15, ch - 0.12), 0.08, 0.22); }
+      for (const r of [RM.RC + 0.9, Math.max(RM.RC + 1.8, R * 0.66)]) { const g = new THREE.RingGeometry(r - 0.045, r + 0.045, 96); g.rotateX(PI / 2); g.translate(0, ch - 0.236, 0); K.add('lamp', g); const c = new THREE.RingGeometry(r - 0.09, r + 0.09, 96); c.rotateX(PI / 2); c.translate(0, ch - 0.232, 0); K.add('oakC', metreUV(c)); }
+      { const g = new THREE.RingGeometry(RM.RC + 0.1, RM.RC + 1.75, 72); g.rotateX(-PI / 2); g.translate(0, fy + 0.006, 0); K.add('oakR', metreUV(g)); }
+      if (R - 1.3 - (RM.RC + 2.0) > 0.8) { const len = R - 1.3 - (RM.RC + 2.0), g = boxM(1.7, 0.012, len); g.translate(0, fy + 0.008, RM.RC + 2.0 + len / 2); g.rotateY(LA); K.add('rugL', g); }
+      for (const q of [-0.62, 0.62]) { const p = P(LA + q, RM.RC + 0.55, 0); floorPlant(K, p.x, fy, p.z, 0.5, 0.72, i * 3 + (q > 0 ? 1 : 5), 'stoneW'); }
+      const k = Math.max(5, Math.round(R * 0.8)); for (let q = 0; q < k; q++) { const b = LA + (q + 0.5) * PI * 2 / k; if (Math.abs(Math.atan2(Math.sin(b - LA), Math.cos(b - LA))) < 0.4) continue; const p = P(b, R - 0.5, 0); floorPlant(K, p.x, fy, p.z, 0.46 + (q % 3) * 0.06, 0.66 + (q % 2) * 0.12, i * 7 + q, 'stoneW'); } };
     for (let i = 1; i < RM.LV.length; i++) { const v = RM.LV[i], fy = v.y, ch = v.ch, n = i + 1, nm = (RM.names || [])[n] || '';
       word(rel(PI), fy, { k: 'Level ' + n, t: [nm], ts: 11, body: i === 11 ? (ST.headline || []).join(' ') : FACTS[(i - 1) % Math.max(1, FACTS.length)], bs: 6.4, list: i === 11 ? stops : [], ls: 5.2 });
-      if (i === 1) { work(7.2, -4.2, fy, ch, true); work(7.2, 4.6, fy, ch, true); work(-1.5, -8.6, fy, ch, false); lounge(1.5, 8.2, fy, ch); }
+      dress(i, v);
+      if (i === 1) { cafe(rel(0.75), 7.5, fy, ch); cafe(rel(-0.75), 7.5, fy, ch); work(7.2, -4.2, fy, ch, true); work(7.2, 4.6, fy, ch, true); work(-1.5, -8.6, fy, ch, false); lounge(1.5, 8.2, fy, ch); }
       else if (i === 2) { for (const [x, z, ry, pk] of [[9.6, 0, -PI / 2, [2, 9]], [0.5, -9.6, 0, [13, 20]]]) { const ax = Math.abs(Math.sin(ry)) > 0.5, shots = await Promise.all(pk.map((p) => workScreen(env, manager, p, 2.7, 1.65, { px: 900 })));
           K.box('stoneB', ax ? 0.4 : 7.4, 3.0, ax ? 7.4 : 0.4, x, fy + 1.5, z); shots.forEach((m, j) => L.framed(m, 2.7, 1.65, x + (ax ? -0.21 : (j - 0.5) * 3.4), fy + 1.6, z + (ax ? (j - 0.5) * 3.4 : 0.21), ry));
           Fd.bench(x + (ax ? -3.2 : 0), fy, z + (ax ? 0 : 3.2), 3.2, ry + PI); L.wash(x + (ax ? -0.26 : 0), fy + 1.6, z + (ax ? 0 : 0.26), 7.2, 3.2, ry); }
-        lounge(2.0, 7.6, fy, ch); }
+        lounge(2.0, 7.6, fy, ch); cafe(rel(0.8), 7, fy, ch); cafe(rel(-0.8), 7, fy, ch); }
       else if (i === 3) { work(5.4, -3.4, fy, ch, true); lounge(1.2, 6.3, fy, ch); ring(rel(PI - 0.9), fy); }
       else if (i === 4) { shelves(6.6, 0.5, fy, -PI / 2); shelves(0.5, -6.6, fy, 0); pair(rel(-1.9), 5.4, fy, ch); }
       else if (i === 5) { for (const q of [1.15, 2.2, PI + 0.55, -1.15]) pair(rel(q), 5.2, fy, ch); K.cyl('rug', 6.6, 6.6, 0.012, 0, fy + 0.006, 0, 64); }
@@ -115,6 +126,6 @@ export default async function ({ env, manager, M: M0 }, host) {
       L.pool(0, fy + 0.02, 0, Math.min(16, v.rs * 1.4), Math.min(16, v.rs * 1.4)); }
   }
 
-  settle(K, G);
+  settle(K, G, /^(lamp|rug|rugL|shade|weave|oakR|oakC)$/);   /* the boards let into the floor and the fins under the ceiling are not in anyone's way */
   return room(G, seats, own, L);
 }

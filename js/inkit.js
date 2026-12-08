@@ -29,7 +29,11 @@ export function furniture(K, seats, keys = {}) {
     /* a round stool on a steel stem */
     stool(x, y, z, face = 0) { K.cyl(k.hide, 0.2, 0.2, 0.06, x, y + 0.43, z, 24); K.cyl(k.leg, 0.03, 0.03, 0.4, x, y + 0.2, z, 10); K.cyl(k.leg, 0.17, 0.17, 0.02, x, y + 0.01, z, 20); seats.push([x, y, z, face]); },
     /* a dining chair: seat, four legs, a back */
-    seat(x, y, z, face = 0) { const g = [[k.wood, rb(0.44, 0.04, 0.44, 0, 0.44, 0, 0.015)], [k.wood, rb(0.42, 0.3, 0.03, 0, 0.74, -0.21, 0.012)]]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.push([k.leg, rb(0.03, sz < 0 ? 0.88 : 0.42, 0.03, sx * 0.19, sz < 0 ? 0.44 : 0.21, sz * 0.19)]); put(g, x, y, z, face); seats.push([x, y, z, face]); },
+    seat(x, y, z, face = 0) { const g = [[k.wood, rb(0.41, 0.055, 0.41, 0, 0.405, 0)], [k.hide, rb(0.45, 0.05, 0.45, 0, 0.455, 0.005, 0.022)]];   /* the frame under the seat, and a pad on it */
+      for (const sx of [-1, 1]) { g.push([k.leg, rb(0.038, 0.4, 0.038, sx * 0.185, 0.2, 0.185, 0.006)], [k.leg, rb(0.038, 0.44, 0.038, sx * 0.185, 0.22, -0.185, 0.006)], [k.leg, rb(0.02, 0.022, 0.34, sx * 0.185, 0.16, 0, 0.004)]);
+        const post = rb(0.036, 0.47, 0.034, 0, 0, 0, 0.006); post.rotateX(-0.15); post.translate(sx * 0.185, 0.665, -0.222); g.push([k.leg, post]); }
+      for (const [h, yy, zz, w] of [[0.15, 0.8, -0.243, 0.4], [0.045, 0.62, -0.214, 0.34]]) { const r = rb(w, h, 0.024, 0, 0, 0, 0.01); r.rotateX(-0.15); r.translate(0, yy, zz); g.push([k.wood, r]); }
+      put(g, x, y, z, face); seats.push([x, y, z, face]); },
     /* a low table, and a table at working height on blade legs */
     low(x, y, z, w, d) { K.rbox(k.wood, w, 0.05, d, x, y + 0.36, z, 0.02); K.box(k.leg, Math.max(0.1, w - 0.3), 0.33, 0.05, x, y + 0.17, z); },
     table(x, y, z, w, d, h = 0.74) { K.rbox(k.wood, w, 0.05, d, x, y + h - 0.025, z, 0.02); const ax = w >= d; for (const t of [-1, 1]) K.box(k.leg, ax ? 0.05 : w - 0.3, h - 0.05, ax ? d - 0.3 : 0.05, x + (ax ? t * (w / 2 - 0.3) : 0), y + (h - 0.05) / 2, z + (ax ? 0 : t * (d / 2 - 0.3))); },

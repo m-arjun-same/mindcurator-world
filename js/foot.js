@@ -51,8 +51,11 @@ export async function createFoot(env, drive, car) {
   function canExit() { return !active && Math.abs(drive.st.v) < 0.6 && !drive.spinning && mode !== 'seq'; }
   const sm = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   /* getting out: the car is switched off and held, the door swings open, he climbs out, steps back clear of it and pushes it shut */
+  let waitBody = false;
   function exit() {
     if (!canExit()) return false;
+    /* nobody gets out of a car before he is there to be seen: if his model is still on its way, the door waits for it */
+    if (who.load && !who.here) { if (!waitBody) { waitBody = true; who.load().then(() => { waitBody = false; exit(); }); } return true; }
     drive.park(true); carBox.off = false; solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
     const real = who.side > 0.3 && free(beside()) && free(atDoor());
     const q = real ? beside() : (() => { let a = doorSide(1); if (!free(a)) { const b = doorSide(-1); if (free(b)) a = b; else solids.resolve(a, R); } return a; })();

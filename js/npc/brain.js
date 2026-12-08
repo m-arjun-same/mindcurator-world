@@ -89,7 +89,8 @@ export function speak(name, text, woman) {
     } catch (e) { setTimeout(end, est * 1000); }
   });
 }
-export function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+/* stop talking: the voice, and the words under the picture (nobody's line follows the visitor out of the door) */
+export function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} clearTimeout(capT); subtitle().classList.remove('on'); }
 
 /* ---------------- the looks of it: one sheet for the panel and the talk box ---------------- */
 let styled = false;
