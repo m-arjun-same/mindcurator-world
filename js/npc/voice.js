@@ -28,6 +28,8 @@ export function createVoice() {
       return s.ready;
     },
     unload(id) { if (cur && cur.id === id) stop(); sets.delete(id); },
+    /* what each of someone's lines says, as plain text: { key: 'words' } */
+    lines(id, who) { const s = sets.get(id), m = s && s.man && s.man[who], out = {}; if (m) for (const k in m) out[k] = m[k].s.join(' '); return out; },
     has(id, who, key) { const s = sets.get(id); return !!(s && s.man && s.man[who] && s.man[who][key]); },
     get busy() { return !!cur; }, get who() { return cur ? cur.who : ''; },
     /* say a line. name: shown over the words. Resolves true when it has been said, false if cut off. */

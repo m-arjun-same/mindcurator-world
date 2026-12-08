@@ -167,12 +167,16 @@ export function createPeople(env) {
       _path: null, _res: null, _turn: null, _once: null, _onceW: 0, _yaw: 0, _pitch: 0, _wait: [],
       place(x, y, z, th) { root.position.set(x, y, z); if (th != null) { P.th = th; root.rotation.y = th; } return P; },
       /* walk through these points [x, y, z] (host metres). Resolves when he is there. */
-      go(points, speed) { P._path = points.map((p) => new V(p[0], p[1] == null ? root.position.y : p[1], p[2])); P._speed = speed || P.pace; return quiet(new Promise((res, rej) => { if (P._res) P._res[1](CANCEL); P._res = [res, rej]; })); },
+      go(points, speed, keep) { P._path = points.map((p) => new V(p[0], p[1] == null ? root.position.y : p[1], p[2])); P._speed = speed || P.pace; P._keep = !!keep;   /* keep: he does not turn to where he goes (a step back, a step aside) */ return quiet(new Promise((res, rej) => { if (P._res) P._res[1](CANCEL); P._res = [res, rej]; })); },
       /* turn to face a heading, or a point [x, z] */
       turn(to) { const th = Array.isArray(to) ? Math.atan2(to[0] - root.position.x, to[1] - root.position.z) : to; return quiet(new Promise((res, rej) => { if (P._turn) P._turn[2](CANCEL); P._turn = [th, res, rej]; })); },
       /* a one-off move laid over the loops: 'Wave' | 'Point' | 'Sit down' | 'Stand up'. Resolves as it ends. */
       once(name, speed = 1) { const a = action(name); if (!a) return Promise.resolve(); if (P._once) { P._once.a.stop(); P._once.rej(CANCEL); } a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed; a.play(); a.setEffectiveWeight(0); return quiet(new Promise((res, rej) => { P._once = { a, t: a.getClip().duration / speed, res, rej }; })); },
       has(name) { return !!clips[name]; },
+      /* step to (x, z) at once, whatever else he is doing; th: the way to turn the shoulders meanwhile */
+      nudge(x, z, th) { P._nudge = { x, z, th, t: 1.2 }; },
+      /* drop whatever he was in the middle of: every wait, walk, turn and one-off ends (their scripts see CANCEL); he stands where he is */
+      halt() { const ws = P._wait.splice(0); for (const x of ws) x.rej(CANCEL); if (P._res) { const r = P._res; P._res = null; r[1](CANCEL); } P._path = null; if (P._turn) { const r = P._turn; P._turn = null; r[2](CANCEL); } if (P._once) { const x = P._once; P._once = null; P._onceW = 0; x.a.stop(); x.rej(CANCEL); } },
       wait(sec) { return quiet(new Promise((res, rej) => P._wait.push({ t: sec, res, rej }))); },
       until(fn, timeout = 1e9) { return quiet(new Promise((res, rej) => P._wait.push({ t: timeout, fn, res, rej }))); },
       reach(side, x, y, z) { const h = P.hand[side]; h.p.set(x, y, z); h.on = true; h.rel = false; }, drop(side) { P.hand[side].on = false; },
@@ -187,15 +191,19 @@ export function createPeople(env) {
         for (let i = P._wait.length - 1; i >= 0; i--) { const x = P._wait[i]; x.t -= dt; if (x.fn ? x.fn() : x.t <= 0) { P._wait.splice(i, 1); x.res(true); } else if (x.t <= 0) { P._wait.splice(i, 1); x.res(false); } }
         /* walking */
         let want = 0;
-        if (P._path && P._path.length) {
+        /* a step out of someone's way: it comes before anything else he was walking to, and he keeps facing as he was, shoulders turned a little */
+        if (P._nudge) { const n = P._nudge, dx = n.x - root.position.x, dz = n.z - root.position.z, d = Math.hypot(dx, dz); n.t -= dt;
+          if (d < 0.05 || n.t <= 0 || (P.wall && P.wall(root.position.x + dx / (d || 1) * 0.3, root.position.z + dz / (d || 1) * 0.3))) { P._nudge = null; P.v = Math.min(P.v, 0.4); }
+          else { P.v = damp(P.v, 1.7, 14, dt); const st = Math.min(d, P.v * dt); root.position.x += dx / d * st; root.position.z += dz / d * st; if (n.th != null) P.th += wrap(n.th - P.th) * Math.min(1, dt * 5); } }
+        else if (P._path && P._path.length) {
           const p = P._path[0]; _a.subVectors(p, root.position); const flat = Math.hypot(_a.x, _a.z), last = P._path.length === 1;
           const th = Math.atan2(_a.x, _a.z), off = Math.abs(wrap(th - P.th));
-          if (flat > 0.02) P.th += wrap(th - P.th) * Math.min(1, dt * (P.v > 0.3 ? 7 : 9));
-          want = off > 1.0 ? 0 : P._speed * (last ? Math.min(1, 0.25 + flat / 0.6) : 1);
+          if (flat > 0.02 && !P._keep) P.th += wrap(th - P.th) * Math.min(1, dt * (P.v > 0.3 ? 7 : 9));
+          want = off > 1.0 && !P._keep ? 0 : P._speed * (last ? Math.min(1, 0.25 + flat / 0.6) : 1);
           /* someone in the way: he stops; if they stay, he steps round them on whichever side is free */
           let mx = flat > 1e-6 ? _a.x / flat : 0, mz = flat > 1e-6 ? _a.z / flat : 0;
           if (P.blocked) { const px = root.position.x, pz = root.position.z, ahead = (h) => P.blocked(px + Math.sin(h) * 0.55, pz + Math.cos(h) * 0.55);
-            if (ahead(P.th) || ahead(th)) { want = 0; P._stuck = (P._stuck || 0) + dt;
+            if ((!P._keep && ahead(P.th)) || ahead(th)) { want = 0; P._stuck = (P._stuck || 0) + dt;
               if (P._stuck > 0.7) { if (!P._side) P._side = Math.random() < 0.5 ? 1 : -1; /* never into a wall or a table: a side is free only if nothing solid stands there */ const shut = (h) => ahead(h) || (P.wall && (P.wall(px + Math.sin(h) * 0.6, pz + Math.cos(h) * 0.6) || P.wall(px + Math.sin(h) * 0.3, pz + Math.cos(h) * 0.3))); let h = th + P._side * 1.2; if (shut(h)) { h = th - P._side * 1.2; if (shut(h)) h = null; else P._side = -P._side; }
                 if (h != null) { want = P._speed * 0.65; mx = Math.sin(h); mz = Math.cos(h); P.th += wrap(h - P.th) * Math.min(1, dt * 7); } } }
             else { P._stuck = Math.max(0, (P._stuck || 0) - dt * 0.4); if (!P._stuck) P._side = 0; } }

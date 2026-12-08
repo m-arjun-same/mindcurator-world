@@ -3,6 +3,7 @@
    are they. One place at a time, so a phone only ever holds one room of people. What each place holds is in js/npc/at/<id>.js.
    This file also looks after what the player carries: a cup or a plate in his hand, the sips and bites, by hand over his clips.
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
+import { bar } from './brain.js';
 import * as THREE from 'three';
 import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, CANCEL } from './people.js';
 import { mouthfuls, HOLD } from './acts.js';
@@ -111,6 +112,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
       if (FULL) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
+      bar.tick();
     },
     get scene() { return scene && scene.live; }, get carry() { return carry; }, give, takeBack,
     /* the other things he can do just now, each on its own key */
