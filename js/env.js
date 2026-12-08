@@ -2,6 +2,7 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
+import AVG from './texavg.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -120,13 +121,37 @@ export async function createEnv(canvas, q, manager) {
 
   /* ---- materials ---- */
   const tl = new THREE.TextureLoader(manager);
+  /* The road, the pavement and the studio (what the start looks at) arrive before the start screen, as before. Every
+     other surface starts in its mean colour and takes its full picture as soon as it has come down, a few at a time
+     and in the order asked: the start no longer waits for them. */
+  const NEAR = /^(asphalt_04|concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008)_/, wait = [], share = new Map(); let busy = 0; const il = new THREE.ImageLoader();
+  const pump = () => {
+    while (busy < 4 && wait.length) {
+      const file = wait.shift(), list = share.get(file); busy++;
+      const done = (img) => { busy--; if (img) for (const t of list) { t.dispose(); t.image = img; t.needsUpdate = true; } list.ready = img || null; pump(); };
+      il.load('assets/' + file + V, done, undefined, () => done(null));
+    }
+  };
+  function flat(file) {
+    const c = AVG[file] || [128, 128, 128], cv = document.createElement('canvas'); cv.width = cv.height = 2;
+    const g = cv.getContext('2d'); g.fillStyle = 'rgb(' + c.join(',') + ')'; g.fillRect(0, 0, 2, 2); return cv;
+  }
   function tex(file, srgb, size) {
-    const t = tl.load('assets/' + file + V);
+    let t;
+    if (NEAR.test(file) || !AVG[file]) t = tl.load('assets/' + file + V);
+    else {
+      let list = share.get(file);
+      if (list && list.ready) { t = new THREE.Texture(list.ready); t.needsUpdate = true; }
+      else { t = new THREE.Texture(flat(file)); t.needsUpdate = true; if (!list) { share.set(file, list = []); wait.push(file); } list.push(t); pump(); }
+      /* a copy made of it later must take the full picture too */
+      const copy = t.clone.bind(t); t.clone = () => { const k = copy(); const l = share.get(file); if (l && !l.ready) l.push(k); return k; };
+    }
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     if (size) t.repeat.set(1 / size, 1 / size);
     return t;
   }
+  const pending = () => wait.length + busy;
   /* a photo-scanned surface: colour, normal and the packed occlusion/roughness/metal map. size = metres one tile covers */
   function pbr(name, size, o) {
     const arm = tex(name + '_arm.jpg', false, size);
@@ -139,7 +164,7 @@ export async function createEnv(canvas, q, manager) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, canvasTex, aniso, q, HAZE };
+  return { renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

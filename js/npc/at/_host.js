@@ -103,7 +103,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const typists = staff.map((P, i) => typist(P, desks[i]));
   /* closing time with the visitor still in the building: each of them shuts the laptop, gets up, and goes; by the door if the
      way to it is clear, otherwise once the visitor is looking elsewhere. Nobody vanishes while watched. */
-  let left = false; const _n = new V();
+  let left = false; const _n = new V(); const _bw = new V();
   const seen = (P) => { if (!env || !env.camera || !player.on) return false; P.rig.B.Head.getWorldPosition(_n); if (_n.distanceTo(env.camera.position) > 28) return false; _n.project(env.camera); return _n.z > -1 && _n.z < 1 && Math.abs(_n.x) < 1.15 && Math.abs(_n.y) < 1.25; };
   const clear = (ax, az, bx, bz, k0) => { const dx = bx - ax, dz = bz - az, n = Math.hypot(dx, dz); for (let k = k0; k < n - 0.3; k += 0.25) if (M.wall(ax + dx * k / n, az + dz * k / n)) return false; return true; };
   /* a way from where he stands to the door: straight, or round the end of his desk by one of a ring of points about him */
@@ -125,7 +125,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   function deskTalk() { if (!brain.on || !player.on) return; typists.forEach((s, i) => { if (s.off) return; const P = s.P, dy = s.d.fy == null ? fy : s.d.fy; if (Math.abs(pl.y - dy) > 1) return; const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d > 2.6) { if (s.m && s.heard && t - s.heard > 40) { s.m.forget(); s.heard = 0; } return; }
     if (!s.who) { const c = deskCard(s, i); s.who = { name: c.name, hear: (text) => { if (s.busy) return; s.busy = true; s.heard = t; s.m = s.m || mind(c); P.look = eye; s.pause = true; caption(c.name, '\u2026', 8);
       s.m.think({ time: clock ? clock.time : '', you_are: 'sitting at your desk, working', happening: 'The visitor, standing by your desk, says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', 'No answer just now.', 3); return; } bar.line(c.name, d.say); P.talking = true; return aloud(c.name, d.say, /woman/.test(s.d.model)).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { s.busy = false; s.pause = false; }); } }; }
-    bar.offer(s.who, d + 0.6); }); }
+    host.localToWorld(_bw.set(P.pos.x, P.pos.y, P.pos.z)); bar.offer(s.who, d + 0.6, _bw.x, _bw.z); }); }
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G, E, typists },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); managerTick(dt); E.tick(dt); M.tick(dt); if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }

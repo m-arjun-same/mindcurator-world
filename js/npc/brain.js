@@ -187,14 +187,17 @@ function mkBar() {
   addEventListener('keydown', (e) => { if (!tbox || tbox.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); try { inp.focus({ preventScroll: true }); } catch (x) {} } }, true);
 }
 function drawLog() { const lg = tbox.querySelector('.lg'); lg.textContent = ''; for (const l of lines.slice(-8)) { const p = document.createElement('p'); if (l.me) p.className = 'me'; const b = document.createElement('b'); b.textContent = l.name; p.appendChild(b); p.appendChild(document.createTextNode(l.text)); lg.appendChild(p); } if (!lines.length) lg.textContent = 'Nothing has been said yet.'; lg.scrollTop = lg.scrollHeight; }
+const view = [0, 0, 0, 1];
 export const bar = {
   get shown() { return !!tbox && !tbox.hidden; }, get who() { return cur; }, get focused() { return !!tbox && tbox.contains(document.activeElement); }, lines,
   /* each frame, whoever could be spoken to says so: who = { name, hear(text) }, d = how far (m) */
-  offer(who, d) { cands.push([who, d]); },
+  /* x, z (world): where they are, so that of two people in reach it is the one being looked at who is spoken to */
+  offer(who, d, x, z) { cands.push([who, d, x, z]); },
+  look(px, pz, dx, dz) { view[0] = px; view[1] = pz; view[2] = dx; view[3] = dz; view.on = true; },
   line(name, text, me) { lines.push({ name: fmtName(name), text, me: !!me }); if (lines.length > 40) lines.shift(); if (tbox && !tbox.querySelector('.lg').hidden) drawLog(); },
   /* once a frame, after everyone has had their say */
   tick() {
-    let best = null, bd = 1e9; for (const [w, d] of cands) { const e = w === cur ? d - 1.2 : d; if (e < bd) { bd = e; best = w; } } cands.length = 0;
+    let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
     if (best === cur) return; cur = best;
     if (!cur) { if (tbox) { const a = document.activeElement; if (a && tbox.contains(a)) a.blur(); tbox.hidden = true; tbox.querySelector('.lg').hidden = true; tbox.querySelector('.hist').classList.remove('open'); } document.body.classList.remove('cantalk'); return; }
     if (!tbox) mkBar(); tbox.hidden = false; document.body.classList.add('cantalk'); tbox.querySelector('input').placeholder = 'Say something to ' + cur.name + '\u2026';

@@ -187,7 +187,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
           if (W.chat) continue;
           if (W.P && (W.gone || Math.hypot(W.P.pos.x - px, W.P.pos.z - pz) > (late ? 26 : FAR))) drop(W);
           if (!W.P && !late) { add(W); break; } } }
-      { const N = near(); if (N) bar.offer(who(N), Math.hypot(N.P.pos.x - player.w.x, N.P.pos.z - player.w.z) + 0.5); }
+      { const N = near(); if (N) bar.offer(who(N), Math.hypot(N.P.pos.x - player.w.x, N.P.pos.z - player.w.z) + 0.5, N.P.pos.x, N.P.pos.z); }
       for (const W of list) if (W.P) { const P = W.P;
         { /* walked into by someone on foot: a step to the side, as anyone would, walking or standing */
           const e = Math.hypot(P.pos.x - player.w.x, P.pos.z - player.w.z);

@@ -40,6 +40,7 @@ async function boot() {
   await stage(0.45, 'Raising the studio');
   const studio = await buildStudio(env, manager, city.mats); env.scene.add(studio.group);
   await stage(0.6, 'Setting out the landmarks');
+  W.env_pending = env.pending;
   const lms = await buildLandmarks(env, manager, city.mats), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager);
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');

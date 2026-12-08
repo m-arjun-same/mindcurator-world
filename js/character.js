@@ -29,7 +29,7 @@ export async function createCharacter(env) {
   const g = new THREE.Group(); let cur = standIn(); g.add(cur.group);
   /* his shadow: a soft dark pool under the feet, leaning away from the sun. The sun's shadow map is far too coarse to draw a person; it made a row of blocks. */
   const blob = softBlob(); env.scene.add(blob); const cast = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); cast(cur.group);
-  const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), eye: (v) => (cur.eye ? cur.eye(v) : null), dispose: () => cur.dispose() };
+  const api = { group: g, blob, height: cur.height, radius: 0.32, side: 0, real: false, update: (dt, s) => cur.update(dt, s), play: (n, sp) => cur.play(n, sp), dur: (n, sp) => (cur.dur ? cur.dur(n, sp) : 0), soak: (dt) => { if (cur.soak) cur.soak(dt); }, get wet() { return cur.wet || 0; }, eye: (v) => (cur.eye ? cur.eye(v) : null), dispose: () => cur.dispose() };
   /* the real one is fetched when the drive begins, not while the start screen is still loading */
   api.load = () => api.loaded || (api.loaded = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(FILE + '?v=' + (window.MC && MC.V || 1))).then((gltf) => {
     const real = rigged(env, gltf); cast(real.group); g.remove(cur.group); cur.dispose(); cur = real; g.add(real.group); api.height = real.height; api.side = real.side; api.real = true; return true;
@@ -63,6 +63,10 @@ function rigged(env, gltf) {
   root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; } } });
   tuck(root);
+  /* wet through: under the shower his shirt and hair darken and cling to the light; they dry again in a minute or so */
+  const wetM = []; root.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { const n = m.name || ''; const kind = /^hair/i.test(n) ? 'hair' : /^outfit/i.test(n) ? 'cloth' : /^skin$/i.test(n) ? 'skin' : null; if (kind && !wetM.some((w) => w.m === m)) wetM.push({ m, kind, c: m.color.clone(), r: m.roughness }); } });
+  let wet = 0, wetShown = -1; const DARK = { hair: 0.5, cloth: 0.36, skin: 0.06 }, SHINE = { hair: 0.3, cloth: 0.5, skin: 0.38 };
+  function wetTick(dt) { if (wet > 0) wet = Math.max(0, wet - dt / 70); if (Math.abs(wet - wetShown) < 0.004) return; wetShown = wet; const k = wet * wet * (3 - 2 * wet); for (const w of wetM) { w.m.color.copy(w.c).multiplyScalar(1 - DARK[w.kind] * k); w.m.roughness = w.r + (SHINE[w.kind] - w.r) * k * (w.r > SHINE[w.kind] ? 1 : 0); } }
   const mixer = new THREE.AnimationMixer(root), A = {};
   for (const key in CLIPS) { const c = THREE.AnimationClip.findByName(gltf.animations, CLIPS[key]); if (c) A[key] = mixer.clipAction(key === 'sitidle' ? calm(c) : c); }
   if (A.sitidle) A.sitidle.timeScale = SIT_PACE;
@@ -73,6 +77,7 @@ function rigged(env, gltf) {
   let side = 0; if (A.alight) { const tr = A.alight.getClip().tracks.find((t) => /Hips\.position$/.test(t.name)); if (tr) side = (tr.values[tr.values.length - 3] - tr.values[0]) * k; }
   const w = { idle: 1, walk: 0, run: 0, sitidle: 0 }; let once = null, onceT = 0, onceW = 0;
   function update(dt, s) {
+    wetTick(dt);
     const want = s.seated && A.sitidle ? 'sitidle' : s.speed < 0.25 ? 'idle' : s.run && s.speed > 2.6 ? 'run' : 'walk', f = s.seated || w.sitidle > 0.5 ? 1 : Math.min(1, dt * 7);
     if (once) { onceT -= dt; if (onceT <= 0) { const h = once.hard; once.stop(); once = null; if (h) { onceW = 0; const r = s.seated && A.sitidle ? 'sitidle' : 'idle'; for (const key in w) w[key] = key === r ? 1 : 0; } } }
     onceW += ((once ? 1 : 0) - onceW) * (once && once.hard ? 1 : Math.min(1, dt * 9)); if (!once) onceW = once === null && onceW < 0.02 ? 0 : onceW;
@@ -85,7 +90,7 @@ function rigged(env, gltf) {
   update(0, { speed: 0, run: false });
   const dur = (name, speed) => (A[name] ? A[name].getClip().duration / (speed || 1.25) - 0.02 : 0);
   let headB = null; root.traverse((o) => { if (!headB && o.isSkinnedMesh && o.skeleton) headB = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });   /* the head the skin hangs on, not a same-named node elsewhere in the file */
-  return { group: root, height: HEIGHT, side, update, play, dur, /* where his eyes are, in the world */ eye(v) { if (!headB) return null; root.updateWorldMatrix(true, true); return headB.getWorldPosition(v); }, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
+  return { group: root, height: HEIGHT, side, update, play, dur, soak(dt) { wet = Math.min(1, wet + dt / 2.2); }, get wet() { return wet; }, /* where his eyes are, in the world */ eye(v) { if (!headB) return null; root.updateWorldMatrix(true, true); return headB.getWorldPosition(v); }, dispose() { mixer.stopAllAction(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[t]) m[t].dispose(); m.dispose(); } }); } };
 }
 
 /* a soft shadow: a dark pool that fades to nothing at its edge, laid just above the floor */

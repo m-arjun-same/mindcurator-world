@@ -19,6 +19,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const fy = LV.Y0 + 0.04, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const ID = 'build', TOP = fy + 1.09, BAR = fy + 0.918, TABLE = fy + 0.775, AX = 2.06;   /* counter top, back bar top, table top, the aisle behind the counter */
   const pl = new V(), eye = new V(), _v = new V(), _w = new V(); let alive = true, t = 0;
+  const hostYaw = (() => { host.updateWorldMatrix(true, false); return new THREE.Euler().setFromQuaternion(host.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; })();
   /* the two small tables at the glass, named so that what is carried to them is set down on them (see life.js) */
   place.tops = [[-4.25, 2.2], [1.45, 2.2]].map(([x, z]) => { const w = host.localToWorld(new V(x, fy, z)); return { x: w.x, z: w.z, r: 0.42, h: 0.762 }; });
   const run = (f) => f().catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('build life: ' + (e && e.message || e)); } });
@@ -86,11 +87,12 @@ export default async function ({ env, host, place, people, voice, food, player, 
   function seat(P, sx, sz, face) { P.seated = true; P.place(sx + Math.sin(face) * 0.55, fy, sz + Math.cos(face) * 0.55, face);
     const sw = host.localToWorld(_v.set(P.pos.x, fy, P.pos.z)); place.seats = place.seats.filter((s) => Math.hypot(s.x - sw.x, s.z - sw.z) > 0.35);
     const f = [Math.sin(face), Math.cos(face)], r = [-Math.cos(face), Math.sin(face)], at = (a, b) => [sx + f[0] * b + r[0] * a, sz + f[1] * b + r[1] * a];   /* a to his right, b ahead of the chair */
-    const R = at(0.17, 0.36), L = at(-0.17, 0.34); P.rest = () => { P.reach('R', R[0], TABLE + 0.018, R[1]); P.reach('L', L[0], TABLE + 0.018, L[1]); }; P.rest(); P.at = at; return P; }
+    /* hands at rest lie on the table, palms down, fingers eased: not held up like claws */
+    const R = at(0.19, 0.3), L = at(-0.19, 0.29); P.rest = () => { P.reach('R', R[0], TABLE + 0.012, R[1]); P.reach('L', L[0], TABLE + 0.012, L[1]); P.hold('R', null, HOLD.rest); P.hold('L', null, HOLD.rest); }; P.rest(); P.at = at; return P; }
   seat(A, -2.35, -0.7, 0); if (B) seat(B, -1.05, 0.8, PI);
   const things = [];
   function eater(P, kind) {
-    if (kind === 'coffee') { const cup = food.cup('coffee'); G.add(cup.group); things.push(cup); const c = P.at(0.2, 0.5); return sipper(P, cup, [c[0], TABLE, c[1]]); }
+    if (kind === 'coffee') { const cup = food.cup('coffee'); G.add(cup.group); things.push(cup); const c = P.at(0.02, 0.55); /* the cup stands clear of both hands, in the middle, a reach away */ return sipper(P, cup, [c[0], TABLE, c[1]]); }
     const plate = food.plate(0.22), bg = food.burger(); G.add(plate.group); G.add(bg.group); things.push(plate, bg); const c = P.at(0, 0.5); plate.group.position.set(c[0], TABLE, c[1]);
     return muncher(P, bg, [c[0], TABLE + plate.top, c[1]]);
   }
@@ -99,6 +101,15 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const gaze = (P, other) => run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); const r = Math.random();
     if (dist(P) < 2.6 && r < 0.6) P.look = eye; else if (other && r < 0.75) P.look = new V(other.pos.x - Math.sin(other.th) * 0.5, fy + 1.2, other.pos.z - Math.cos(other.th) * 0.5); else P.look = null; } });
   gaze(A, B); if (B) gaze(B, A);
+
+  /* the two at the table are people too: guests, not staff. Spoken to, they answer (never first), and stay where they sit. */
+  const guests = [{ P: A, name: 'Kabir', age: 33, has: 'a coffee' }, B && { P: B, name: 'Mr Iyer', age: 68, has: 'a burger' }].filter(Boolean);
+  for (const g of guests) { const P = g.P; g.card = { name: g.name, age: g.age, job: 'a guest having ' + g.has + ' at the long table (you do not work for the studio)', place: 'the cafe on the ground floor of the Build building', nature: 'You are relaxed, friendly and in no hurry.',
+      facts: ['This cafe is on the ground floor of the Build building of Mind Curator Studio, a web studio in Hyderabad, India; each building in this small city is one step of how they make a website.', 'Meera behind the counter makes coffee, burgers and pizza to order; guests are not charged.', 'Vikram, the manager by the door, shows visitors round; for what a website costs, people go to the Contact building.', 'You are only a guest: you know the cafe, not the studio\'s business.'], spots: {}, gestures: [], actions: { stay: 'carry on at the table' }, rule: 'You stay in your seat.' };
+    g.who = { name: g.name, hear: (text) => { if (g.busy) return; g.busy = true; g.m = g.m || mind(g.card); P.look = eye; caption(g.name, '\u2026', 8);
+      g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'Someone ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ' says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', 'No answer just now.', 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
+  const _gw = new V();
+  function guestTalk() { if (!brain.on || !player.on || Math.abs(pl.y - fy) > 0.7) return; for (const g of guests) { const P = g.P, x = P.pos.x - Math.sin(P.th) * 0.55, z = P.pos.z - Math.cos(P.th) * 0.55, d = Math.hypot(x - pl.x + (player.seated ? Math.sin(player.th - hostYaw) * 0.55 : 0), z - pl.z + (player.seated ? Math.cos(player.th - hostYaw) * 0.55 : 0)); if (d > 2.4) continue; host.localToWorld(_gw.set(x, fy, z)); bar.offer(g.who, d + 0.2, _gw.x, _gw.z); } }
 
   /* ---- the manager ---- */
   let tourAsk = false, touring = false;
@@ -296,7 +307,8 @@ export default async function ({ env, host, place, people, voice, food, player, 
       /* getting up from a finished plate or an empty cup, he leaves it on the table */
       if (wasSat && !player.seated && life.carry && life.carry.tab != null && life.carry.eat.left <= 0) leaveOnTable(); wasSat = player.seated;
       if (cards.isOpen && !atBar()) cards.close();
-      if (brain.ready && atCounter() && !player.seated) bar.offer(WB, Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) - 0.8);
+      if (brain.ready && atCounter() && !player.seated) { host.localToWorld(_gw.set(W.pos.x, fy, W.pos.z)); bar.offer(WB, Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) - 0.8, _gw.x, _gw.z); }
+      guestTalk();
     },
     alts() { const c = life.carry; return c && player.seated && c.tab != null && inRoom() ? [{ key: 'Q', label: c.kind === 'coffee' ? 'Leave the cup on the table' : 'Leave the plate on the table', run: leaveOnTable }] : []; },
     hint() {

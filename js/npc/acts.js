@@ -12,7 +12,8 @@ export const HOLD = {
   cup: { grip: 'wrap', r: 0.034, mid: 0.036, lipY: 0.066, lipR: 0.036, curl: 1 },
   burger: { grip: 'wrap', r: 0.05, mid: 0.036, lipY: 0.04, lipR: 0.05, curl: 0.5, yaw: PI },      /* its bitten side is its +z: turned to the mouth */
   slice: { grip: 'under', lipY: 0.012, lipR: 0.085, curl: 1 },                                      /* lies on the fingers, its tip to the mouth */
-  plate: { grip: 'under', curl: 1 }
+  plate: { grip: 'under', curl: 1 },
+  rest: { grip: 'keys', tap: 0, curl: 0.36 }                                                       /* nothing in it: the hand lies on the table, palm down, fingers eased */
 };
 
 /* where P's palm goes (his host's metres) to take or set down a thing standing at x, y, z */
@@ -46,11 +47,11 @@ export function sipper(P, cup, spot, o = {}) {
   cup.setLevel(full); down();
   return mouthfuls({ n: N, every: o.every || [8, 15], first: o.first == null ? 3 + Math.random() * 5 : o.first, hold: 1.1, can: () => true, bite: (left) => cup.setLevel(full * left / N),
     hand(k, tilt) {
-      if (k < 0.02) { if (P.held.R) { P.hold('R', null); down(); if (P.rest) P.rest(); } return; }
+      if (k < 0.02) { if (P.held.R && P.held.R.obj) { P.hold('R', null); down(); if (P.rest) P.rest(); } return; }
       const f = [Math.sin(P.th), Math.cos(P.th)]; it.tilt = tilt * 0.75;
       lip.set(spot[0] - f[0] * it.lipR, spot[1] + it.lipY, spot[2] - f[1] * it.lipR); P.mouth(mouth); lip.lerp(mouth, k); lip.y += Math.sin(k * PI) * 0.04;
       palmFor(it, 'R', P.th, lip, palm); P.reach('R', palm.x, palm.y, palm.z);
-      if (!P.held.R && P.hand.R.near) P.hold('R', cup.group, it); if (P.held.R) P.held.R.tilt = it.tilt;
+      if (!(P.held.R && P.held.R.obj) && P.hand.R.near) P.hold('R', cup.group, it); if (P.held.R && P.held.R.obj) P.held.R.tilt = it.tilt;
     } });
 }
 
@@ -60,11 +61,11 @@ export function muncher(P, bg, spot, o = {}) {
   const down = () => { bg.group.position.set(spot[0], spot[1], spot[2]); bg.group.rotation.set(0, P.th + PI, 0); }; down();
   return mouthfuls({ n: N, every: o.every || [9, 16], first: o.first == null ? 5 + Math.random() * 5 : o.first, hold: 0.8, can: () => true, bite: (left) => { bg.setEaten(1 - left / N); if (left <= 0) bg.group.visible = false; },
     hand(k, tilt) {
-      if (k < 0.02 || !bg.group.visible) { if (P.held.R) { P.hold('R', null); P.hold('L', null); if (bg.group.visible) down(); if (P.rest) P.rest(); } return; }
+      if (k < 0.02 || !bg.group.visible) { if (P.held.R && P.held.R.obj) { P.hold('R', null); P.hold('L', null); if (bg.group.visible) down(); if (P.rest) P.rest(); } return; }
       const f = [Math.sin(P.th), Math.cos(P.th)]; it.tilt = tilt * 0.3;
       lip.set(spot[0] - f[0] * it.lipR, spot[1] + it.lipY, spot[2] - f[1] * it.lipR); P.mouth(mouth); mouth.y -= 0.01; lip.lerp(mouth, k); lip.y += Math.sin(k * PI) * 0.04;
       palmFor(it, 'R', P.th, lip, palm); P.reach('R', palm.x, palm.y, palm.z); palmFor(it, 'L', P.th, lip, palm); P.reach('L', palm.x, palm.y, palm.z);
-      if (!P.held.R && P.hand.R.near && P.hand.L.near) { P.hold('R', bg.group, it); P.hold('L', null, it); }
-      if (P.held.R) { P.held.R.tilt = it.tilt; P.held.L.tilt = it.tilt; }
+      if (!(P.held.R && P.held.R.obj) && P.hand.R.near && P.hand.L.near) { P.hold('R', bg.group, it); P.hold('L', null, it); }
+      if (P.held.R && P.held.R.obj) { P.held.R.tilt = it.tilt; if (P.held.L) P.held.L.tilt = it.tilt; }
     } });
 }

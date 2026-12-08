@@ -285,7 +285,7 @@ export function embody(o) {
         if (h !== wasHere) { wasHere = h; if (!h) { goneT = t; notes.push('The visitor walked out.'); } else if (t - goneT > 45 && !o.quiet) { ev.push('The visitor has come back in.'); urgent = true; } else notes.push('The visitor came back in.'); }
         if (brain.idle && !o.quiet && h && !ev.length && !thinking && t - lastSaid > idleT && t - lastHeard > idleT && t - lastCall > idleT && idleN < 1 && still() && mode === 'stay') { idleN++; idleT = 50 + Math.random() * 30; ev.push('Nothing has happened for a little while. Do something of your own if you feel like it, or just carry on; there is no need to speak.'); }
         if (ev.length && !thinking && brain.on && !failed && (urgent || t - lastCall > 12) && (brain.room(/says to you/.test(ev.join(' '))) || /says to you/.test(ev.join(' ')))) think().catch((e) => console.error(e));
-        if (brain.on && on && sf && d < 4.2 && h) bar.offer(api, d);
+        if (brain.on && on && sf && d < 4.2 && h) { const b = P.seated ? 0.55 : 0; toW(P.pos.x - Math.sin(P.th) * b, P.pos.y, P.pos.z - Math.cos(P.th) * b, _a); bar.offer(api, d, _a.x, _a.z); }
       }
       /* alone, or between thoughts: a glance about, never a statue */
       glanceT -= dt; if (glanceT <= 0 && still() && !P.talking && !thinking) { glanceT = 4 + Math.random() * 7; const r = Math.random(), ks = Object.keys(spots);
