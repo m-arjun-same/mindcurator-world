@@ -10,6 +10,7 @@
 
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
+import { tags } from './tags.js';
 import { team, jobFrom } from '../team.js';
 import { subtitle } from './voice.js';
 
@@ -86,12 +87,13 @@ export const brain = {
 /* ---------------- what is said: under the picture, and aloud in the browser's own voice ---------------- */
 let capT = 0;
 export function caption(name, text, sec) {
+  if (name) tags.state(name, /^\u2026/.test(text) ? 'thinking' : '', sec);
   const b = subtitle(); b.textContent = ''; if (name) { const n = document.createElement('b'); n.textContent = name; b.appendChild(n); } b.appendChild(document.createTextNode(text)); b.classList.add('on');
   clearTimeout(capT); capT = setTimeout(() => b.classList.remove('on'), sec * 1000);
 }
 /* speak it; resolves when it has been said (or after the time the words would take, where there is no voice) */
 export function speak(name, text, woman) {
-  const est = Math.max(1.6, text.length / 13); caption(name, text, est + 0.6);
+  const est = Math.max(1.6, text.length / 13); caption(name, text, est + 0.6); tags.state(name, 'speaking', est + 1.5);
   return new Promise((res) => {
     let done = false; const end = () => { if (!done) { done = true; res(); } }; setTimeout(end, (est + 1.5) * 1000);
     try {
@@ -186,39 +188,65 @@ export function mountBrains() {
    or walking away lets go of it. Whoever is nearest hears what is typed or said. The last few lines can be looked back at. */
 let tbox = null, heard = null, cands = [], cur = null, lines = [];
 /* the talk line says it too: with a refused key it cannot be typed into, and a click on it opens the panel */
-function noteKey() { if (!tbox) return; const i = tbox.querySelector('input'); tbox.classList.toggle('nokey', badKey); i.readOnly = badKey; if (badKey) { i.value = ''; i.blur(); i.placeholder = KEYMSG; } else if (cur) i.placeholder = 'Say something to ' + cur.name + '\u2026'; }
+function noteKey() { if (!tbox) return; const i = tbox.querySelector('input'), cur = target(); i.placeholder = cur ? 'Say something to ' + cur.name + '\u2026' : 'Call someone by name\u2026'; }
+/* ---- calling someone by name: "Vikram", "Vikram, come here", "hey Meera, a coffee please". Whoever of that name is within earshot turns, answers and
+   walks over (their own reflex: no mind is asked), and from then on it is they who hear what is said. Anything said besides the call is passed on to them. ---- */
+let pinned = '', pinT = 0, shownTo = ''; const me = [0, 0];
+const CALLW = /\b(hey|hi|hello|oi|excuse me|please|come here|come over|come to me|come|over here|here|can you|could you|sir|madam)\b/g;
+function route(text) {
+  const low = ' ' + text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' '; let hit = null;
+  for (const n of tags.names().sort((a, b) => b.length - a.length)) if (low.includes(' ' + n.toLowerCase() + ' ')) { hit = n; break; }
+  if (!hit) return null;
+  const e = tags.find(hit), d = e ? Math.hypot(e.x - me[0], e.z - me[1]) : 1e9;
+  if (!e || d > (e.o.come ? 60 : 9) || !(e.o.come || e.o.who)) { const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
+  pinned = hit.toLowerCase(); pinT = now() + 40; tags.light(hit);
+  const rest = low.replace(' ' + hit.toLowerCase() + ' ', ' ').replace(CALLW, ' ').replace(/\s+/g, ' ').trim(), back = e.o.come ? e.o.come() : null;
+  if (rest.length > 2 && e.o.who && brain.on && !badKey) e.o.who.hear(text); else caption(hit, typeof back === 'string' ? back : d > 2.6 && e.o.come ? 'Coming.' : 'Yes?', 2.6);
+  return { name: hit, rest };
+}
+/* who hears him: the one he called, while they are by him; otherwise whoever is nearest and faced */
+function target() { const p = pinned && now() < pinT ? tags.find(pinned) : null; return p && p.o.who && Math.hypot(p.x - me[0], p.z - me[1]) < 14 ? p.o.who : cur; }
+/* what he says, however it was said (typed, spoken, a chip): a call by name first, otherwise to whoever he is talking with */
+function sayIt(v) { v = String(v || '').trim(); if (!v) return 'empty'; bar.line('You', v, true); const r = route(v); if (r) return r.far ? 'far' : 'called';
+  const to = target();
+  if (!to) { caption('', 'Nobody is near enough to hear you. Call someone by their name.', 3.5); return 'unheard'; }
+  if (badKey) { show(true); return 'nokey'; } to.hear(v); return 'said'; }
 const fmtName = (n) => n.charAt(0).toUpperCase() + n.slice(1);
 function mkBar() {
   style(); tbox = document.createElement('div'); tbox.id = 'ait'; tbox.hidden = true;
   tbox.innerHTML = '<div class="lg" hidden></div><button type="button" class="hist" title="What was said" aria-label="What was said">\u22EF</button><input type="text" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="Say something"><button type="button" class="mic" hidden>Mic</button><button type="button" class="go">Say</button>';
   document.body.appendChild(tbox); const inp = tbox.querySelector('input'), lg = tbox.querySelector('.lg'), hb = tbox.querySelector('.hist');
-  const send = () => { if (badKey) return show(true); const v = inp.value.trim(); if (!v || !cur) return; inp.value = ''; bar.line('You', v, true); cur.hear(v); };
+  const send = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; sayIt(v); };
   /* nothing typed here reaches the world's own keys */
   for (const ev of ['keydown', 'keyup', 'keypress']) tbox.addEventListener(ev, (e) => { if (ev === 'keydown') { if (e.code === 'Escape') { inp.blur(); lg.hidden = true; hb.classList.remove('open'); } else if (e.key === 'Enter') send(); } e.stopPropagation(); });
-  inp.addEventListener('focus', () => window.dispatchEvent(new Event('blur'))); inp.addEventListener('click', () => { if (badKey) { inp.blur(); show(true); } });   /* let go of any held walking key */
+  inp.addEventListener('focus', () => window.dispatchEvent(new Event('blur')));    /* let go of any held walking key */
   tbox.querySelector('.go').onclick = send;
   hb.onclick = () => { lg.hidden = !lg.hidden; hb.classList.toggle('open', !lg.hidden); if (!lg.hidden) drawLog(); };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = tbox.querySelector('.mic');
   if (SR) { mic.hidden = false; let rec = null; mic.onclick = () => { if (rec) { try { rec.stop(); } catch (e) {} return; } try { rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onresult = (e) => { const t = e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript; if (t) { inp.value = t; send(); } }; rec.onend = rec.onerror = () => { rec = null; mic.classList.remove('rec'); }; mic.classList.add('rec'); rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); } }; }
   /* Enter or T, with the line not yet in hand, takes it up */
-  addEventListener('keydown', (e) => { if (!tbox || tbox.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); if (badKey) return show(true); try { inp.focus({ preventScroll: true }); } catch (x) {} } }, true);
+  addEventListener('keydown', (e) => { if (!tbox || tbox.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); try { inp.focus({ preventScroll: true }); } catch (x) {} } }, true);
 }
 function drawLog() { const lg = tbox.querySelector('.lg'); lg.textContent = ''; for (const l of lines.slice(-8)) { const p = document.createElement('p'); if (l.me) p.className = 'me'; const b = document.createElement('b'); b.textContent = l.name; p.appendChild(b); p.appendChild(document.createTextNode(l.text)); lg.appendChild(p); } if (!lines.length) lg.textContent = 'Nothing has been said yet.'; lg.scrollTop = lg.scrollHeight; }
 const view = [0, 0, 0, 1];
+if (typeof window !== 'undefined') setTimeout(() => { window.MCWbar = bar; });
 export const bar = {
   get shown() { return !!tbox && !tbox.hidden; }, get who() { return cur; }, get focused() { return !!tbox && tbox.contains(document.activeElement); }, lines,
   /* each frame, whoever could be spoken to says so: who = { name, hear(text) }, d = how far (m) */
   /* x, z (world): where they are, so that of two people in reach it is the one being looked at who is spoken to */
   offer(who, d, x, z) { cands.push([who, d, x, z]); },
   look(px, pz, dx, dz) { view[0] = px; view[1] = pz; view[2] = dx; view[3] = dz; view.on = true; },
+  /* where he is, and whether he is out in the world to be heard at all */
+  here(x, z, on) { me[0] = x; me[1] = z; me.on = !!on; }, say: sayIt, get pinned() { return pinned; },
   line(name, text, me) { lines.push({ name: fmtName(name), text, me: !!me }); if (lines.length > 40) lines.shift(); if (tbox && !tbox.querySelector('.lg').hidden) drawLog(); },
   /* once a frame, after everyone has had their say */
   tick() {
-    let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
-    if (best === cur) return; cur = best;
-    if (!cur) { if (tbox) { const a = document.activeElement; if (a && tbox.contains(a)) a.blur(); tbox.hidden = true; tbox.querySelector('.lg').hidden = true; tbox.querySelector('.hist').classList.remove('open'); } document.body.classList.remove('cantalk'); return; }
-    if (!tbox) mkBar(); tbox.hidden = false; document.body.classList.add('cantalk'); tbox.querySelector('input').placeholder = badKey ? KEYMSG : 'Say something to ' + cur.name + '\u2026'; noteKey();
+    let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (pinned && now() < pinT && String(w.name).toLowerCase() === pinned) { e -= 100; pinT = Math.max(pinT, now() + 25); } if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
+    const want = !!best || !!me.on, changed = best !== cur; cur = best; if (pinned && now() >= pinT) pinned = '';
+    { const w = target(), n = w ? w.name : ''; tags.light(n); if (n !== shownTo) { shownTo = n; if (tbox) noteKey(); } }
+    if (!tbox) { if (!want) return; mkBar(); }
+    if (tbox.hidden === want) { tbox.hidden = !want; document.body.classList.toggle('cantalk', want); if (!want) { const a = document.activeElement; if (a && tbox.contains(a)) a.blur(); tbox.querySelector('.lg').hidden = true; tbox.querySelector('.hist').classList.remove('open'); } noteKey(); }
   }
 };
 

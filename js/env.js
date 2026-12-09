@@ -112,7 +112,8 @@ export async function createEnv(canvas, q, manager) {
     if (composer) { composer.setPixelRatio(q.dpr); composer.setSize(w, h); }
   }
   addEventListener('resize', resize);
-  function render() { if (composer) composer.render(); else renderer.render(scene, camera); }
+  const pre = [];   /* things placed on the picture by where the camera stands, just before it is drawn */
+  function render() { for (const f of pre) f(camera); if (composer) composer.render(); else renderer.render(scene, camera); }
   /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
   function stepDown() {
     if (q.lock) return false;
@@ -168,7 +169,7 @@ export async function createEnv(canvas, q, manager) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, pending, canvasTex, aniso, q, HAZE };
+  return { pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

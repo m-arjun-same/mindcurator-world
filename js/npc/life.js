@@ -3,6 +3,7 @@
    are they. One place at a time, so a phone only ever holds one room of people. What each place holds is in js/npc/at/<id>.js.
    This file also looks after what the player carries: a cup or a plate in his hand, the sips and bites, by hand over his clips.
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
+import { tags } from './tags.js';
 import { bar, hush } from './brain.js';
 import * as THREE from 'three';
 import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL } from './people.js';
@@ -108,6 +109,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     /* whoever is out with him just now (js/npc/company.js) */
     get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch })); },
     update(dt) {
+      tags.step();
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
       if (f.active) player.w.set(f.st.x, f.st.y, f.st.z); else player.w.set(ctx.drive.st.x, 0, ctx.drive.st.z);
       if (f.who.real && prRoot !== f.who.group.children[0]) { prRoot = f.who.group.children[0]; pr = rigOf(prRoot); } player.rig = f.who.real ? pr : null;
@@ -131,7 +133,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       voice.tick(dt);
       if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
-      bar.tick();
+      bar.here(player.w.x, player.w.z, f.active && player.on); bar.tick();
     },
     get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, get carry() { return carry; }, give, takeBack,
     /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */

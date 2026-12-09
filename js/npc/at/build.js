@@ -3,6 +3,7 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
+import { tags } from '../tags.js';
 import * as THREE from 'three';
 import { CANCEL, palmOf } from '../people.js';
 import { FULL } from '../life.js';
@@ -154,7 +155,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     return { name: 'Vikram', age: 41, job: 'the manager', place: 'the Build building (step 4 of the studio\'s 8: ' + (st.full || 'Mobile-first build') + ')',
       nature: 'You are easy-going and observant, with a dry sense of humour; you like your coffee strong and you like people.',
       facts: F.concat(st.about || [], st.stops && st.stops.length ? ['A website from the studio is: ' + st.stops.join(', ') + '.'] : [], ['The eight steps in order: ' + (MC.STEPS || []).map((x) => x.name).join(', ') + '.', 'The ground floor of this building is a cafe: coffee, burgers and pizza are made to order at the counter by your colleague Meera. Guests are not charged.', 'Upstairs, by the steel stair outside the cafe door, are three container rooms and a terrace.', 'To start a project or to ask what one costs, the visitor should go to the Contact building.']).concat(days.facts('Vikram')) }; })();
-  const E = embody({ id: 'build.manager', show: 'Vikram', card: CARD, P: M, host, pl, eye, player, spots: SP, route, others: () => [W], home: 'entrance', ring: rings[0].c, lift: '-', seats: () => place.seats, seatUse: (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); }, time: () => (day ? day.time : ''),
+  const E = embody({ id: 'build.manager', role: 'Manager', whereTag: 'at the Build building', show: 'Vikram', card: CARD, P: M, host, pl, eye, player, spots: SP, route, others: () => [W], home: 'entrance', ring: rings[0].c, lift: '-', seats: () => place.seats, seatUse: (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); }, time: () => (day ? day.time : ''),
     here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 16, where: () => (M.pos.y > fy + 9 ? 'upstairs on the top level' : M.pos.y > fy + 6 ? 'upstairs on the second level' : M.pos.y > fy + 3 ? 'upstairs on the first level' : M.pos.y > fy + 0.6 ? 'on the outside stair' : Math.abs(M.pos.x + 1.3) < 4.2 && M.pos.z < 3.3 && M.pos.z > -4.2 ? 'in the cafe, away from your usual place' : 'outside the building, on the forecourt'), onHome: () => { M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])).catch(() => {}); } });
   /* with no mind to ask (no key, brains off, a refusal) he is as he was recorded: the greeting, and the tour if you ask for it */
   let scripted = false, awayT = 0, after = false;
@@ -363,7 +364,8 @@ export default async function ({ env, host, place, people, voice, food, player, 
       if (wasSat && !player.seated && life.carry && life.carry.tab != null && life.carry.eat.left <= 0) leaveOnTable(); wasSat = player.seated;
       if (cards.isOpen && !atBar()) cards.close();
       if (mIn && (brain.ready || brain.badKey) && atCounter() && !player.seated) { host.localToWorld(_gw.set(W.pos.x, fy, W.pos.z)); bar.offer(WB, Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) - 0.8, _gw.x, _gw.z); }
-      guestTalk();
+      guestTalk(); for (const g of guests) if (!g.gone && !g.out) tags.body(g.name, g.P, host, { role: 'Guest', who: g.who, where: 'in the cafe at Build' });
+      if (mIn) tags.body('Meera', W, host, { role: 'Cafe', who: WB, where: 'behind the counter in the cafe at Build' });
     },
     alts() { const c = life.carry; return c && player.seated && c.tab != null && inRoom() ? [{ key: 'Q', label: c.kind === 'coffee' ? 'Leave the cup on the table' : 'Leave the plate on the table', run: leaveOnTable }] : []; },
     hint() {

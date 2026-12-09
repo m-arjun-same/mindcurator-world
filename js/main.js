@@ -14,6 +14,7 @@ import { createFoot } from './foot.js';
 import { places } from './places.js';
 import { solids } from './solids.js';
 import { createLife } from './npc/life.js';
+import { tags } from './npc/tags.js';
 import { brain, mountBrains } from './npc/brain.js';
 import { team } from './team.js';
 import { buildHome } from './home.js';
@@ -54,6 +55,7 @@ async function boot() {
   const foot = await createFoot(env, drive, car);
   const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
   const life = createLife(env, { foot, drive, car, places, solids, q, day });   /* the people in the places, and what the player carries */
+  tags.probe = (x, y, z) => places.solid(x, y, z); env.pre.push((c) => tags.tick(c, W.state !== 'intro'));   /* the names over people's heads, where the camera stands as the picture is drawn */
   const resume = createResume({ drive, foot, day, life, places, lifts });
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */

@@ -15,6 +15,7 @@
          see(): more for the mind to know just now, gestures: { wave: 'Wave', point: 'Point' }, talkLoops: bool }
    All positions are in the metres of P's host. */
 import * as THREE from 'three';
+import { tags } from './tags.js';
 import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js';
 import { lifts } from '../lift.js';
 
@@ -180,7 +181,7 @@ export function embody(o) {
     /* nowhere to step: at least stop being solid, as people squeeze past each other */
     if (o.ring) { o.ring.off = true; ringT = t + 1.6; } yieldT = t + 0.6; return false;
   }
-  let ringT = 0;
+  let ringT = 0, coming = false;
   /* is this a doorway or a passage, where nobody should stand about? two walls opposite each other within a step */
   /* an opening in a wall: something solid on both sides within w, and the wall thin (open again a metre before and behind it); a passage under 1.6 m wide counts whatever its length */
   const tall = (x, z, y) => { if (!places) return false; toW(x, y, z, _a); const wx = _a.x, wy = _a.y, wz = _a.z; return places.solid(wx, wy + 1.7, wz) && places.solid(wx, wy + 1.0, wz) && places.solid(wx, wy + 0.3, wz); };
@@ -250,8 +251,15 @@ export function embody(o) {
     /* of their own accord, with no thought spent: go with the visitor; take the seat nearest them; get up */
     follow() { if (P.seated) { standUp().then(() => { if (alive) api.follow(); }); return; } if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; } },
     sit() { if (!acts.sit_down || P.seated || mode === 'sit') return; sitDown().catch(() => {}); }, stand() { return standUp(); },
+    /* called by name: they turn to him and walk over, then stand with him (no thought spent) */
+    come() { lastHeard = t; P.look = eye; if (!canWalk) { return 'Yes?'; } if (P.seated) { standUp().then(() => { if (alive) api.come(); }); return 'Coming.'; } if (mode === 'follow') return 'Right here.';
+      if (dP() < 1.9 && sameFloor()) { if (still()) P.turn([pl.x, pl.z]).catch(() => {}); return 'Yes?'; }
+      const w = besideVisitor(); if (w && w.length) { stop(); mode = 'stay'; trackOwn(); for (const q of w) pushOwn(q); trail = []; P.go(w, P.pace * 1.2).then(() => { if (alive) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } }, () => {}); return 'Coming.'; }
+      coming = true; stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; return 'Coming.'; },
     tick(dt) {
       if (!alive) return; t += dt;
+      if (coming && (mode !== 'follow' || (dP() < 3.4 && sameFloor() && still()))) { if (mode === 'follow') { stop(); trackOwn(); mode = 'stay'; P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } coming = false; }
+      tags.body(o.show, P, o.host, { role: o.role != null ? o.role : /manager/i.test(card.job || '') ? 'Manager' : /reception/i.test(card.job || '') ? 'Reception' : '', who: api, come: api.come, where: o.whereTag });
       if (o.ring && ringT && t > ringT && (dP() > 0.62 || !sameFloor())) { o.ring.off = false; ringT = 0; }
       const d = dP(), sf = sameFloor(), on = player.on;
       /* reflexes */

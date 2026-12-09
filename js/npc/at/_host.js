@@ -4,6 +4,7 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
+import { tags } from '../tags.js';
 import * as THREE from 'three';
 import { CANCEL } from '../people.js';
 import { FULL } from '../life.js';
@@ -68,7 +69,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
       nature: 'You are friendly and unhurried, and good at putting people at ease.',
       facts: F.concat((st.about || []).map((x) => String(x).slice(0, 200)), S.length ? ['The steps in order: ' + S.map((x) => x.name).join(', ') + '; each has its own building in this city.'] : [],
         [ID === 'contact' ? 'What a project costs is talked about once the visitor gets in touch with the studio in one of the ways shown here.' : 'To start a project or to ask what one costs, the visitor should go to the Contact building.']) }; })();
-  const E = embody({ id: ID + '.manager', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, lift: LIFT ? ID : '-', seats: () => place.seats, seatUse, time: () => (clock ? clock.time : ''),
+  const E = embody({ id: ID + '.manager', role: 'Manager', whereTag: 'at the ' + (place.name || ID) + ' building', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, lift: LIFT ? ID : '-', seats: () => place.seats, seatUse, time: () => (clock ? clock.time : ''),
     here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < Math.max(16, (R[1] - R[0]) * 0.8), onHome: () => { M.turn(doorYaw).catch(() => {}); } });
   /* asked along, and gone further than the building reaches (or the visitor has got into the car): from here on he is the visitor's
      company (js/npc/company.js), in the world's own metres, and his post stands empty until he is back */
@@ -128,9 +129,10 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const deskCard = (s, i) => { const w = /woman/.test(s.d.model), age = (s.d.model.match(/-(\d\d)$/) || [])[1], S = window.MC && MC.STEPS || [], st = S.find((x) => x.slug === ID) || {};
     return { name: (w ? DESK_HER : DESK_HIM)[(i + ID.length) % 6], age: age ? +age : 0, job: 'one of the people who work at a desk', place: 'the ' + (st.name || place.name || ID) + ' building', nature: 'You are in the middle of your work but glad of a short chat.',
       facts: (window.MC && MC.FACTS || []).concat((st.about || []).map((x) => String(x).slice(0, 200)), ['You are working on a client website at your laptop. ' + NAME + ' runs this building and shows visitors round.', 'For what a project costs, the visitor should go to the Contact building.']), spots: {}, gestures: [], actions: { stay: 'carry on at your desk' }, rule: 'You stay at your desk.' }; };
-  function deskTalk() { if (!brain.on || !player.on) return; typists.forEach((s, i) => { if (s.off) return; const P = s.P, dy = s.d.fy == null ? fy : s.d.fy; if (Math.abs(pl.y - dy) > 1) return; const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d > 2.6) { if (s.m && s.heard && t - s.heard > 40) { s.m.forget(); s.heard = 0; } return; }
-    if (!s.who) { const c = deskCard(s, i); s.who = { name: c.name, hear: (text) => { if (s.busy) return; s.busy = true; s.heard = t; s.m = s.m || mind(c); P.look = eye; s.pause = true; caption(c.name, '\u2026', 8);
+  function deskTalk() { typists.forEach((s, i) => { if (s.off) return; const P = s.P; if (!s.who) { const c = deskCard(s, i); s.who = { name: c.name, hear: (text) => { if (s.busy) return; s.busy = true; s.heard = t; s.m = s.m || mind(c); P.look = eye; s.pause = true; caption(c.name, '\u2026', 8);
       s.m.think({ time: clock ? clock.time : '', you_are: 'sitting at your desk, working', happening: 'The visitor, standing by your desk, says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(c.name, d.say); P.talking = true; return aloud(c.name, d.say, /woman/.test(s.d.model)).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { s.busy = false; s.pause = false; }); } }; }
+    tags.body(s.who.name, P, host, { role: 'Team', who: s.who, where: 'at a desk in the ' + (place.name || ID) + ' building' }); });
+    if (!brain.on || !player.on) return; typists.forEach((s, i) => { if (s.off) return; const P = s.P, dy = s.d.fy == null ? fy : s.d.fy; if (Math.abs(pl.y - dy) > 1) return; const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d > 2.6) { if (s.m && s.heard && t - s.heard > 40) { s.m.forget(); s.heard = 0; } return; }
     host.localToWorld(_bw.set(P.pos.x, P.pos.y, P.pos.z)); bar.offer(s.who, d + 0.6, _bw.x, _bw.z); }); }
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G, E, typists },
