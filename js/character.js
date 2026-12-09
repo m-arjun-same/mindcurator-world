@@ -63,11 +63,12 @@ function rigged(env, gltf) {
   root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) { m.envMapIntensity = 0.55; m.metalness = 0; if (!m.transparent) m.color.multiplyScalar(0.72); if (m.map) m.map.anisotropy = env.aniso || 4; if (m.transparent) { m.depthWrite = false; o.castShadow = false; }
       /* hair is cut out of a picture: cut hard, its fringe is a saw; blended at the edge it is hair (as on everyone else in the world) */
-      if (/^hair/i.test(m.name || '')) { m.transparent = true; m.alphaTest = 0.08; m.depthWrite = true; } } });
+      if (/^hair/i.test(m.name || '')) { m.transparent = true; m.alphaTest = 0.08; m.depthWrite = true; /* hair does not mirror the sky: the sheen lay on his crown as pale grey patches */ m.roughness = Math.max(m.roughness, 0.9); m.envMapIntensity = 0.2; } } });
   tuck(root);
   /* under a fringe the hair parts and what showed through was the dark inside of the hair: a plain crown of skin sits just under it, moving with the head */
   { let hb = null; root.traverse((o) => { if (!hb && o.isSkinnedMesh && o.skeleton) hb = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });
-    if (hb) { const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.62); g.scale(0.078, 0.098, 0.098);
+    if (hb) { /* (the crown only, and narrower than the skull at the temples: wider and deeper, its rim stood out of the side of his head as a dark flat wedge in front of the ear) */
+      const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.47); g.scale(0.066, 0.098, 0.094);
       /* skin only at the front under the fringe; round the temples and the back it is the brown of his hair, so a gap between two locks shows hair and not a wedge of bare skin */
       { const P = g.attributes.position, C = new Float32Array(P.count * 3), sk = new THREE.Color(0xd7aa87).multiplyScalar(0.72), hr = new THREE.Color(0x4a3d33).multiplyScalar(0.72), c = new THREE.Color();
         for (let i = 0; i < P.count; i++) { const k = Math.min(1, Math.max(0, (Math.abs(P.getX(i)) - 0.03) / 0.022)), b = Math.min(1, Math.max(0, (0.02 - P.getZ(i)) / 0.03)); c.copy(sk).lerp(hr, Math.max(k, b)); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }

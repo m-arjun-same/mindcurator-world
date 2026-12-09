@@ -15,7 +15,7 @@
          see(): more for the mind to know just now, gestures: { wave: 'Wave', point: 'Point' }, talkLoops: bool }
    All positions are in the metres of P's host. */
 import * as THREE from 'three';
-import { brain, mind, speak as aloud, caption, bar } from './brain.js';
+import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js';
 import { lifts } from '../lift.js';
 
 const V = THREE.Vector3, _a = new V(), _b = new V();
@@ -209,7 +209,7 @@ export function embody(o) {
       let d = await m.think(u, asked); if (!alive) return;
       for (let n = 0; !d && n < (asked ? 8 : 1) && (brain.why === 'cap' || brain.why === 'bad' || brain.why === 'limit' || brain.why === 'off'); n++) { /* too many at once, or told to wait: a breath, then again */ const w0 = t; while (alive && (t - w0 < (brain.why === 'bad' ? 0.5 : 2) || (!brain.room(asked) && brain.on && t - w0 < 70))) { if (asked && brain.wait > 1.5) caption(o.show, '\u2026 one moment (' + Math.ceil(brain.wait) + ' s)', 3); await new Promise((r) => setTimeout(r, 250)); } if (!alive || !brain.on) break; if (asked) caption(o.show, '\u2026', 8); d = await m.think(u, asked); }
       if (!alive) return;
-      if (!d) { if (brain.why === 'error' || !brain.on) failed = true; if (asked) caption('', 'No answer just now.', 3); return; }
+      if (!d) { if (brain.why === 'error' || brain.why === 'key' || !brain.on) failed = true; if (asked) caption('', noAnswer(), brain.badKey ? 7 : 3); return; }
       spoke = true; idleN = asked ? 0 : idleN; apply(d);
     } finally { thinking = false; }
   }
@@ -239,7 +239,7 @@ export function embody(o) {
   const api = {
     get mode() { return mode; }, get cur() { return cur; }, get thinking() { return thinking; }, get minded() { return sessionOn; }, get failed() { return failed; }, ev, show: o.show, name: o.show,
     /* the visitor's words reach them */
-    hear(text) { lastHeard = t; idleN = 0; if (!brain.on) { caption('', 'No answer just now.', 3); return; } urgent = true; if (o.onHear) o.onHear(text); ev.push('The visitor says to you: "' + String(text).replace(/"/g, "'") + '"'); },
+    hear(text) { lastHeard = t; idleN = 0; if (!brain.on || brain.badKey) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } /* spoken to while his mind was quiet (a key just put right, a pause over): it wakes */ if (!sessionOn && brain.ready) api.begin(); urgent = true; if (o.onHear) o.onHear(text); ev.push('The visitor says to you: "' + String(text).replace(/"/g, "'") + '"'); },
     tell(what) { ev.push(what); urgent = true; }, note(what) { notes.push(what); },
     /* a visit begins: from now until end() the mind is asked. first: what has just happened, or nothing for those who never speak first */
     begin(first) { urgent = true; sessionOn = true; failed = false; said = false; spoke = false; idleN = 0; idleT = 45 + Math.random() * 25; wasHere = true; goneT = 0; ev.length = 0; if (first) ev.push(first); },
@@ -258,6 +258,10 @@ export function embody(o) {
         /* an arm's length when face to face and talking */
         if (still() && d < 1.05 && d >= 0.7 && t - lastHeard < 12 && player.v < 0.2 && t > yieldT) { const s = spotBy(1.4, [0, 0.5, -0.5, 1, -1]); if (s) { trackOwn(); pushOwn([s[0], P.pos.y, s[1]]); P.nudge(s[0], s[1], Math.atan2(pl.x - s[0], pl.z - s[1])); yieldT = t + 2; } }
       }
+      /* the people who work here keep clear of each other as well: standing where a colleague has come to work, he takes a step
+         off to the side that is free (o.others: those colleagues) */
+      if (o.others && canWalk && !P.seated && !inLift && !aboard && !P._path && !P._nudge && t > yieldT) for (const Q of o.others()) { if (!Q || !Q.pos || Math.abs(Q.pos.y - P.pos.y) > 0.6) continue; const ax = P.pos.x - Q.pos.x, az = P.pos.z - Q.pos.z, dq = Math.hypot(ax, az); if (dq > 0.95) continue;
+        const base = dq > 0.05 ? Math.atan2(ax, az) : P.th + Math.PI; let done = false; for (const far of [1.15, 1.5]) { for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) { const x = Q.pos.x + Math.sin(base + da) * far, z = Q.pos.z + Math.cos(base + da) * far; if (!free(x, z, P.pos.y) || !lineFree(P.pos.x, P.pos.z, x, z, P.pos.y) || (on && sf && Math.hypot(x - pl.x, z - pl.z) < 0.8)) continue; if (mode !== 'follow') { trackOwn(); pushOwn([x, P.pos.y, z]); } P.nudge(x, z, P.th); done = true; break; } if (done) break; } yieldT = t + 1.5; break; }
       if (P._path && (P._stuck || 0) > 1.4 && t > passT && mode !== 'follow' && !inLift) { passT = t + 2.5; P._stuck = 0; if (o.ring) { o.ring.off = true; ringT = t + 2.6; } if (t - sorryT > 10 && !thinking && t - lastSaid > 3) { sorryT = t; voice('Excuse me.', true); } }
       /* the visitor's footsteps, while going with them */
       if (mode === 'follow' && on && !liftJob && lifts.riding && (lifts.riding.ph === 'come' || lifts.riding.ph === 'open' || lifts.riding.ph === 'in' || lifts.riding.ph === 'pick') && d < 9 && sf) liftWith(lifts.riding).catch((e) => console.error(e));
@@ -279,13 +283,15 @@ export function embody(o) {
         else lagT = 0;
       }
       if (!canWalk || mode === 'stay') { if (canWalk && !P._path && !P._nudge) trackOwn(); }
+      /* a refused key: the talk line still comes up beside him, to say why nobody answers */
+      if (!sessionOn && brain.badKey && on && sf && d < 2.6) { toW(P.pos.x, P.pos.y, P.pos.z, _a); bar.offer(api, d, _a.x, _a.z); }
       /* what the mind should hear of */
       if (sessionOn) {
         const h = here() || mode === 'follow';
         if (h !== wasHere) { wasHere = h; if (!h) { goneT = t; notes.push('The visitor walked out.'); } else if (t - goneT > 45 && !o.quiet) { ev.push('The visitor has come back in.'); urgent = true; } else notes.push('The visitor came back in.'); }
         if (brain.idle && !o.quiet && h && !ev.length && !thinking && t - lastSaid > idleT && t - lastHeard > idleT && t - lastCall > idleT && idleN < 1 && still() && mode === 'stay') { idleN++; idleT = 50 + Math.random() * 30; ev.push('Nothing has happened for a little while. Do something of your own if you feel like it, or just carry on; there is no need to speak.'); }
         if (ev.length && !thinking && brain.on && !failed && (urgent || t - lastCall > 12) && (brain.room(/says to you/.test(ev.join(' '))) || /says to you/.test(ev.join(' ')))) think().catch((e) => console.error(e));
-        if (brain.on && on && sf && d < 4.2 && h) { const b = P.seated ? 0.55 : 0; toW(P.pos.x - Math.sin(P.th) * b, P.pos.y, P.pos.z - Math.cos(P.th) * b, _a); bar.offer(api, d, _a.x, _a.z); }
+        if (brain.on && on && sf && (brain.badKey ? d < 2.6 : d < 4.2 && h)) { const b = P.seated ? 0.55 : 0; toW(P.pos.x - Math.sin(P.th) * b, P.pos.y, P.pos.z - Math.cos(P.th) * b, _a); bar.offer(api, d, _a.x, _a.z); }
       }
       /* alone, or between thoughts: a glance about, never a statue */
       glanceT -= dt; if (glanceT <= 0 && still() && !P.talking && !thinking) { glanceT = 4 + Math.random() * 7; const r = Math.random(), ks = Object.keys(spots);

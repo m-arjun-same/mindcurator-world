@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { CANCEL } from '../people.js';
 import { FULL } from '../life.js';
-import { brain, caption, bar, speak as aloud, mind } from '../brain.js';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js';
 import { embody } from '../mindbody.js';
 import { lifts } from '../../lift.js';
 
@@ -73,7 +73,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   function managerTick(dt) {
     if (E.minded) { const h = player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 48; awayT = inRoom() || (h && (E.mode === 'follow' || E.mode === 'lead' || E.inLift || (Math.abs(M.pos.y - pl.y) < 1.2 && dM() < 9))) ? 0 : awayT + dt;
       if (E.mode === 'follow' && !h && !E.inLift) { E.stop(); awayT = 99; }
-      if (E.failed || !brain.on || awayT > 20) { after = E.failed || !brain.on; E.end(); E.goHome(); } return; }
+      if (E.failed || !brain.on || brain.badKey || awayT > 20) { after = (E.failed || !brain.on) && !brain.badKey;   /* (a refused key: he never got a word out, so the recorded welcome is still owed) */ E.end(); E.goHome(); } return; }
     if (scripted) return;
     if (after) { if (!inRoom()) after = false; return; }
     if (inRoom() && E.mode === 'stay') { if (brain.ready) { awayT = 0; E.begin('A visitor has just walked in through the door.'); } else if (Math.hypot(M.pos.x - POST[0], M.pos.z - POST[2]) < 0.3) run(script); else E.goHome(); }
@@ -124,7 +124,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
       facts: (window.MC && MC.FACTS || []).concat((st.about || []).map((x) => String(x).slice(0, 200)), ['You are working on a client website at your laptop. ' + NAME + ' runs this building and shows visitors round.', 'For what a project costs, the visitor should go to the Contact building.']), spots: {}, gestures: [], actions: { stay: 'carry on at your desk' }, rule: 'You stay at your desk.' }; };
   function deskTalk() { if (!brain.on || !player.on) return; typists.forEach((s, i) => { if (s.off) return; const P = s.P, dy = s.d.fy == null ? fy : s.d.fy; if (Math.abs(pl.y - dy) > 1) return; const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d > 2.6) { if (s.m && s.heard && t - s.heard > 40) { s.m.forget(); s.heard = 0; } return; }
     if (!s.who) { const c = deskCard(s, i); s.who = { name: c.name, hear: (text) => { if (s.busy) return; s.busy = true; s.heard = t; s.m = s.m || mind(c); P.look = eye; s.pause = true; caption(c.name, '\u2026', 8);
-      s.m.think({ time: clock ? clock.time : '', you_are: 'sitting at your desk, working', happening: 'The visitor, standing by your desk, says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', 'No answer just now.', 3); return; } bar.line(c.name, d.say); P.talking = true; return aloud(c.name, d.say, /woman/.test(s.d.model)).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { s.busy = false; s.pause = false; }); } }; }
+      s.m.think({ time: clock ? clock.time : '', you_are: 'sitting at your desk, working', happening: 'The visitor, standing by your desk, says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(c.name, d.say); P.talking = true; return aloud(c.name, d.say, /woman/.test(s.d.model)).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { s.busy = false; s.pause = false; }); } }; }
     host.localToWorld(_bw.set(P.pos.x, P.pos.y, P.pos.z)); bar.offer(s.who, d + 0.6, _bw.x, _bw.z); }); }
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G, E, typists },

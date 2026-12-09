@@ -41,9 +41,13 @@ export async function buildLandmarks(env, manager, _mats, near = 1e9) {
   }
   /* build what waits, nearest first; resolves when every landmark stands */
   let all = null;
-  function rest(who, pause) { if (all) return all; all = (async () => {
-    while (wait.length) { const w = who(); wait.sort((a, b) => Math.hypot(a.s.lm.x - w.x, a.s.lm.z - w.z) - Math.hypot(b.s.lm.x - w.x, b.s.lm.z - w.z)); const e = wait.shift();
-      try { await build(e); } catch (err) { console.error(err); (window.MCW && MCW.errors || []).push('landmark ' + e.s.id + ': ' + (err && err.message || err)); if (e.p) e.p.unbuilt = false; }
+  /* see(lm): is that plot in front of the visitor's eyes? Those go up first, so that what rises later rises out of sight */
+  let cur = null, seeing = () => false;
+  function rest(who, pause, see) { if (all) return all; if (see) seeing = see; all = (async () => {
+    while (wait.length) { const w = who(), key = (e) => Math.hypot(e.s.lm.x - w.x, e.s.lm.z - w.z) + (seeing(e.s.lm) ? 0 : 5000); wait.sort((a, b) => key(a) - key(b)); const e = cur = wait.shift();
+      try { await build(e); cur = null; } catch (err) { cur = null; console.error(err); (window.MCW && MCW.errors || []).push('landmark ' + e.s.id + ': ' + (err && err.message || err)); if (e.p) e.p.unbuilt = false; }
       await pause(); } })(); return all; }
-  return { looks, register, rest, get waiting() { return wait.length; } };
+  return { looks, register, rest, get waiting() { return wait.length; },
+    /* how many of those not yet standing are in front of his eyes */
+    get inView() { let n = cur && seeing(cur.s.lm) ? 1 : 0; for (const e of wait) if (seeing(e.s.lm)) n++; return n; } };
 }

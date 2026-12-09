@@ -4,11 +4,11 @@
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
 import * as THREE from 'three';
-import { CANCEL } from '../people.js';
+import { CANCEL, palmOf } from '../people.js';
 import { FULL } from '../life.js';
 import { HOLD, sipper, muncher, palmAt } from '../acts.js';
 import { LV } from '../../lm/build.js';
-import { brain, mind, speak as aloud, caption, bar, hush } from '../brain.js';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js';
 import { embody } from '../mindbody.js';
 import { menu as cards } from '../menu.js';
 
@@ -107,7 +107,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   for (const g of guests) { const P = g.P; g.card = { name: g.name, age: g.age, job: 'a guest having ' + g.has + ' at the long table (you do not work for the studio)', place: 'the cafe on the ground floor of the Build building', nature: 'You are relaxed, friendly and in no hurry.',
       facts: ['This cafe is on the ground floor of the Build building of Mind Curator Studio, a web studio in Hyderabad, India; each building in this small city is one step of how they make a website.', 'Meera behind the counter makes coffee, burgers and pizza to order; guests are not charged.', 'Vikram, the manager by the door, shows visitors round; for what a website costs, people go to the Contact building.', 'You are only a guest: you know the cafe, not the studio\'s business.'], spots: {}, gestures: [], actions: { stay: 'carry on at the table' }, rule: 'You stay in your seat.' };
     g.who = { name: g.name, hear: (text) => { if (g.busy) return; g.busy = true; g.m = g.m || mind(g.card); P.look = eye; caption(g.name, '\u2026', 8);
-      g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'Someone ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ' says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', 'No answer just now.', 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
+      g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'Someone ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ' says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
   const _gw = new V();
   function guestTalk() { if (!brain.on || !player.on || Math.abs(pl.y - fy) > 0.7) return; for (const g of guests) { const P = g.P, x = P.pos.x - Math.sin(P.th) * 0.55, z = P.pos.z - Math.cos(P.th) * 0.55, d = Math.hypot(x - pl.x + (player.seated ? Math.sin(player.th - hostYaw) * 0.55 : 0), z - pl.z + (player.seated ? Math.cos(player.th - hostYaw) * 0.55 : 0)); if (d > 2.4) continue; host.localToWorld(_gw.set(x, fy, z)); bar.offer(g.who, d + 0.2, _gw.x, _gw.z); } }
 
@@ -145,7 +145,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     return { name: 'Vikram', age: 41, job: 'the manager', place: 'the Build building (step 4 of the studio\'s 8: ' + (st.full || 'Mobile-first build') + ')',
       nature: 'You are easy-going and observant, with a dry sense of humour; you like your coffee strong and you like people.',
       facts: F.concat(st.about || [], st.stops && st.stops.length ? ['A website from the studio is: ' + st.stops.join(', ') + '.'] : [], ['The eight steps in order: ' + (MC.STEPS || []).map((x) => x.name).join(', ') + '.', 'The ground floor of this building is a cafe: coffee, burgers and pizza are made to order at the counter by your colleague Meera. Guests are not charged.', 'Upstairs, by the steel stair outside the cafe door, are three container rooms and a terrace.', 'To start a project or to ask what one costs, the visitor should go to the Contact building.']) }; })();
-  const E = embody({ id: 'build.manager', show: 'Vikram', card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring: rings[0].c, lift: '-', seats: () => place.seats, seatUse: (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); }, time: () => (day ? day.time : ''),
+  const E = embody({ id: 'build.manager', show: 'Vikram', card: CARD, P: M, host, pl, eye, player, spots: SP, route, others: () => [W], home: 'entrance', ring: rings[0].c, lift: '-', seats: () => place.seats, seatUse: (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); }, time: () => (day ? day.time : ''),
     here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 16, where: () => (M.pos.y > fy + 9 ? 'upstairs on the top level' : M.pos.y > fy + 6 ? 'upstairs on the second level' : M.pos.y > fy + 3 ? 'upstairs on the first level' : M.pos.y > fy + 0.6 ? 'on the outside stair' : Math.abs(M.pos.x + 1.3) < 4.2 && M.pos.z < 3.3 && M.pos.z > -4.2 ? 'in the cafe, away from your usual place' : 'outside the building, on the forecourt'), onHome: () => { M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])).catch(() => {}); } });
   /* with no mind to ask (no key, brains off, a refusal) he is as he was recorded: the greeting, and the tour if you ask for it */
   let scripted = false, awayT = 0, after = false;
@@ -174,7 +174,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     if (E.minded) {
       const h = (player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 16) || false; awayT = h ? 0 : awayT + dt;
       if (E.mode === 'follow' && (!player.on || Math.hypot(pl.x - POST[0], pl.z - POST[2]) > 34)) { E.stop(); awayT = 99; }
-      if (E.failed || !brain.on || awayT > 20) { after = E.failed || !brain.on; E.end(); E.goHome(); }
+      if (E.failed || !brain.on || brain.badKey || awayT > 20) { after = (E.failed || !brain.on) && !brain.badKey;   /* (a refused key: he never got a word out, so the recorded welcome is still owed) */ E.end(); E.goHome(); }
       return; }
     if (scripted) return;
     if (after) { if (!inRoom()) after = false; return; }   /* his mind went quiet part-way: he does not greet twice */
@@ -185,8 +185,10 @@ export default async function ({ env, host, place, people, voice, food, player, 
   /* ---- behind the counter ---- */
   const carryPos = [0.2, 1.02, 0.3];
   const _pm = new V();
-  async function setDown(obj, x, y, z, spec) { palmAt(W, 'R', spec, x, y, z, _pm); W.reach('R', _pm.x, _pm.y, _pm.z); await W.until(() => W.hand.R.near, 1.2); W.hold('R', null); obj.position.set(x, y, z); obj.rotation.set(0, W.th + 0.5, 0); await W.wait(0.25); W.drop('R'); }
-  async function pickUp(obj, spec) { palmAt(W, 'R', spec, obj.position.x, obj.position.y, obj.position.z, _pm); W.reach('R', _pm.x, _pm.y, _pm.z); await W.until(() => W.hand.R.near, 1.2); await W.wait(0.15); W.hold('R', obj, spec); W.carry('R', carryPos[0], carryPos[1], carryPos[2]); await W.wait(0.6); }
+  /* she bends to what is further off than an arm's length, as anyone does over a table */
+  const lean = (x, z) => { W.bend = Math.max(0, Math.min(0.8, (Math.hypot(x - W.pos.x, z - W.pos.z) - 0.32) * 1.5)); };
+  async function setDown(obj, x, y, z, spec) { lean(x, z); palmAt(W, 'R', spec, x, y, z, _pm); W.reach('R', _pm.x, _pm.y, _pm.z); await W.until(() => W.hand.R.near, 1.2); W.hold('R', null); obj.position.set(x, y, z); obj.rotation.set(0, W.th + 0.5, 0); await W.wait(0.25); W.bend = 0; W.drop('R'); }
+  async function pickUp(obj, spec, stay) { lean(obj.position.x, obj.position.z); palmAt(W, 'R', spec, obj.position.x, obj.position.y, obj.position.z, _pm); W.reach('R', _pm.x, _pm.y, _pm.z); await W.until(() => W.hand.R.near, 1.2); await W.wait(0.15); W.hold('R', obj, spec); if (!stay) W.bend = 0; W.carry('R', carryPos[0], carryPos[1], carryPos[2]); await W.wait(0.6); }
   /* ---- her own mind: she is told she runs the counter and what is going on; what she says, and whether she starts making something
      the visitor has asked for in words, is hers to decide. With no mind she says her recorded lines. ---- */
   const WCARD = { name: 'Meera', age: 26, job: 'the one who makes the coffee, the burgers and the pizza behind the counter', place: 'the cafe on the ground floor of the Build building', nature: 'You are quick, cheerful and proud of your coffee.',
@@ -202,7 +204,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     if (wBusy) return; wBusy = true;
     try { const u = Object.assign(wNow(), { happening: 'The visitor at the counter says to you: "' + text.replace(/"/g, "'") + '"' + (order || ready || life.carry ? ' (You cannot start another order just now.)' : '') });
       let d = await wmind().think(u); if (!d && brain.why === 'cap') { await W.wait(6); d = await wmind().think(u); }
-      if (!alive) return; if (!d) { caption('', 'No answer just now.', 3); return; }
+      if (!alive) return; if (!d) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; }
       eyes(W); if (d.say) { bar.line('Meera', d.say); W.talking = true; const was = W.loop; if (!order) W.loop = 'talk'; await aloud('Meera', d.say, true); if (!order) W.loop = was === 'talk' ? 'idle' : was; W.talking = false; }
       if (d.action && !order && !ready && !life.carry) { const z = ZONES.find((x) => 'make_' + x.kind === d.action); if (z) { order = z; order.told = true; } }
     } finally { wBusy = false; } }
@@ -211,17 +213,19 @@ export default async function ({ env, host, place, people, voice, food, player, 
 
   /* ---- out on the floor: what was ordered goes to the table of whoever has sat down; what is left behind is cleared and the table wiped ---- */
   const OUT = [[AX, fy, 0.8], [0.7, fy, 0.9]], left = [], N = 5; let satT = 0, wasSat = false;
-  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.014, 0.13), new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 1 })); cloth.visible = false; G.add(cloth);
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.15, 6, 1, 5), new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 1 })); cloth.visible = false; G.add(cloth);
   const seatedHere = () => player.seated && inRoom();
   const hand = (r, n = N) => life.give({ kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n, bite: (lf) => { if (r.kind === 'coffee') r.main.setLevel(lf / N); else { r.fd.setEaten(1 - lf / N); if (lf <= 0) r.fd.group.visible = false; } } });
   /* somewhere to stand within reach of (x, z), clear of the visitor, and the way to it from the end of the counter */
   function standBy(x, z) { let best = null; for (const r of [0.6, 0.75, 0.9]) { for (let i = 0; i < 8; i++) { const a = i * PI / 4, sx = x + Math.sin(a) * r, sz = z + Math.cos(a) * r; if (Math.hypot(sx - pl.x, sz - pl.z) < 0.55 || !E.clear(sx, sz, fy)) continue; const f = E.find(OUT[1][0], fy, OUT[1][2], sx, fy, sz, 2500); if (f && (!best || f.length < best.length)) best = f; } if (best) return best; } return null; }
+  /* the last step up to a table: as near to (x, z) as the floor allows, on the line she is already on */
+  async function closer(x, z) { const dx = W.pos.x - x, dz = W.pos.z - z, d = Math.hypot(dx, dz); if (d < 0.62) return; for (const r of [0.5, 0.58, 0.66, 0.74]) { if (r >= d - 0.05) break; const sx = x + dx / d * r, sz = z + dz / d * r; if (Math.hypot(sx - pl.x, sz - pl.z) < 0.55 || !E.clear(sx, sz, fy)) continue; await W.go([[sx, fy, sz]]); return; } }
   const outFrom = () => (W.pos.x > 1.75 ? [[AX, fy, W.pos.z], OUT[0], OUT[1]] : []);
-  async function backBehind() { W.look = null; if (W.pos.x < 1.75) { const f = E.find(W.pos.x, fy, W.pos.z, OUT[1][0], fy, OUT[1][2], 2500) || [OUT[1]]; await W.go(f.concat([OUT[0], [AX, fy, -1.0]])); } await W.turn(-PI / 2); }
+  async function backBehind() { W.look = null; W.bend = 0; cloth.visible = false; if (W.pos.x < 1.75) { const f = E.find(W.pos.x, fy, W.pos.z, OUT[1][0], fy, OUT[1][2], 2500) || [OUT[1]]; await W.go(f.concat([OUT[0], [AX, fy, -1.0]])); } await W.turn(-PI / 2); }
   /* she has it in her hand: round the counter to his table, set down in front of him. false if there is no way (then it goes on the counter) */
   async function toTable(r, spec) {
     const tb = life.table(r.kind); if (!tb) return false; const q = host.worldToLocal(_w.set(tb.x, tb.tab != null ? tb.tab : player.w.y + 0.62, tb.z)).clone(), way = standBy(q.x, q.z); if (!way) return false;
-    await W.go(outFrom().concat(way)); if (!alive) return true;
+    await W.go(outFrom().concat(way)); await closer(q.x, q.z); if (!alive) return true;
     if (!seatedHere()) { /* he has got up meanwhile: back to the counter with it */ await backBehind(); await W.go([[1.99, fy, -1.9]]); await W.turn(-PI / 2); await setDown(r.main.group, 1.43, TOP, -1.9, spec); ready = { kind: r.kind, main: r.main, fd: r.fd, z: -1.9 }; return true; }
     const t2 = life.table(r.kind), p = t2 ? host.worldToLocal(_w.set(t2.x, t2.tab != null ? t2.tab : player.w.y + 0.62, t2.z)).clone() : q;
     await W.turn(Math.atan2(p.x - W.pos.x, p.z - W.pos.z)); eyes(W); await setDown(r.main.group, p.x, p.y, p.z, spec);
@@ -235,10 +239,13 @@ export default async function ({ env, host, place, people, voice, food, player, 
   async function clearUp(x) {
     const spec = x.kind === 'coffee' ? HOLD.cup : HOLD.plate, p = x.main.position;
     if (x.bar) { await W.go([[1.99, fy, p.z]]); await W.turn(-PI / 2); }
-    else { const way = standBy(p.x, p.z); if (!way) { x.t = -30; return; } await W.go(outFrom().concat(way)); await W.turn(Math.atan2(p.x - W.pos.x, p.z - W.pos.z)); }
+    else { const way = standBy(p.x, p.z); if (!way) { x.t = -30; return; } await W.go(outFrom().concat(way)); await closer(p.x, p.z); await W.turn(Math.atan2(p.x - W.pos.x, p.z - W.pos.z)); }
     if (x.food && x.food.parent !== x.main) x.main.attach(x.food);
-    W.look = p.clone(); const tx = p.x, ty = p.y, tz = p.z; await pickUp(x.main, spec);
-    if (!x.bar) { /* a cloth over where it stood */ cloth.visible = true; for (let i = 0; i < 7; i++) { const a = i * 1.1, cx = tx + Math.sin(a) * 0.13, cz = tz + Math.cos(a * 0.8) * 0.1; cloth.position.set(cx, ty + 0.008, cz); cloth.rotation.y = W.th + a * 0.2; W.reach('L', cx, ty + 0.05, cz); await W.wait(0.38); } cloth.visible = false; W.drop('L'); await W.wait(0.2); }
+    W.look = p.clone(); const tx = p.x, ty = p.y, tz = p.z; await pickUp(x.main, spec, !x.bar);
+    if (!x.bar) { /* a cloth over where it stood: she bends to it, and the cloth is under her hand (it goes where the hand really is, never by itself) */
+      lean(tx, tz); W.reach('L', tx, ty + 0.05, tz); await W.until(() => W.hand.L.near, 1.0); await W.wait(0.3);
+      for (let i = 0; i < 16; i++) { const a = i * 0.5, cx = tx + Math.sin(a) * 0.13, cz = tz + Math.cos(a * 0.8) * 0.1; W.reach('L', cx, ty + 0.05, cz); for (let n = 0; n < 4; n++) { await W.wait(0.045); palmOf(W.rig, 'L', _pm); G.worldToLocal(_pm); if (Math.hypot(_pm.x - tx, _pm.z - tz) < 0.34 && Math.abs(_pm.y - ty) < 0.16) { cloth.visible = true; cloth.position.set(_pm.x, ty + 0.007, _pm.z); cloth.rotation.y = W.th + a * 0.2; } else cloth.visible = false; } }
+      cloth.visible = false; W.bend = 0; W.drop('L'); await W.wait(0.35); }
     left.splice(left.indexOf(x), 1); await backBehind();
     /* onto the back bar, out of the way; then it is gone to the wash */
     await W.go([[AX, fy, -0.55]]); await W.turn(PI / 2); await setDown(x.main, 2.6, BAR, -0.55, spec); junk.push({ t: 4, objs: [x.main] }); await W.wait(0.3); await W.turn(-PI / 2);
@@ -292,7 +299,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     main.group.position.set(pl.x, fy + 1, pl.z); hand({ kind, main, fd }, lf); }
 
   return {
-    dbg: { M, W, A, B, eats, esp, grill, oven, G, E, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; } },
+    dbg: { M, W, A, B, eats, esp, grill, oven, G, E, get wiping() { return cloth.visible; }, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; } },
     tick(dt) {
       t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
       for (const e of eats) e.tick(dt);
@@ -307,7 +314,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
       /* getting up from a finished plate or an empty cup, he leaves it on the table */
       if (wasSat && !player.seated && life.carry && life.carry.tab != null && life.carry.eat.left <= 0) leaveOnTable(); wasSat = player.seated;
       if (cards.isOpen && !atBar()) cards.close();
-      if (brain.ready && atCounter() && !player.seated) { host.localToWorld(_gw.set(W.pos.x, fy, W.pos.z)); bar.offer(WB, Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) - 0.8, _gw.x, _gw.z); }
+      if ((brain.ready || brain.badKey) && atCounter() && !player.seated) { host.localToWorld(_gw.set(W.pos.x, fy, W.pos.z)); bar.offer(WB, Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) - 0.8, _gw.x, _gw.z); }
       guestTalk();
     },
     alts() { const c = life.carry; return c && player.seated && c.tab != null && inRoom() ? [{ key: 'Q', label: c.kind === 'coffee' ? 'Leave the cup on the table' : 'Leave the plate on the table', run: leaveOnTable }] : []; },

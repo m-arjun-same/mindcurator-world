@@ -23,6 +23,16 @@ try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof 
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} mark(); };
 
 const stamps = []; let spent = 0, coolUntil = 0, lastWhy = '', lastSize = 0;
+/* Groq refused the key itself (401 / 403): no further calls are made with it; the people go back to their reflexes and recorded
+   routines, and the visitor is told so in plain words until a new key is saved or a test passes */
+let badKey = false; export const KEYMSG = 'Your Groq key was rejected. Paste a new one in Brains.';
+/* a notice of its own at the top of the picture (a recorded greeting would write over a line under it); a click opens the panel */
+let note = null, noteT = 0;
+function notice() { style(); if (!note) { note = document.createElement('button'); note.type = 'button'; note.id = 'aik'; note.textContent = KEYMSG; note.onclick = () => { note.hidden = true; show(true); }; document.body.appendChild(note); } note.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { if (note) note.hidden = true; }, 14000); }
+function refused() { if (badKey) return; badKey = true; lastWhy = 'key'; mark(); noteKey(); notice(); }
+function accepted() { if (note) note.hidden = true; if (!badKey) return; badKey = false; lastWhy = ''; coolUntil = 0; mark(); noteKey(); }
+/* what to put under the picture when someone spoken to cannot answer */
+export const noAnswer = () => { if (badKey) notice(); return badKey ? KEYMSG : 'No answer just now.'; };
 const lim = { tpm: 0, left: -1, until: 0, rleft: -1, runtil: 0 };   /* what Groq itself says is left this minute, when it tells (its x-ratelimit headers) */
 const secs = (v) => { if (!v) return 0; const m = String(v).match(/^(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?(?:([\d.]+)ms)?$/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) + (+m[4] || 0) / 1000 : parseFloat(v) || 0; };
 const now = () => performance.now() / 1000;
@@ -45,7 +55,8 @@ function parse(text) {
 }
 
 export const brain = {
-  get ready() { return cfg.on && (!!relay || !!cfg.key) && now() >= coolUntil && spent < BUDGET; },
+  get ready() { return cfg.on && !badKey && (!!relay || !!cfg.key) && now() >= coolUntil && spent < BUDGET; },
+  get badKey() { return badKey; },
   get on() { return cfg.on && (!!relay || !!cfg.key); },
   get why() { return lastWhy; }, get spent() { return spent; }, log,
   /* may a call be made this moment? Answering someone who was spoken to comes first: anything else (a greeting, a thought of
@@ -59,10 +70,12 @@ export const brain = {
   get idle() { return cfg.idle; }, get size() { return lastSize; }, lim,
   /* ask for one decision. messages: [{ role, content }]. Resolves the object, or null (lastWhy says why: off, cap, limit, error, bad). */
   async decide(who, messages, max = 220, pri = true) {
+    if (badKey) { lastWhy = 'key'; return null; }
     if (!brain.ready) { lastWhy = brain.on && spent < BUDGET ? 'limit' : 'off'; return null; }
     if (!brain.room(pri)) { lastWhy = 'cap'; return null; }
     { let n = 0; for (const m of messages) n += m.content.length; stamps.push([now(), n / 3.6 + 110]); } spent++;
     const r = await post(messages, max);
+    if (r.status === 401 || r.status === 403) { log.push({ who, fail: r.status }); refused(); return null; }
     if (!r.ok) { coolUntil = now() + (r.status === 429 ? (r.after ? Math.min(900, Math.max(2, r.after + 1)) : Math.max(COOL_LIMIT / 3, brain.wait)) : COOL_FAIL); lastWhy = r.status === 429 ? 'limit' : 'error'; log.push({ who, fail: r.status }); mark(); return null; }
     const o = parse(r.text); if (!o) { lastWhy = 'bad'; log.push({ who, bad: r.text.slice(0, 160) }); return null; }
     lastWhy = ''; log.push({ who, d: o }); if (log.length > 200) log.shift(); return o;
@@ -97,7 +110,8 @@ let styled = false;
 function style() {
   if (styled) return; styled = true; const st = document.createElement('style');
   st.textContent =
-    '#aib{position:relative}#aib i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:7px;vertical-align:middle;background:rgba(255,255,255,.25)}#aib.on i{background:#c9a36a;box-shadow:0 0 8px rgba(201,163,106,.8)}#aib.cool i{background:#b0503c}' +
+    '#aib{position:relative}#aib i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:7px;vertical-align:middle;background:rgba(255,255,255,.25)}#aib.on i{background:#c9a36a;box-shadow:0 0 8px rgba(201,163,106,.8)}#aib.cool i{background:#b0503c}#aib.bad i{background:#e0563c;box-shadow:0 0 8px rgba(224,86,60,.9)}#ait.nokey input{border-color:#e08a72;cursor:pointer}#ait.nokey input::placeholder{color:#f0b9a8}#ait.nokey button{display:none}' +
+    '#aik{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:36;max-width:92vw;box-sizing:border-box;padding:11px 16px;background:rgba(14,15,18,.93);border:1px solid #e08a72;color:#f6d9cf;font:400 14px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;cursor:pointer;border-radius:0}#aik[hidden]{display:none}@media (max-width:700px){#aik{top:112px;width:92vw;font-size:13.5px}}' +
     '#aip{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,7,9,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#f2f0ea}#aip[hidden]{display:none}' +
     '#aip .bx{width:min(440px,92vw);max-height:92vh;overflow:auto;box-sizing:border-box;padding:26px 26px 22px;background:rgba(14,15,18,.94);border:1px solid rgba(255,255,255,.16)}' +
     '#aip h2{font-weight:300;font-size:26px;letter-spacing:-.02em;margin:0 0 8px}#aip p{font-size:13.5px;line-height:1.5;color:rgba(242,240,234,.66);margin:0 0 14px}' +
@@ -119,7 +133,7 @@ function style() {
 
 /* ---------------- the panel: the key, a test, the model, on and off ---------------- */
 let panel = null, btn = null;
-function mark() { if (!btn) return; btn.classList.toggle('on', brain.on); btn.classList.toggle('cool', brain.on && !brain.ready); btn.title = brain.on ? (brain.wait > 0.5 ? 'AI brains resting, back in ' + fmtWait(brain.wait) : brain.ready ? 'AI brains on' : 'AI brains resting') : 'AI brains off'; }
+function mark() { if (!btn) return; btn.classList.toggle('on', brain.on); btn.classList.toggle('cool', brain.on && !brain.ready); btn.classList.toggle('bad', badKey); btn.title = badKey ? KEYMSG : brain.on ? (brain.wait > 0.5 ? 'AI brains resting, back in ' + fmtWait(brain.wait) : brain.ready ? 'AI brains on' : 'AI brains resting') : 'AI brains off'; }
 function build() {
   style(); panel = document.createElement('div'); panel.id = 'aip'; panel.hidden = true;
   panel.innerHTML = '<div class="bx" role="dialog" aria-label="AI brains"><button class="x" type="button" id="aipx">Close</button><h2>AI brains</h2>' +
@@ -139,24 +153,24 @@ function build() {
   $('aipi').onchange = () => { cfg.idle = $('aipi').checked; save(); };
   $('aipo').onchange = () => { cfg.on = $('aipo').checked; save(); st(cfg.on ? (brain.on ? 'Brains on.' : 'On. Add a key to wake them.') : 'Brains off. The people follow their recorded routines.'); };
   if (!relay) {
-    $('aips').onclick = () => { const v = $('aipk').value.trim(); if (!v) return st('Paste a key first.', true); cfg.key = v; $('aipk').value = ''; $('aipk').placeholder = 'A key is saved in this browser'; coolUntil = 0; save(); st('Saved in this browser.'); };
-    $('aipr').onclick = () => { cfg.key = ''; $('aipk').value = ''; $('aipk').placeholder = 'Paste the key'; save(); st('Key removed from this browser.'); };
+    $('aips').onclick = () => { const v = $('aipk').value.trim(); if (!v) return st('Paste a key first.', true); cfg.key = v; $('aipk').value = ''; $('aipk').placeholder = 'A key is saved in this browser'; coolUntil = 0; accepted(); save(); st('Saved in this browser.'); };
+    $('aipr').onclick = () => { cfg.key = ''; $('aipk').value = ''; $('aipk').placeholder = 'Paste the key'; accepted(); save(); st('Key removed from this browser.'); };
   }
   $('aipt').onclick = async () => {
     const typed = relay ? '' : $('aipk').value.trim(), key = typed || cfg.key; if (!relay && !key) return st('Paste a key first.', true);
     st('Testing\u2026'); const r = await post([{ role: 'user', content: 'Reply with the one word: ok' }], 8, key);
-    if (r.status === 200) { coolUntil = 0; st('Working.'); } else if (r.status === 401 || r.status === 403) st('Wrong key: Groq did not accept it.', true); else if (r.status === 429) { coolUntil = now() + (r.after ? Math.min(900, Math.max(2, r.after + 1)) : Math.max(COOL_LIMIT / 3, brain.wait)); st(status()); mark(); } else st('Could not reach Groq' + (r.status ? ' (' + r.status + ').' : '.'), true);
+    if (r.status === 200) { coolUntil = 0; if (!typed || typed === cfg.key) accepted(); st(typed && typed !== cfg.key ? 'Working. Press Save to keep it.' : 'Working.'); } else if (r.status === 401 || r.status === 403) { if (!typed || typed === cfg.key) refused(); st('Groq rejected this key. Paste a new one and press Save.', true); } else if (r.status === 429) { coolUntil = now() + (r.after ? Math.min(900, Math.max(2, r.after + 1)) : Math.max(COOL_LIMIT / 3, brain.wait)); st(status()); mark(); } else st('Could not reach Groq' + (r.status ? ' (' + r.status + ').' : '.'), true);
     mark();
   };
 }
 let stT = 0;
 const fmtWait = (w) => (w >= 90 ? Math.ceil(w / 60) + ' min' : Math.ceil(w) + ' s');
-function status() { if (!brain.on) return ''; if (spent >= BUDGET) return 'This visit\u2019s allowance of ' + BUDGET + ' calls is used up; recorded routines until the page is reloaded.'; const w = brain.wait;
+function status() { if (badKey) return KEYMSG.replace(' in Brains', ' here') + ' Until then the people follow their recorded routines.'; if (!brain.on) return ''; if (spent >= BUDGET) return 'This visit\u2019s allowance of ' + BUDGET + ' calls is used up; recorded routines until the page is reloaded.'; const w = brain.wait;
   return w > 0.5 ? 'Resting, back in ' + fmtWait(w) + ': Groq asked for a pause.' : 'Brains on.' + (lastSize ? ' Last call: ' + lastSize + ' tokens' + (lim.tpm ? ' of ' + lim.tpm + ' a minute' + (lim.left >= 0 && now() < lim.until ? ', ' + lim.left + ' left' : '') : '') + '.' : ''); }
 function show(on) {
   if (!panel) build(); panel.hidden = !on; if (!on) return;
   const $ = (id) => panel.querySelector('#' + id); $('aipm').value = cfg.model; $('aipo').checked = cfg.on; $('aipi').checked = cfg.idle; if ($('aipk')) { $('aipk').value = ''; $('aipk').placeholder = cfg.key ? 'A key is saved in this browser' : 'Paste the key'; }
-  $('aipst').textContent = status(); $('aipst').classList.remove('bad'); clearInterval(stT); stT = setInterval(() => { if (panel.hidden) return clearInterval(stT); const e = $('aipst'); if (brain.on && (brain.wait > 0.5 || /^Resting|^Brains on/.test(e.textContent))) { e.textContent = status(); e.classList.remove('bad'); } mark(); }, 500);
+  $('aipst').textContent = status(); $('aipst').classList.toggle('bad', badKey); clearInterval(stT); stT = setInterval(() => { if (panel.hidden) return clearInterval(stT); const e = $('aipst'); if (!badKey && brain.on && (brain.wait > 0.5 || /^Resting|^Brains on/.test(e.textContent))) { e.textContent = status(); e.classList.remove('bad'); } mark(); }, 500);
   window.dispatchEvent(new Event('blur'));   /* let go of any held walking key */
 }
 brain.panel = show;
@@ -170,22 +184,24 @@ export function mountBrains() {
    Nothing opens and nothing is taken over: walking goes on working until the line is clicked (or Enter / T pressed), and Esc
    or walking away lets go of it. Whoever is nearest hears what is typed or said. The last few lines can be looked back at. */
 let tbox = null, heard = null, cands = [], cur = null, lines = [];
+/* the talk line says it too: with a refused key it cannot be typed into, and a click on it opens the panel */
+function noteKey() { if (!tbox) return; const i = tbox.querySelector('input'); tbox.classList.toggle('nokey', badKey); i.readOnly = badKey; if (badKey) { i.value = ''; i.blur(); i.placeholder = KEYMSG; } else if (cur) i.placeholder = 'Say something to ' + cur.name + '\u2026'; }
 const fmtName = (n) => n.charAt(0).toUpperCase() + n.slice(1);
 function mkBar() {
   style(); tbox = document.createElement('div'); tbox.id = 'ait'; tbox.hidden = true;
   tbox.innerHTML = '<div class="lg" hidden></div><button type="button" class="hist" title="What was said" aria-label="What was said">\u22EF</button><input type="text" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="Say something"><button type="button" class="mic" hidden>Mic</button><button type="button" class="go">Say</button>';
   document.body.appendChild(tbox); const inp = tbox.querySelector('input'), lg = tbox.querySelector('.lg'), hb = tbox.querySelector('.hist');
-  const send = () => { const v = inp.value.trim(); if (!v || !cur) return; inp.value = ''; bar.line('You', v, true); cur.hear(v); };
+  const send = () => { if (badKey) return show(true); const v = inp.value.trim(); if (!v || !cur) return; inp.value = ''; bar.line('You', v, true); cur.hear(v); };
   /* nothing typed here reaches the world's own keys */
   for (const ev of ['keydown', 'keyup', 'keypress']) tbox.addEventListener(ev, (e) => { if (ev === 'keydown') { if (e.code === 'Escape') { inp.blur(); lg.hidden = true; hb.classList.remove('open'); } else if (e.key === 'Enter') send(); } e.stopPropagation(); });
-  inp.addEventListener('focus', () => window.dispatchEvent(new Event('blur')));   /* let go of any held walking key */
+  inp.addEventListener('focus', () => window.dispatchEvent(new Event('blur'))); inp.addEventListener('click', () => { if (badKey) { inp.blur(); show(true); } });   /* let go of any held walking key */
   tbox.querySelector('.go').onclick = send;
   hb.onclick = () => { lg.hidden = !lg.hidden; hb.classList.toggle('open', !lg.hidden); if (!lg.hidden) drawLog(); };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = tbox.querySelector('.mic');
   if (SR) { mic.hidden = false; let rec = null; mic.onclick = () => { if (rec) { try { rec.stop(); } catch (e) {} return; } try { rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onresult = (e) => { const t = e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript; if (t) { inp.value = t; send(); } }; rec.onend = rec.onerror = () => { rec = null; mic.classList.remove('rec'); }; mic.classList.add('rec'); rec.start(); } catch (e) { rec = null; mic.classList.remove('rec'); } }; }
   /* Enter or T, with the line not yet in hand, takes it up */
-  addEventListener('keydown', (e) => { if (!tbox || tbox.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); try { inp.focus({ preventScroll: true }); } catch (x) {} } }, true);
+  addEventListener('keydown', (e) => { if (!tbox || tbox.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); if (badKey) return show(true); try { inp.focus({ preventScroll: true }); } catch (x) {} } }, true);
 }
 function drawLog() { const lg = tbox.querySelector('.lg'); lg.textContent = ''; for (const l of lines.slice(-8)) { const p = document.createElement('p'); if (l.me) p.className = 'me'; const b = document.createElement('b'); b.textContent = l.name; p.appendChild(b); p.appendChild(document.createTextNode(l.text)); lg.appendChild(p); } if (!lines.length) lg.textContent = 'Nothing has been said yet.'; lg.scrollTop = lg.scrollHeight; }
 const view = [0, 0, 0, 1];
@@ -201,7 +217,7 @@ export const bar = {
     let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
     if (best === cur) return; cur = best;
     if (!cur) { if (tbox) { const a = document.activeElement; if (a && tbox.contains(a)) a.blur(); tbox.hidden = true; tbox.querySelector('.lg').hidden = true; tbox.querySelector('.hist').classList.remove('open'); } document.body.classList.remove('cantalk'); return; }
-    if (!tbox) mkBar(); tbox.hidden = false; document.body.classList.add('cantalk'); tbox.querySelector('input').placeholder = 'Say something to ' + cur.name + '\u2026';
+    if (!tbox) mkBar(); tbox.hidden = false; document.body.classList.add('cantalk'); tbox.querySelector('input').placeholder = badKey ? KEYMSG : 'Say something to ' + cur.name + '\u2026'; noteKey();
   }
 };
 

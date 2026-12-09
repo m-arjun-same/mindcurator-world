@@ -85,10 +85,17 @@ async function boot() {
     act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (life.act()) return; if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
   });
 
+  /* is a plot in front of his eyes: in the picture as it is now, or ahead of the car (or of him) within the haze */
+  const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere();
+  const sees = (lm) => { const c = env.camera; c.updateMatrixWorld(); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _sp.center.set(lm.x, 14, lm.z); _sp.radius = 34;
+    if (_fr.intersectsSphere(_sp) && c.position.distanceTo(_sp.center) < 900) return true;
+    const p = foot.active ? foot.st : drive.st, dx = lm.x - p.x, dz = lm.z - p.z, d = Math.hypot(dx, dz); return d < 520 && (d < 60 || (dx * Math.sin(p.th) + dz * Math.cos(p.th)) / d > 0.35); };
   await ui.reveal();
   W.state = 'start';
   /* the landmarks further out go up now, behind the start screen, nearest to where he is (or was, last visit) first */
-  W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await frame(); await frame(); });
+  W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await frame(); await frame(); }, sees);
+  /* the start holds a beat (a few seconds at most) while a landmark that would be seen from the driving seat is still going up */
+  ui.gate = () => !lms.inView;
   mountBrains();
   const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();

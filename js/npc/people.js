@@ -65,6 +65,22 @@ export function palmFor(it, side, th, lip, out) {
   if (it.grip === 'under') return out.copy(lip).addScaledVector(_f, (it.lipR || 0) - 0.025).addScaledVector(UP, -(it.lipY || 0) - 0.012);
   return out.copy(lip).addScaledVector(_l, (side === 'R' ? -1 : 1) * ((it.r || 0.035) + 0.012)).addScaledVector(_hu, (it.mid || 0) - (it.lipY == null ? (it.mid || 0) : it.lipY)).addScaledVector(_hf, it.lipR || 0);
 }
+/* an empty hand at rest. The clips leave the fingers straight and spread like a glove on a board; a hand that holds nothing
+   hangs half closed, the fingers together. Laid over the clips each frame (w: 0..1, 0 puts back what
+   the clips gave). A clip that holds a bone still is not written again by the mixer, so what was added last frame is first taken off. */
+const _rq = new THREE.Quaternion(), _rb = new THREE.Vector3(), _rn = new THREE.Vector3(), _rf = new THREE.Vector3(), _rx = new THREE.Vector3();
+/* (the clips already half close the last three fingers; it is the first finger that stands out straight, and the spread) */
+const EASE = { Index: [0.34, 0.42, 0.26], Middle: [0.14, 0.16, 0.1], Ring: [0.08, 0.1, 0.08], Pinky: [0.05, 0.08, 0.06], Thumb: [0.1, 0.12, 0.12] };
+export function easeHand(rig, side, w) {
+  const B = rig.B, s = side === 'R' ? 'Right' : 'Left', memo = rig._ease || (rig._ease = new Map());
+  const put = []; for (const fn in EASE) for (let j = 1; j <= 3; j++) { const b = B[s + 'Hand' + fn + j]; if (!b) continue; let m = memo.get(b); if (!m) memo.set(b, m = { pre: b.quaternion.clone(), post: null });
+    if (m.post && Math.abs(b.quaternion.dot(m.post)) > 0.9999995) b.quaternion.copy(m.pre); else m.pre.copy(b.quaternion); m.post = null; put.push([b, fn, j, m]); }
+  if (w <= 0.002 || !put.length) return; rig[side][2].updateWorldMatrix(true, true); handAxes(rig, side, _rf, _rn);
+  for (const [b, fn, j, m] of put) { const next = B[s + 'Hand' + fn + (j + 1)]; if (!next) continue; b.getWorldPosition(_a); next.getWorldPosition(_rb); _rb.sub(_a).normalize();
+    if (j === 1 && fn !== 'Thumb') { /* together: the first joint is brought most of the way to the line of the hand, sideways only */ _rx.copy(_rf).addScaledVector(_rn, -_rf.dot(_rn) + _rb.dot(_rn)).normalize(); _d.crossVectors(_rb, _rx); const sn = _d.length(); if (sn > 1e-5) { _rq.setFromAxisAngle(_d.multiplyScalar(1 / sn), Math.asin(Math.min(1, sn)) * 0.55 * w); rotWorld(b, _rq); b.getWorldPosition(_a); next.getWorldPosition(_rb); _rb.sub(_a).normalize(); } }
+    /* closed: each joint turns towards the palm */
+    _d.crossVectors(_rb, fn === 'Thumb' ? _rx.copy(_rn).addScaledVector(_rf, 0.6).normalize() : _rn); if (_d.lengthSq() < 1e-8) continue; _rq.setFromAxisAngle(_d.normalize(), EASE[fn][j - 1] * w); rotWorld(b, _rq); m.post = (m.q || (m.q = new THREE.Quaternion())).copy(b.quaternion); }
+}
 /* it: { obj? (what is held; none: the hand only takes the shape), grip: 'wrap' (round a cup, a bun) | 'under' (a plate on the palm),
    r (from the palm to the thing's axis), mid (how far up its axis the palm is), tilt (tipped back to the mouth), yaw, curl (0..1) }.
    th: the holder's heading (world). w: 0..1 how much of it. */
@@ -137,7 +153,9 @@ export function createPeople(env) {
         const mt = o.material; mt.envMapIntensity = 0.55; mt.metalness = 0; if (mt.map) mt.map.anisotropy = env.aniso || 4;
         /* hair is cut out of a picture: blended at its edge it is a soft fringe, cut hard it is a saw */
         if (/hair/i.test(mt.name)) { mt.transparent = true; mt.alphaTest = 0.08; mt.depthWrite = true; }
-        else if (mt.transparent) mt.depthWrite = false; else mt.color.multiplyScalar(0.72); });
+        else if (mt.transparent) mt.depthWrite = false; else mt.color.multiplyScalar(0.72);
+        /* the cafe worker's apron ties and neck loop come off-white and thick, and read as white rings floating round her: dark webbing, like the apron */
+        if (name === 'cafe-worker-woman-26' && mt.name === 'Plain') { mt.color.setRGB(0.085, 0.085, 0.09); mt.roughness = 0.9; } });
       return m;
     });
     return m.ready;
@@ -155,7 +173,7 @@ export function createPeople(env) {
     const rig = rigOf(body), mixer = new THREE.AnimationMixer(body), hipK = hip(body) / refHip, A = {};
     const action = (name) => { if (A[name]) return A[name]; const src = clips[name]; if (!src) return null; const c = src.clone(); for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= hipK; } A[name] = mixer.clipAction(c); if (name === 'Sit idle') A[name].timeScale = SIT_PACE; return A[name]; };
     const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 2; blob.userData.ghost = true; blob.scale.set(0.85, 1, 0.85); o.host.add(blob); o.host.add(root);
-    const HB = [rig.B.Spine2, rig.B.Neck, rig.B.Head];
+    const HB = [rig.B.Spine2, rig.B.Neck, rig.B.Head, rig.B.Spine, rig.B.Spine1];
     const LOOPS = { idle: 'Idle', walk: 'Walk', sit: 'Sit idle', talk: 'Talk', talk2: 'Talk with gestures', phone: 'Phone call', text: 'Texting' }, w = {}, seed = Math.random() * 100;
     for (const key in LOOPS) { const a = action(LOOPS[key]); w[key] = 0; if (a) { a.play(); a.setEffectiveWeight(0); a.time = Math.random() * a.getClip().duration; } }
     w.idle = 1; if (A.Idle) A.Idle.timeScale = 0.85 + Math.random() * 0.3;
@@ -236,6 +254,9 @@ export function createPeople(env) {
         P._yaw = damp(P._yaw, yaw, 3.2, dt); P._pitch = damp(P._pitch, pitch, 3.2, dt);
         const hy = P.th + (P._hostYaw || 0); _c.set(Math.cos(hy), 0, -Math.sin(hy));
         headTurn(rig, P._yaw, -P._pitch, _c);
+        /* bent over something low in front of him (P.bend, radians): the back does it, as when wiping a table or reaching across one */
+        P._bend = damp(P._bend || 0, P.bend || 0, 4, dt); if (P._bend > 0.004) { for (const b of [rig.B.Spine, rig.B.Spine1]) if (b) { _q.setFromAxisAngle(_c, P._bend * 0.5); rotWorld(b, _q); } }
+        for (const side of ['R', 'L']) easeHand(rig, side, P.held[side] ? 0 : 1);
         for (const side of ['R', 'L']) { const h = P.hand[side]; h.w = damp(h.w, h.on ? 1 : 0, h.on ? 5 : 4, dt); if (h.w > 0.002) { /* the point reached for glides to where it is asked to be: no hand jumps */
           if (!h.s) { h.s = h.p.clone(); h.srel = h.rel; }
           else if (h.srel !== h.rel) { const c = Math.cos(P.th), sn = Math.sin(P.th); h.srel = h.rel;      /* from a place in the room to a place that goes with him, or back */

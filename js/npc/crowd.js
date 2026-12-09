@@ -6,7 +6,7 @@
    has begun, not with the page. */
 import * as THREE from 'three';
 import { CANCEL, handFrame } from './people.js';
-import { brain, mind, speak as aloud, caption, bar } from './brain.js';
+import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js';
 
 const Y = 0.15, STEP = 2.5, A0 = 30.5, A1 = 322;
 const ARMS = [[-1, 0], [1, 0], [0, 1]];
@@ -158,7 +158,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     try { W.m = W.m || mind(card(W)); const d0 = window.MCW && MCW.day, say = { time: d0 ? d0.time : '', happening: 'A stranger stops you in the street and says to you: "' + text.replace(/"/g, "'") + '"' };
       let d = await W.m.think(say); if (!d && brain.why === 'cap') { await P.wait(6); d = await W.m.think(say); }
       if (W.P !== P || !W.chat) return;
-      if (!d) { caption('', 'No answer just now.', 3); return; }
+      if (!d) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; }
       if (d.gesture === 'wave') P.once('Wave').catch(() => {}); else if (d.gesture === 'point') P.once('Point').catch(() => {});
       if (d.say) { P.loop = d.gesture === 'talk_with_hands' && P.has('Talk with gestures') ? 'talk2' : P.has('Talk') ? 'talk' : 'idle'; bar.line(who(W).name, d.say); await aloud(who(W).name, d.say, woman(W)); if (W.P === P) P.loop = 'idle'; }
       if (d.action === 'walk_on') release(W);

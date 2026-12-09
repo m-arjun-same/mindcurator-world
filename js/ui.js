@@ -138,8 +138,9 @@ export function createUI() {
   /* ---------- start: hold to start ---------- */
   api.start = (onGo, onPage) => {
     const el = $('start'), ig = $('ignite'), bar = $('ignbar'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
-    let hold = 0, down = false, done = false, last = performance.now();
+    let hold = 0, down = false, done = false, last = performance.now(), gateT = 0;
     const tick = (now) => { if (done) return; const dt = (now - last) / 1000; last = now; hold = Math.max(0, Math.min(1, hold + (down ? dt / 0.9 : -dt / 0.35))); bar.style.transform = 'scaleX(' + hold + ')'; ig.classList.toggle('held', down);
+      if (hold >= 1 && api.gate && !api.gate() && (gateT = gateT || now) && now - gateT < 6000) { hold = 1; ig.classList.add('wait'); const sp = ig.querySelector('span'); if (sp && sp.textContent !== 'One moment\u2026') { sp.dataset.was = sp.textContent; sp.textContent = 'One moment\u2026'; } requestAnimationFrame(tick); return; }
       if (hold >= 1) { done = true; el.classList.remove('on'); el.classList.add('gone'); setTimeout(() => { el.hidden = true; }, 900); onGo(); return; } requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     const press = (e) => { down = true; if (e && e.cancelable) e.preventDefault(); }, lift = () => { down = false; };

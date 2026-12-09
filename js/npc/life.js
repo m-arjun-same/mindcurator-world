@@ -5,7 +5,7 @@
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
 import { bar, hush } from './brain.js';
 import * as THREE from 'three';
-import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, CANCEL } from './people.js';
+import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL } from './people.js';
 import { mouthfuls, HOLD } from './acts.js';
 export { mouthfuls };
 import { createVoice } from './voice.js';
@@ -105,6 +105,8 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
       if (f.active) player.w.set(f.st.x, f.st.y, f.st.z); else player.w.set(ctx.drive.st.x, 0, ctx.drive.st.z);
       if (f.who.real && prRoot !== f.who.group.children[0]) { prRoot = f.who.group.children[0]; pr = rigOf(prRoot); } player.rig = f.who.real ? pr : null;
+      /* his empty hands hang eased, not flat and spread (a hand that holds something is shaped by what it holds) */
+      if (player.rig && f.active) { const full = !!carry; easeHand(player.rig, 'R', full ? 0 : 1); easeHand(player.rig, 'L', full ? 0 : 1); }
       /* the place whose inside stands: bring its life; any other: let it go */
       let want = null; for (const p of ctx.places.list) if (p.it && SCENES[p.id]) { want = p; break; }
       if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); { const sb = document.getElementById('mcw-sub'); if (sb) sb.textContent = ''; }   /* and the words themselves go, so nothing of the last place can show in the next */ }
