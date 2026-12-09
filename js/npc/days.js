@@ -14,8 +14,8 @@ export const FLATS = {
 };
 const BY = {}; for (const n in FLATS) { FLATS[n].flat = +n; BY[FLATS[n].name] = FLATS[n]; }
 const WAY = 0.75;
-/* the homes are not opened to everyone yet: the page asks for them with ?flats */
-export const HOMES = typeof location !== 'undefined' && /[?&]flats\b/.test(location.search);
+/* the Residences stand and the four of the Build building keep their hours, unless the page is asked for without them (?noflats) */
+export const HOMES = typeof location === 'undefined' || !/[?&]noflats\b/.test(location.search);
 const hour = () => (typeof window !== 'undefined' && window.MCW && MCW.day ? MCW.day.hour : 12);
 const within = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
 

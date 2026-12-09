@@ -8,6 +8,7 @@ import { roadSD } from '../city.js';
 import { days, FLATS } from './days.js';
 import { FL, B } from '../flats.js';
 import { team } from '../team.js';
+import { tags } from './tags.js';
 
 const V = THREE.Vector3, SEE = 95, GONE = 130;
 
@@ -32,7 +33,7 @@ export function createCommute(env, { people, player, places, solids, life }) {
     get path() { return path || (path = way()); }, get walked() { return walked; }, live,
     /* where on the way someone is just now: { x, z } in the world, or null if they are not walking */
     where(name) { const a = days.at(name); if (!path || (a.s !== 'going' && a.s !== 'coming')) return null; const q = at(a.s === 'going' ? a.k : 1 - a.k).p; return { x: q[0], z: q[2] }; },
-    update(dt) { for (const n in live) if (live[n].P) live[n].P.tick(dt);
+    update(dt) { for (const n in live) { const P = live[n].P; if (!P) continue; P.tick(dt); tags.at(n, P.pos.x, P.pos.y + (P.height || 1.72) + 0.07, P.pos.z, { where: live[n].s === 'going' ? 'walking to the Build building' : 'walking home to the Residences' }); }
       scan -= dt; if (scan > 0) return; scan = 0.5; if (!path && !(path = way())) return;
       const day = window.MCW && MCW.day, perHour = day && day.hour >= 6.5 && day.hour < 19 ? 60 : 20;
       for (const n in FLATS) { const who = FLATS[n], name = who.name, a = days.at(name), on = (a.s === 'going' || a.s === 'coming') && !team.has(name) && !(life.company.who && life.company.who.name === name), w = live[name];
