@@ -112,13 +112,20 @@ export default async function ({ env, host, place, people, voice, food, player, 
     g.who = { name: g.name, hear: (text) => { if (g.busy) return; g.busy = true; g.m = g.m || mind(g.card); P.look = eye; caption(g.name, '\u2026', 8);
       g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'Someone ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ' says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; if (alive && d.action === 'follow_visitor') return comeAlong(g); }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
   /* called by name: he gets up and comes over (and is his company from then on); if the visitor already has company, he answers from his seat */
-  for (const g of guests) g.come = () => { if (g.out || g.gone) return; g.P.look = eye; if (life.company.who || dist(g.P) < 2.2) return 'Yes?'; run(() => comeAlong(g)); return 'Coming.'; };
+  for (const g of guests) g.come = () => { if (g.out || g.gone) return; g.P.look = eye; if (life.company.who || dist(g.P) < 2.2) return 'Yes?'; g.visit = { t: 0, n: bar.lines.length }; run(() => comeAlong(g)); return 'Coming.'; };
   /* invited along: what he has is put down, he gets up from the table, and from there he is the visitor's company; his cup or plate stays where it is, and so does his seat, until he is back */
   /* a guest he took on earlier is at their post now, not at this table (one taken on just now finishes their coffee here first) */
   for (const g of guests) g.works = team.has(g.name);
   async function comeAlong(g) { const P = g.P, e = eats[guests.indexOf(g)]; if (g.out || life.company.has(g.id)) return; g.out = true; e.pin(0, 0); e.tick(0.016); P.drop('R'); P.drop('L'); P.look = eye; await P.wait(0.3); P.seated = false; if (P.has('Stand up')) await P.once('Stand up'); if (!alive) return;
     const w = host.localToWorld(new V(P.pos.x, P.pos.y, P.pos.z)), seatW = host.localToWorld(new V(g.at[0] + Math.sin(g.at[2]) * 1.3, fy, g.at[1] + Math.cos(g.at[2]) * 1.3)); g.m && g.m.forget && g.m.forget();
     await life.company.take({ id: g.id, name: g.name, model: g.model, height: g.height, card: Object.assign({}, g.card, { job: 'a guest who was having ' + g.has + ' at the cafe in the Build building (you do not work for the studio)', actions: {}, rule: '' }), at: { x: w.x, y: w.y, z: w.z, th: P.th + hostYaw }, back: () => seatW }); }
+  /* called over by name, he has come to talk, not to stay: when the talk is over (nothing said to him for a while, or someone else called) he goes back to his seat.
+     Asked along meanwhile ("come with me", "sit with me", a coffee, a walk), he is company like anyone invited. */
+  const ALONG = /\b(come with|come along|sit with|sit down|join me|follow|let'?s|walk with|drive|with me|stay)\b/i;
+  function visits(dt) { for (const g of guests) { const v = g.visit; if (!v) continue; if (!life.company.has(g.id)) { if (v.t > 3 && !g.out) g.visit = null; v.t += dt; continue; } v.t += dt;
+      for (; v.n < bar.lines.length; v.n++) { const l = bar.lines[v.n]; if (l.me) { v.q = 0; if (ALONG.test(l.text)) { g.visit = null; break; } } else if (l.name === g.name) v.q = 0; }
+      if (!g.visit) continue; v.q = (v.q || 0) + dt; const other = bar.pinned && bar.pinned !== g.name.toLowerCase();
+      if (v.t > 6 && (v.q > 28 || other) && !player.seated) { g.visit = null; life.company.release(other ? 'I will leave you to it.' : 'Well, I will get back to my ' + (g.has === 'a coffee' ? 'coffee' : 'lunch') + '. Good to talk.'); } } }
   function guestsOut() { for (const g of guests) { const o = life.company.has(g.id) || g.works || !days.there(g.name, 'build'); if (o === !!g.gone) continue; g.gone = o; g.P.show(!o); const i = guests.indexOf(g); let e = eats[i]; if (o) { e.pin(0, 0); e.tick(0.016); /* what they were having is left on the table, and Meera clears it like anything else left */ if (e.main) { left.push({ main: e.main, food: e.food || null, kind: e.kind, bar: false, t: 0 }); e.main = null; } } else { g.out = false; seat(g.P, g.at[0], g.at[1], g.at[2]); if (!e.main) e = eats[i] = eater(g.P, i ? 'burger' : 'coffee'); e.pin(null); } } }
   const _gw = new V();
   function guestTalk() { if (!brain.on || !player.on || Math.abs(pl.y - fy) > 0.7) return; for (const g of guests) { if (g.gone || g.out) continue; const P = g.P, x = P.pos.x - Math.sin(P.th) * 0.55, z = P.pos.z - Math.cos(P.th) * 0.55, d = Math.hypot(x - pl.x + (player.seated ? Math.sin(player.th - hostYaw) * 0.55 : 0), z - pl.z + (player.seated ? Math.cos(player.th - hostYaw) * 0.55 : 0)); if (d > 2.4) continue; host.localToWorld(_gw.set(x, fy, z)); bar.offer(g.who, d + 0.2, _gw.x, _gw.z); } }
@@ -377,7 +384,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     dbg: { nk, M, W, A, B, guests, eats, esp, grill, oven, G, E, get wiping() { return cloth.visible; }, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; }, set kind(k) { lastKind = k; } },
     tick(dt) {
       t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
-      guestsOut(); hours(); night(dt);
+      guestsOut(); hours(); night(dt); visits(dt);
       for (const e of eats) e.tick(dt);
       for (const p of all) if (p.root.visible) p.tick(dt);
       for (const r of rings) { _w.copy(r.p.pos); host.localToWorld(_w); r.c.x = _w.x; r.c.z = _w.z; r.c.off = r.p.seated || !r.p.root.visible; }

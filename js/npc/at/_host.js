@@ -11,6 +11,7 @@ import { FULL } from '../life.js';
 import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js';
 import { embody } from '../mindbody.js';
 import { lifts } from '../../lift.js';
+import { days } from '../days.js';
 
 const V = THREE.Vector3;
 
@@ -67,7 +68,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const CARD = (() => { const S = window.MC && MC.STEPS || [], n = S.findIndex((x) => x.slug === ID), st = S[n] || {}, F = window.MC && MC.FACTS || [], age = (mc.model.match(/-(\d\d)$/) || [])[1];
     return { name: NAME, age: age ? +age : 0, job: RECEP ? 'the receptionist' : 'the manager', place: 'the ' + (st.name || place.name || ID) + ' building' + (n >= 0 ? ' (step ' + (n + 1) + ' of ' + S.length + ': ' + st.full + ')' : ''),
       nature: 'You are friendly and unhurried, and good at putting people at ease.',
-      facts: F.concat((st.about || []).map((x) => String(x).slice(0, 200)), S.length ? ['The steps in order: ' + S.map((x) => x.name).join(', ') + '; each has its own building in this city.'] : [],
+      facts: F.concat(days.who(NAME) && days.works(NAME) === ID ? days.facts(NAME) : [], (st.about || []).map((x) => String(x).slice(0, 200)), S.length ? ['The steps in order: ' + S.map((x) => x.name).join(', ') + '; each has its own building in this city.'] : [],
         [ID === 'contact' ? 'What a project costs is talked about once the visitor gets in touch with the studio in one of the ways shown here.' : 'To start a project or to ask what one costs, the visitor should go to the Contact building.']) }; })();
   const E = embody({ id: ID + '.manager', role: 'Manager', whereTag: 'at the ' + (place.name || ID) + ' building', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, lift: LIFT ? ID : '-', seats: () => place.seats, seatUse, time: () => (clock ? clock.time : ''),
     here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < Math.max(16, (R[1] - R[0]) * 0.8), onHome: () => { M.turn(doorYaw).catch(() => {}); } });

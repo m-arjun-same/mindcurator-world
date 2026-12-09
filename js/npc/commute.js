@@ -36,7 +36,7 @@ export function createCommute(env, { people, player, places, solids, life }) {
     update(dt) { for (const n in live) { const P = live[n].P; if (!P) continue; P.tick(dt); tags.at(n, P.pos.x, P.pos.y + (P.height || 1.72) + 0.07, P.pos.z, { where: live[n].s === 'going' ? 'walking to the Build building' : 'walking home to the Residences' }); }
       scan -= dt; if (scan > 0) return; scan = 0.5; if (!path && !(path = way())) return;
       const day = window.MCW && MCW.day, perHour = day && day.hour >= 6.5 && day.hour < 19 ? 60 : 20;
-      for (const n in FLATS) { const who = FLATS[n], name = who.name, a = days.at(name), on = (a.s === 'going' || a.s === 'coming') && !team.has(name) && !(life.company.who && life.company.who.name === name), w = live[name];
+      for (const n in FLATS) { const who = FLATS[n], name = who.name, a = days.at(name), on = !who.far && (a.s === 'going' || a.s === 'coming') && !team.has(name) && !(life.company.who && life.company.who.name === name), w = live[name];
         if (!on) { if (w) drop(name); continue; }
         const k = a.s === 'going' ? a.k : 1 - a.k, q = at(k), d = Math.hypot(q.p[0] - player.w.x, q.p[2] - player.w.z);
         if (w) { if (d > GONE || w.s !== a.s) drop(name); continue; }
