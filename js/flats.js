@@ -161,7 +161,7 @@ async function buildBlock(env, D, lot) {
     for (const s of [-1, 1]) { K.bar('rail', V(s * (cw / 2 - 0.1), cy + 0.1, zf + cd - 0.2), V(s * (cw / 2 - 0.1), cy + 1.25, zf + 0.02), 0.028); K.box('rail', 0.12, 0.12, 0.03, s * (cw / 2 - 0.1), cy + 1.25, zf + 0.015); }
     for (const x of [-1.1, 0, 1.1]) { K.cyl('cope', 0.075, 0.075, 0.02, x, cy - 0.07, zf + 0.85, 18); K.cyl('lantern', 0.055, 0.055, 0.012, x, cy - 0.078, zf + 0.85, 16); }
     for (const s of [-1, 1]) { K.box('frame', 0.14, 0.34, 0.05, s * 1.3, B.F + 1.95, zf + 0.025); K.box('lantern', 0.1, 0.24, 0.07, s * 1.3, B.F + 1.95, zf + 0.085); K.box('frame', 0.16, 0.03, 0.14, s * 1.3, B.F + 2.1, zf + 0.07); }
-    const names = {}; for (const n in FLATS) names[n] = FLATS[n].name; const bell = FACE.bells(names); bell.position.set(1.3, B.F + 1.38, zf + 0.04); G.add(bell);
+    const names = {}; for (const n in FLATS) names[n] = FLATS[n].name + (FLATS[n].with ? ' & ' + FLATS[n].with : ''); const bell = FACE.bells(names); bell.position.set(1.3, B.F + 1.38, zf + 0.04); G.add(bell);
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.4), FACE.pool); pool.rotation.x = -Math.PI / 2; pool.position.set(0, B.F + 0.02, zf + 1.1); pool.userData.ghost = true; pool.renderOrder = 2; G.add(pool); }
   { const p = plaque(env, D.name, 2.6, 0.42, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.32, Z + 0.02); G.add(p); }
   K.done(G); G.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.ghost && !(o.material && o.material.transparent); o.receiveShadow = true; } });

@@ -16,6 +16,7 @@ export const OUTFITS = [
   { key: 'navy', name: 'Navy tee, stone jeans', line: 'Cotton jersey, bleached denim', shirt: 0x35466c, legs: 0xb5a88f },
   { key: 'charcoal', name: 'Charcoal tee, black jeans', line: 'Heavy cotton, black denim', shirt: 0x54575c, legs: 0x2a2c31 },
   { key: 'olive', name: 'Olive tee, dark indigo jeans', line: 'Garment-dyed cotton, raw denim', shirt: 0x767d58, legs: 0x303b5a },
-  { key: 'sky', name: 'Pale blue tee, grey jeans', line: 'Soft cotton, washed grey denim', shirt: 0xa9c0d6, legs: 0x6d7074 }
+  { key: 'sky', name: 'Pale blue tee, grey jeans', line: 'Soft cotton, washed grey denim', shirt: 0xa9c0d6, legs: 0x6d7074 },
+  { key: 'gym', name: 'Gym kit', line: 'Dark training tee, black track trousers', shirt: 0x2b2f36, legs: 0x1b1d21 }
 ];
 export const BARE = 'assets/char/driver-shorts.glb';   /* fetched only when he takes his clothes off; it has no clips of its own (the dressed body's move it) */

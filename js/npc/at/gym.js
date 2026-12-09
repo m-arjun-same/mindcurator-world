@@ -68,18 +68,18 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
   /* on a belt: step on, the belt comes up to speed, he walks or jogs for a while, slows it, steps off */
   async function onMill(r, m, v, secs) { const P = r.P; m.user = r.f.name; try {
       await P.go([[m.x - 1.3, y0, m.z], [m.x - 0.05, m.y, m.z]], 0.8); await P.turn(PI / 2); P.reach('R', m.x + 0.82, m.y + 0.98, m.z - 0.1); await P.wait(0.9); P.drop('R'); m.want = v; r.mill = m;
-      await P.wait(secs); P.reach('R', m.x + 0.82, m.y + 0.98, m.z - 0.1); await P.wait(0.7); m.want = 0; P.drop('R'); await P.until(() => m.v < 0.25, 8); r.mill = null; P.belt = 0; await P.wait(0.8);
+      for (let w = 0; w < secs && r.stay(); w += 4) await P.wait(4); P.reach('R', m.x + 0.82, m.y + 0.98, m.z - 0.1); await P.wait(0.7); m.want = 0; P.drop('R'); await P.until(() => m.v < 0.25, 8); r.mill = null; P.belt = 0; await P.wait(0.8);
       P._keep = true; await P.go([[m.x - 1.3, y0, m.z]], 0.7, true); } finally { m.user = null; m.want = 0; r.mill = null; if (r.P) r.P.belt = 0; } }
   /* the dumbbells: to the rack, a pair in the hands, back a step to face the mirror, sets of curls with a rest between */
   async function lift(r, sets) { const P = r.P, g = gym(), pair = g.pairs[1], [x, z] = GYM.lift[1]; if (pair.busy) return; pair.busy = r.f.name; try {
       await P.go([[x, y0, z], [x, y0, GYM.rack.z + 0.72]]); await P.turn(PI); P.bend = 0.35; pair.forEach((d, i) => P.reach(i ? 'R' : 'L', d.rest.x, d.rest.y + 0.03, d.rest.z + 0.05)); await P.wait(0.9);
       r.dumb = { pair, t: 0, k: 0, on: false }; pair.forEach((d, i) => P.hold(i ? 'R' : 'L', d.m, HOLD())); P.bend = 0; r.dumbTick(0); await P.wait(0.5); await P.go([[x, y0, z]], 0.6, true); await P.turn(PI);
-      for (let s = 0; s < sets && r.ok(); s++) { r.dumb.on = true; r.dumb.t = 0; await P.wait(3.3 * (5 + (s % 2)) - 0.4); r.dumb.on = false; await P.wait(5 + Math.random() * 4); }
+      for (let s = 0; s < sets && r.stay(); s++) { r.dumb.on = true; r.dumb.t = 0; await P.wait(3.3 * (5 + (s % 2)) - 0.4); r.dumb.on = false; await P.wait(5 + Math.random() * 4); }
       await P.go([[x, y0, GYM.rack.z + 0.72]], 0.7); await P.turn(PI); P.bend = 0.35; pair.forEach((d, i) => P.reach(i ? 'R' : 'L', d.rest.x, d.rest.y + 0.03, d.rest.z + 0.05)); await P.wait(0.9);
     } finally { r.dumb = null; if (r.P) { r.P.hold('R', null); r.P.hold('L', null); r.P.drop('R'); r.P.drop('L'); r.P.bend = 0; } pair.forEach((d) => d.home()); pair.busy = null; } await P.wait(0.5); await P.go([[x, y0, z]], 0.8, true); }
   /* on a mat: arms overhead, a lean to each side, a slow fold forward, and up again */
   async function stretch(r, i, rounds) { const P = r.P, [x, z] = GYM.mats[i]; try { await P.go([[x, y0, z - 1.3], [x, y0 + 0.02, z]]); await P.turn(0);
-      for (let n = 0; n < rounds && r.ok(); n++) { P.hand.R.rate = P.hand.L.rate = 2.6;
+      for (let n = 0; n < rounds && r.stay(); n++) { P.hand.R.rate = P.hand.L.rate = 2.6;
         P.carry('R', 0.16, 2.02, 0.06); P.carry('L', -0.16, 2.02, 0.06); await P.wait(4.5);
         P.carry('R', -0.22, 1.98, 0.02); P.carry('L', -0.42, 0.95, 0.05); await P.wait(4); P.carry('L', 0.22, 1.98, 0.02); P.carry('R', 0.42, 0.95, 0.05); await P.wait(4);
         P.bend = 1.25; P.carry('R', 0.14, 0.5, 0.42); P.carry('L', -0.14, 0.5, 0.42); await P.wait(6); P.bend = 0; P.drop('R'); P.drop('L'); await P.wait(3 + Math.random() * 2); }
@@ -94,7 +94,7 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
     if (!r.ok()) return; P.look = null; await P.go([[3.5, y0, -0.5], [2.2, ROOF, -0.5], [-0.35, ROOF, -0.2], [-0.8, ROOF, -1.5]]); drop(r); }
   function drop(r) { r.gen++; if (r.P) { r.P.dispose(); r.P = null; } r.spawned = false; r.dumb = null; r.mill = null; }
   function make(n) { const f = FLATS[n], r = who[f.name] = { n: +n, f, P: null, gen: 0, spawned: false, busy: false, dumb: null, mill: null };
-    r.ok = () => alive() && !!r.P; const g0 = () => r.gen;
+    r.ok = () => alive() && !!r.P; r.stay = () => r.ok() && here(f.name); const g0 = () => r.gen;
     r.dumbTick = (dt) => { const D = r.dumb, P = r.P; if (!D || !P) return; D.t += dt; D.k = clamp(D.k + (D.on ? dt : -dt) * 2, 0, 1);
       ['R', 'L'].forEach((side, i) => { const q = side === 'R' ? 1 : -1, c = curl(D.t + (i ? 1.65 : 0), 3.3) * D.k, a = -1.36 + c * 2.4, it = P.held[side]; P.hand[side].rate = 14;
         P.carry(side, q * (0.215 - 0.03 * c), 1.085 * P.height / 1.77 + Math.sin(a) * 0.3, -0.04 + Math.cos(a) * 0.3);
@@ -104,7 +104,7 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
     return r; }
   function update() { const up = player.on && pl.y > ROOF - 1.7, g = gym();
     for (const n in FLATS) { const f = FLATS[n]; if (!f.out.some((o) => o[2] === 'gym')) continue; const r = who[f.name] || make(n), on = up && g && here(f.name);
-      if (on && !r.spawned) { r.spawned = true; const gen = ++r.gen; people.spawn({ model: f.model, host: G, height: f.height }).then((P) => { if (!alive() || gen !== r.gen) { P.dispose(); return; } r.P = P; P.place(3.6 + (r.n % 2) * 0.8, y0, -0.5 + (r.n % 3) * 0.7, PI / 2); run(() => session(r)); }).catch(() => { r.spawned = false; }); }
+      if (on && !r.spawned) { r.spawned = true; const gen = ++r.gen; people.spawn({ model: f.model, host: G, height: f.height }).then((P) => { if (!alive() || gen !== r.gen) { P.dispose(); return; } r.P = P; if (inGym()) { P.place(-0.8, ROOF, -1.5, 0); run(async () => { await P.go([[-0.35, ROOF, -0.2], [2.2, ROOF, -0.5], [3.5, y0, -0.5]], 1.0); await session(r); }); } else { P.place(3.6 + (r.n % 2) * 0.8, y0, -0.5 + (r.n % 3) * 0.7, PI / 2); run(() => session(r)); } }).catch(() => { r.spawned = false; }); }
       else if (r.P && !up) drop(r); } }
 
   let scan = 0;

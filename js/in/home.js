@@ -19,10 +19,15 @@ export const SPOT = { fy,
   bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.97, fy + 0.462, 2.15] };
 
 
+/* a woven cloth for the sofa: warp and weft threads, a little uneven, drawn once and tiled every 12 cm */
+let _weave = null;
+function weave() { if (_weave) return _weave; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, 128, 128); let sd = 11; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const over = (i + j) % 2 === 0, v = Math.round((over ? 236 : 198) + (r() - 0.5) * 26); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; if (over) g.fillRect(i * 8 + 0.5, j * 8 + 1.5, 7, 5); else g.fillRect(i * 8 + 1.5, j * 8 + 0.5, 5, 7); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (_weave = t); }
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = H.C;
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakP: tint(M0.oak, 0xd9c7a8, 0.3), linen: std({ color: 0x8b8f8a, roughness: 0.96 }), cab: std({ color: 0x59625c, roughness: 0.62 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), cabIn: tint(M0.oak, 0xcdbb9d, 0.25), tvB: std({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 }),
+    oakP: tint(M0.oak, 0xd9c7a8, 0.3), linen: std({ color: 0x8b8f8a, roughness: 0.96 }), sofaF: std({ color: 0xb6a58c, roughness: 1, map: weave(), bumpMap: weave(), bumpScale: 0.6 }), sofaC: std({ color: 0x9c5a3e, roughness: 1, map: weave(), bumpMap: weave(), bumpScale: 0.6 }), cab: std({ color: 0x59625c, roughness: 0.62 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), cabIn: tint(M0.oak, 0xcdbb9d, 0.25), tvB: std({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 }),
     worktop: tint(M0.stone, 0xe9e6df, 0.5, { roughness: 0.3 }), chrome: std({ color: 0xd4d7da, metalness: 1, roughness: 0.14 }), inox: std({ color: 0xa9adb1, metalness: 1, roughness: 0.34 }),
     enamel: std({ color: 0xf3f2ee, roughness: 0.16, metalness: 0.02, side: THREE.DoubleSide }), tileW: std({ color: 0xe8e9e6, roughness: 0.28 }), grout: std({ color: 0xb9bbb8, roughness: 0.9 }),
     frost: std({ color: 0xe6ecee, roughness: 0.6, transparent: true, opacity: 0.8, side: THREE.DoubleSide }), mirror: std({ color: 0xdfe5e8, metalness: 1, roughness: 0.03, envMapIntensity: 1.4 }),
@@ -33,7 +38,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   OUTFITS.forEach((o, i) => { M['wS' + i] = mk(new THREE.MeshStandardMaterial({ color: o.shirt, roughness: 0.95 })); M['wL' + i] = mk(new THREE.MeshStandardMaterial({ color: o.legs, roughness: 0.9 })); });
   own.forEach(noSun);
   const K = kit(M), L = fittings(env, K, G, mk);
-  const F = furniture(K, seats, { fabric: 'linen', base: 'steel', wood: 'oakP', leg: 'steel', hide: 'hide' });
+  const F = furniture(K, seats, { fabric: 'sofaF', accent: 'sofaC', fine: true, base: 'steel', wood: 'oakP', leg: 'steel', hide: 'hide' });
   const x0 = H.x0 + H.T, x1 = H.x1 - H.T, z0 = H.z0 + H.T, z1 = H.z1 - H.T, xi = H.xi, zi = H.zi;
 
   /* ================= the kitchen: a run of units along the back wall ================= */
