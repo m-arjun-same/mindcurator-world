@@ -10,6 +10,7 @@
 
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
+import { team } from '../team.js';
 import { subtitle } from './voice.js';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
@@ -226,8 +227,14 @@ export const bar = {
    The words are the owner's own: "you are a human being; act as the manager of this building". What they do with that is theirs.
    Keeps the last exchanges; think(perception) resolves a cleaned decision { thought, say, action, target, gesture, face } or null. */
 export function mind(card) {
+  /* who they are to him: the studio's own people know the founder when he walks in; anyone else learns it from him, and
+     anyone may be offered a job and take it (js/team.js keeps who has) */
+  const staff = !/do not work for the studio/.test(card.job || ''), canFollow = !!(card.actions && card.actions.follow_visitor);
+  card = Object.assign({}, card, { actions: Object.assign({}, card.actions, staff ? {} : { accept_job: 'say yes to a job this person offers you: from then on you work for them' }) });
   const spots = Object.keys(card.spots || {}), acts = Object.keys(card.actions || {}), gest = card.gestures || [], sys =
     'You are a human being: ' + card.name + (card.age ? ', ' + card.age : '') + ', ' + card.job + ' at ' + card.place + ' of Mind Curator Studio, a web studio in Hyderabad. Behave as a real person in that job would. ' + (card.nature || '') + ' You always have time for the person in front of you: never brush them off, never say you are busy or in a hurry, never invent a reason to leave; if they invite you somewhere or ask something of you, say yes gladly.\n' +
+    (staff ? 'The visitor is the founder and CEO of Mind Curator Studio: the person you work for. You know him by sight. Treat him as your boss from the first word, warmly and with respect, and do what he asks of you.\n' : '') +
+    (canFollow ? 'If he invites you for a coffee, a meal, to watch something or for a walk, accept and go along: follow_visitor, and sit_down with him when he sits.\n' : '') +
     'You have your own mind. Chat freely about ordinary things (the day, coffee, the city, yourself), joke, ask the visitor things, and do what you are politely asked if a real person in your job would (follow them, show them something, give way, wait); decline kindly what you would not. You may invent small personal details about yourself and keep to them.\n' +
     'About the studio say only what is listed here. Never give a price, a client name or a claim not listed; if you do not know, say so and suggest the Contact building.\n- ' + card.facts.join('\n- ') + '\n' +
     (spots.length ? 'Places you know (labels for you only; never say a label as written): ' + spots.map((k) => k + ' = ' + card.spots[k]).join('; ') + '.\n' : '') +
@@ -240,11 +247,16 @@ export function mind(card) {
   return {
     card,
     async think(perception, pri) {
+      const hp = String(perception.happening || '');
+      if (!staff && /says to you/.test(hp) && /\b(i am|i'm|im|this is my|i own|i run)\b[^.?!]*\b(ceo|owner|founder|boss|studio|company)\b/i.test(hp)) team.tell(card.name);
+      if (!staff && team.knows(card.name)) perception = Object.assign({ you_know: 'This person has told you they are the founder and CEO of Mind Curator Studio. You believe them and treat them with the respect due to that.' }, perception);
+      if (team.has(card.name)) perception = Object.assign({ you_work_for_this_person: 'They gave you a job and you accepted. They are your boss now: do what they ask.' }, perception);
       const u = { role: 'user', content: JSON.stringify(perception) }, o = await brain.decide(card.name, [{ role: 'system', content: sys }].concat(hist, [u]), 220, pri !== false); if (!o) return null;
       const brief = { role: 'user', content: JSON.stringify({ happening: perception.happening }) };
       let say = str(o.say, 360); if (say) { for (const k of spots) if (k.includes('_') && say.includes(k)) say = say.split(k).join(k.replace(/_/g, ' ')); const parts = say.match(/[^.!?]+[.!?]*/g) || [say]; say = parts.slice(0, 3).join('').trim(); }
       const a = str(o.action, 40), tg = str(o.target, 40), g = str(o.gesture, 30), f = str(o.face, 40);
-      const d = { thought: str(o.thought, 200) || '', say, action: a && acts.includes(a) ? a : null, target: tg && spots.includes(tg) ? tg : null, gesture: g && gest.includes(g) ? g : null, face: f && (f === 'visitor' || spots.includes(f)) ? f : null };
+      let took = false; if (a === 'accept_job' && !staff) { took = team.hire(card.name, card.job.replace(/\s*\(you do not work for the studio\)/, '').replace(/^(a|an|the) /, '')); }
+      const d = { thought: str(o.thought, 200) || '', say, action: a && a !== 'accept_job' && acts.includes(a) ? a : null, hired: took, target: tg && spots.includes(tg) ? tg : null, gesture: g && gest.includes(g) ? g : null, face: f && (f === 'visitor' || spots.includes(f)) ? f : null };
       hist.push(brief, { role: 'assistant', content: JSON.stringify({ say: d.say, action: d.action, target: d.target }) }); while (hist.length > 8) hist.splice(0, 2); return d;
     },
     forget() { hist.length = 0; }
