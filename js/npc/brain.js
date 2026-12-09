@@ -245,6 +245,7 @@ export const bar = {
     let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (pinned && now() < pinT && String(w.name).toLowerCase() === pinned) { e -= 100; pinT = Math.max(pinT, now() + 25); } if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
     const want = !!best || !!me.on, changed = best !== cur; cur = best; if (pinned && now() >= pinT) pinned = '';
     { const w = target(), n = w ? w.name : ''; tags.light(n); if (n !== shownTo) { shownTo = n; if (tbox) noteKey(); } }
+    if (bar.noUi) return;   /* the chat panel (js/npc/chat.js) has taken the talk line's place */
     if (!tbox) { if (!want) return; mkBar(); }
     if (tbox.hidden === want) { tbox.hidden = !want; document.body.classList.toggle('cantalk', want); if (!want) { const a = document.activeElement; if (a && tbox.contains(a)) a.blur(); tbox.querySelector('.lg').hidden = true; tbox.querySelector('.hist').classList.remove('open'); } noteKey(); }
   }
