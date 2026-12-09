@@ -127,12 +127,13 @@ export async function createEnv(canvas, q, manager) {
   /* The road, the pavement and the studio (what the start looks at) arrive before the start screen, as before. Every
      other surface starts in its mean colour and takes its full picture as soon as it has come down, a few at a time
      and in the order asked: the start no longer waits for them. */
-  const NEAR = /^(asphalt_04|concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008)_/, wait = [], share = new Map(); let busy = 0; const il = new THREE.ImageLoader();
+  const NEAR = /^(asphalt_04|concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008)_/, wait = [], share = new Map(); let busy = 0;
   const pump = () => {
     while (busy < 4 && wait.length) {
       const file = wait.shift(), list = share.get(file); busy++;
       const done = (img) => { busy--; if (img) for (const t of list) { t.dispose(); t.image = img; t.needsUpdate = true; } list.ready = img || null; pump(); };
-      il.load('assets/' + file + V, done, undefined, () => done(null));
+      /* asked for at low priority, so on a slow line the files the start screen waits for come down first */
+      const im = new Image(); im.fetchPriority = 'low'; im.decoding = 'async'; im.onload = () => done(im); im.onerror = () => done(null); im.src = 'assets/' + file + V;
     }
   };
   function flat(file) {

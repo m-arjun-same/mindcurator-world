@@ -9,6 +9,9 @@ import { cityLots } from './blocks.js';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
+  /* trees away from the stops are gathered by the 150 m square they stand in, not into one mesh for the whole city: what is
+     behind the camera or out of the sun's shadow window is then not drawn at all */
+  const TK = new Map(), treeKit = (x, z) => { const k = Math.floor(x / 150) + ',' + Math.floor(z / 150); let t = TK.get(k); if (!t) TK.set(k, t = kit(M)); return t; };
   for (const s of S.STOPS) {
     if (!s.lm || s.gate) continue;
     const G = new THREE.Group(); G.position.set(s.lm.x, Y, s.lm.z); G.rotation.y = s.lm.rot; root.add(G); s.fore = G; s.seatsOut = [];
@@ -32,7 +35,7 @@ export function buildStreet(env, M) {
     for (let a = S.R_OUT + 16 + 8.5; a < 330; a += gap) for (const sd of [-1, 1]) for (const f of [(a, c) => [c, a], (a, c) => [a, c], (a, c) => [-a, c]]) {
       const p = f(a, sd * (S.A + 2.4)); if (busy(p[0], p[1])) continue;
       K.box('soil', 1.5, 0.04, 1.5, p[0], Y + 0.005, p[1]); for (const [bw, bd, bx, bz] of [[1.8, 0.14, 0, 0.82], [1.8, 0.14, 0, -0.82], [0.14, 1.5, 0.82, 0], [0.14, 1.5, -0.82, 0]]) K.box('granite', bw, 0.1, bd, p[0] + bx, Y + 0.05, p[1] + bz);
-      tree(K, p[0], Y, p[1], 6 + R() * 3, Math.round(R() * 9999)); solids.circle(p[0], p[1], 0.2); }
+      tree(treeKit(p[0], p[1]), p[0], Y, p[1], 6 + R() * 3, Math.round(R() * 9999)); solids.circle(p[0], p[1], 0.2); }
     K.done(root);
   }
   /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and
@@ -58,7 +61,7 @@ export function buildStreet(env, M) {
         if (Math.abs(x) - w / 2 < 74 || Math.abs(z) - d / 2 < 74) continue;
         if (cityLots.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 9 && Math.abs(k.z - z) < (k.d + d) / 2 + 9) || parks.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 8 && Math.abs(k.z - z) < (k.d + d) / 2 + 8)) continue;
         parks.push({ x, z, w, d }); K.box('granite', w + 0.5, 0.14, d + 0.5, x, yy + 0.07, z); K.box('paving', w, 0.16, d, x, yy + 0.08, z); K.box('lawn', w - 4, 0.19, d - 4, x, yy + 0.095, z);
-        if (!lowTier && Math.hypot(x, z) < 240) for (let j = 0; j < 3; j++) { const tx = x + (Q() - 0.5) * (w - 9), tz = z + (Q() - 0.5) * (d - 9); tree(K, tx, yy + 0.19, tz, 7 + Q() * 4, Math.round(Q() * 9999)); solids.circle(tx, tz, 0.22); } } }
+        if (!lowTier && Math.hypot(x, z) < 240) for (let j = 0; j < 2; j++) { const tx = x + (Q() - 0.5) * (w - 9), tz = z + (Q() - 0.5) * (d - 9); tree(treeKit(tx, tz), tx, yy + 0.19, tz, 7 + Q() * 4, Math.round(Q() * 9999), 1); solids.circle(tx, tz, 0.22); } } }
     /* along the streets, wherever neither a block nor a landmark stands, the open paving becomes a small park: a kerbed lawn
        with a stone path across it and trees, so no stop looks out over an empty square */
     { const Q = rnd(7373), C0 = S.A + 7.5, C1 = 52.5, yy = Y;
@@ -69,20 +72,20 @@ export function buildStreet(env, M) {
           strip(f, 'granite', a0 - 0.2, a1 + 0.2, sd * (C0 - 0.2), sd * (C1 + 0.2), 0.11, yy); strip(f, 'lawn', a0, a1, sd * C0, sd * C1, 0.14, yy);
           const cm = (C0 + C1) / 2 + (Q() - 0.5) * 12; strip(f, 'paving', a0 - 0.2, a1 + 0.2, sd * (cm - 1.1), sd * (cm + 1.1), 0.155, yy);
           if (a1 - a0 > 26) { const am = (a0 + a1) / 2; strip(f, 'paving', am - 1.1, am + 1.1, sd * (C0 - 0.2), sd * (C1 + 0.2), 0.155, yy); }
-          const n = Math.round((a1 - a0) * (lowTier ? 0.08 : 0.2)); for (let i = 0; i < n; i++) { const ta = a0 + 2 + Q() * (a1 - a0 - 4); let tc = C0 + 2 + Q() * (C1 - C0 - 4); if (Math.abs(tc - cm) < 2.6) tc = cm + 3; if (a1 - a0 > 26 && Math.abs(ta - (a0 + a1) / 2) < 2.6) continue; const p = f(ta, sd * tc); tree(K, p[0], yy + 0.14, p[1], 6.5 + Q() * 4.5, Math.round(Q() * 9999)); solids.circle(p[0], p[1], 0.22); } } } }
+          const n = Math.round((a1 - a0) * (lowTier ? 0.06 : 0.14)); for (let i = 0; i < n; i++) { const ta = a0 + 2 + Q() * (a1 - a0 - 4); let tc = C0 + 2 + Q() * (C1 - C0 - 4); if (Math.abs(tc - cm) < 2.6) tc = cm + 3; if (a1 - a0 > 26 && Math.abs(ta - (a0 + a1) / 2) < 2.6) continue; const p = f(ta, sd * tc); tree(treeKit(p[0], p[1]), p[0], yy + 0.14, p[1], 6.5 + Q() * 4.5, Math.round(Q() * 9999), tc > 24 || lowTier ? 1 : 0); solids.circle(p[0], p[1], 0.22); } } } }
     /* either side of the Studio's approach, between the roundabout and its terrace: two lawns with trees */
     { const Q = rnd(8181); for (const sx of [-1, 1]) { const x0 = 12, x1 = 46, z0 = -50, z1 = -31, cx = sx * (x0 + x1) / 2, cz = (z0 + z1) / 2;
         K.box('granite', x1 - x0 + 0.4, 0.11, z1 - z0 + 0.4, cx, Y + 0.055, cz); K.box('lawn', x1 - x0, 0.14, z1 - z0, cx, Y + 0.07, cz); K.box('paving', x1 - x0 + 0.4, 0.155, 2.2, cx, Y + 0.0775, cz + 4);
-        for (let i = 0; i < (lowTier ? 3 : 6); i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; tree(K, tx, Y + 0.14, tz, 7 + Q() * 4, Math.round(Q() * 9999)); solids.circle(tx, tz, 0.22); } } }
-    K.done(root);
+        for (let i = 0; i < (lowTier ? 3 : 6); i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; tree(treeKit(tx, tz), tx, Y + 0.14, tz, 7 + Q() * 4, Math.round(Q() * 9999), lowTier ? 1 : 0); solids.circle(tx, tz, 0.22); } } }
+    K.done(root); for (const t of TK.values()) t.done(root);
     for (const s of S.STOPS) { if (!s.fore || s.gate) continue; const K2 = kit(K.M || Object.assign({}, M, { lawn: lawnMat(env) })), w = s.w, d = s.d, zb = -d / 2 - 0.8, zl = -(L0 - 0.3 - (S.A + 5 + d / 2)) + 0.8;
       if (zb - zl < 3) continue; const x0 = -w / 2 - 4.5, x1 = w / 2 + 4.5, zc = (zb + zl) / 2, dz = zb - zl;
       K2.box('lawn', x1 - x0, 0.05, dz, 0, 0.025, zc);
       for (const [bw, bd, bx, bz] of [[x1 - x0 + 0.3, 0.15, 0, zb + 0.075], [x1 - x0 + 0.3, 0.15, 0, zl - 0.075], [0.15, dz, x0 - 0.075, zc], [0.15, dz, x1 + 0.075, zc]]) K2.box('granite', bw, 0.12, bd, bx, 0.06, bz);
       const n = lowTier ? 2 : Math.max(3, Math.round((x1 - x0) / 9));
-      for (let i = 0; i < n; i++) { const x = x0 + 2 + (i + 0.5 + (R() - 0.5) * 0.5) * (x1 - x0 - 4) / n, z = zl + 1.6 + R() * Math.max(0.1, dz - 3.2); tree(K2, x, 0.04, z, 6.5 + R() * 4, Math.round(R() * 9999));
+      for (let i = 0; i < n; i++) { const x = x0 + 2 + (i + 0.5 + (R() - 0.5) * 0.5) * (x1 - x0 - 4) / n, z = zl + 1.6 + R() * Math.max(0.1, dz - 3.2); tree(K2, x, 0.04, z, 6.5 + R() * 4, Math.round(R() * 9999), 1);
         const wx = s.lm.x + Math.cos(s.lm.rot) * x + Math.sin(s.lm.rot) * z, wz = s.lm.z - Math.sin(s.lm.rot) * x + Math.cos(s.lm.rot) * z; solids.circle(wx, wz, 0.22); }
-      if (!lowTier) shrubs(K2, x0 + 0.6, zb - 1.4, x1 - 0.6, zb - 0.3, 0.04, Math.round(R() * 99) + 11, 0.8);
+      if (env.q && env.q.tier === 2) shrubs(K2, x0 + 0.6, zb - 1.4, x1 - 0.6, zb - 0.3, 0.04, Math.round(R() * 99) + 11, 0.8);
       K2.done(s.fore); }
   }
   return root;

@@ -242,7 +242,7 @@ function limb(a, b, r0, r1, bow = 0, seg = 4, rad = 8, flare = 0) {
 /* a street tree in one of three habits (seed % 3): a broad round crown, a taller oval one, an open layered one. Tapered trunk
    with a root collar, scaffold limbs to every lobe of the crown, the crown itself many small clumps of leaves over a shaded
    heart, lit from outside in. Adds to kit K under 'bark', 'leaf' and 'leafCore' through K.add only. */
-export function tree(K, x, y, z, h = 6, seed = 1) {
+export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree nobody stands under (far lawns, parks): fewer, larger clumps */
   const R = rnd(seed * 7919 + 13), s = h / 6, sp = ((seed % 3) + 3) % 3, small = h < 4.6;
   const th = h * (small ? 0.44 : [0.37, 0.31, 0.42][sp]), rx = h * [0.34, 0.25, 0.38][sp], ry = h * [0.3, 0.36, 0.24][sp], cy = y + h - ry * 1.02;
   const tint = [[1.04, 1.04, 0.86], [0.9, 0.98, 0.8], [1.16, 1.12, 0.78]][sp], lean = (R() - 0.5) * 0.22 * s, r0 = (0.118 + 0.014 * s) * s, bowT = (R() < 0.5 ? -1 : 1) * (0.07 + R() * 0.1) * s;
@@ -253,13 +253,13 @@ export function tree(K, x, y, z, h = 6, seed = 1) {
   for (let i = 0; i < nl; i++) { const a = a0 + (i + (R() - 0.5) * 0.5) / nl * TAU, q = 0.56 + R() * 0.1; L.push([top.x + Math.cos(a) * rx * q, cy - ry * (0.22 + R() * 0.16), top.z + Math.sin(a) * rx * q, rx * (0.47 + R() * 0.09), 1]); }
   for (let i = 0; i < 4; i++) { const a = a0 + 0.5 + (i + (R() - 0.5) * 0.5) / 4 * TAU, q = 0.36 + R() * 0.08; L.push([top.x + Math.cos(a) * rx * q, cy + ry * (0.24 + R() * 0.14), top.z + Math.sin(a) * rx * q, rx * (0.44 + R() * 0.08), 0]); }
   L.push([top.x, cy + ry * 0.62, top.z, rx * 0.43, 0]); if (sp !== 2) L.push([top.x, cy - ry * 0.02, top.z, rx * 0.56, 0]);
-  const per = Math.round([42, 72, 108][TIER] * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1)), sz0 = (0.17 + 0.085 * s) * [1.4, 1.12, 1][TIER];
+  const per = Math.round([42, 72, 108][TIER] * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1) * (lite ? 0.42 : 1)), sz0 = (0.17 + 0.085 * s) * [1.4, 1.12, 1][TIER] * (lite ? 1.5 : 1);
   const pos = [], nor = [], uv = [], col = [], up = new THREE.Vector3(), ax = new THREE.Vector3(), bx = new THREE.Vector3(), d = new THREE.Vector3();
   L.forEach(([lx, ly, lz, lr, low], li) => {
     const c = V(lx, ly, lz), lry = lr * flat, hue = 0.94 + R() * 0.12, lum = 0.92 + R() * 0.16;
     if (low) { const from = fork.clone().lerp(top, 0.05 + R() * 0.3), mid = from.clone().lerp(c, 0.55).setY(from.y + (c.y - from.y) * 0.45);
       K.add('bark', limb(from, mid, r0 * 0.4, r0 * 0.24, 0.08 * s, 3, 6)); K.add('bark', limb(mid, c, r0 * 0.24, r0 * 0.07, -0.06 * s, 3, 5)); }
-    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.24 : 0.3), lry * (sp === 2 ? 0.22 : 0.28), lr * (sp === 2 ? 0.24 : 0.3), seed * 31 + li, TIER ? 2 : 1));
+    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.24 : 0.3), lry * (sp === 2 ? 0.22 : 0.28), lr * (sp === 2 ? 0.24 : 0.3), seed * 31 + li, TIER && !lite ? 2 : 1));
     for (let i = 0; i < per; i++) {
       const u = R() * 2 - 1, a = R() * TAU, sn = Math.sqrt(1 - u * u), k = 0.42 + 0.58 * Math.cbrt(R()); d.set(sn * Math.cos(a), u, sn * Math.sin(a)); if (d.y < -0.6 && R() < 0.3) continue;
       const px = lx + d.x * lr * k, py = ly + d.y * lry * k, pz = lz + d.z * lr * k, ox = (px - top.x) / rx, oy = (py - cy) / ry, oz = (pz - top.z) / rx, deep = Math.hypot(ox, oy, oz); if (deep < 0.34) continue;
