@@ -9,8 +9,8 @@
    the same man on the same rig with the same clips as assets/char/driver.glb; it is fetched only when he picks it and takes
    the place of the body he has on. `shirt` and `legs` are then only the colours of what hangs in the wardrobe.
 
-   BARE is what he has on with his clothes off (for the shower): the same man in swim shorts. Until that file exists it is
-   null and nothing offers to undress him. */
+   BARE is what he has on with his clothes off (for the shower): the same man in swim shorts. With it null nothing
+   offers to undress him. */
 export const OUTFITS = [
   { key: 'white', name: 'White tee, blue jeans', line: 'What you came in', shirt: 0xe9e6df, legs: 0x4a6388 },
   { key: 'navy', name: 'Navy tee, stone jeans', line: 'Cotton jersey, bleached denim', shirt: 0x35466c, legs: 0xb5a88f },
@@ -18,4 +18,4 @@ export const OUTFITS = [
   { key: 'olive', name: 'Olive tee, dark indigo jeans', line: 'Garment-dyed cotton, raw denim', shirt: 0x767d58, legs: 0x303b5a },
   { key: 'sky', name: 'Pale blue tee, grey jeans', line: 'Soft cotton, washed grey denim', shirt: 0xa9c0d6, legs: 0x6d7074 }
 ];
-export const BARE = null;   /* 'assets/char/driver-shorts.glb' once it is there */
+export const BARE = 'assets/char/driver-shorts.glb';   /* fetched only when he takes his clothes off; it has no clips of its own (the dressed body's move it) */

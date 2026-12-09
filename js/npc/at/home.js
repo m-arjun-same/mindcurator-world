@@ -1,7 +1,7 @@
 /* Mind Curator World — what is done at home (js/in/home.js, same local metres). No one else lives here: it is the
    player's own. At the kitchen run: make a coffee at the machine, cook a burger on the griddle, carry it to the table and
    finish it, leave the cup or plate in the sink. In the bathroom: wash your hands at the basin, stand under the shower
-   (behind its frosted screen, in a cloud of steam, dressed as he is). In the bedroom: lie down and sleep, which brings
+   (clothes off first, left on the hooks; then the towel, and the wardrobe or the hooks to dress again). In the bedroom: lie down and sleep, which brings
    the morning. Everything here is made in code. */
 import * as THREE from 'three';
 import { armTo } from '../people.js';
@@ -51,7 +51,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   const steamT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(); own.push(steamT);
   const puffs = []; for (let i = 0; i < 26; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); puffs.push({ s, m, k: i / 26 }); }
   const spray = []; for (let i = 0; i < 7; i++) { const m = new THREE.SpriteMaterial({ map: steamT, transparent: true, opacity: 0, depthWrite: false }); own.push(m); const s = new THREE.Sprite(m); s.visible = false; G.add(s); spray.push({ s, m }); }
-  let shower = 0, showerOn = false, steam = 0, wash = 0;
+  let shower = 0, showerOn = false, steam = 0, wash = 0, shT = 0; const _hd0 = new V();
   const inShower = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > S.x0 + 0.1 && pl.x < S.x1 && pl.z > S.z0 && pl.z < S.z1 - 0.1;
   /* the tray is too small a place for the walker to find his own way about in, so he is stepped in under the head and stepped out again:
      from the open front, and back to it when the water stops, when he turns it off, or as soon as he presses to walk */
@@ -65,6 +65,12 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     { const [hx, hy, hz] = S.head; spray.forEach((p, i) => { p.s.visible = showerOn; if (!showerOn) return; const f = i / 6, y = i === 6 ? fy + 0.12 : hy - 0.12 - f * 1.5, sc = i === 6 ? 0.95 : 0.3 + f * 0.42; p.s.position.set(hx + Math.sin(t * 3 + i) * 0.01, y, hz); p.s.scale.set(sc, i === 6 ? 0.3 : 0.5, 1); p.m.opacity = (i === 6 ? 0.3 : 0.06) * Math.min(1, steam * 3 + 0.4); }); }
     if (showerOn) { const [hx, hy, hz] = S.head, y0 = fy + 0.05, under = player.on && inShower(), hd = under ? fy + 1.72 : -1;
       if (under && foot.who && foot.who.soak) foot.who.soak(dt);
+      /* with his clothes off he washes: both hands through his hair for a while, then down over his shoulders, then a rest under the water */
+      if (under && foot.who.bare && player.rig && foot.mode === 'walk') { const rig = player.rig, c = (shT += dt) % 9, k = c < 6.4 ? Math.min(1, c * 2, (6.4 - c) * 2) : 0; if (k > 0) { rig.B.Head.getWorldPosition(_hd0); const th = player.th, f = [Math.sin(th), Math.cos(th)], r = [-Math.cos(th), Math.sin(th)], a = shT * 5.5, low = c > 3.4;
+          for (const [side, q] of [['R', 1], ['L', -1]]) { _w.copy(_hd0); if (!low) { _w.y += 0.07 + 0.025 * Math.sin(a + q); _w.x += r[0] * q * (0.085 + 0.02 * Math.sin(a * 0.7)) + f[0] * 0.04 * Math.sin(a + q * 1.4); _w.z += r[1] * q * (0.085 + 0.02 * Math.sin(a * 0.7)) + f[1] * 0.04 * Math.sin(a + q * 1.4); }
+            else { /* one hand at a time over the other shoulder and down the chest; the other hangs */ const mine = (c < 4.9) === (q > 0), kk = mine ? Math.min(1, (c - (q > 0 ? 3.4 : 4.9)) * 2.5, ((q > 0 ? 4.9 : 6.4) - c) * 2.5) : 0; if (kk <= 0) continue; const u = Math.sin(a * 0.5);
+              _w.y -= 0.27 + 0.07 * u; _w.x += -r[0] * q * (0.12 - 0.05 * u) + f[0] * 0.115; _w.z += -r[1] * q * (0.12 - 0.05 * u) + f[1] * 0.115; _pole.set(r[0] * q * 0.3 + f[0] * 0.2, -0.9, r[1] * q * 0.3 + f[1] * 0.2); armTo(rig, side, _w, _pole, Math.max(0, kk)); continue; }
+            _pole.set(r[0] * q * 0.6 - f[0] * 0.1, -0.5, r[1] * q * 0.6 - f[1] * 0.1); armTo(rig, side, _w, _pole, k); } } } else shT = 0;
       /* every streak turned about its own length to face the eye */
       G.worldToLocal(_cam.copy(env.camera.position)); _dq.setFromAxisAngle(_up, Math.atan2(_cam.x - hx, _cam.z - hz));
       for (let i = 0; i < NS; i++) { const d = sv[i]; d.y += d.v * dt; const k = 1 + d.y * 0.55, x = hx + d.dx * k, z = hz + d.dz * k, r = hd > 0 ? Math.hypot(x - pl.x, z - pl.z) : 9;
@@ -126,7 +132,32 @@ export default async function ({ env, host, food, player, life, foot, day }) {
   /* ---- clothes off, clothes on: only when the body for it is there (js/outfits.js BARE). Until then nothing offers it ---- */
   const byBath = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > H.xi + 0.1 && pl.z < H.zi - 0.05 && !inShower();
   let bareMsg = 0;
-  function tickBare(dt) { const who = foot.who; bareMsg = Math.max(0, bareMsg - dt); if (!who.bare || foot.mode !== 'walk') return;
+  /* a rail of three hooks on the tiled wall beside the shower: his towel always hangs on the first; with his clothes off, his T-shirt hangs
+     on the second, his jeans over the third (in the colours of what he had on) */
+  const HK = { x: H.x1 - H.T - 0.014, y: fy + 1.72, z: [-2.62, -2.2, -1.78] }, hung = new THREE.Group(), towel = new THREE.Group(); hung.visible = false; G.add(hung); G.add(towel);
+  const clothM = (c, r = 0.95) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide }); own.push(m); return m; };
+  /* a piece of cloth hanging from one point: w wide at the hem, gathered to n at the hook, h long, in soft folds */
+  const drape = (w, h, n, folds, thick = 0.035) => { const g = new THREE.PlaneGeometry(1, 1, 14, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = 0.5 - P.getY(i), ww = n + (w - n) * (1 - Math.exp(-v * 10)); P.setXYZ(i, -thick - Math.abs(Math.sin(u * folds * PI + v * 2)) * thick * (0.4 + v) , -v * h - (1 - Math.cos(u * PI)) * 0.03 * (1 - v), u * ww); } g.computeVertexNormals(); own.push(g); return g; };
+  const chromeM = new THREE.MeshStandardMaterial({ color: 0xd4d7da, metalness: 1, roughness: 0.16 }); own.push(chromeM);
+  { const rg = new THREE.BoxGeometry(0.012, 0.045, HK.z[2] - HK.z[0] + 0.24); own.push(rg); const rail = new THREE.Mesh(rg, chromeM); rail.position.set(HK.x + 0.006, HK.y, (HK.z[0] + HK.z[2]) / 2); G.add(rail);
+    const hg = new THREE.TorusGeometry(0.022, 0.006, 8, 16, PI * 1.2); own.push(hg); for (const z of HK.z) { const h = new THREE.Mesh(hg, chromeM); h.position.set(HK.x - 0.024, HK.y - 0.012, z); h.rotation.z = -PI * 0.6; G.add(h); } }
+  const towelM = clothM(0x7c8f95, 1), towelHang = new THREE.Mesh(drape(0.5, 0.95, 0.07, 3, 0.04), towelM); towelHang.position.set(HK.x - 0.012, HK.y - 0.03, HK.z[0]); towel.add(towelHang);
+  /* the towel in his hand: a bunched handful */
+  const towelHeld = new THREE.Mesh((() => { const g = new THREE.SphereGeometry(0.085, 20, 14), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + 0.22 * Math.sin(x * 61 + y * 37) * Math.cos(z * 53 + y * 20), lo = Math.max(0, -y) / 0.085; P.setXYZ(i, x * k * (1.15 - lo * 0.45), y * k * 0.7 - lo * lo * 0.13, z * k * (1 - lo * 0.5)); } g.computeVertexNormals(); own.push(g); return g; })(), towelM); towelHeld.visible = false; G.add(towelHeld);
+  const teeM = clothM(0xe9e6df), jeanM = clothM(0x4a6388, 0.9);
+  { const tee = new THREE.Mesh(drape(0.5, 0.68, 0.1, 2.5), teeM); tee.position.set(HK.x - 0.012, HK.y - 0.03, HK.z[1]); hung.add(tee);
+    const jn = new THREE.Mesh(drape(0.3, 0.9, 0.12, 2, 0.045), jeanM); jn.position.set(HK.x - 0.012, HK.y - 0.03, HK.z[2]); hung.add(jn); const j2 = new THREE.Mesh(drape(0.26, 0.5, 0.12, 2, 0.03), jeanM); j2.position.set(HK.x - 0.05, HK.y - 0.03, HK.z[2] + 0.01); hung.add(j2); }
+  let dry = 0; const _hand = new V(), _head = new V();
+  function startDry() { if (dry > 0) return; dry = 0.001; if (foot.who.dry) foot.who.dry(); }
+  function tickDry(dt) { const who = foot.who;
+    if (who.bare !== hung.visible) { hung.visible = !!who.bare; if (who.bare) { const o = OUTFITS.find((x) => x.key === who.outfit) || OUTFITS[0]; teeM.color.setHex(o.shirt); jeanM.color.setHex(o.legs); } }
+    if (dry <= 0) { towelHang.visible = true; towelHeld.visible = false; return; }
+    dry += dt; const rig = player.rig; if (dry > 5.2 || !rig || foot.mode !== 'walk' || Math.abs(foot.input.mx) > 0.3 || Math.abs(foot.input.my) > 0.3) { dry = 0; return; }
+    /* the towel is in his right hand: over his hair, then his neck and chest, then back on its hook */
+    towelHang.visible = false; towelHeld.visible = true; rig.B.Head.getWorldPosition(_head); const th = player.th, f = [Math.sin(th), Math.cos(th)], r = [-Math.cos(th), Math.sin(th)], k = Math.min(1, dry * 2.5, (5.2 - dry) * 2.5), a = dry * 7;
+    const ph = dry < 2.4 ? 0 : 1; _w.copy(_head); if (!ph) { _w.y += 0.1 + 0.03 * Math.sin(a * 1.3); _w.x += r[0] * 0.07 * Math.sin(a) + f[0] * 0.05 * Math.cos(a); _w.z += r[1] * 0.07 * Math.sin(a) + f[1] * 0.05 * Math.cos(a); } else { _w.y -= 0.3 + 0.1 * Math.sin(a * 0.6); _w.x += f[0] * 0.2 + r[0] * 0.1 * Math.sin(a * 0.8); _w.z += f[1] * 0.2 + r[1] * 0.1 * Math.sin(a * 0.8); }
+    _pole.set(r[0] * 0.5 - f[0] * 0.2, -0.6, r[1] * 0.5 - f[1] * 0.2); armTo(rig, 'R', _w, _pole, k); rig.R[2].getWorldPosition(_hand); G.worldToLocal(_hand); towelHeld.position.copy(_hand); towelHeld.rotation.set(0, th - yaw + a * 0.2, 0); }
+  function tickBare(dt) { const who = foot.who; tickDry(dt); bareMsg = Math.max(0, bareMsg - dt); if (!who.bare || foot.mode !== 'walk') return;
     /* he does not go out of his front door with nothing on */
     if (Math.abs(pl.x - H.door[0]) < 1.0 && pl.z > H.z1 - 0.95) { const p = toWorld(pl.x, fy, H.z1 - 0.97); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; bareMsg = 2.5; } }
 
@@ -146,7 +177,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       if (near(SPOT.wash, 0.75)) return wash > 0 ? ['wash', 'Turn the tap off'] : ['wash', 'Wash your hands'];
       if (byWardrobe()) return wOpen ? ['wear', 'Choose what to wear'] : ['ward', 'Open the wardrobe'];
       if (inShower()) return ['shower', 'Turn the shower off and step out'];
-      if (byShower()) return ['shower', 'Take a shower'];
+      if (byShower()) return foot.who.canUndress && !foot.who.bare ? ['undress', 'Take your clothes off to shower'] : ['shower', 'Take a shower'];
       if (near(SPOT.bed.side, 1.0) || near([SPOT.bed.foot[0] - 0.5, SPOT.bed.foot[1]], 0.9) || near([SPOT.bed.side[0], SPOT.bed.head[1] * 2 - SPOT.bed.side[1]], 1.0)) return ['sleep', day && day.night > 0.5 ? 'Sleep until morning' : 'Lie down and rest']; }
     return null; };
 
@@ -161,7 +192,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     /* the buttons beside the one key: the television from anywhere in the sitting corner (standing or sat), his clothes in the bathroom */
     alts() { const out = [], who = foot.who;
       if (byTv() || (player.seated && indoors() && pl.x < -1.95 && pl.z > -0.8)) { out.push({ key: 'Q', label: tv.on ? 'Turn the TV off' : 'Turn the TV on', run: () => tvSet(!tv.on) }); if (tv.on) out.push({ key: 'R', label: 'Next channel', run: () => { tv.ch = (tv.ch + 1) % TVS.length; tvShow(); } }); }
-      else if (who.canUndress && foot.mode === 'walk' && !life.carry) { if (who.bare) { if (indoors()) out.push({ key: 'Q', label: who.wet > 0.3 ? 'Dry yourself and get dressed' : 'Get dressed', run: () => { who.dress(); } }); } else if (byBath()) out.push({ key: 'Q', label: 'Take your clothes off', run: () => { if (showerOn) return; who.undress(); } }); }
+      else if (who.canUndress && foot.mode === 'walk' && !life.carry) { if (who.bare) { if (inShower() || dry > 0) { /* under the water, or the towel in his hand: nothing else just now */ } else if (who.wet > 0.25) { if (byBath()) out.push({ key: 'Q', label: 'Dry yourself with the towel', run: startDry }); } else if (byBath()) out.push({ key: 'Q', label: 'Put your clothes back on', run: () => { who.dress(); } }); } else if (byBath()) out.push({ key: 'Q', label: 'Take your clothes off', run: () => { if (showerOn) return; who.undress(); } }); }
       return out; },
     act() { const w = what(); if (!w) return false; const k = w[0];
       if (k === 'menu') cards.open({ title: 'In your kitchen', note: 'Choose one and it is made here on the worktop.', items: [{ key: 'coffee', name: 'Coffee', line: 'From the machine' }, { key: 'burger', name: 'Burger', line: 'Cooked on the griddle' }], pick(x) { if (!alive || job || ready || life.carry) return; if (x === 'coffee') makeCoffee(); else cookBurger(); } });
@@ -175,6 +206,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } { const old = junk.filter((j) => j.set); if (old.length >= 3) old[0].t = 0; } junk.push({ t: 1e9, set: true, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'wash') { if (wash > 0) wash = 0; else { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 0.001; } }
       else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0], fy, S.head[2] + 0.02); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
+      else if (k === 'undress') foot.who.undress();
       else if (k === 'ward') wOpen = true;
       else if (k === 'wear') chooseWear();
       else if (k === 'sleep') return goSleep();
