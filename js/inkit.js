@@ -147,6 +147,7 @@ export function roomMats(M0, extra) {
     shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), plant: std({ color: 0x2f5a2c, roughness: 0.66, envMapIntensity: 0.35 }), plant2: std({ color: 0x4f7d38, roughness: 0.62, envMapIntensity: 0.35 }), plant3: std({ color: 0x3f6b2a, roughness: 0.7, envMapIntensity: 0.3 }), pot: std({ color: 0xb9735a, roughness: 0.85 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
   });
   if (extra) Object.assign(M, extra({ std, tint, mk, M0 }));
+  M.steelC = M.steel;   /* the same steel, for what hangs from a ceiling (see fittings) */
   return { M, own, std, tint, mk };
 }
 /* light and pictures: things hung on walls, pendants, spots, and the soft pools their light leaves. K needs 'steel', 'shade', 'lamp', 'gap'. */
@@ -155,6 +156,9 @@ export function fittings(env, K, G, mk) {
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,170,1)'); r.addColorStop(0.5, 'rgba(255,200,150,0.35)'); r.addColorStop(1, 'rgba(255,190,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const glowM = mk(new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.2, toneMapped: false }));
   const lights = new THREE.Group(); lights.userData.ghost = true; G.add(lights);
+  /* what hangs from a ceiling is not in anyone's way, and must not be read as furniture: a thing to walk round is taken as solid for a metre and a half
+     above it, which from a ceiling reaches up through the slab and stood as an unseen block on the floor above (Go-Live floor 8, ahead of the lift) */
+  const CK = K.has('steelC') ? 'steelC' : 'steel';
   const hang = (s, x, y, z, ry) => { s.position.set(x, y, z); s.rotation.y = ry || 0; s.userData.ghost = true; G.add(s); return s; };
   return {
     hang,
@@ -163,9 +167,9 @@ export function fittings(env, K, G, mk) {
     pool(x, y, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), glowM); m.rotation.x = -PI / 2; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); },
     wash(x, y, z, w, h, ry) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowM); m.rotation.y = ry || 0; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); },
     /* a pendant: a spun shade on a cord with a lit disc inside */
-    pendant(x, yTop, z, drop, r = 0.17) { K.cyl('steel', 0.006, 0.006, drop, x, yTop - drop / 2, z, 6); K.cyl('shade', 0.05, r, 0.2, x, yTop - drop - 0.1, z, 24); K.cyl('lamp', r * 0.8, r * 0.8, 0.01, x, yTop - drop - 0.195, z, 20); },
+    pendant(x, yTop, z, drop, r = 0.17) { K.cyl(CK, 0.006, 0.006, drop, x, yTop - drop / 2, z, 6); K.cyl('shade', 0.05, r, 0.2, x, yTop - drop - 0.1, z, 24); K.cyl('lamp', r * 0.8, r * 0.8, 0.01, x, yTop - drop - 0.195, z, 20); },
     /* a spot on a ceiling track */
-    spot(x, y, z) { K.cyl('steel', 0.045, 0.045, 0.14, x, y - 0.1, z, 14); K.cyl('lamp', 0.036, 0.036, 0.01, x, y - 0.172, z, 12); },
+    spot(x, y, z) { K.cyl(CK, 0.045, 0.045, 0.14, x, y - 0.1, z, 14); K.cyl('lamp', 0.036, 0.036, 0.01, x, y - 0.172, z, 12); },
     /* words on a wall */
     text(w, h, draw, o) { return screen(env, w, h, draw, Object.assign({ px: 1200, glow: 0.7 }, o || {})); },
     /* a wall of boards with shadow gaps on the plane z (facing +z, or -z with flip) between x0 and x1 */
@@ -178,7 +182,7 @@ export function fittings(env, K, G, mk) {
   };
 }
 /* everything in a room's kit is furniture and fittings: walked round, never stood on; rugs and lamps are not in the way at all */
-export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k) || /^(plant|plant2|plant3|soil)$/.test(m.userData.k) /* leaves are brushed past: only the pot stands in the way */) m.userData.ghost = true; else m.userData.block = true; } return out; }
+export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k) || /^(plant|plant2|plant3|soil|steelC)$/.test(m.userData.k) /* leaves are brushed past: only the pot stands in the way */) m.userData.ghost = true; else m.userData.block = true; } return out; }
 /* an interior's result: the group, its seats, and how to throw it away */
 export function room(G, seats, own, fit, more) { return Object.assign({ group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); if (fit) fit.dispose(); own.forEach((m) => m.dispose()); } }, more || {}); }
 /* a dark board of words for a wall or a stele: o = { k: small gold line, t: the title (string or lines), body: a paragraph, list: short lines with a gold tick } */
