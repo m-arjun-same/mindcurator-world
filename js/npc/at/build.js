@@ -354,13 +354,30 @@ export default async function ({ env, host, place, people, voice, food, player, 
 
   /* the hours they keep (js/npc/days.js): before and after, Vikram and Meera are at home, not here. Whoever is still with him in the room stays until he has gone. */
   let vIn = true, mIn = true;
+  /* the night: from six in the evening till eight in the morning Raghav keeps the door. The founder may come at any hour, and is met. */
+  const NP = [0.55, fy, 1.75], nk = { name: 'Raghav', P: null, busy: false, gen: 0, ring: null, m: null };
+  nk.card = { body: { model: 'office-staff-man-45', woman: false, height: 1.74, tint: null, age: 45 }, name: 'Raghav', age: 45, job: 'night manager of the Build building of Mind Curator Studio: you keep the door and look after the place from six in the evening until eight in the morning', place: 'by the door of the cafe on the ground floor of the Build building, at night',
+    nature: 'You are calm, courteous and wide awake. The founder of the studio is your boss and comes when he likes, at any hour: you are glad to see him and have time for him.',
+    facts: (window.MC && MC.FACTS || []).concat(days.facts('Raghav'), ['Vikram manages this building by day, eight to six; Meera runs the cafe counter from nine in the morning to nine at night. Out of their hours they are at home at the Residences across the road; if the founder wants either of them he only has to call them by name from here, and they come over.', 'Upstairs are three container rooms, reached by the steel stair or the lift. Nothing has happened tonight: it has been quiet.']), spots: {}, gestures: [], actions: { stay: 'stay at your post by the door' }, rule: 'You stay at your post. Answer what he asks truthfully from what is listed here.' };
+  nk.who = { name: 'Raghav', hear: (text) => { const P = nk.P; if (nk.busy || !P) return; nk.busy = true; nk.m = nk.m || mind(nk.card); P.look = eye; caption('Raghav', '\u2026', 8);
+    nk.m.think({ time: day ? day.time : '', you_are: days.now('Raghav') || 'on duty by the door', happening: 'The founder, standing ' + (dist(P) < 3 ? 'by you' : 'across the room') + ', says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive || nk.P !== P) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line('Raghav', d.say); P.talking = true; P.loop = 'talk'; return aloud('Raghav', d.say, false).then(() => { P.talking = false; P.loop = 'idle'; }); }).catch(() => {}).then(() => { nk.busy = false; }); } };
+  const nkGreet = () => { const h = day ? day.hour : 20, shut = !days.there('Meera', 'build'); return (h >= 4 && h < 12 ? 'Good morning, sir.' : h >= 12 && h < 22 ? 'Good evening, sir.' : 'Sir. You are up late.') + ' All quiet here.' + (shut ? ' The counter is shut till nine, but call Meera if you want her and she will come over.' : ''); };
+  function nightOn() { const g = ++nk.gen; nk.busy = true; people.spawn({ model: 'office-staff-man-45', host: G, height: 1.74 }).then((P) => { if (!alive || g !== nk.gen) { P.dispose(); return; } nk.P = P; nk.busy = false; nk.ring = solids.circle(0, 0, 0.3); P.blocked = near;
+      const door = Math.atan2(-1.39 - NP[0], 3.3 - NP[2]); P.place(NP[0], fy, NP[2], door);
+      run(async () => { for (;;) { P.look = null; await P.until(inRoom); await P.wait(0.5); P.look = eye; await P.turn([pl.x, pl.z]); const line = nkGreet(); bar.line('Raghav', line); P.talking = true; P.loop = 'talk'; try { await aloud('Raghav', line, false); } finally { P.talking = false; P.loop = 'idle'; }
+        await P.until(() => !inRoom()); P.look = null; await P.turn(door); await P.wait(6); } }); }).catch(() => { nk.busy = false; }); }
+  function nightOff() { nk.gen++; nk.leaving = false; if (nk.ring) { solids.remove([nk.ring]); nk.ring = null; } if (nk.P) { nk.P.dispose(); nk.P = null; } nk.busy = false; }
+  function night(dt) { const on = days.there('Raghav', 'build') && !team.has('Raghav'); if (on && !nk.P && !nk.busy) nightOn(); else if (!on && nk.P && !nk.leaving) { if (!inRoom()) nightOff(); else { nk.leaving = true; const P = nk.P, g = ++nk.gen; P.halt(); P.look = null; run(async () => { await P.go([[-1.0, fy, 2.6], [-1.39, fy, 3.9]]); }).then(() => { nk.leaving = false; if (g === nk.gen) nightOff(); }); } }   /* his shift over while you are here: he walks out by the door */
+    const P = nk.P; if (!P) return; P.tick(dt); _w.copy(P.pos); host.localToWorld(_w); if (nk.ring) { nk.ring.x = _w.x; nk.ring.z = _w.z; }
+    tags.body('Raghav', P, host, { role: 'Night manager', who: nk.who, where: 'by the door at Build' });
+    if ((brain.ready || brain.badKey) && inRoom() && dist(P) < 3.2) bar.offer(nk.who, dist(P), _w.x, _w.z); }
   function hours() { const v = days.there('Vikram', 'build') || life.company.has('build.manager'), m = days.there('Meera', 'build'), seen = inRoom() && t > 1.5;
     if (v !== vIn && (v || !seen)) { vIn = v; M.show(v); } if (m !== mIn && (m || !seen)) { mIn = m; W.show(m); } }
   return {
-    dbg: { M, W, A, B, guests, eats, esp, grill, oven, G, E, get wiping() { return cloth.visible; }, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; }, set kind(k) { lastKind = k; } },
+    dbg: { nk, M, W, A, B, guests, eats, esp, grill, oven, G, E, get wiping() { return cloth.visible; }, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; }, set kind(k) { lastKind = k; } },
     tick(dt) {
       t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
-      guestsOut(); hours();
+      guestsOut(); hours(); night(dt);
       for (const e of eats) e.tick(dt);
       for (const p of all) if (p.root.visible) p.tick(dt);
       for (const r of rings) { _w.copy(r.p.pos); host.localToWorld(_w); r.c.x = _w.x; r.c.z = _w.z; r.c.off = r.p.seated || !r.p.root.visible; }
@@ -382,7 +399,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
       const c = life.carry, z = zone();
       if (ready && !c && player.on && pl.x > 0.1 && pl.x < 1.25 && Math.abs(pl.z - ready.z) < 1.1) return ready.kind === 'coffee' ? 'Take the coffee' : ready.kind === 'burger' ? 'Take the burger' : 'Take the pizza';
       if (c && atBar()) return c.kind === 'coffee' ? 'Leave the cup on the counter' : 'Leave the plate on the counter';
-      if (!c && !order && !ready && atBar()) return mIn ? 'See the menu' : '';
+      if (!c && !order && !ready && atBar()) return mIn ? 'See the menu' : 'Counter shut: call Meera by name';
       if (vIn && greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4) return 'Take the tour';
       return '';
     },
@@ -394,6 +411,6 @@ export default async function ({ env, host, place, people, voice, food, player, 
       if (greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4) { tourAsk = true; return true; }
       return false;
     },
-    dispose() { if (alive && E.mode === 'follow' && !life.company.has('build.manager')) handOver(); alive = false; if (guestCups.length) { life.company.unserve(); for (const c of guestCups) env.scene.remove(c); } E.dispose(); hush(); place.tops = null; voice.stop(); food.dispose(); for (const r of rings) solids.remove([r.c]); for (const p of all) p.dispose(); cards.close(); cloth.geometry.dispose(); cloth.material.dispose(); menu.dispose(); host.remove(G); }
+    dispose() { nightOff(); if (alive && E.mode === 'follow' && !life.company.has('build.manager')) handOver(); alive = false; if (guestCups.length) { life.company.unserve(); for (const c of guestCups) env.scene.remove(c); } E.dispose(); hush(); place.tops = null; voice.stop(); food.dispose(); for (const r of rings) solids.remove([r.c]); for (const p of all) p.dispose(); cards.close(); cloth.geometry.dispose(); cloth.material.dispose(); menu.dispose(); host.remove(G); }
   };
 }

@@ -11,6 +11,7 @@
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
 import { tags } from './tags.js';
+import { days } from './days.js';
 import { team, jobFrom } from '../team.js';
 import { subtitle } from './voice.js';
 
@@ -197,10 +198,13 @@ const hears = (e, max) => !!e && Math.hypot(e.x - me[0], e.z - me[1]) <= max && 
 const CALLW = /\b(hey|hi|hello|oi|excuse me|please|come here|come over|come to me|come|over here|here|can you|could you|sir|madam)\b/g;
 function route(text) {
   const low = ' ' + text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' '; let hit = null;
-  for (const n of tags.names().sort((a, b) => b.length - a.length)) if (low.includes(' ' + n.toLowerCase() + ' ')) { hit = n; break; }
+  for (const n of Array.from(new Set(tags.names().concat(days.names()))).sort((a, b) => b.length - a.length)) if (low.includes(' ' + n.toLowerCase() + ' ')) { hit = n; break; }
   if (!hit) return null;
   const e = tags.find(hit), d = e ? Math.hypot(e.x - me[0], e.z - me[1]) : 1e9;
-  if (!e || !(e.o.come || e.o.who) || (e.o.come ? d > 60 : !hears(e, 24))) { const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
+  if (!e || !(e.o.come || e.o.who) || (e.o.come ? d > 60 : !hears(e, 24))) {
+    /* one of the people of this building who is at home just now: called from here, they come over */
+    { const at = (window.MCW && MCW.life && MCW.life.sceneId) || '', w = days.who(hit); if (w && at && days.works(hit) === at) { const was = days.call(hit, at); if (was) { const staff = !/do not work for the studio/.test(w.job);
+        caption(hit, was === 'asleep' ? (staff ? 'Sir? Yes\u2026 give me a few minutes, I am coming over.' : 'Mm? All right, give me a few minutes. I will come over.') : was === 'going' || was === 'coming' ? (staff ? 'I am on my way, sir.' : 'I am on my way.') : (staff ? 'On my way, sir. I am just across the road.' : 'Sure, I will come over.'), 5); return { name: hit, coming: true }; } } } const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
   pinned = hit.toLowerCase(); pinLost = 0; pinFar = 0; tags.light(hit);
   const rest = low.replace(' ' + hit.toLowerCase() + ' ', ' ').replace(CALLW, ' ').replace(/\s+/g, ' ').trim(), back = e.o.come ? e.o.come() : null;
   if (rest.length > 2 && e.o.who && brain.on && !badKey) e.o.who.hear(text); else caption(hit, typeof back === 'string' ? back : d > 2.6 && e.o.come ? 'Coming.' : 'Yes?', 2.6);
