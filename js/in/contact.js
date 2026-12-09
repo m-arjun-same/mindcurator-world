@@ -35,7 +35,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   { const g = new THREE.PlaneGeometry(1.2, 4.4); g.rotateX(-PI / 2); g.translate(ox, y + 0.012, 0.9); K.add('run', g); }
   F.stool(ox, y, RM.DZ + 0.75, PI);
   /* a plant in a pale pot either side of the door, a smaller one where each bench ends */
-  for (const s of [-1, 1]) { floorPlant(K, ox + s * 1.12, y, 2.96, 0.46, 0.62, s > 0 ? 3 : 8); K.cyl('pot', 0.07, 0.055, 0.12, ox + s * 1.62, y + 0.49, za + 0.02, 14); potPlant(K, ox + s * 1.62, y + 0.555, za + 0.02, 0.2, s > 0 ? 5 : 11, 13); }
+  for (const s of [-1, 1]) { /* (the two floor plants by the way in are gone: plants are few, and never in the walking line) */ K.cyl('pot', 0.07, 0.055, 0.12, ox + s * 1.62, y + 0.49, za + 0.02, 14); potPlant(K, ox + s * 1.62, y + 0.555, za + 0.02, 0.2, s > 0 ? 5 : 11, 13); }
   /* on the desk: a brass lamp, a card stand, a bell */
   { const dx = ox + 0.74, dy = 1.14, dz = RM.DZ + 0.08; K.cyl('brass', 0.07, 0.07, 0.012, dx, dy + 0.006, dz, 18); K.cyl('brass', 0.008, 0.008, 0.3, dx, dy + 0.16, dz, 8); K.cyl('cream', 0.05, 0.1, 0.12, dx, dy + 0.36, dz, 20); K.cyl('lamp', 0.045, 0.045, 0.004, dx, dy + 0.298, dz, 14);
     K.box('brass', 0.12, 0.012, 0.05, ox - 0.42, dy + 0.006, dz + 0.12); { const g = new THREE.BoxGeometry(0.1, 0.07, 0.004); g.rotateX(-0.3); g.translate(ox - 0.42, dy + 0.045, dz + 0.12); K.add('cream', g); }

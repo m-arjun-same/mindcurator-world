@@ -94,7 +94,9 @@ export default async function ({ env, manager, M: M0 }, host) {
     const pair = (b, r, fy, ch) => { const d = 0.75 / r, [x, z] = pt(b, r); for (const q of [-1, 1]) { const [cx, cz] = pt(b + q * d, r); Fd.chair(cx, fy, cz, b); } K.cyl('oakD', 0.3, 0.3, 0.04, x, fy + 0.44, z, 24); K.cyl('steel', 0.03, 0.03, 0.42, x, fy + 0.21, z, 10); K.cyl('steel', 0.2, 0.2, 0.02, x, fy + 0.01, z, 20); L.pendant(x, ch, z, 1.0, 0.2); };
     const cafe = (b, r, fy, ch) => { const [x, z] = pt(b, r); K.cyl('stoneW', 0.42, 0.42, 0.04, x, fy + 0.73, z, 28); K.cyl('steel', 0.035, 0.035, 0.71, x, fy + 0.355, z, 10); K.cyl('steel', 0.26, 0.26, 0.02, x, fy + 0.01, z, 20); K.cyl('cup', 0.04, 0.03, 0.07, x + 0.12, fy + 0.785, z - 0.05, 12);
       for (let q = 0; q < 3; q++) { const a = b + q * PI * 2 / 3 + 0.5; F.stool(x + Math.sin(a) * 0.72, fy, z + Math.cos(a) * 0.72, a + PI); } L.pendant(x, ch, z, 1.15, 0.18); };
-    const ring = (b, fy, l = 2.2) => { const [x, z] = pt(b, RM.RC + 0.42); Fd.bench(x, fy, z, l, b); };          /* a bench against the core, looking out */
+    const ring = (b, fy, l = 2.2) => { const [x, z] = pt(b, RM.RC + 0.36); Fd.bench(x, fy, z, l, b); };
+    /* on the thinnest floors nothing stands on the floor at all: a shelf on the core wall at elbow height, books on it */
+    const ledge = (b, fy, half = 0.32) => { arcSlab('oakD', b - half, b + half, RM.RC + 0.02, RM.RC + 0.2, fy + 1.06, fy + 1.1); for (const q of [-0.55, 0.1, 0.6]) { const [x, z] = pt(b + q * half, RM.RC + 0.11); L.books(x, fy + 1.1, z, 2 + (q > 0 ? 1 : 0), (q * 10 + 12) | 0); } };          /* a bench against the core, looking out */
     const word = (b, fy, o) => { const [x, z] = pt(b, RM.RC + 0.1), [bx, bz] = pt(b, RM.RC + 0.07); L.hang(note(env, 1.2, 1.5, o), x, fy + 1.75, z, b); { const g = boxM(1.28, 1.58, 0.04); g.rotateY(b); g.translate(bx, fy + 1.75, bz); K.add('steel', g); } L.wash(x, fy + 1.8, z, 1.8, 2.4, b); };
     const rel = (q) => LA + q;
     /* a counter along the glass to sit at and look out: oak top on a dark base, stools on the room side */
@@ -117,7 +119,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       const n = Math.max(2, Math.round(Math.abs(b1 - b0) * r / 1.5)); for (let q = 0; q < n; q++) { const b = b0 + (q + 0.5) * (b1 - b0) / n, [sx, sz] = pt(b, r - 0.62); F.stool(sx, fy, sz, b); } };
     /* a telescope on a tripod at the glass */
     const scope = (b, r, fy) => { const [x, z] = pt(b, r), top = new THREE.Vector3(x, fy + 1.32, z), o = new THREE.Vector3(Math.sin(b), 0, Math.cos(b));
-      for (let q = 0; q < 3; q++) { const a = b + q * PI * 2 / 3 + 0.5; K.bar('steel', top, new THREE.Vector3(x + Math.sin(a) * 0.42, fy, z + Math.cos(a) * 0.42), 0.028); }
+      for (let q = 0; q < 3; q++) { const a = b + q * PI * 2 / 3 + 0.5; K.bar('steel', top, new THREE.Vector3(x + Math.sin(a) * 0.3, fy, z + Math.cos(a) * 0.3), 0.028); }
       K.cyl('brassI', 0.05, 0.05, 0.08, x, fy + 1.36, z, 14); const a0 = top.clone().addScaledVector(o, -0.34).setY(fy + 1.42), a1 = top.clone().addScaledVector(o, 0.5).setY(fy + 1.52);
       K.bar('gap', a0, a1, 0.085); K.bar('brassI', a1.clone().addScaledVector(o, -0.06), a1.clone().addScaledVector(o, 0.02), 0.1); K.bar('brassI', a0.clone().addScaledVector(o, -0.07), a0, 0.05); };
     /* what every floor has, so none is a bare slab under a blank lid: oak fins fanning out from the core under the ceiling with two rings of light let into them,
@@ -132,8 +134,9 @@ export default async function ({ env, manager, M: M0 }, host) {
       { const small = R - RM.RC < 6.5, g = new THREE.RingGeometry(RM.RC + 0.1, small ? R - 0.12 : RM.RC + 1.75, 72); g.rotateX(-PI / 2); g.translate(0, fy + 0.006, 0); K.add('oakR', metreUV(g));
         if (!small) { const o = new THREE.RingGeometry(R - 1.7, R - 0.12, 96); o.rotateX(-PI / 2); o.translate(0, fy + 0.006, 0); K.add('oakR', metreUV(o)); } }
       if (R - 1.3 - (RM.RC + 2.0) > 0.8) { const len = R - 1.3 - (RM.RC + 2.0), g = boxM(1.7, 0.012, len); g.translate(0, fy + 0.008, RM.RC + 2.0 + len / 2); g.rotateY(LA); K.add('rugL', g); }
-      for (const q of [-0.62, 0.62]) { const p = P(LA + q, RM.RC + 0.55, 0); floorPlant(K, p.x, fy, p.z, 0.5, 0.72, i * 3 + (q > 0 ? 1 : 5), 'stoneW'); }
-      const k = Math.max(5, Math.round(R * 0.8)); for (let q = 0; q < k; q++) { const b = LA + (q + 0.5) * PI * 2 / k; if (Math.abs(Math.atan2(Math.sin(b - LA), Math.cos(b - LA))) < 0.4) continue; const p = P(b, R - 0.5, 0); floorPlant(K, p.x, fy, p.z, 0.46 + (q % 3) * 0.06, 0.66 + (q % 2) * 0.12, i * 7 + q, 'stoneW'); } };
+      /* plants are few (his rule): one beside the lift, against the core, on the wide floors; none at all on floors 9 to 12, whose rings are too thin
+         (a pot there left no way past), and none along the glass */
+      if (R - RM.RC >= 3.0) { const p = P(LA + 0.72, RM.RC + 0.3, 0); floorPlant(K, p.x, fy, p.z, 0.5, 0.6, i * 3 + 1, 'stoneW'); } };
     for (let i = 1; i < RM.LV.length; i++) { const v = RM.LV[i], fy = v.y, ch = v.ch, n = i + 1, nm = (RM.names || [])[n] || '';
       word(rel(PI), fy, { k: 'Level ' + n, t: [nm], ts: 11, body: i === 11 ? (ST.headline || []).join(' ') : FACTS[(i - 1) % Math.max(1, FACTS.length)], bs: 6.4, list: i === 11 ? stops : [], ls: 5.2 });
       dress(i, v);
@@ -144,13 +147,14 @@ export default async function ({ env, manager, M: M0 }, host) {
         lounge(2.0, 7.6, fy, ch); cafe(rel(0.8), 7, fy, ch); cafe(rel(-0.8), 7, fy, ch); }
       else if (i === 3) { work(5.4, -3.4, fy, ch, true); lounge(1.2, 6.3, fy, ch); ring(rel(PI - 0.9), fy); }
       else if (i === 4) { shelves(6.6, 0.5, fy, -PI / 2); shelves(0.5, -6.6, fy, 0); pair(rel(1.9), 5.4, fy, ch); cafe(rel(-1.15), 5.6, fy, ch); ring(rel(PI + 1.0), fy); }
-      else if (i === 5) { for (const q of [1.15, 2.2, PI + 0.55, -1.15]) pair(rel(q), 5.2, fy, ch); K.cyl('rug', 6.6, 6.6, 0.012, 0, fy + 0.006, 0, 64); }
+      else if (i === 5) { for (const q of [1.15, 2.2, PI + 0.55, -1.15]) pair(rel(q), v.rs - 0.6, fy, ch); K.cyl('rug', 6.6, 6.6, 0.012, 0, fy + 0.006, 0, 64); }
       else if (i === 6) { for (const q of [1.05, 2.1, Math.PI, -2.1, -1.05]) cafe(rel(q), 4.9, fy, ch); }
-      else if (i === 7) { for (const q of [1.2, 2.4, -2.4, -1.2]) pair(rel(q), 4.3, fy, ch); for (const q of [1.8, -1.8]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, q > 0 ? 3 : 5); } }
-      else if (i === 8) { for (const q of [1.25, -1.25]) ring(rel(q), fy, 2.0); for (const q of [2.2, -2.2]) pair(rel(q), v.rs - 1.3, fy, ch); bar(rel(PI - 0.5), rel(PI + 0.5), v.rs - 0.25, fy); }
-      else if (i === 9) { for (const q of [1.3, -1.3]) ring(rel(q), fy, 2.4); bar(rel(-2.9), rel(-1.9), v.rs - 0.25, fy);   /* one side only: the other way round the core stays clear */ for (const q of [2.25]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, 2); } }
-      else if (i === 10) { for (const q of [1.2, -1.2]) ring(rel(q), fy, 1.8); for (const q of [2.0, 2.75]) scope(rel(q), v.rs - 0.4, fy); ring(rel(-2.2), fy, 1.8); }
-      else { for (const q of [1.1, 1.95, -1.95, -1.1]) ring(rel(q), fy, 1.9); for (const q of [0.95, -0.95]) pair(rel(PI + q * 0.0 + q), 4.2, fy, ch); }
+      else if (i === 7) { for (const q of [1.2, 2.4, -2.4, -1.2]) pair(rel(q), v.rs - 0.55, fy, ch);   /* at the glass, not in the middle of the ring: two metres clear inside them */ for (const q of [1.8, -1.8]) { const [x, z] = pt(rel(q), RM.RC + 0.3); K.box('oakD', 0.5, 1.5, 0.5, x, fy + 0.75, z); L.books(x, fy + 1.52, z, 3, q > 0 ? 3 : 5); } }
+      /* the last four floors are rings two metres wide and less: seats stand against the core or at the glass, never both at one bearing, so a metre and more is clear all the way round */
+      else if (i === 8) { for (const q of [1.25, -1.25]) ring(rel(q), fy, 2.0); for (const q of [2.2, -2.2]) pair(rel(q), v.rs - 0.5, fy, ch); ledge(rel(PI - 0.55), fy); ledge(rel(PI + 0.55), fy); }
+      else if (i === 9) { for (const q of [1.3, -1.3, 2.4, -2.4]) ledge(rel(q), fy, 0.34); }   /* floor 10: a ring 1.7 m wide. Nothing stands on the floor */
+      else if (i === 10) { }                                                                       /* floor 11: 1.2 m wide. Only the words on the core */
+      else { for (const q of [1.1, -1.1, 2.6, -2.6]) ring(rel(q), fy, 1.7); for (const q of [1.85, -1.85]) scope(rel(q), v.rs - 0.36, fy); }
       L.pool(0, fy + 0.02, 0, Math.min(16, v.rs * 1.4), Math.min(16, v.rs * 1.4)); }
   }
 

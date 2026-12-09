@@ -39,7 +39,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.box('pine', bl, 0.07, 0.8, bx0 + bl / 2, y + 0.9, bz, 'x'); K.box('pine', bl - 0.3, 0.04, 0.6, bx0 + bl / 2, y + 0.3, bz, 'x');
     for (let x = bx0 + 0.15; x <= bx0 + bl; x += (bl - 0.3) / 3) for (const dz of [-0.32, 0.32]) K.box('dk', 0.08, 0.87, 0.08, x, y + 0.435, bz + dz);
     K.box('zinc', 0.22, 0.16, 0.3, bx0 + 0.5, y + 1.015, bz + 0.3); K.box('zinc', 0.08, 0.2, 0.34, bx0 + 0.5, y + 1.04, bz + 0.5);
-    for (let i = 0; i < 7; i++) { const x = bx0 + 1.4 + i * 0.42, r = 0.1 + (i % 3) * 0.02; K.cyl(i % 2 ? 'terra' : 'potW', r, r * 0.75, r * 1.7, x, y + 0.935 + r * 0.85, bz - 0.12 + (i % 2) * 0.16, 14); if (i % 3 !== 1) K.add('green', new THREE.SphereGeometry(r * 1.05, 9, 7).translate(x, y + 0.95 + r * 2.1, bz - 0.12 + (i % 2) * 0.16)); }
+    for (let i = 0; i < 1; i++) { /* one pot on the bench (there were seven) */ const x = bx0 + 1.4 + i * 0.42, r = 0.1 + (i % 3) * 0.02; K.cyl(i % 2 ? 'terra' : 'potW', r, r * 0.75, r * 1.7, x, y + 0.935 + r * 0.85, bz - 0.12 + (i % 2) * 0.16, 14); if (i % 3 !== 1) K.add('green', new THREE.SphereGeometry(r * 1.05, 9, 7).translate(x, y + 0.95 + r * 2.1, bz - 0.12 + (i % 2) * 0.16)); }
     K.box('zinc', 0.7, 0.1, 0.45, bx0 + 5.2, y + 0.985, bz); K.box('sack', 0.6, 0.02, 0.36, bx0 + 5.2, y + 1.03, bz);
     for (let i = 0; i < 4; i++) K.cyl('terra', 0.16, 0.12, 0.24, bx0 + 0.6 + i * 0.4, y + 0.44, bz, 14);
     for (let i = 0; i < 3; i++) K.box('sack', 0.62, 0.2, 0.42, bx0 + 3.2 + (i % 2) * 0.1, y + 0.42 + i * 0.2, bz);
@@ -58,7 +58,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* by the door: a bench; in the middle a potting table with a tray, a watering can */
     F.bench(mx + 1.6, y, zf - 0.4, 2.6, PI);
     K.box('pine', 2.0, 0.06, 0.9, mx + 0.6, y + 0.86, 0.3, 'x'); for (const sx of [-0.9, 0.9]) for (const sz of [-0.36, 0.36]) K.box('dk', 0.07, 0.83, 0.07, mx + 0.6 + sx, y + 0.415, 0.3 + sz);
-    K.box('zinc', 0.9, 0.08, 0.5, mx + 0.4, y + 0.93, 0.3); for (let i = 0; i < 6; i++) { K.cyl('terra', 0.07, 0.055, 0.12, mx + 0.1 + (i % 3) * 0.3, y + 1.0, 0.18 + Math.floor(i / 3) * 0.24, 10); K.add('green', new THREE.SphereGeometry(0.07, 8, 6).translate(mx + 0.1 + (i % 3) * 0.3, y + 1.1, 0.18 + Math.floor(i / 3) * 0.24)); }
+    K.box('zinc', 0.9, 0.08, 0.5, mx + 0.4, y + 0.93, 0.3); for (let i = 0; i < 0; i++) { K.cyl('terra', 0.07, 0.055, 0.12, mx + 0.1 + (i % 3) * 0.3, y + 1.0, 0.18 + Math.floor(i / 3) * 0.24, 10); K.add('green', new THREE.SphereGeometry(0.07, 8, 6).translate(mx + 0.1 + (i % 3) * 0.3, y + 1.1, 0.18 + Math.floor(i / 3) * 0.24)); }
     K.cyl('zinc', 0.13, 0.13, 0.26, mx + 1.3, y + 1.02, 0.3, 14); K.bar('zinc', V(mx + 1.4, y + 1.0, 0.3), V(mx + 1.72, y + 1.2, 0.3), 0.035);
     for (const x of [mx - 1.6, mx + 1.6]) L.pendant(x, y + S.hb + 0.1, -0.6, 1.0, 0.2);
     L.pool(mx, y + 0.02, -1.0, 6.0, 4.0);

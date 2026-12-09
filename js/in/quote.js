@@ -86,7 +86,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     const mx = ax(-2.8) + 0.12, mz = -2.8; K.cyl('oakS', 0.2, 0.2, 0.03, mx, fy + 0.5, mz, 24); K.cyl('steel', 0.015, 0.015, 0.48, mx, fy + 0.25, mz, 8); K.cyl('steel', 0.14, 0.14, 0.015, mx, fy + 0.008, mz, 18); K.cyl('cup', 0.035, 0.028, 0.06, mx + 0.05, fy + 0.545, mz - 0.04, 12);
     floorLamp(K, RM.xr(-4.2) - 0.4, fy, -4.2, 'steelL'); L.pool(RM.xr(-3.6) - 0.9, fy + 0.02, -3.4, 2.2, 2.6); }
   /* green in the corners */
-  floorPlant(K, RM.xl(-4.75) + 0.42, fy, -4.75, 0.5, 0.75, 4); floorPlant(K, RM.xr(-4.85) - 0.45, fy, -4.85, 0.44, 0.6, 9); floorPlant(K, RM.xl(2.6) + 0.45, fy, 2.6, 0.48, 0.7, 12);
+  floorPlant(K, RM.xl(-4.75) + 0.42, fy, -4.75, 0.5, 0.75, 4);   /* one, in the corner (there were three) */
 
   /* a bench by the door, on the right */
   F.bench(RM.xr(1.4) - 0.5, fy, 1.4, 2.2, -PI / 2);

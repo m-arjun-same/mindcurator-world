@@ -66,7 +66,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     L.pool(-2.9, fy + 0.925, zc + 0.02, 4.0, 0.7); }
 
   /* ================= the table for two ================= */
-  { const tx = -3.1, tz = -1.5; F.table(tx, fy, tz, 1.15, 0.78); F.seat(tx, fy, tz - 0.66, 0); F.seat(tx, fy, tz + 0.66, PI);   /* a hand's breadth further out than before: the table's edge stood in his stomach */ L.pendant(tx, fy + C - 0.02, tz, C - 1.72, 0.2); L.pool(tx, fy + 0.76, tz, 1.5, 1.1);
+  { const tx = -3.1, tz = -1.5; F.table(tx, fy, tz, 1.15, 0.78); F.seat(tx, fy, tz - 0.61, 0); F.seat(tx, fy, tz + 0.61, PI);   /* a hand's breadth further out than before: the table's edge stood in his stomach */ L.pendant(tx, fy + C - 0.02, tz, C - 1.72, 0.2); L.pool(tx, fy + 0.76, tz, 1.5, 1.1);
     K.cyl('pot', 0.05, 0.038, 0.09, tx + 0.46, fy + 0.785, tz, 16); potPlant(K, tx + 0.46, fy + 0.83, tz, 0.13, 3, 12);   /* at the end of the table, clear of both plates */ }
 
   /* ================= the sitting corner ================= */

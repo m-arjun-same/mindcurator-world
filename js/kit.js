@@ -57,7 +57,7 @@ export function kit(M) {
   };
   /* a glass balustrade: clear panels between slim posts with a handrail */
   const glassRail = (a, b, h = 1.1) => { const mid = a.clone().lerp(b, 0.5), d = b.clone().sub(a), len = d.length(), g = boxM(len, h - 0.1, 0.02); g.rotateY(-Math.atan2(d.z, d.x)); g.translate(mid.x, mid.y + h / 2, mid.z); add('glassClear', g); bar('alu', a.clone().setY(a.y + h), b.clone().setY(b.y + h), 0.05, 0.03); };
-  return { add, box, bar, cyl, rbox, rail, glassRail, done, parts: P };
+  return { add, box, bar, cyl, rbox, rail, glassRail, done, parts: P, has: (k) => !!M[k] };
 }
 
 /* ---------- signs: always a real plate with letters you can read from the road ---------- */

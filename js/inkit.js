@@ -92,11 +92,18 @@ export function potPlant(K, x, y, z, s, seed, n = 15) {
   K.cyl('soil', 0.27 * s, 0.27 * s, 0.004, x, y - 0.006, z, 14);
   for (let i = 0; i < n; i++) { const f = i / (n - 1), tilt = 0.12 + f * 1.05 + (R() - 0.5) * 0.2, yaw = i * 2.39996 + R() * 0.5, L = s * (0.55 - f * 0.22 + R() * 0.12), lw = s * (0.2 + R() * 0.07), ll = s * (0.38 + R() * 0.14);
     const st = new THREE.CylinderGeometry(0.02 * s, 0.028 * s, L, 5); st.translate(0, L / 2, 0);
-    const lf = new THREE.SphereGeometry(1, 10, 8); lf.scale(lw, ll, 0.012 * s + 0.004);
-    { const p = lf.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getY(j) / ll, v = p.getX(j) / lw; p.setX(j, p.getX(j) * (1 - 0.35 * Math.max(0, u)) ); p.setZ(j, p.getZ(j) + 0.1 * s * (v * v) - 0.14 * s * (u + 1) * (u + 1) * 0.5); } lf.computeVertexNormals(); }
+    /* a leaf: a thin blade, pointed at the tip and drawn in at the stalk, folded a little along a sunk midrib, its edges
+       lifted and gently waved, the whole of it arching over and twisting a little: no two alike */
+    const lf = new THREE.SphereGeometry(1, 14, 12); lf.scale(lw, ll, 0.006 * s + 0.002);
+    { const p = lf.attributes.position, tw = (R() - 0.5) * 0.5, wv = 0.012 * s * (0.5 + R()), ph = R() * 6, arch = 0.1 + R() * 0.1;
+      for (let j = 0; j < p.count; j++) { const u = p.getY(j) / ll, v = p.getX(j) / lw, av = Math.abs(v);
+        let px = p.getX(j) * (1 - 0.42 * Math.max(0, u) - 0.25 * Math.max(0, -u) * Math.max(0, -u)), pz = p.getZ(j);
+        pz += 0.13 * s * av * (0.55 + 0.45 * av) - 0.014 * s * Math.exp(-(v * v) / 0.012) + wv * av * Math.sin(u * 5 + ph) - arch * s * (u + 1) * (u + 1);
+        const c = Math.cos(tw * (u + 1) * 0.5), sn = Math.sin(tw * (u + 1) * 0.5); p.setX(j, px * c - pz * sn); p.setZ(j, px * sn + pz * c); }
+      lf.computeVertexNormals(); }
     lf.translate(0, ll * 0.9, 0); lf.rotateX(-(0.25 + f * 0.5 + R() * 0.2)); lf.translate(0, L, 0);
     for (const g of [st, lf]) { g.rotateX(-tilt); g.rotateY(yaw); g.translate(x + (R() - 0.5) * 0.02 * s, y - 0.01, z + (R() - 0.5) * 0.02 * s); }
-    K.add('plant', st); K.add(i % 3 === 1 ? 'plant2' : 'plant', lf); }
+    K.add('plant', st); K.add(!K.has || !K.has('plant3') ? (i % 3 === 1 ? 'plant2' : 'plant') : ['plant', 'plant2', 'plant3', 'plant', 'plant3'][(i + seed) % 5], lf); }
 }
 /* a plant standing on the floor in a tall pot of key k: (x, y, z) is the floor under it, h the height of the pot, s the spread of the leaves */
 export function floorPlant(K, x, y, z, h = 0.42, s = 0.62, seed = 1, k = 'pot') { K.cyl(k, 0.17, 0.12, h, x, y + h / 2, z, 20); K.cyl(k, 0.185, 0.185, 0.02, x, y + h - 0.01, z, 20); potPlant(K, x, y + h + 0.005, z, s, seed, 19); }
@@ -137,7 +144,7 @@ export function roomMats(M0, extra) {
     ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
     felt: std({ color: 0x5d6064, roughness: 0.96 }), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
     steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }), paper: std({ color: 0xe6e2d8, roughness: 0.8 }),
-    shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), plant: std({ color: 0x35612f, roughness: 0.5 }), plant2: std({ color: 0x5b8a3c, roughness: 0.5 }), pot: std({ color: 0xb9735a, roughness: 0.85 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
+    shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), plant: std({ color: 0x2f5a2c, roughness: 0.66, envMapIntensity: 0.35 }), plant2: std({ color: 0x4f7d38, roughness: 0.62, envMapIntensity: 0.35 }), plant3: std({ color: 0x3f6b2a, roughness: 0.7, envMapIntensity: 0.3 }), pot: std({ color: 0xb9735a, roughness: 0.85 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
   });
   if (extra) Object.assign(M, extra({ std, tint, mk, M0 }));
   return { M, own, std, tint, mk };
@@ -171,7 +178,7 @@ export function fittings(env, K, G, mk) {
   };
 }
 /* everything in a room's kit is furniture and fittings: walked round, never stood on; rugs and lamps are not in the way at all */
-export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k)) m.userData.ghost = true; else m.userData.block = true; } return out; }
+export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const out = K.done(G); for (const m of out) { m.castShadow = false; m.receiveShadow = false; if (ghost.test(m.userData.k) || /^(plant|plant2|plant3|soil)$/.test(m.userData.k) /* leaves are brushed past: only the pot stands in the way */) m.userData.ghost = true; else m.userData.block = true; } return out; }
 /* an interior's result: the group, its seats, and how to throw it away */
 export function room(G, seats, own, fit, more) { return Object.assign({ group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); if (fit) fit.dispose(); own.forEach((m) => m.dispose()); } }, more || {}); }
 /* a dark board of words for a wall or a stele: o = { k: small gold line, t: the title (string or lines), body: a paragraph, list: short lines with a gold tick } */

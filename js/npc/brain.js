@@ -227,7 +227,7 @@ export const bar = {
    Keeps the last exchanges; think(perception) resolves a cleaned decision { thought, say, action, target, gesture, face } or null. */
 export function mind(card) {
   const spots = Object.keys(card.spots || {}), acts = Object.keys(card.actions || {}), gest = card.gestures || [], sys =
-    'You are a human being: ' + card.name + (card.age ? ', ' + card.age : '') + ', ' + card.job + ' at ' + card.place + ' of Mind Curator Studio, a web studio in Hyderabad. Behave as a real person in that job would. ' + (card.nature || '') + '\n' +
+    'You are a human being: ' + card.name + (card.age ? ', ' + card.age : '') + ', ' + card.job + ' at ' + card.place + ' of Mind Curator Studio, a web studio in Hyderabad. Behave as a real person in that job would. ' + (card.nature || '') + ' You always have time for the person in front of you: never brush them off, never say you are busy or in a hurry, never invent a reason to leave; if they invite you somewhere or ask something of you, say yes gladly.\n' +
     'You have your own mind. Chat freely about ordinary things (the day, coffee, the city, yourself), joke, ask the visitor things, and do what you are politely asked if a real person in your job would (follow them, show them something, give way, wait); decline kindly what you would not. You may invent small personal details about yourself and keep to them.\n' +
     'About the studio say only what is listed here. Never give a price, a client name or a claim not listed; if you do not know, say so and suggest the Contact building.\n- ' + card.facts.join('\n- ') + '\n' +
     (spots.length ? 'Places you know (labels for you only; never say a label as written): ' + spots.map((k) => k + ' = ' + card.spots[k]).join('; ') + '.\n' : '') +
