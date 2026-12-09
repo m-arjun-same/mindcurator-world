@@ -12,10 +12,10 @@ export const inside = { yMax: 5.2, tick(dt, who, onFoot) { for (const d of doors
 function brickCanvas() {
   const W = 1024, H = 683, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(2024);
   const b = document.createElement('canvas'); b.width = W; b.height = H; const gb = b.getContext('2d');
-  g.fillStyle = '#cfc6b6'; g.fillRect(0, 0, W, H); gb.fillStyle = '#404040'; gb.fillRect(0, 0, W, H);
+  g.fillStyle = '#e4dccb'; g.fillRect(0, 0, W, H); gb.fillStyle = '#404040'; gb.fillRect(0, 0, W, H);
   const bw = W / 8, bh = H / 16, j = 5;
   for (let r = 0; r < 16; r++) for (let q = -1; q < 8; q++) { const x = q * bw + (r % 2) * bw / 2 + (R() - 0.5) * 2, y = r * bh + (R() - 0.5) * 1.5, t = R();
-    const L = 84 + R() * 7, col = t < 0.12 ? 'hsl(' + (31 + R() * 6) + ',' + (30 + R() * 12) + '%,' + (72 + R() * 7) + '%)' : 'hsl(' + (34 + R() * 8) + ',' + (15 + R() * 13) + '%,' + L + '%)';
+    const L = 87 + R() * 6, col = t < 0.08 ? 'hsl(' + (34 + R() * 6) + ',' + (34 + R() * 12) + '%,' + (80 + R() * 5) + '%)' : 'hsl(' + (38 + R() * 8) + ',' + (24 + R() * 14) + '%,' + L + '%)';
     for (const ox of [0, W]) { g.fillStyle = col; g.fillRect(x + ox + j / 2, y + j / 2, bw - j, bh - j);
       for (let k = 0; k < 14; k++) { g.fillStyle = R() < 0.5 ? 'rgba(255,252,244,0.25)' : 'rgba(150,130,100,0.14)'; g.fillRect(x + ox + j / 2 + R() * (bw - j - 8), y + j / 2 + R() * (bh - j - 4), 3 + R() * 14, 1.5 + R() * 3); }
       gb.fillStyle = 'rgb(' + Math.round(190 + R() * 60) + ',0,0)'; const v = Math.round(190 + R() * 60); gb.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; gb.fillRect(x + ox + j / 2 + 1, y + j / 2 + 1, bw - j - 2, bh - j - 2); } }
@@ -35,11 +35,11 @@ export default async function ({ env, manager, M: M0 }, G) {
   const lit = (m, i) => { const c = m.clone(); c.emissive = new THREE.Color(0xffc48a); c.emissiveMap = m.map; c.emissiveIntensity = i; return c; };
   const [bc, bb] = brickCanvas();
   const M = Object.assign({}, M0, {
-    brick: new THREE.MeshStandardMaterial({ map: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), bumpMap: env.canvasTex(bb, false, 1 / 1.8, 1 / 1.2), bumpScale: 1.6, roughness: 0.93, metalness: 0, color: new THREE.Color(0.93, 0.885, 0.82) }),
+    brick: new THREE.MeshStandardMaterial({ map: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), bumpMap: env.canvasTex(bb, false, 1 / 1.8, 1 / 1.2), bumpScale: 1.6, roughness: 0.93, metalness: 0, color: new THREE.Color(1.0, 0.93, 0.8), emissive: 0xffe9cc, emissiveMap: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), emissiveIntensity: 0.16 /* pale cream in its own shade too */ }),
     cGlass: new THREE.MeshStandardMaterial({ color: 0xffdcae, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.14, envMapIntensity: 0.7, depthWrite: false, side: THREE.DoubleSide }),
     cMast: new THREE.MeshStandardMaterial({ color: 0x7a623c, metalness: 1, roughness: 0.34 }),
     cPave: new THREE.MeshStandardMaterial({ map: env.canvasTex(paveCanvas(), true, 1 / 4.8), roughness: 0.85, metalness: 0, color: 0xb9b2a6 }),
-    cSoldier: new THREE.MeshStandardMaterial({ color: 0xc9b99c, roughness: 0.92, metalness: 0 }),
+    cSoldier: new THREE.MeshStandardMaterial({ color: 0xe6d8bc, roughness: 0.92, metalness: 0 }),
     cOak: (() => { const m = lit(M0.oak, 0.34); m.color.set(0xcdbfa8); m.emissive.set(0xffe2c0); return m; })(), cFloor: (() => { const m = lit(M0.oak, 0.2); m.color.set(0x86867f); m.emissive.set(0xffe2c0); return m; })(),
     cBrass: new THREE.MeshStandardMaterial({ color: 0xa3854f, metalness: 1, roughness: 0.3, emissive: 0x6b4a1c, emissiveIntensity: 0.12 }),
     cPot: new THREE.MeshStandardMaterial({ color: 0xcfc4b2, roughness: 0.7, emissive: 0xffb873, emissiveIntensity: 0.15 }),

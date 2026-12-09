@@ -10,6 +10,9 @@ import { ledScreen } from './led.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
+/* every block's footprint, for whoever lays ground between them (js/street.js) */
+export const cityLots = [];
+
 export function buildBlocks(env, g, mats, KERB) {
   const S = SITE;
   const M = mats;
@@ -36,10 +39,11 @@ export function buildBlocks(env, g, mats, KERB) {
   { const Q = rnd(4711), lowTier = env.q && env.q.tier === 0, mid = [];
     const hitLm = (x, z, w, d, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew + w / 2 && Math.abs(z - t.lm.z) < ed + d / 2; });
     const free = (x, z, w, d) => !hitLm(x, z, w, d, 8) && !kept.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 6 && Math.abs(k.z - z) < (k.d + d) / 2 + 6) && !mid.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 7 && Math.abs(k.z - z) < (k.d + d) / 2 + 7);
-    const put = (x, z, w, d, lo, hi) => { if (Math.abs(x) < 69 && Math.abs(z) < 69) return; if (Math.abs(x) < 60 && z < 0) return; if (!free(x, z, w, d)) return; mid.push({ x, z, w, d, dist: Math.hypot(x, z), far: 1, mid: lo + Math.floor(Q() * (hi - lo)), face: [0, 1] }); };
-    for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) { let a = 72 + Q() * 10; while (a < 335) { const w = 24 + Q() * 26, d = 22 + Q() * 14, c = f(a + w / 2, sd * (70 + d / 2)); put(c[0], c[1], c[2] ? d : w, c[2] ? w : d, 5, 12); a += w + 8 + Q() * 12; } }
+    const put = (x, z, w, d, lo, hi, rw) => { if (Math.abs(x) < 69 && Math.abs(z) < 69) return; if (Math.abs(x) < 60 && z < 0) return; if (!free(x, z, w, d)) return; mid.push({ x, z, w, d, dist: Math.hypot(x, z), far: 1, mid: lo + Math.floor(Q() * (hi - lo)), row: rw || 0, face: [0, 1] }); };
+    for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) { let a = 72 + Q() * 10; while (a < 335) { const w = 24 + Q() * 26, d = 22 + Q() * 14, c = f(a + w / 2, sd * (70 + d / 2)); put(c[0], c[1], c[2] ? d : w, c[2] ? w : d, 5, 12, 1); a += w + 8 + Q() * 12; } }
     for (let i = 0; i < (lowTier ? 60 : 130); i++) { const x = (Q() * 2 - 1) * 430, z = (Q() * 2 - 1) * 430; if (Math.abs(x) < 112 || Math.abs(z) < 112) { if (!(z < -70 && Math.abs(x) > 75 && Math.abs(z) > 112)) continue; } put(x, z, 24 + Q() * 28, 24 + Q() * 28, 6, 18); }
     for (const l of mid) kept.push(l); }
+  cityLots.length = 0; for (const l of kept) cityLots.push(l);
 
   /* the one city billboard: an LED wall on the tallest tower by the roundabout, on the face turned to it */
   const billboard = () => { if (!bill) return; const b = bill, ax = Math.abs(b.x) > Math.abs(b.z), fw = Math.min(16, (ax ? b.d : b.w) - 3), led = ledScreen(env, { name: 'roundabout', w: fw, h: fw * 9 / 16, src: 'assets/video/stoneforge-construction.mp4', range: 48, bezel: 0.3 });
@@ -50,9 +54,15 @@ export function buildBlocks(env, g, mats, KERB) {
     let t = Math.floor(R() * 6); const x = l.x, z = l.z, y0 = KERB, yb = y0 + BH;
     let floors = l.mid ? l.mid : l.far ? 14 + Math.floor(R() * 22) : Math.max(4, Math.round(4 + (l.dist / 320) * 9 + R() * 5));
     if (t === 3 && (l.far || floors > 8)) t = 0;
+    /* nothing dark and nothing tall stands right behind a landmark: its own outline is what the street should show */
+    const dLm = S.ALL.reduce((m, s) => s.lm ? Math.min(m, Math.hypot(x - s.lm.x, z - s.lm.z)) : m, 1e9);
+    if (dLm < 170 && t === 5) t = 1; if (l.mid && dLm < 112) floors = Math.min(floors, 5 + (n % 3)); else if (l.mid && dLm < 140) floors = Math.min(floors, 9 + (n % 3));
     const fh = [3.9, 3.6, 4.1, 3.6, 3.6, 3.8][t], bay = [1.5, 5.4, 1.35, 0.55, 2.7, 7.6][t];
     const w = Math.round(l.w / 2.7) * 2.7, d = Math.round(l.d / 2.7) * 2.7, H = floors * fh, top = yb + H, near = !l.far;
-    if (near) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
+    if (near || l.mid) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
+    /* the blocks behind stand on their own kerbed pavement, so what lies between them reads as streets */
+    if (l.mid) { box('paving', w + 9, 0.1, d + 9, x, y0 + 0.05, z); box('granite', w + 9.5, 0.08, d + 9.5, x, y0 + 0.03, z); }
+    const fine = l.row && !(env.q && env.q.tier === 0);
     if (near && Math.hypot(x, z) < 85 && z > 0 && H > 20 && (!bill || H > bill.H)) bill = { x, z, w, d, H, yb };
 
     /* street level: a recessed glass lobby behind columns, a canopy over the door */
@@ -65,14 +75,14 @@ export function buildBlocks(env, g, mats, KERB) {
       const fx = l.face[0], fz = l.face[1], cw = 8.1;
       box('dark', fx ? 3.4 : cw, 0.22, fx ? cw : 3.4, x + fx * (w / 2 + 0.6), y0 + 3.5, z + fz * (d / 2 + 0.6));
       box('granite', fx ? 2.2 : cw, 0.04, fx ? cw : 2.2, x + fx * (w / 2 + 0.4), y0 + 0.02, z + fz * (d / 2 + 0.4));
-    } else box(colK, w, 1, d, x, y0 + BH - 0.5, z);
+    } else { box(colK, w, 1, d, x, y0 + BH - 0.5, z); if (fine) { perim(w - 0.9, d - 0.9, 5.4, (dx, dz) => box(colK, 0.8, BH, 0.8, x + dx, y0 + BH / 2, z + dz)); box('dark', w - 2.5, 0.12, d - 2.5, x, y0 + 3.2, z); } }
 
     if (t === 0 || t === 2) {
       /* curtain wall: glass, slab edges, fins standing proud of the glass */
       const gk = t === 0 ? 'glassA' : 'glassC', fk = t === 0 ? 'alu' : 'dark', fd = t === 0 ? 0.42 : 0.2;
       box(gk, w, H, d, x, yb + H / 2, z);
       for (let f = 0; f <= floors; f++) box('dark', w + 0.14, f === 0 ? 0.7 : 0.26, d + 0.14, x, yb + f * fh, z);
-      if (near) perim(w, d, bay, (dx, dz, ax) => { const o = fd / 2 + 0.04; box(fk, ax ? 0.07 : fd, H, ax ? fd : 0.07, x + dx + (ax ? 0 : Math.sign(dx) * o), yb + H / 2, z + dz + (ax ? Math.sign(dz) * o : 0)); });
+      if (near || fine) perim(w, d, near ? bay : bay * 3, (dx, dz, ax) => { const o = fd / 2 + 0.04; box(fk, ax ? 0.07 : fd, H, ax ? fd : 0.07, x + dx + (ax ? 0 : Math.sign(dx) * o), yb + H / 2, z + dz + (ax ? Math.sign(dz) * o : 0)); });
       box('dark', w + 0.3, 1.1, d + 0.3, x, top + 0.55, z);
     } else if (t === 3) {
       /* timber screen: boards on edge in front of the glass, concrete floor plates running through */
@@ -84,7 +94,7 @@ export function buildBlocks(env, g, mats, KERB) {
       const k = t === 1 ? 'panels' : t === 4 ? 'tiles' : 'plate', gk = t === 5 ? 'glassC' : 'glassB', band = t === 5 ? 1.0 : 1.35, pier = t === 4 ? 1.2 : t === 5 ? 0.5 : 0.8;
       box(gk, w - 0.8, H, d - 0.8, x, yb + H / 2, z);
       for (let f = 0; f <= floors; f++) { const bh = f === floors ? 1.5 : band; box(k, w, bh, d, x, yb + f * fh + bh / 2 - (f === 0 ? 0.25 : 0), z); }
-      if (near) perim(w - pier, d - pier, bay, (dx, dz) => box(k, pier, H, pier, x + dx, yb + H / 2, z + dz));
+      if (near || fine) perim(w - pier, d - pier, near ? bay : Math.max(bay, 5.4), (dx, dz) => box(k, pier, H, pier, x + dx, yb + H / 2, z + dz));
       else for (const [px, pz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box(k, 2.7, H, 2.7, x + px * (w / 2 - 1.35), yb + H / 2, z + pz * (d / 2 - 1.35));
       if (near && t === 5) perim(w - 0.8, d - 0.8, 1.9, (dx, dz, ax) => box('dark', ax ? 0.06 : 0.12, H, ax ? 0.12 : 0.06, x + dx, yb + H / 2, z + dz));
     }

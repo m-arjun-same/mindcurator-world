@@ -117,6 +117,14 @@ function paintBrushed() { // roughness (G) for brushed steel: fine horizontal st
   for (let i = 0; i < 2600; i++) { const y = r() * 256, x0 = r() * 256, l = 40 + r() * 216, v = 95 + r() * 120 | 0; x.strokeStyle = `rgba(${v},${v},${v},${0.10 + r() * 0.22})`; x.lineWidth = 0.6 + r() * 0.9; x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 + l, y); x.moveTo(x0 - 256, y); x.lineTo(x0 + l - 256, y); x.stroke(); }
   return c;
 }
+function paintPatty() { // a pressed beef patty seen from above: coarse mince mottling, darker crust in patches, fat flecks, and the bars of a grill
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let sd = 7331; const R = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  g.fillStyle = '#d8cfc6'; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 2600; i++) { const x = R() * N, y = R() * N, r = 1 + R() * 3.2, d = R(); g.fillStyle = d < 0.55 ? 'rgba(70,46,34,' + (0.12 + R() * 0.3) + ')' : d < 0.9 ? 'rgba(255,244,230,' + (0.1 + R() * 0.22) + ')' : 'rgba(20,10,6,' + (0.3 + R() * 0.4) + ')'; g.beginPath(); g.ellipse(x, y, r, r * (0.5 + R() * 0.6), R() * 3.14, 0, 6.2832); g.fill(); }
+  for (let i = 0; i < 26; i++) { const x = R() * N, y = R() * N, r = 10 + R() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(40,22,12,' + (0.25 + R() * 0.3) + ')'); gr.addColorStop(1, 'rgba(40,22,12,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  g.save(); g.translate(N / 2, N / 2); g.rotate(0.5); for (let k = -3; k <= 3; k++) { const y = k * 34 + 6; for (let x = -N; x < N; x += 5) { g.fillStyle = 'rgba(14,7,3,' + (0.4 + R() * 0.45) + ')'; g.fillRect(x, y - 4 + (R() - 0.5) * 1.6, 5.5, 7 + R() * 2.5); } } g.restore();
+  return c;
+}
 function paintGrain() { // light, softly mottled grain with small dark pores: multiplies food / mineral colours and doubles as a bump map
   const c = pixels(256, (x, y) => { const v = 0.87 + 0.13 * (tnoise(x, y, 256, 64) * 0.4 + tnoise(x, y, 256, 16) * 0.35 + tnoise(x, y, 256, 4) * 0.25) + (h2(x, y) - 0.5) * 0.035; const g = clamp(v, 0, 1) * 255 | 0; return [g, g, g]; });
   const x = c.getContext('2d'), r = rng(3);
@@ -306,6 +314,7 @@ export function createFood(env) {
   const lazy = (fn) => { let v; return () => v || (v = fn()); };
   const tBrushed = lazy(() => tex(paintBrushed(), false, true));
   const tGrain = lazy(() => tex(paintGrain(), false, true));
+  const tPatty = lazy(() => tex(paintPatty(), true, true));
   const tWood = lazy(() => tex(paintWood(), true, true));
   const tPuff = lazy(() => tex(paintPuff(), true, false));
   const tCrema = lazy(() => tex(paintCrema(), true, false));
@@ -632,14 +641,14 @@ export function createFood(env) {
   }
   // a lumpy hand-pressed patty (grill)
   function pattyGeometry() {
-    let g = lathe([[0, 0], [0.044, 0], [0.049, 0.0015], [0.0515, 0.0055], [0.0512, 0.009], [0.048, 0.0125], [0.042, 0.0135], [0.02, 0.0138], [0, 0.0138]], 32);
+    let g = lathe([[0, 0], [0.044, 0], [0.049, 0.0015], [0.0515, 0.0055], [0.0512, 0.009], [0.048, 0.0125], [0.042, 0.0135], [0.035, 0.0137], [0.028, 0.0138], [0.021, 0.0138], [0.014, 0.0138], [0.007, 0.0138], [0, 0.0138]], 40);
     g.deleteAttribute('uv'); g.deleteAttribute('normal'); const w = mergeVertices(g, 1e-6); g.dispose(); g = w;
     const P = g.attributes.position, uv = new Float32Array(P.count * 2), c = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x, z), d = Math.hypot(x, z);
       const k = 1 + (0.03 * Math.sin(3 * a + 1) + 0.022 * Math.sin(7 * a) + 0.1 * (fbm(x * 60 + 3, z * 60) - 0.5)) * sstep(0.02, 0.045, d);
       const ny = y + (y > 0.005 ? 0.0045 * (fbm(x * 95, z * 95 + 7) - 0.5) : 0);
-      P.setXYZ(i, x * k, ny, z * k); uv[i * 2] = x * 14 + (y > 0.004 && d > 0.047 ? y * 14 : 0); uv[i * 2 + 1] = z * 14;
+      P.setXYZ(i, x * k, ny, z * k); uv[i * 2] = 0.5 + x * 9 + (y > 0.004 && d > 0.047 ? y * 9 : 0); uv[i * 2 + 1] = 0.5 + z * 9;
       const v = 0.6 + 0.55 * fbm(x * 120 + 9, z * 120); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = v;
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
@@ -791,8 +800,8 @@ export function createFood(env) {
       const back = mesh(G(new THREE.PlaneGeometry(0.552, 0.09)), M(new THREE.MeshStandardMaterial({ map: tex(wa, true, false), transparent: true, depthWrite: false, metalness: 0.5, roughness: 0.55 })), true); back.position.set(0, 0.204, -0.2247); back.renderOrder = 2; group.add(back);
       const top = mesh(G(new THREE.PlaneGeometry(0.343, 0.358)), M(new THREE.MeshStandardMaterial({ map: tex(wb, true, false), transparent: true, depthWrite: false, metalness: 0, roughness: 0.85 })), true); top.rotation.x = -PI / 2; top.position.set(-0.0975, 0.1724, -0.045); top.renderOrder = 2; group.add(top); }
     // patty and smoke
-    const RAW = col(0xb5524a), DONE = col(0x3a2013), spot = new THREE.Vector3(-0.0975, 0.172, -0.045);
-    const mPatty = M(new THREE.MeshStandardMaterial({ vertexColors: true, map: tGrain(), bumpMap: tGrain(), bumpScale: 3, roughness: 0.5 }));
+    const RAW = col(0xb5524a), DONE = col(0x744a2e), spot = new THREE.Vector3(-0.0975, 0.172, -0.045);
+    const mPatty = M(new THREE.MeshStandardMaterial({ vertexColors: true, map: tPatty(), bumpMap: tPatty(), bumpScale: 4, roughness: 0.5 }));
     const patty = mesh(G(pattyGeometry()), mPatty); patty.position.copy(spot); patty.visible = false; group.add(patty);
     const smoke = makeWisps(16, false); group.add(smoke.mesh);
     let on = false, t = 0, dur = 1, acc1 = 0, after = 0;

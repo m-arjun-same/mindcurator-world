@@ -4,7 +4,8 @@ import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '..
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
-const _xa = -8.2 + 5.3 + (0.9 - 1.4) * 0.8605 + 0.5277 - 0.3, _xb = -8.2 + 10.6 + (0.9 - 1.4) * 0.8605 - 0.5277 + 0.5, _b = (_xb - _xa - 0.8) / 3;
+const ST = 1.0 /* a slab's thickness: a real block of stone, not a sheet */, _ht = (ST / 2) / Math.sin(0.86);
+const _xa = -8.2 + 5.3 + (0.9 - 1.4) * 0.8605 + _ht - 0.3, _xb = -8.2 + 10.6 + (0.9 - 1.4) * 0.8605 - _ht + 0.5, _b = (_xb - _xa - 0.8) / 3;
 export const RM = { Y: 0.28, GZ: 0.9, da: _xa + 0.4 + _b, db: _xa + 0.4 + 2 * _b, DH: 2.5, px0: -2.75, px1: 0.1, x0: -9.25, x1: 10.45, z0: -3.25, z1: -0.35, C: 5.3, PC: 2.9 };
 const doors = [];
 export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
@@ -13,9 +14,9 @@ export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors
 function travertine() {
   const W = 1024, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(90210);
   const b = document.createElement('canvas'); b.width = W / 2; b.height = H / 2; const gb = b.getContext('2d'); gb.fillStyle = '#fff'; gb.fillRect(0, 0, W / 2, H / 2);
-  g.fillStyle = '#f3e9d6'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e9d8ba'; g.fillRect(0, 0, W, H);
   /* broad beds */
-  for (let y = 0; y < H;) { const h = 14 + R() * 90, l = (R() - 0.5) * 0.2, gr = g.createLinearGradient(0, y, 0, y + h), cl = l > 0 ? '244,234,216,' : '150,120,88,'; gr.addColorStop(0, 'rgba(' + cl + '0)'); gr.addColorStop(0.5, 'rgba(' + cl + Math.abs(l) + ')'); gr.addColorStop(1, 'rgba(' + cl + '0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); y += h * 0.7; }   /* soft-edged, so they never read as planks */
+  for (let y = 0; y < H;) { const h = 14 + R() * 90, l = (R() - 0.5) * 0.36, gr = g.createLinearGradient(0, y, 0, y + h), cl = l > 0 ? '244,234,216,' : '150,120,88,'; gr.addColorStop(0, 'rgba(' + cl + '0)'); gr.addColorStop(0.5, 'rgba(' + cl + Math.abs(l) + ')'); gr.addColorStop(1, 'rgba(' + cl + '0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); y += h * 0.7; }   /* soft-edged, so they never read as planks */
   /* fine streaks: thin wavy lines that close on themselves across the tile */
   for (let i = 0; i < 1000; i++) { const y = R() * H, a = 0.5 + R() * 2.5, k = 1 + Math.floor(R() * 3), ph = R() * TAU, light = R() < 0.45;
     g.strokeStyle = light ? 'rgba(252,246,234,' + (0.1 + R() * 0.25) + ')' : 'rgba(150,112,74,' + (0.14 + R() * 0.34) + ')'; g.lineWidth = 0.5 + R() * R() * 2.2; g.beginPath();
@@ -23,12 +24,12 @@ function travertine() {
     for (let x = x0; x <= x1; x += 16) { const yy = y + Math.sin(x / W * TAU * k + ph) * a; x === x0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
   /* pits, gathered along the beds */
   for (let r = 0; r < 220; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 16), xs = R() * W, span = 120 + R() * 900;
-    for (let i = 0; i < n; i++) { const x = (xs + R() * span) % W, y = y0 + (R() - 0.5) * 12, rx = 1 + R() * R() * 7, ry = 0.7 + R() * 1.3, al = 0.3 + R() * 0.45;
+    for (let i = 0; i < n; i++) { const x = (xs + R() * span) % W, y = y0 + (R() - 0.5) * 12, rx = 2 + R() * R() * 15, ry = 1.2 + R() * 2.4, al = 0.4 + R() * 0.45;
       g.fillStyle = 'rgba(' + Math.round(96 + R() * 40) + ',' + Math.round(72 + R() * 30) + ',' + Math.round(50 + R() * 24) + ',' + al + ')'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
       gb.fillStyle = 'rgba(0,0,0,' + al + ')'; gb.beginPath(); gb.ellipse(x / 2, y / 2, rx / 2, Math.max(0.7, ry / 2), 0, 0, TAU); gb.fill(); } }
   /* the open seams travertine is known for: long thin lenses of shadow along a bed, readable from across the street */
-  for (let r = 0; r < 46; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 9), xs = R() * W;
-    for (let i = 0; i < n; i++) { const x = (xs + i * (40 + R() * 160)) % W, y = y0 + (R() - 0.5) * 8, rx = 4 + R() * R() * 20, ry = 1.2 + R() * 2.2, al = 0.3 + R() * 0.35;
+  for (let r = 0; r < 120; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 9), xs = R() * W;
+    for (let i = 0; i < n; i++) { const x = (xs + i * (40 + R() * 160)) % W, y = y0 + (R() - 0.5) * 8, rx = 8 + R() * R() * 44, ry = 2 + R() * 3.4, al = 0.36 + R() * 0.4;
       g.fillStyle = 'rgba(' + Math.round(82 + R() * 30) + ',' + Math.round(60 + R() * 24) + ',' + Math.round(40 + R() * 20) + ',' + al + ')'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
       gb.fillStyle = 'rgba(0,0,0,' + al + ')'; gb.beginPath(); gb.ellipse(x / 2, y / 2, rx / 2, Math.max(0.8, ry / 2), 0, 0, TAU); gb.fill(); } }
   return [c, b];
@@ -48,8 +49,8 @@ function oakCanvas(boards) {
 export default async function ({ env, manager, M: M0 }, G) {
   const [tc, tb] = travertine();
   const M = Object.assign({}, M0, {
-    trav: new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.66, 0.6, 0.505) }),
-    pBronze: new THREE.MeshStandardMaterial({ color: 0xa3824e, metalness: 0.9, roughness: 0.4, envMapIntensity: 1.2 }),
+    trav: new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.56, 0.485, 0.385) }),
+    pBronze: new THREE.MeshStandardMaterial({ color: 0x5e4830, metalness: 0.85, roughness: 0.5, envMapIntensity: 0.85 }),
     pGlassW: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2e2012'); gr.addColorStop(0.3, '#5e4020'); gr.addColorStop(0.44, '#b87c3c'); gr.addColorStop(0.52, '#ffdca0'); gr.addColorStop(0.64, '#f0a858'); gr.addColorStop(0.85, '#e09648'); gr.addColorStop(1, '#d88c40'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0x1a120c, metalness: 0.8, roughness: 0.08, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5 }); })(),
     pJoint: new THREE.MeshStandardMaterial({ color: 0xbfae90, roughness: 0.9 }),
     pBack: new THREE.MeshStandardMaterial({ color: 0x6a563a, metalness: 0.7, roughness: 0.5 }),
@@ -65,7 +66,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   const bx = (kt, k, x0, x1, y0, y1, z0, z1) => kt.box(k, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
   /* ---------- the four slabs: thick files on a shelf, in a row along the street, each turned to the left and leaning forward ---------- */
-  const TH = -0.86, LEAN = -0.012, SW = 4.4, ST = 0.8, PITCH = 5.3, CZ = 1.4, HS = [14.2, 12.6, 11.0, 9.4], WIDEN = 0.6, X0 = -8.2, GZ = CZ - 0.5;
+  const TH = -0.86, LEAN = -0.012, SW = 4.4, PITCH = 5.3, CZ = 1.4, HS = [14.2, 12.6, 11.0, 9.4], WIDEN = 0.6, X0 = -8.2, GZ = CZ - 0.5;
   const cT = Math.cos(TH), sT = Math.sin(TH), xAt = (i, z, side) => X0 + i * PITCH + (z - CZ) / -sT * cT + side * (ST / 2) / -sT;   /* x of a slab face at depth z */
   HS.forEach((H, i) => {
     const m = new THREE.Matrix4().makeTranslation(X0 + i * PITCH, DK, CZ).multiply(new THREE.Matrix4().makeRotationY(TH)).multiply(new THREE.Matrix4().makeRotationZ(LEAN));
@@ -74,8 +75,8 @@ export default async function ({ env, manager, M: M0 }, G) {
     const sb = (k, w, h, d, x, y, z, grain) => { const b = boxM(w, h, d, grain); b.translate(x, y, z); rake(b); b.applyMatrix4(m); return K.add(k, b); };
     { const b = boxM(SW, H, ST), uv = b.attributes.uv, ou = R() * 4, ov = R() * 8; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) + ou, uv.getY(j) + ov); b.translate(0, H / 2, 0); rake(b); b.applyMatrix4(m); K.add('trav', b); }
     /* the bronze edge frame: a broad front edge, a slim back edge and the head, all a little proud of the stone */
-    sb('pBronze', 0.3, H + 0.06, ST + 0.12, SW / 2 + 0.15, H / 2 + 0.03, 0); sb('pBronze', 0.08, H + 0.06, ST + 0.08, -SW / 2 - 0.04, H / 2 + 0.03, 0);
-    sb('pBronze', SW + 0.42, 0.14, ST + 0.12, 0.1, H + 0.07, 0); sb('pBronze', SW + 0.1, 0.06, ST + 0.05, 0, 0.03, 0);
+    sb('pBronze', 0.4, H + 0.06, ST + 0.12, SW / 2 + 0.2, H / 2 + 0.03, 0); sb('pBronze', 0.08, H + 0.06, ST + 0.08, -SW / 2 - 0.04, H / 2 + 0.03, 0);
+    sb('pBronze', SW + 0.52, 0.14, ST + 0.12, 0.1, H + 0.07, 0); sb('pBronze', SW + 0.1, 0.06, ST + 0.05, 0, 0.03, 0);
     /* stone joints: one bed joint, one upright joint above it */
     for (const z of [-1, 1]) { sb('pJoint', SW, 0.012, 0.012, 0, H * 0.47, z * (ST / 2)); sb('pJoint', 0.012, H * 0.53, 0.012, -0.4 + i * 0.25, H * 0.735, z * (ST / 2)); }
     /* between this slab and the next: a tall strip of warm lit glass set back, in a bronze frame */
