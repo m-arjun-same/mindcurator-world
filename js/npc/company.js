@@ -75,7 +75,8 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     get guest() { const c = C; if (!c || !c.P.seated || c.eat || c.car || c.noServe || c.sat0 == null || t - c.sat0 < 3) return null; const P = c.P, x = P.pos.x, z = P.pos.z, g = P.pos.y;
       let named = null; for (const p of places.list) if (p.tops) for (const tp of p.tops) if (Math.hypot(x - tp.x, z - tp.z) < tp.r + 0.25) named = tp;
       const fx = Math.sin(P.th), fz = Math.cos(P.th), at = (d) => places.solid(x + fx * d, g + 0.7, z + fz * d); if (!named && !(at(0.1) && at(0.25))) return null;
-      return { P, name: c.o.name, x: x + fx * 0.42, y: named ? g + named.h : g + 0.742, z: z + fz * 0.42 }; },
+      /* (they stand for the walker at the spot in front of their seat, half a metre ahead of where they sit: what is theirs is set down a forearm from their chest, on their side of the table) */
+      return { P, name: c.o.name, x: x - fx * 0.1, y: named ? g + named.h : g + 0.742, z: z - fz * 0.1 }; },
     /* nobody can get to them where they sit: they are not asked again at this seat */
     skip() { if (C) C.noServe = true; },
     /* something has been set down for them: eat is theirs to take as they like (acts.js); onUp() when they leave it */

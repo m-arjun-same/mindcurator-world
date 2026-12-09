@@ -81,8 +81,8 @@ export default async function ({ env, manager, M: M0 }, host) {
 
   /* ================= the sitting corner ================= */
   { const T = SPOT.tv, tz = T.z, wx = x0 + 0.008;
-    K.box('rugL', 2.5, 0.012, 2.5, -3.75, fy + 0.006, tz); F.sofa(-2.72, fy, tz, 2.0, -PI / 2); F.low(-4.08, fy, tz, 0.5, 1.0); L.books(-4.08, fy + 0.385, tz - 0.28, 3, 2); K.cyl('cup', 0.04, 0.032, 0.075, -4.02, fy + 0.422, tz + 0.3, 16);
-    { const g = new RB(0.045, 0.016, 0.17, 2, 0.007); g.rotateY(0.5); g.translate(-4.12, fy + 0.393, tz + 0.08); K.add('gap', g); }   /* the remote */
+    K.box('rugL', 2.5, 0.012, 2.5, -3.75, fy + 0.006, tz); F.sofa(-2.72, fy, tz, 2.0, -PI / 2); /* (the low table stands a good step off the sofa: whoever sits down beside him has to get past his knees) */ F.low(-4.3, fy, tz, 0.5, 1.0); L.books(-4.3, fy + 0.385, tz - 0.28, 3, 2); K.cyl('cup', 0.04, 0.032, 0.075, -4.24, fy + 0.422, tz + 0.3, 16);
+    { const g = new RB(0.045, 0.016, 0.17, 2, 0.007); g.rotateY(0.5); g.translate(-4.34, fy + 0.393, tz + 0.08); K.add('gap', g); }   /* the remote */
     F.chair(-4.3, fy, -0.12, -0.5);
     /* the television: a flat screen on the wall facing the sofa, over a low oak unit. The picture itself is a mesh of its own (js/npc/at/home.js turns it on) */
     K.box('gap', 0.03, 0.3, 0.4, wx + 0.015, T.y, tz); K.rbox('tvB', 0.028, T.h + 0.024, T.w + 0.024, wx + 0.044, T.y, tz, 0.006); K.box('tvB', 0.03, 0.012, 0.2, wx + 0.045, T.y - T.h / 2 - 0.018, tz);

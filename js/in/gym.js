@@ -64,20 +64,20 @@ export function buildGym(env, K, G, M) {
   /* ---------- the mirror wall and the rack of dumbbells under it ---------- */
   { const z = GY.z0 + 0.165, xm = (GY.x0 + GY.x1) / 2, w = GY.x1 - GY.x0 - 1.5; bx('gGrip', w + 0.02, 1.92, 0.006, xm + 0.45, 1.3, z - 0.004);
     /* the glass is a real mirror: the room is drawn again from behind it, small and only while the glass is in view and he is up here */
-    { const RT = new THREE.WebGLRenderTarget(640, 384, { samples: 0 }); RT.texture.colorSpace = THREE.SRGBColorSpace; own.push(RT);
+    { const RT = new THREE.WebGLRenderTarget(512, 304, { samples: 0 }); RT.texture.colorSpace = THREE.SRGBColorSpace; own.push(RT);
       const mm = new THREE.MeshBasicMaterial({ map: RT.texture, color: 0xd9dee0, toneMapped: false }); own.push(mm);
       const geo = new THREE.PlaneGeometry(w, 1.9); { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); } own.push(geo);
       const glass = new THREE.Mesh(geo, mm); glass.position.set(xm + 0.45, y0 + 1.3, z + 0.006); glass.userData.ghost = true; G.add(glass);
       const vc = new THREE.PerspectiveCamera(), P0 = new THREE.Vector3(), N = new THREE.Vector3(), cp = new THREE.Vector3(), tl = new THREE.Vector3(), R = new THREE.Matrix4(), q = new THREE.Quaternion(); let busy = false, n = 0;
       const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-      glass.onBeforeRender = (renderer, scene, camera) => { if (busy || !camera.isPerspectiveCamera) return; if (n++ % 2) return;
+      glass.onBeforeRender = (renderer, scene, camera) => { if (busy || !camera.isPerspectiveCamera) return; /* every second frame close to, every third from across the room */ n++; cp.setFromMatrixPosition(camera.matrixWorld); P0.setFromMatrixPosition(glass.matrixWorld); if (n % (cp.distanceTo(P0) > 6 ? 3 : 2)) return;
         P0.setFromMatrixPosition(glass.matrixWorld); N.set(0, 0, 1).applyQuaternion(glass.getWorldQuaternion(q)).normalize(); cp.setFromMatrixPosition(camera.matrixWorld);
         const dist = cp.clone().sub(P0).dot(N); if (dist <= 0.05 || dist > 14) return;
         /* the eye behind the glass, looking out through the glass itself: an off-axis view whose window is exactly the mirror */
         const eye = cp.clone().addScaledVector(N, -2 * dist); const hw = w / 2, hh = 0.95;
         corner[0].set(hw, -hh, 0).applyMatrix4(glass.matrixWorld); corner[1].set(-hw, -hh, 0).applyMatrix4(glass.matrixWorld); corner[2].set(hw, hh, 0).applyMatrix4(glass.matrixWorld);
         const vr = corner[1].clone().sub(corner[0]).normalize(), vu = corner[2].clone().sub(corner[0]).normalize(), vn = new THREE.Vector3().crossVectors(vr, vu).normalize();
-        const va = corner[0].clone().sub(eye), vb = corner[1].clone().sub(eye), vcc = corner[2].clone().sub(eye), d = -va.dot(vn), near = Math.max(0.05, d), far = 60;
+        const va = corner[0].clone().sub(eye), vb = corner[1].clone().sub(eye), vcc = corner[2].clone().sub(eye), d = -va.dot(vn), near = Math.max(0.05, d), far = 40;   /* the room and the nearest roofs, not the town */
         const l = vr.dot(va) * near / d, r = vr.dot(vb) * near / d, b = vu.dot(va) * near / d, t = vu.dot(vcc) * near / d;
         vc.projectionMatrix.makePerspective(l, r, t, b, near, far); vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
         R.makeBasis(vr, vu, vn); vc.position.copy(eye); vc.quaternion.setFromRotationMatrix(R); vc.updateMatrixWorld(true);

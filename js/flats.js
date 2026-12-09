@@ -5,7 +5,7 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, bench, bikeRack, V } from './kit.js';
+import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js';
 import { faceMats } from './flats-face.js';
 import { furniture, swingDoors } from './inkit.js';
 import { places, plotBox } from './places.js';
@@ -112,8 +112,9 @@ async function buildBlock(env, D, lot) {
       if (!tall) { put('trim', h[0] - 0.17, h[1] + 0.17, ya - 0.075, ya, 0.34, T / 2 + 0.03); put('trim', h[0] - 0.1, h[1] + 0.1, ya - 0.15, ya - 0.075, 0.1, PR);
         if (RW() < 0.6) for (const e of [h[0] - 0.13, h[1] + 0.13]) { const ww = 0.16 + RW() * 0.16; mark(ax, at, out, e - ww / 2, e + ww / 2, ya - 0.15 - (0.5 + RW() * 0.7), ya - 0.15); } }
       const v = h[4] ? FACE.cur[(h[4] * 5 + Math.round(Math.abs(h[0]) * 3) + (ax ? 0 : 2)) % FACE.cur.length] : FACE.hall;
-      const g = new THREE.PlaneGeometry(w - 0.02, yb - ya - 0.02), m = new THREE.Mesh(g, v.day); m.position.set(ax ? (h[0] + h[1]) / 2 : at - out * (T / 2 - 0.02), (ya + yb) / 2, ax ? at - out * (T / 2 - 0.02) : (h[0] + h[1]) / 2); m.rotation.y = ax ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2); m.userData.ghost = true; G.add(m);
-      const m2 = new THREE.Mesh(g, m.material); m2.userData.ghost = true; m.add(m2); m2.rotation.y = Math.PI; wins.push({ n: h[4] || 0, m, m2, v }); }
+      const g = new THREE.PlaneGeometry(w - 0.02, yb - ya - 0.02), m = new THREE.Mesh(g, v.day); m.position.set(ax ? (h[0] + h[1]) / 2 : at - out * (T / 2 - 0.02), (ya + yb) / 2, ax ? at - out * (T / 2 - 0.02) : (h[0] + h[1]) / 2); m.rotation.y = ax ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2); m.updateMatrix();
+      /* (the curtained pane, seen from outside and from the room: both faces go into one mesh per kind of curtain, below) */
+      const gb = g.clone(); gb.rotateY(Math.PI); g.applyMatrix4(m.matrix); gb.applyMatrix4(m.matrix); wins.push({ n: h[4] || 0, v, on: false, gs: [g, gb] }); }
     put(mat, p, b, y0, y1); };
   /* a balcony: a slab on the floor's level, a steel rail of upright bars; (x0..x1) along the wall, out from z = sz * Z */
   const balcony = (x0, x1, k, sz, ac) => { const y = level(k), d = 1.2, z0 = sz * Z, z1 = sz * (Z + d), zm = (z0 + z1) / 2;
@@ -173,8 +174,16 @@ async function buildBlock(env, D, lot) {
   const gdoor = !D.gym ? null : swingDoors(G, { x: GY.x0 + 0.05, y: ROOF + 0.03, z: (GY.door[0] + GY.door[1]) / 2, w: GY.door[1] - GY.door[0], h: 2.1, ry: -Math.PI / 2, frame: M.frame, glass: M.pane, pull: M.pull });
   let open = 0; const dc = new THREE.Vector3();
   G.updateWorldMatrix(true, true); FL.world = (x, y, z) => G.localToWorld(new THREE.Vector3(x, y, z)); FL.group = G; FL.rot = rot;
+  /* every window with the same curtains is one mesh by day and one lit: a window shows in one of the two and is folded away to nothing
+     in the other (a hundred windows drawn one by one cost a hundred draw calls each way; this is two per kind of curtain) */
+  { const kinds = new Map(); for (const w of wins) { let k = kinds.get(w.v); if (!k) kinds.set(w.v, k = { ws: [], n: 0 }); k.ws.push(w); }
+    for (const [v, k] of kinds) { const parts = []; for (const w of k.ws) { w.k = k; w.at = k.n; for (const g of w.gs) { parts.push(g); k.n += g.index ? g.index.count : g.attributes.position.count;   /* (merged, every triangle has its own three corners) */ } w.len = k.n - w.at; }
+      const gd = merge(parts), gl = gd.clone(); k.src = gd.attributes.position.array.slice(); gd.computeBoundingSphere(); gl.boundingSphere = gd.boundingSphere.clone(); for (const g of parts) g.dispose();
+      k.day = gd.attributes.position; k.lit = gl.attributes.position; k.lit.array.fill(0); k.lit.needsUpdate = true;
+      for (const [g, m] of [[gd, v.day], [gl, v.lit]]) { const me = new THREE.Mesh(g, m); me.userData.ghost = true; G.add(me); } } for (const w of wins) w.gs = null; }
+  const fold = (w, on) => { w.on = on; const k = w.k, a = w.at * 3, b = (w.at + w.len) * 3, show = on ? k.lit : k.day, hide = on ? k.day : k.lit; show.array.set(k.src.subarray(a, b), a); hide.array.fill(0, a, b); show.needsUpdate = hide.needsUpdate = true; };
   const curtain = () => { const d = window.MCW && MCW.day, n = d ? Math.min(1, Math.max(0, (d.night - 0.25) * 2.2)) : 0; FACE.night(n);
-    for (const w of wins) { const who = w.n ? FLATS[w.n] : null, on = n > 0.05 && (w.n ? !!who && days.state(who.name) === 'home' : true); const m = on ? w.v.lit : w.v.day; if (w.m.material !== m) { w.m.material = m; w.m2.material = m; } } };
+    for (const w of wins) { const who = w.n ? FLATS[w.n] : null, on = n > 0.05 && (w.n ? !!who && days.state(who.name) === 'home' : true); if (on !== w.on) fold(w, on); } };
   let ct = 0;
   places.add({ id: D.id, name: D.name, box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 4.6,
     inner: { host: G, load: () => import('./in/flats.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, M: M0 }, G)) },
