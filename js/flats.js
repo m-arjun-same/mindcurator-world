@@ -5,7 +5,8 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, bench, V } from './kit.js';
+import { kit, materials, plaque, bench, bikeRack, V } from './kit.js';
+import { faceMats } from './flats-face.js';
 import { furniture } from './inkit.js';
 import { places, plotBox } from './places.js';
 import { resLot } from './blocks.js';
@@ -24,12 +25,12 @@ export const FL = { doors: [], world: null };
 export async function buildFlats(env) {
   const lot = resLot; if (!lot) return null;
   const M0 = materials(env), std = (o) => new THREE.MeshStandardMaterial(o);
-  const M = Object.assign({}, M0, {
-    render: std({ color: 0xe9e4d8, roughness: 0.93 }), sill: std({ color: 0xcfcac0, roughness: 0.75 }), frame: std({ color: 0x2a2c30, roughness: 0.5, metalness: 0.55 }),
-    pane: std({ color: 0xa9bfc9, metalness: 0.9, roughness: 0.06, transparent: true, opacity: 0.28, envMapIntensity: 1.5, depthWrite: false }),
+  const FACE = faceMats(env, M0);
+  const M = Object.assign({}, M0, FACE.mats, {
+    sill: FACE.mats.trim, frame: std({ color: 0x2a2c30, roughness: 0.5, metalness: 0.55 }),
+    pane: std({ color: 0x9fb4be, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.34, envMapIntensity: 1.7, depthWrite: false }),
     slabC: std({ color: 0xb9b6ae, roughness: 0.9 }), roofT: std({ color: 0x3a3c40, roughness: 0.9 }), cope: std({ color: 0x34363a, roughness: 0.6, metalness: 0.4 }),
     doorW: (() => { const m = M0.oak.clone(); m.color.set(0x6f4a2c); return m; })(), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 }), rail: std({ color: 0x2a2c30, roughness: 0.5, metalness: 0.6 }) });
-  const dark = std({ color: 0xcfc8b8, roughness: 1 }), lit = std({ color: 0xf3dfb4, roughness: 1, emissive: 0xffc878, emissiveIntensity: 0.0 });
   const rot = Math.atan2(lot.face[0], lot.face[1]);
   const G = new THREE.Group(); G.position.set(lot.x, 0.15, lot.z); G.rotation.y = rot; env.scene.add(G);
   const K = kit(M), { X, Z, T, C, N, S } = B, top = level(N) - 0.2, W = 1.6;
@@ -38,7 +39,7 @@ export async function buildFlats(env) {
   /* ---------- the plot: paving, a path to the door, a bench ---------- */
   K.box('paving', hw * 2, 0.04, hd * 2, 0, 0.02, 0);
   K.box('cobble', 2.6, 0.02, hd - Z + 0.2, 0, 0.05, (hd + Z) / 2);
-  if (hd - Z > 3.2) bench(K, 3.4, 0.04, Z + 2.6, Math.PI);
+  if (hd - Z > 3.2) { bench(K, 3.4, 0.04, Z + 2.6, Math.PI); bikeRack(K, -4.6, 0.04, Z + 2.4, 4, 0); }
 
   /* ---------- floors and roof ---------- */
   K.box('concreteD', X * 2 + 0.2, B.F - 0.02, Z * 2 + 0.2, 0, (B.F - 0.02) / 2, 0);
@@ -56,31 +57,78 @@ export async function buildFlats(env) {
   K.box('slabC', X * 2 + 0.3, 0.3, Z * 2 + 0.3, 0, top + 0.15, 0); K.box('roofT', X * 2 - 0.3, 0.05, Z * 2 - 0.3, 0, top + 0.33, 0);
   for (const [w, d, x, z] of [[X * 2 + 0.5, 0.3, 0, Z + 0.1], [X * 2 + 0.5, 0.3, 0, -Z - 0.1], [0.3, Z * 2 + 0.5, X + 0.1, 0], [0.3, Z * 2 + 0.5, -X - 0.1, 0]]) { K.box('render', w, 0.6, d, x, top + 0.6, z); K.box('cope', w + 0.06, 0.04, d + 0.06, x, top + 0.92, z); }
 
-  /* ---------- the outer walls: brick to the first floor, render above; windows with stone sills, a curtain behind each ---------- */
-  const wins = [];   /* { n: flat or 0, m: the curtain } */
+  /* ---------- the outer walls: brick to the first floor on a stone plinth, stucco above. Every window is set back in the wall
+     behind a stone surround with a sill that throws the rain clear (and the marks where it has not); behind the glass,
+     somebody's curtains or a blind, each flat its own. The front rooms of the upper floors open onto balconies. ---------- */
+  const wins = [], RW = (() => { let q = 97; return () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; }; })();
+  /* a mark on a wall face: ax, at, out as for a wall; a..b along it, from y1 down to y0 */
+  const mark = (ax, at, out, a, b, y0, y1) => { const g = new THREE.PlaneGeometry(b - a, y1 - y0); g.rotateY(ax ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2)); const o = at + out * (T / 2 + 0.006); g.translate(ax ? (a + b) / 2 : o, (y0 + y1) / 2, ax ? o : (a + b) / 2); K.add('streak', g); };
   /* a wall along x (ax) at z = at, or along z at x = at; out: which way is outside; holes: [a, b, sill, head, flat, door?] on floor k */
-  const wall = (ax, at, out, a, b, k, holes) => { const y0 = k ? level(k) - 0.3 : B.F - 0.02, y1 = level(k + 1) - 0.3 + (k === N - 1 ? 0.1 : 0), fy = level(k), mat = k ? 'render' : 'brick';
+  const wall = (ax, at, out, a, b, k, holes) => { const y0 = k ? level(k) - 0.3 : B.F - 0.02, y1 = level(k + 1) - 0.3 + (k === N - 1 ? 0.1 : 0), fy = level(k), mat = k ? 'render' : 'brick', IN = -0.065, PR = T / 2 + 0.01;
     const put = (kk, p, q, ya, yb, th = T, o = 0) => { if (q - p < 0.01 || yb - ya < 0.01) return; ax ? K.box(kk, q - p, yb - ya, th, (p + q) / 2, (ya + yb) / 2, at + out * o) : K.box(kk, th, yb - ya, q - p, at + out * o, (ya + yb) / 2, (p + q) / 2); };
     let p = a; for (const h of holes.slice().sort((u, v) => u[0] - v[0])) { put(mat, p, h[0], y0, y1); put(mat, h[0], h[1], y0, fy + h[2]); put(mat, h[0], h[1], fy + h[3], y1); p = h[1]; if (h[5]) continue;
-      const ya = fy + h[2], yb = fy + h[3], w = h[1] - h[0], n = Math.max(1, Math.round(w / 0.9));
-      put('pane', h[0] + 0.03, h[1] - 0.03, ya + 0.03, yb - 0.03, 0.02); put('frame', h[0], h[1], yb - 0.05, yb, 0.08); put('frame', h[0], h[1], ya, ya + 0.05, 0.08); put('frame', h[0], h[0] + 0.05, ya, yb, 0.08); put('frame', h[1] - 0.05, h[1], ya, yb, 0.08);
-      for (let i = 1; i < n; i++) put('frame', h[0] + i * w / n - 0.02, h[0] + i * w / n + 0.02, ya, yb, 0.06);
-      put('sill', h[0] - 0.08, h[1] + 0.08, ya - 0.06, ya, 0.2, T / 2 + 0.04);
-      const g = new THREE.PlaneGeometry(w - 0.02, yb - ya - 0.02), m = new THREE.Mesh(g, dark); m.position.set(ax ? (h[0] + h[1]) / 2 : at - out * (T / 2 - 0.02), (ya + yb) / 2, ax ? at - out * (T / 2 - 0.02) : (h[0] + h[1]) / 2); m.rotation.y = ax ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2); m.userData.ghost = true; G.add(m);
-      const m2 = new THREE.Mesh(g, m.material); m2.position.copy(m.position); m2.rotation.y = m.rotation.y + Math.PI; m2.userData.ghost = true; m.add(m2); m2.position.set(0, 0, 0); m2.rotation.y = Math.PI; wins.push({ n: h[4] || 0, m, m2 }); }
+      const ya = fy + h[2], yb = fy + h[3], w = h[1] - h[0], n = Math.max(1, Math.round(w / 0.9)), tall = h[2] < 0.3;
+      put('pane', h[0] + 0.03, h[1] - 0.03, ya + 0.03, yb - 0.03, 0.02, IN); put('frame', h[0], h[1], yb - 0.05, yb, 0.07, IN); put('frame', h[0], h[1], ya, ya + (tall ? 0.09 : 0.05), 0.07, IN); put('frame', h[0], h[0] + 0.05, ya, yb, 0.07, IN); put('frame', h[1] - 0.05, h[1], ya, yb, 0.07, IN);
+      for (let i = 1; i < n; i++) put('frame', h[0] + i * w / n - 0.022, h[0] + i * w / n + 0.022, ya, yb, 0.06, IN);
+      if (tall) for (let i = 0; i < n; i++) put('pull', h[0] + (i + (i % 2 ? 0.12 : 0.88)) * w / n - 0.01, h[0] + (i + (i % 2 ? 0.12 : 0.88)) * w / n + 0.01, ya + 0.95, ya + 1.2, 0.03, IN + 0.045);
+      /* the surround, standing proud of the wall: jambs, a deeper head, the sill on two small corbels */
+      put('trim', h[0] - 0.1, h[0], ya, yb, 0.1, PR); put('trim', h[1], h[1] + 0.1, ya, yb, 0.1, PR); put('trim', h[0] - 0.14, h[1] + 0.14, yb, yb + (k ? 0.13 : 0.2), 0.13, PR + 0.01);
+      if (!tall) { put('trim', h[0] - 0.17, h[1] + 0.17, ya - 0.075, ya, 0.34, T / 2 + 0.03); put('trim', h[0] - 0.1, h[1] + 0.1, ya - 0.15, ya - 0.075, 0.1, PR);
+        if (RW() < 0.6) for (const e of [h[0] - 0.13, h[1] + 0.13]) { const ww = 0.16 + RW() * 0.16; mark(ax, at, out, e - ww / 2, e + ww / 2, ya - 0.15 - (0.5 + RW() * 0.7), ya - 0.15); } }
+      const v = h[4] ? FACE.cur[(h[4] * 5 + Math.round(Math.abs(h[0]) * 3) + (ax ? 0 : 2)) % FACE.cur.length] : FACE.hall;
+      const g = new THREE.PlaneGeometry(w - 0.02, yb - ya - 0.02), m = new THREE.Mesh(g, v.day); m.position.set(ax ? (h[0] + h[1]) / 2 : at - out * (T / 2 - 0.02), (ya + yb) / 2, ax ? at - out * (T / 2 - 0.02) : (h[0] + h[1]) / 2); m.rotation.y = ax ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2); m.userData.ghost = true; G.add(m);
+      const m2 = new THREE.Mesh(g, m.material); m2.userData.ghost = true; m.add(m2); m2.rotation.y = Math.PI; wins.push({ n: h[4] || 0, m, m2, v }); }
     put(mat, p, b, y0, y1); };
+  /* a balcony: a slab on the floor's level, a steel rail of upright bars; (x0..x1) along the wall, out from z = sz * Z */
+  const balcony = (x0, x1, k, sz, ac) => { const y = level(k), d = 1.2, z0 = sz * Z, z1 = sz * (Z + d), zm = (z0 + z1) / 2;
+    K.box('slabC', x1 - x0, 0.16, d, (x0 + x1) / 2, y - 0.1, zm); K.box('trim', x1 - x0 + 0.04, 0.2, 0.05, (x0 + x1) / 2, y - 0.1, z1 + sz * 0.02); for (const x of [x0, x1]) K.box('trim', 0.05, 0.2, d, x + (x === x0 ? -0.02 : 0.02), y - 0.1, zm);
+    K.box('tiles', x1 - x0 - 0.1, 0.012, d - 0.1, (x0 + x1) / 2, y - 0.014, zm);
+    const run = (ax0, az0, ax1, az1) => { const L = Math.hypot(ax1 - ax0, az1 - az0), n = Math.round(L / 0.11), alongX = Math.abs(ax1 - ax0) > Math.abs(az1 - az0);
+      for (const hh of [0.09, 1.04]) K.box('rail', alongX ? L : 0.045, hh > 1 ? 0.045 : 0.03, alongX ? 0.045 : L, (ax0 + ax1) / 2, y + hh, (az0 + az1) / 2);
+      for (let i = 1; i < n; i++) K.box('rail', 0.014, 0.94, 0.014, ax0 + (ax1 - ax0) * i / n, y + 0.565, az0 + (az1 - az0) * i / n); };
+    const e = 0.05, zr = z1 - sz * e; run(x0 + e, zr, x1 - e, zr); run(x0 + e, z0, x0 + e, zr); run(x1 - e, z0, x1 - e, zr); for (const x of [x0 + e, x1 - e]) K.box('rail', 0.05, 1.06, 0.05, x, y + 0.53, zr);
+    for (const x of [x0 + 0.5, x1 - 0.5]) mark(true, sz * (Z - T / 2), sz, x - 0.2, x + 0.2, y - 1.3, y - 0.2);
+    if (ac) unit(ac > 0 ? x1 - 0.5 : x0 + 0.5, y - 0.005, sz * (Z + 0.3), sz); };
+  /* the outdoor half of an air conditioner: on a balcony floor, or on two brackets under a window */
+  const unit = (x, y, z, sz, bracket) => { K.rbox('acu', 0.78, 0.54, 0.3, x, y + 0.3, z, 0.02); for (const s of [-1, 1]) K.box('pipe', 0.06, 0.03, 0.26, x + s * 0.28, y + 0.015, z);
+    const g = new THREE.PlaneGeometry(0.74, 0.5); g.rotateY(sz > 0 ? 0 : Math.PI); g.translate(x, y + 0.3, z + sz * 0.153); K.add('acf', g);
+    if (bracket) for (const s of [-1, 1]) { K.box('pipe', 0.03, 0.03, 0.36, x + s * 0.3, y - 0.015, z - sz * 0.03); K.bar('pipe', V(x + s * 0.3, y - 0.03, z + sz * 0.14), V(x + s * 0.3, y - 0.3, z - sz * 0.19), 0.025); }
+    K.cyl('pipe', 0.014, 0.014, 0.7, x + 0.3, y + 0.75, z - sz * 0.17, 6); };
   for (let k = 0; k < N; k++) {
     for (const sz of [1, -1]) { const h = [];
-      for (const sx of [-1, 1]) { const n = k * 4 + (sz > 0 ? 0 : 2) + (sx > 0 ? 2 : 1); for (const [u0, u1] of [[1.5, 3.7], [5.9, 7.5]]) h.push([Math.min(sx * (C + u0), sx * (C + u1)), Math.max(sx * (C + u0), sx * (C + u1)), 0.9, 2.3, n]); }
+      for (const sx of [-1, 1]) { const n = k * 4 + (sz > 0 ? 0 : 2) + (sx > 0 ? 2 : 1); for (const [u0, u1] of [[1.5, 3.7], [5.9, 7.5]]) h.push([Math.min(sx * (C + u0), sx * (C + u1)), Math.max(sx * (C + u0), sx * (C + u1)), k && u0 < 2 ? 0.04 : 0.9, 2.3, n]);
+        if (k) balcony(sx * (C + 2.6) - 1.9, sx * (C + 2.6) + 1.9, k, sz, (n % 3 === 0 ? sx : 0)); }
       if (sz > 0) h.push(k ? [-0.9, 0.9, 0.9, 2.3, 0] : [-0.66, 0.66, 0, 2.24, 0, 1]); else h.push([-0.4, 0.4, 1.2, 2.5, 0]);
       wall(true, sz * (Z - T / 2), sz, -X, X, k, h); }
     for (const sx of [-1, 1]) wall(false, sx * (X - T / 2), sx, -Z + T, Z - T, k, [[-0.45, 0.45, 0.9, 2.3, 0], [3.3, 4.5, 0.9, 2.3, k * 4 + (sx > 0 ? 2 : 1)], [-4.5, -3.3, 0.9, 2.3, k * 4 + (sx > 0 ? 4 : 3)]]);
-    if (k) { const y = level(k) - 0.3; for (const sz of [-1, 1]) K.box('sill', X * 2 + 0.12, 0.1, 0.1, 0, y, sz * (Z + 0.01)); for (const sx of [-1, 1]) K.box('sill', 0.1, 0.1, Z * 2 + 0.12, sx * (X + 0.01), y, 0); }  /* a band round the outside only: a plate right across would roof the stairwell */                           /* a string course at each floor */
+    if (k) { const y = level(k) - 0.3; for (const sz of [-1, 1]) K.box('trim', X * 2 + 0.16, 0.14, 0.12, 0, y, sz * (Z + 0.02)); for (const sx of [-1, 1]) K.box('trim', 0.12, 0.14, Z * 2 + 0.16, sx * (X + 0.02), y, 0); }  /* a string course at each floor: a band round the outside only (a plate right across would roof the stairwell) */
   }
-  /* the door: a canopy on two flat brackets, the name over it, a light */
-  K.box('cope', 3.2, 0.1, 1.5, 0, 2.62, Z + 0.72); K.box('frame', 1.44, 0.06, 0.1, 0, B.F + 2.27, Z - T / 2); for (const s of [-1, 1]) K.box('frame', 0.06, 2.3, 0.1, s * 0.69, B.F + 1.13, Z - T / 2);
-  { const p = plaque(env, 'The Residences', 2.6, 0.42, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.02, Z + 0.02); G.add(p); }
-  K.done(G); G.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.ghost; o.receiveShadow = true; } });
+  /* a stone plinth under the brick (broken at the door), a cornice under the parapet, rain marks below the coping */
+  for (const s of [-1, 1]) { K.box('trim', X - 1.8 + 0.05, 0.5, 0.08, s * (X + 1.8 + 0.05) / 2, B.F + 0.23, Z + 0.02); K.box('trim', 0.08, 0.5, Z * 2 + 0.1, s * (X + 0.02), B.F + 0.23, 0); } K.box('trim', X * 2 + 0.1, 0.5, 0.08, 0, B.F + 0.23, -Z - 0.02);
+  for (const sz of [-1, 1]) { K.box('trim', X * 2 + 0.5, 0.16, 0.2, 0, top - 0.02, sz * (Z + 0.14)); for (let i = 0; i < 7; i++) { const x = -X + 0.6 + RW() * (X * 2 - 1.2), w = 0.3 + RW() * 0.5; mark(true, sz * (Z - T / 2), sz, x - w / 2, x + w / 2, top - 0.3 - (0.5 + RW() * 0.9), top - 0.1); } }
+  for (const sx of [-1, 1]) { K.box('trim', 0.2, 0.16, Z * 2 + 0.5, sx * (X + 0.14), top - 0.02, 0); for (let i = 0; i < 4; i++) { const z = -Z + 0.6 + RW() * (Z * 2 - 1.2), w = 0.3 + RW() * 0.5; mark(false, sx * (X - T / 2), sx, z - w / 2, z + w / 2, top - 0.3 - (0.5 + RW() * 0.9), top - 0.1); } }
+  /* rainwater pipes down the front and the back, each from a hopper under the parapet, clipped to the wall, with a shoe at the foot */
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) { const x = sx * (X - 0.42), z = sz * (Z + 0.09); K.cyl('pipe', 0.05, 0.05, top - 0.75, x, (top - 0.35 + 0.4) / 2 + 0.0, z, 12); K.box('pipe', 0.22, 0.24, 0.16, x, top - 0.3, z + sz * 0.0);
+    for (let y = 1.0; y < top - 0.8; y += 1.7) K.box('pipe', 0.16, 0.035, 0.1, x, y, z - sz * 0.03); K.bar('pipe', V(x, 0.45, z), V(x, 0.3, z + sz * 0.14), 0.09); }
+  /* on the roof: two water tanks on a low stand, their pipes */
+  for (const i of [0, 1]) { const x = -X + 2.2 + i * 1.7, z = -Z + 2.0; K.box('slabC', 1.5, 0.25, 1.5, x, top + 0.47, z); K.cyl('tank', 0.62, 0.66, 1.25, x, top + 1.22, z, 22); K.cyl('tank', 0.3, 0.6, 0.16, x, top + 1.93, z, 22); K.cyl('tank', 0.2, 0.2, 0.05, x, top + 2.03, z, 16); K.cyl('pipe', 0.025, 0.025, 1.2, x + 0.7, top + 0.95, z, 8); }
+  /* aircon units on brackets beside two bedroom windows at the front */
+  unit(-6.78, level(1) + 0.55, Z + 0.2, 1, 1); unit(6.78, level(2) + 0.55, Z + 0.2, 1, 1);
+
+  /* ---------- the door: a stone architrave, a steel canopy with a timber soffit hung on two rods, lights in the soffit, a lantern
+     either side, the name over it, the bells with everyone's name ---------- */
+  { const zf = Z, yd = B.F + 2.24;
+    for (const s of [-1, 1]) K.box('trim', 0.24, 2.3, 0.14, s * 0.8, B.F + 1.13, zf + 0.03); K.box('trim', 2.1, 0.3, 0.16, 0, yd + 0.17, zf + 0.04);
+    K.box('frame', 1.44, 0.06, 0.1, 0, B.F + 2.27, zf - T / 2); for (const s of [-1, 1]) K.box('frame', 0.06, 2.3, 0.1, s * 0.69, B.F + 1.13, zf - T / 2);
+    const cy = 2.72, cw = 3.7, cd = 1.7, cz = zf + cd / 2;
+    K.box('cope', cw, 0.05, cd, 0, cy + 0.09, cz); for (const s of [-1, 1]) K.box('cope', 0.08, 0.16, cd, s * (cw / 2 - 0.04), cy, cz); K.box('cope', cw, 0.16, 0.08, 0, cy, zf + cd - 0.04); K.box('soffit', cw - 0.16, 0.03, cd - 0.1, 0, cy - 0.05, cz - 0.02, 'x');
+    for (const s of [-1, 1]) { K.bar('rail', V(s * (cw / 2 - 0.1), cy + 0.1, zf + cd - 0.2), V(s * (cw / 2 - 0.1), cy + 1.25, zf + 0.02), 0.028); K.box('rail', 0.12, 0.12, 0.03, s * (cw / 2 - 0.1), cy + 1.25, zf + 0.015); }
+    for (const x of [-1.1, 0, 1.1]) { K.cyl('cope', 0.075, 0.075, 0.02, x, cy - 0.07, zf + 0.85, 18); K.cyl('lantern', 0.055, 0.055, 0.012, x, cy - 0.078, zf + 0.85, 16); }
+    for (const s of [-1, 1]) { K.box('frame', 0.14, 0.34, 0.05, s * 1.3, B.F + 1.95, zf + 0.025); K.box('lantern', 0.1, 0.24, 0.07, s * 1.3, B.F + 1.95, zf + 0.085); K.box('frame', 0.16, 0.03, 0.14, s * 1.3, B.F + 2.1, zf + 0.07); }
+    const names = {}; for (const n in FLATS) names[n] = FLATS[n].name; const bell = FACE.bells(names); bell.position.set(1.3, B.F + 1.38, zf + 0.04); G.add(bell);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.4), FACE.pool); pool.rotation.x = -Math.PI / 2; pool.position.set(0, B.F + 0.02, zf + 1.1); pool.userData.ghost = true; pool.renderOrder = 2; G.add(pool); }
+  { const p = plaque(env, 'The Residences', 2.6, 0.42, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.32, Z + 0.02); G.add(p); }
+  K.done(G); G.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.ghost && !(o.material && o.material.transparent); o.receiveShadow = true; } });
 
   /* the front door: one oak leaf that swings in for whoever walks up */
   const piv = new THREE.Group(); piv.position.set(-0.64, B.F, Z - T / 2); piv.userData.ghost = true; G.add(piv);
@@ -88,10 +136,10 @@ export async function buildFlats(env) {
     for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 10), M.pull); q.position.set(1.14, 1.1, s * 0.06); piv.add(q); } }
   let open = 0; const dc = new THREE.Vector3();
   G.updateWorldMatrix(true, true); FL.world = (x, y, z) => G.localToWorld(new THREE.Vector3(x, y, z)); FL.group = G; FL.rot = rot;
-  const curtain = () => { const d = window.MCW && MCW.day, n = d ? Math.min(1, Math.max(0, (d.night - 0.25) * 2.2)) : 0; lit.emissiveIntensity = 0.75 * n;
-    for (const w of wins) { const who = w.n ? FLATS[w.n] : null, on = n > 0.05 && (w.n ? !!who && days.state(who.name) === 'home' : true); const m = on ? lit : dark; if (w.m.material !== m) { w.m.material = m; w.m2.material = m; } } };
+  const curtain = () => { const d = window.MCW && MCW.day, n = d ? Math.min(1, Math.max(0, (d.night - 0.25) * 2.2)) : 0; FACE.night(n);
+    for (const w of wins) { const who = w.n ? FLATS[w.n] : null, on = n > 0.05 && (w.n ? !!who && days.state(who.name) === 'home' : true); const m = on ? w.v.lit : w.v.day; if (w.m.material !== m) { w.m.material = m; w.m2.material = m; } } };
   let ct = 0;
-  places.add({ id: 'flats', name: 'The Residences', box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 1.2,
+  places.add({ id: 'flats', name: 'The Residences', box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 2.6,
     inner: { host: G, load: () => import('./in/flats.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, M: M0 }, G)) },
     tick: (dt, who, onFoot) => { dc.set(0, 0, Z - T / 2); G.localToWorld(dc); const near = onFoot && Math.hypot(who.x - dc.x, who.z - dc.z) < 2.1 && Math.abs((who.y || 0) - 0.3) < 1.5; open += ((near || FL.hold ? 1 : 0) - open) * Math.min(1, dt * 4.5); piv.rotation.y = -open * open * (3 - 2 * open) * 1.5;
       ct -= dt; if (ct <= 0) { ct = 1.5; curtain(); } } });

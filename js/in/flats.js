@@ -55,7 +55,7 @@ export default async function ({ env, M: M0 }, host) {
     bx('wallP', 0.1, h, 3.75 - 0.06, T.part, h / 2, (3.75 + 0.06) / 2); bx('wallP', 0.1, h, D - 4.75, T.part, h / 2, (4.75 + D) / 2); bx('wallP', 0.1, h - 2.08, 1.0, T.part, 2.08 + (h - 2.08) / 2, 4.25);
     bx('wallP', 0.3, h, 0.1, T.part + 0.15, h / 2, T.bath); bx('wallP', W - 6.3, h, 0.1, (6.3 + W) / 2, h / 2, T.bath); bx('wallP', 1.0, h - 2.08, 0.1, 5.8, 2.08 + (h - 2.08) / 2, T.bath);
     /* plaster on the inside of the outer walls, round the windows */
-    for (const [a, b] of [[0, 1.5], [3.7, 5.9], [7.5, W]]) bx('wallP', b - a, 1.4, 0.02, (a + b) / 2, 1.6, D - 0.01); bx('wallP', W, 0.9, 0.02, W / 2, 0.45, D - 0.01); bx('wallP', W, h - 2.3, 0.02, W / 2, (2.3 + h) / 2, D - 0.01);
+    for (const [a, b] of [[0, 1.5], [3.7, 5.9], [7.5, W]]) bx('wallP', b - a, 1.4, 0.02, (a + b) / 2, 1.6, D - 0.01); if (f.k) { bx('wallP', 1.5, 0.9, 0.02, 0.75, 0.45, D - 0.01); bx('wallP', W - 3.7, 0.9, 0.02, (3.7 + W) / 2, 0.45, D - 0.01); } else bx('wallP', W, 0.9, 0.02, W / 2, 0.45, D - 0.01);   /* upstairs the room opens onto its balcony by a glazed door */ bx('wallP', W, h - 2.3, 0.02, W / 2, (2.3 + h) / 2, D - 0.01);
     for (const [a, b] of [[T.bath, 2.4], [3.6, D]]) bx('wallP', 0.02, 1.4, b - a, W - 0.01, 1.6, (a + b) / 2); bx('wallP', 0.02, 0.9, D - T.bath, W - 0.01, 0.45, (T.bath + D) / 2); bx('wallP', 0.02, h - 2.3, D - T.bath, W - 0.01, (2.3 + h) / 2, (T.bath + D) / 2);
     /* the kitchen corner along the hall wall: fridge, sink, hob, cupboards over */
     bx('inox', 0.62, 1.82, 0.62, 0.38, 0.91, 0.62); bx('gap', 0.006, 1.7, 0.012, 0.692, 0.9, 0.62 + 0.0); bx('pull', 0.02, 0.5, 0.02, 0.705, 1.15, 0.84);
