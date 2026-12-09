@@ -133,7 +133,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       voice.tick(dt);
       if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
-      bar.here(player.w.x, player.w.z, f.active && player.on); bar.tick();
+      bar.here(player.w.x, player.w.z, f.active && player.on, player.w.y); bar.tick();
     },
     get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, get carry() { return carry; }, give, takeBack,
     /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */

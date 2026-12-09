@@ -5,7 +5,7 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, tree, shrubs, bench, V } from './kit.js';
+import { kit, materials, plaque, bench, V } from './kit.js';
 import { furniture } from './inkit.js';
 import { places, plotBox } from './places.js';
 import { resLot } from './blocks.js';
@@ -35,12 +35,9 @@ export async function buildFlats(env) {
   const K = kit(M), { X, Z, T, C, N, S } = B, top = level(N) - 0.2, W = 1.6;
   const hw = (Math.abs(lot.face[0]) ? lot.d : lot.w) / 2, hd = (Math.abs(lot.face[0]) ? lot.w : lot.d) / 2;
 
-  /* ---------- the plot: paving, a path to the door, beds under the windows, a tree each side ---------- */
+  /* ---------- the plot: paving, a path to the door, a bench ---------- */
   K.box('paving', hw * 2, 0.04, hd * 2, 0, 0.02, 0);
   K.box('cobble', 2.6, 0.02, hd - Z + 0.2, 0, 0.05, (hd + Z) / 2);
-  for (const s of [-1, 1]) { const a = s * 1.9, b = s * (X - 0.2); K.box('soil', Math.abs(b - a), 0.06, 1.3, (a + b) / 2, 0.07, Z + 0.85); shrubs(K, Math.min(a, b) + 0.15, Z + 0.3, Math.max(a, b) - 0.15, Z + 1.4, 0.09, 31 + s, 0.6);
-    K.box('brick', Math.abs(b - a) + 0.1, 0.34, 0.12, (a + b) / 2, 0.21, Z + 1.56); K.box('sill', Math.abs(b - a) + 0.14, 0.04, 0.18, (a + b) / 2, 0.4, Z + 1.56);
-    if (hw > X + 3) tree(K, s * (X + Math.min(2.6, (hw - X) / 2)), 0.05, Z - 1.5, 6.5, 50 + s * 7); }
   if (hd - Z > 3.2) bench(K, 3.4, 0.04, Z + 2.6, Math.PI);
 
   /* ---------- floors and roof ---------- */
@@ -78,7 +75,7 @@ export async function buildFlats(env) {
       if (sz > 0) h.push(k ? [-0.9, 0.9, 0.9, 2.3, 0] : [-0.66, 0.66, 0, 2.24, 0, 1]); else h.push([-0.4, 0.4, 1.2, 2.5, 0]);
       wall(true, sz * (Z - T / 2), sz, -X, X, k, h); }
     for (const sx of [-1, 1]) wall(false, sx * (X - T / 2), sx, -Z + T, Z - T, k, [[-0.45, 0.45, 0.9, 2.3, 0], [3.3, 4.5, 0.9, 2.3, k * 4 + (sx > 0 ? 2 : 1)], [-4.5, -3.3, 0.9, 2.3, k * 4 + (sx > 0 ? 4 : 3)]]);
-    if (k) K.box('sill', X * 2 + 0.12, 0.1, Z * 2 + 0.12, 0, level(k) - 0.3, 0);                           /* a string course at each floor */
+    if (k) { const y = level(k) - 0.3; for (const sz of [-1, 1]) K.box('sill', X * 2 + 0.12, 0.1, 0.1, 0, y, sz * (Z + 0.01)); for (const sx of [-1, 1]) K.box('sill', 0.1, 0.1, Z * 2 + 0.12, sx * (X + 0.01), y, 0); }  /* a band round the outside only: a plate right across would roof the stairwell */                           /* a string course at each floor */
   }
   /* the door: a canopy on two flat brackets, the name over it, a light */
   K.box('cope', 3.2, 0.1, 1.5, 0, 2.62, Z + 0.72); K.box('frame', 1.44, 0.06, 0.1, 0, B.F + 2.27, Z - T / 2); for (const s of [-1, 1]) K.box('frame', 0.06, 2.3, 0.1, s * 0.69, B.F + 1.13, Z - T / 2);

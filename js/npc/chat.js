@@ -32,7 +32,7 @@ function style() {
     '#chat .ch{display:flex;gap:6px;padding:0 10px 8px;overflow-x:auto;scrollbar-width:none}#chat .ch::-webkit-scrollbar{display:none}#chat .ch button{flex:none;padding:6px 10px;border:1px solid rgba(255,255,255,.22);border-radius:14px;font-size:12px;white-space:nowrap;color:rgba(255,255,255,.88)}#chat .ch button:hover{border-color:#e9c98a;color:#e9c98a}' +
     '#chat .in{display:flex;gap:6px;padding:8px 10px 10px;align-items:stretch}#chat .in input{flex:1;min-width:0;height:42px;padding:0 12px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.28);color:#fff;font:400 16px/1.2 inherit;border-radius:0;outline:none}#chat .in input:focus{border-color:#e9c98a}#chat .in input::placeholder{color:rgba(255,255,255,.5)}' +
     '#chat .in button{flex:none;min-width:46px;height:42px;padding:0 10px;border:1px solid rgba(255,255,255,.28);font-size:11px;letter-spacing:.12em;text-transform:uppercase}#chat .in .mc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:52px}#chat .in .mc u{display:flex;gap:2px;align-items:flex-end;height:10px;text-decoration:none}#chat .in .mc u b{width:3px;height:2px;background:rgba(255,255,255,.4);border-radius:1px}#chat .in .mc.live{border-color:#6fcf8a;color:#6fcf8a}#chat .in .mc.live u b{background:#6fcf8a}#chat .in .mc.no{border-color:#e0563c;color:#f0a696}#chat .in .go{background:rgba(233,201,138,.16);border-color:rgba(233,201,138,.5);color:#e9c98a}' +
-    '#chat .hr{padding:0 12px 6px;font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat .hr:empty{display:none}#chat .hr.dim{color:rgba(255,255,255,.5)}' +
+    '#chat .hr{padding:0 12px 6px;font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat .hr:empty{display:none}#chat .hr.warn{white-space:normal;color:#f0c48a;line-height:1.35}#chat .hr.dim{color:rgba(255,255,255,.5)}' +
     'body.haschat #ait,body.haschat #mics{display:none!important}' +
     '@media (max-width:700px){#chatb{left:auto;right:12px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px))}#chat{left:8px;right:8px;width:auto;bottom:auto;top:104px}#chat .bd{height:min(200px,28vh)}#micb{display:none!important}}';
   document.head.appendChild(s);
@@ -55,10 +55,12 @@ function pick(name) { sel = cap(name); auto = false; view = 'thread'; dirty = tr
 function call(name) { pick(name); bar.call(name); auto = true; }
 function draw() { if (!box) return; dirty = false; const to = bar.to, n = to ? to.name : ''; $('.who').firstChild.nodeValue = view === 'people' ? 'People' : sel || 'Chat'; $('.who small').textContent = view === 'people' ? '' : sel && n && cap(n) === sel ? 'hears you' : sel ? 'not in earshot' : ''; $('.pl').classList.toggle('on', view === 'people'); $('.pl').textContent = view === 'people' ? 'Back' : 'People';
   $('input').placeholder = n ? 'Say something to ' + n + '\u2026' : 'Call someone by name\u2026'; if (view === 'people') drawPeople(); else drawThread(); }
-function micMark() { const b = $('.mc'), m = mic.mode, tx = m === 'off' ? 'Mic' : m === 'on' ? 'On' : 'Hold V'; if (b.firstChild.nodeValue !== tx) b.firstChild.nodeValue = tx; b.classList.toggle('live', mic.running && !mic.paused); b.classList.toggle('no', m !== 'off' && !mic.can); b.title = m === 'off' ? 'Microphone off. Tap: always on.' : m === 'on' ? 'Microphone always on. Tap: hold V to talk.' : 'Hold V to talk. Tap: off.'; }
+let micNote = '';
+function micMark() { { const pr = mic.problem; if (pr !== micNote) { micNote = pr; const h = $('.hr'); h.textContent = pr; h.classList.toggle('warn', !!pr); h.classList.remove('dim'); } } const b = $('.mc'), m = mic.mode, tx = m === 'off' ? 'Mic' : m === 'on' ? 'On' : 'Hold V'; if (b.firstChild.nodeValue !== tx) b.firstChild.nodeValue = tx; b.classList.toggle('live', mic.running && !mic.paused); b.classList.toggle('no', m !== 'off' && !mic.can); b.title = m === 'off' ? 'Microphone off. Tap: always on.' : m === 'on' ? 'Microphone always on. Tap: hold V to talk.' : 'Hold V to talk. Tap: off.'; }
 
 let out = false;
-function open(on) { st.open = !!on; if (on) fresh = false; dirty = true; if (!on && box && box.contains(document.activeElement)) document.activeElement.blur(); show(); }
+const why = [];
+function open(on, by) { if (on) { why.push(by || 'other'); if (why.length > 6) why.shift(); } st.open = !!on; if (on) fresh = false; dirty = true; if (!on && box && box.contains(document.activeElement)) document.activeElement.blur(); show(); }
 function show() { if (!box) return; box.hidden = !(out && st.open); btn.hidden = !(out && !st.open); if (!box.hidden && dirty) draw(); }
 function mount() {
   style(); box = document.createElement('div'); box.id = 'chat'; box.hidden = true; $ = (q) => box.querySelector(q);
@@ -71,21 +73,21 @@ function mount() {
   inp.addEventListener('focus', () => window.dispatchEvent(new Event('blur')));   /* let go of any held walking key */
   $('.go').onclick = send; $('.pl').onclick = () => { view = view === 'people' ? 'thread' : 'people'; draw(); };
   $('.fd').onclick = () => open(false);
-  btn = document.createElement('button'); btn.type = 'button'; btn.id = 'chatb'; btn.hidden = true; btn.innerHTML = '<i></i>Chat'; btn.title = 'Open the chat (Enter or T)'; btn.onclick = () => { open(true); btn.blur(); }; for (const ev of ['pointerdown', 'mousedown', 'touchstart']) btn.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }); document.body.appendChild(btn);
+  btn = document.createElement('button'); btn.type = 'button'; btn.id = 'chatb'; btn.hidden = true; btn.innerHTML = '<i></i>Chat'; btn.title = 'Open the chat (Enter or T)'; btn.onclick = () => { open(true, 'button'); btn.blur(); }; for (const ev of ['pointerdown', 'mousedown', 'touchstart']) btn.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }); document.body.appendChild(btn);
   $('.mc').onclick = () => { mic.next(); micMark(); $('.mc').blur(); };
-  addEventListener('keydown', (e) => { if (!box || !out || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); open(true); try { inp.focus({ preventScroll: true }); } catch (x) {} } else if (e.code === 'Escape' && st.open) open(false); }, true);
+  addEventListener('keydown', (e) => { if (!box || !out || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return; if (e.key === 'Enter' || e.code === 'KeyT') { const lp = document.getElementById('liftp'), mn = document.getElementById('mnu'); if (e.key === 'Enter' && ((mn && !mn.hidden) || (lp && !lp.hidden))) return;   /* Enter is choosing from a menu or a lift's floors just now */ e.preventDefault(); e.stopPropagation(); open(true, 'key'); try { inp.focus({ preventScroll: true }); } catch (x) {} } else if (e.code === 'Escape' && st.open) open(false); }, true);
   draw(); micMark();
 }
 
 export const chat = {
   get el() { return box; }, get sel() { return sel; }, threads: st.threads,
-  mount() { if (box) return; mount(); bar.noUi = true; bar.onLine = (name, text, me, to) => { if (me) { if (to) add(to, text, true); } else add(name, text, false); }; mic.onWords = (t, dim) => { if (!box) return; const h = $('.hr'); h.textContent = t || ''; h.classList.toggle('dim', !!dim); }; },
+  mount() { if (box) return; mount(); bar.noUi = true; bar.onLine = (name, text, me, to) => { if (me) { if (to) add(to, text, true); } else add(name, text, false); }; mic.onWords = (t, dim) => { if (!box || micNote) return; const h = $('.hr'); h.textContent = t || ''; h.classList.toggle('dim', !!dim); }; },
   /* each frame */
   tick(o) { if (!box) return; out = !!o; show(); if (!out) return;
     btn.classList.toggle('new', fresh); btn.classList.toggle('live', !fresh && mic.mode !== 'off' && mic.running && !mic.paused);
     const to = bar.to, n = to ? cap(to.name) : ''; if (n !== shownFor) { shownFor = n; if (n && auto) sel = n; dirty = true; }
     if (!st.open) return; const t = performance.now(); if (view === 'people' && t > listT) { listT = t + 700; dirty = true; }
     if (dirty) draw(); micMark(); const bs = box.querySelectorAll('.mc u b'), lv = mic.level; for (let i = 0; i < bs.length; i++) bs[i].style.height = (2 + Math.max(0, Math.min(1, lv * 1.6 - i * 0.16)) * 8).toFixed(0) + 'px'; },
-  open
+  open, why
 };
 if (typeof window !== 'undefined') window.MCWchat = chat;

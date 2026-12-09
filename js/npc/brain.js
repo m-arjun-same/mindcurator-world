@@ -191,21 +191,28 @@ let tbox = null, heard = null, cands = [], cur = null, lines = [];
 function noteKey() { if (!tbox) return; const i = tbox.querySelector('input'), cur = target(); i.placeholder = cur ? 'Say something to ' + cur.name + '\u2026' : 'Call someone by name\u2026'; }
 /* ---- calling someone by name: "Vikram", "Vikram, come here", "hey Meera, a coffee please". Whoever of that name is within earshot turns, answers and
    walks over (their own reflex: no mind is asked), and from then on it is they who hear what is said. Anything said besides the call is passed on to them. ---- */
-let pinned = '', pinT = 0, shownTo = ''; const me = [0, 0];
+let pinned = '', pinLost = 0, pinFar = 0, shownTo = ''; const me = [0, 0, 0];
+/* can they hear him from where they are: on his floor, and within a room's length (those who stay at their place) or a short walk (those who come) */
+const hears = (e, max) => !!e && Math.hypot(e.x - me[0], e.z - me[1]) <= max && (me.y == null || Math.abs(e.y - (e.o.sat ? 1.3 : 1.8) - me.y) < 2.2);
 const CALLW = /\b(hey|hi|hello|oi|excuse me|please|come here|come over|come to me|come|over here|here|can you|could you|sir|madam)\b/g;
 function route(text) {
   const low = ' ' + text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' '; let hit = null;
   for (const n of tags.names().sort((a, b) => b.length - a.length)) if (low.includes(' ' + n.toLowerCase() + ' ')) { hit = n; break; }
   if (!hit) return null;
   const e = tags.find(hit), d = e ? Math.hypot(e.x - me[0], e.z - me[1]) : 1e9;
-  if (!e || d > (e.o.come ? 60 : 9) || !(e.o.come || e.o.who)) { const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
-  pinned = hit.toLowerCase(); pinT = now() + 40; tags.light(hit);
+  if (!e || !(e.o.come || e.o.who) || (e.o.come ? d > 60 : !hears(e, 24))) { const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
+  pinned = hit.toLowerCase(); pinLost = 0; pinFar = 0; tags.light(hit);
   const rest = low.replace(' ' + hit.toLowerCase() + ' ', ' ').replace(CALLW, ' ').replace(/\s+/g, ' ').trim(), back = e.o.come ? e.o.come() : null;
   if (rest.length > 2 && e.o.who && brain.on && !badKey) e.o.who.hear(text); else caption(hit, typeof back === 'string' ? back : d > 2.6 && e.o.come ? 'Coming.' : 'Yes?', 2.6);
   return { name: hit, rest };
 }
 /* who hears him: the one he called, while they are by him; otherwise whoever is nearest and faced */
-function target() { const p = pinned && now() < pinT ? tags.find(pinned) : null; return p && p.o.who && Math.hypot(p.x - me[0], p.z - me[1]) < 14 ? p.o.who : cur; }
+function target() { const p = pinned ? tags.find(pinned) : null; return p && p.o.who && hears(p, p.o.come ? 16 : 24) ? p.o.who : cur; }
+/* the one he called keeps the conversation until he calls or taps another; they lose it only by being gone or out of earshot for some seconds
+   (counted in rounds of the world, not by the clock), or, if they are one who walks, by his having walked well away from them for a while */
+function pinTick() { if (!pinned) return; const p = tags.find(pinned), ok = !!p && !!p.o.who && hears(p, p.o.come ? 16 : 24);
+  pinLost = ok ? 0 : pinLost + 1; pinFar = ok && p.o.come && Math.hypot(p.x - me[0], p.z - me[1]) > 8 ? pinFar + 1 : 0;
+  if (pinLost > 300 || pinFar > 900) pinned = ''; }
 /* what he says, however it was said (typed, spoken, a chip): a call by name first, otherwise to whoever he is talking with */
 function sayIt(v) { v = String(v || '').trim(); if (!v) return 'empty'; const r = route(v); if (r) { bar.line('You', v, true, r.name); return r.far ? 'far' : 'called'; }
   const to = target();
@@ -238,12 +245,12 @@ export const bar = {
   offer(who, d, x, z) { cands.push([who, d, x, z]); },
   look(px, pz, dx, dz) { view[0] = px; view[1] = pz; view[2] = dx; view[3] = dz; view.on = true; },
   /* where he is, and whether he is out in the world to be heard at all */
-  here(x, z, on) { me[0] = x; me[1] = z; me.on = !!on; }, say: sayIt, get pinned() { return pinned; }, at: me, get to() { return target(); }, call(name) { return route(String(name)); }, onLine: null,
+  here(x, z, on, y) { me[0] = x; me[1] = z; me.y = y == null ? null : y; me.on = !!on; }, say: sayIt, get pinned() { return pinned; }, unpin() { pinned = ''; }, at: me, get to() { return target(); }, call(name) { return route(String(name)); }, onLine: null,
   line(name, text, me, to) { if (bar.onLine) { try { bar.onLine(fmtName(name), text, !!me, to || ''); } catch (e) { console.error(e); } } lines.push({ name: fmtName(name), text, me: !!me }); if (lines.length > 40) lines.shift(); if (tbox && !tbox.querySelector('.lg').hidden) drawLog(); },
   /* once a frame, after everyone has had their say */
   tick() {
-    let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (pinned && now() < pinT && String(w.name).toLowerCase() === pinned) { e -= 100; pinT = Math.max(pinT, now() + 25); } if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
-    const want = !!best || !!me.on, changed = best !== cur; cur = best; if (pinned && now() >= pinT) pinned = '';
+    let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (pinned && String(w.name).toLowerCase() === pinned) e -= 100; if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;
+    const want = !!best || !!me.on, changed = best !== cur; cur = best; pinTick();
     { const w = target(), n = w ? w.name : ''; tags.light(n); if (n !== shownTo) { shownTo = n; if (tbox) noteKey(); } }
     if (bar.noUi) return;   /* the chat panel (js/npc/chat.js) has taken the talk line's place */
     if (!tbox) { if (!want) return; mkBar(); }

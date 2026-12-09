@@ -45,7 +45,7 @@ function start() {
 function stop() { if (rec) { try { rec.stop(); } catch (e) {} } }
 
 export const mic = {
-  onWords: null, get mode() { return mode; }, get can() { return !!SR; }, get running() { return running; }, get level() { return level; }, paused: false,
+  onWords: null, get mode() { return mode; }, get can() { return !!SR; }, get problem() { return mode === 'off' ? '' : !SR ? 'This browser cannot listen (no speech recognition; Chrome, Edge and Safari have it). Type instead.' : denied ? 'The microphone is blocked for this page. Allow it in the browser\u2019s site settings, then tap Mic again.' : ''; }, get running() { return running; }, get level() { return level; }, paused: false,
   set(m) { if (!MODES.includes(m)) return; mode = m; denied = false; lastWords = ''; try { localStorage.setItem(KEY, m); } catch (e) {}
     if (m !== 'off' && !SR) caption('', 'This browser cannot listen: it has no speech recognition (Chrome, Edge and Safari do). Typing works as before.', 7);
     if (m === 'off') { stop(); meterOff(); } else if (SR) meterOn(); mark(); },
