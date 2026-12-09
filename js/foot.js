@@ -89,7 +89,10 @@ export async function createFoot(env, drive, car) {
   function clear() { if (stand(st.x, st.z, st.g) === stand(st.x, st.z, st.g)) return;
     for (let r = 0.15; r <= 1.8; r += 0.15) for (let i = 0; i < 16; i++) { const a = st.th + Math.PI + i * Math.PI / 8 * (i % 2 ? 1 : -1), x = st.x + Math.sin(a) * r, z = st.z + Math.cos(a) * r, g = stand(x, z, st.g); if (g === g && Math.abs(g - st.g) < 0.3) { st.x = x; st.z = z; st.g = g; return; } } }
   /* F: out of the car when it is nearly still; on foot: sit, stand, or back into the car */
-  function act() { if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); { const n = lifts.near(st.x, st.g, st.z); if (n) { ride = n.L; mode = 'lift'; st.v = 0; return ride.board(n.i, st, look); } } return enter(); }
+  /* held to a spot by something he has stepped onto or taken up (a treadmill, weights): { x, z, th, speed, run }. He does not walk
+     off by the stick; his legs go at `speed` as if he did. Whatever pinned him lets him go. */
+  let pin = null;
+  function act() { if (pin) return false; if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); { const n = lifts.near(st.x, st.g, st.z); if (n) { ride = n.L; mode = 'lift'; st.v = 0; return ride.board(n.i, st, look); } } return enter(); }
 
   const fp = { yaw: 0, pitch: 0.3 }, _eye = new THREE.Vector3(), _es = new THREE.Vector3(); let fpOn = false;
   const q = { x: 0, z: 0 };
@@ -117,7 +120,7 @@ export async function createFoot(env, drive, car) {
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
     else { who.group.position.set(st.x, st.y, st.z); who.group.rotation.y = st.th; }
-    who.update(dt, { speed: mode === 'walk' ? st.v : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && st.run, seated: mode === 'sit' || mode === 'sat' });
+    who.update(dt, { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' });
     /* seated: through his own eyes. The view sits where his eyes are and looks where he faces, a little down, so the table, the plate
        and his hands are what he sees; dragging looks round within what a neck allows. His head is behind the lens, never in it. */
     if (mode === 'sat' || mode === 'sit') {
@@ -151,6 +154,7 @@ export async function createFoot(env, drive, car) {
     lifts.update(dt);
     solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
     if (mode === 'lie') { st.v = 0; bed.k = Math.min(1, bed.k + dt * 1.4); }
+    else if (mode === 'walk' && pin) { const k = Math.min(1, dt * 6); st.v = 0; st.run = false; st.x += (pin.x - st.x) * k; st.z += (pin.z - st.z) * k; let d = pin.th - st.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.th += d * k; if (pin.y != null) { st.g = pin.y; st.y = damp(st.y, st.g, 13, dt); } }
     else if (mode === 'walk') { const n = Math.max(1, Math.round(dt / (1 / 120))); for (let i = 0; i < n; i++) step(dt / n); }
     else if (mode === 'lift') { if (ride.step(dt) === 'done') { mode = 'walk'; ride = null; look.cap = 0; st.pace = 0; } }
     else if (mode === 'seq') { T -= dt; st.v = 0; const c = seq[si]; if (c.run) c.run(1 - Math.max(0, T / D));
@@ -161,14 +165,14 @@ export async function createFoot(env, drive, car) {
         if (T <= 0) { const dd = who.play('sit', 1.3); mode = 'sit'; T = D = dd || 0.3; } }
       else if (T <= 0) { if (mode === 'sit') mode = 'sat'; else if (mode !== 'sat') { if (mode === 'rise') clear(); mode = 'walk'; } } }
     place(dt);
-    hint = mode === 'sat' ? 'stand' : mode !== 'walk' ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : lifts.near(st.x, st.g, st.z) ? 'lift' : nearCar() ? 'in' : '';
+    hint = mode === 'sat' ? 'stand' : mode !== 'walk' || pin ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : lifts.near(st.x, st.g, st.z) ? 'lift' : nearCar() ? 'in' : '';
   }
   /* lying down (a bed): feet at (x, y, z), head the other way from th; the view stays where he stood. wake() stands him back there */
   const bed = { x: 0, y: 0, z: 0, th: 0, k: 0 };
   function lie(x, y, z, th) { if (!active || mode !== 'walk') return false; bed.x = x; bed.y = y; bed.z = z; bed.th = th; bed.k = 0; mode = 'lie'; st.v = 0; return true; }
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
-    lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
+    get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
     get active() { return active; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },

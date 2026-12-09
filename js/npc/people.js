@@ -231,7 +231,7 @@ export function createPeople(env) {
           const step = P.v * dt;
           if (flat <= Math.max(step, last ? 0.03 : 0.12)) { if (last) { root.position.x = p.x; root.position.z = p.z; root.position.y = p.y; } P._path.shift(); if (!P._path.length) { P._path = null; const r = P._res; P._res = null; if (r) r[0](true); } }
           else { root.position.x += mx * step; root.position.z += mz * step; root.position.y += (p.y - root.position.y) * Math.min(1, step / flat); }
-        } else { P.v = damp(P.v, 0, 9, dt);
+        } else { P.v = damp(P.v, P.belt || 0, P.belt ? 4 : 9, dt);   /* belt: the ground runs under him (a treadmill), so his legs go though he stays */
           if (P._turn) { const d = wrap(P._turn[0] - P.th), s = Math.sign(d) * Math.min(Math.abs(d), dt * 3.6); P.th += s; if (Math.abs(d) < 0.03) { const r = P._turn; P._turn = null; r[1](true); } } }
         root.rotation.y = P.th;
         /* the loops, cross-faded; a one-off laid over them */

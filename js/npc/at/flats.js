@@ -7,13 +7,14 @@ import * as THREE from 'three';
 import { CANCEL } from '../people.js';
 import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js';
 import { B, level, flatAt, toB } from '../../flats.js';
+import { gymLife } from './gym.js';
 import { T } from '../../in/flats.js';
 import { days, FLATS } from '../days.js';
 import { team } from '../../team.js';
 
 const V = THREE.Vector3, PI = Math.PI;
 
-export default async function ({ env, host, place, people, player, life, day }) {
+export default async function ({ env, host, place, people, player, life, day, foot }) {
   const G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const pl = new V(), eye = new V(), _w = new V(); let alive = true, t = 0, scan = 0, fl = 0, msg = 0;
   const R = {};   /* flat number -> { n, f, who, P, st, door, ... } */
@@ -21,6 +22,8 @@ export default async function ({ env, host, place, people, player, life, day }) 
   const cover = new THREE.MeshStandardMaterial({ color: 0xdcd8cf, roughness: 0.95 });
   const run = (f) => f().catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('flats life: ' + (e && e.message || e)); } });
   const away = (name) => team.has(name) || (life.company.who && life.company.who.name === name);
+
+  const gym = gymLife({ host, G, place, people, player, life, day, foot, run, alive: () => alive, cardOf: (n) => (R[n] ? R[n].card : null) });
 
   function make(n) { const who = FLATS[n], f = flatAt(n), fy = level(f.k), r = R[n] = { n, f, fy, who, P: null, st: '', lying: false, open: false, busy: false, knock: false, quit: 0, gen: 0, m: null, dead: false };
     r.at = (u, v) => { const p = toB(f, u, v); return [p[0], fy, p[1]]; }; r.ang = (du, dv) => Math.atan2(f.sx * du, f.sz * dv);
@@ -70,22 +73,23 @@ export default async function ({ env, host, place, people, player, life, day }) 
       else if (r.P && !home && was !== st && !r.leaving) { r.leaving = true; run(() => leave(r)).then(() => { r.leaving = false; }); }
       else if (r.P && (f.k !== fl || !player.on) && !r.open && !r.leaving) drop(r); } }
 
-  function near() { if (!player.on) return null; for (const n in doors()) { const d = doors()[n], f = flatAt(+n); if (d.k !== fl || d.open) continue; const u = f.sx * pl.x - B.C, v = f.sz * pl.z - B.K; if (v < 0.02 && v > -0.9 && u > T.door[0] - 0.3 && u < T.door[1] + 0.3) return +n; } return null; }
+  function near() { if (!player.on || pl.y > level(B.N - 1) + 1.2) return null;   /* on the roof stair or the roof: no door is at hand */ for (const n in doors()) { const d = doors()[n], f = flatAt(+n); if (d.k !== fl || d.open) continue; const u = f.sx * pl.x - B.C, v = f.sz * pl.z - B.K; if (v < 0.02 && v > -0.9 && u > T.door[0] - 0.3 && u < T.door[1] + 0.3) return +n; } return null; }
 
   return {
     tick(dt) { t += dt; host.worldToLocal(pl.copy(player.w)); eye.set(pl.x, pl.y + 1.55, pl.z); if (msg > 0) msg -= dt;
-      scan -= dt; if (scan <= 0) { scan = 0.7; update(); }
+      scan -= dt; if (scan <= 0) { scan = 0.7; update(); } gym.tick(dt, pl);
       for (const n in R) { const r = R[n]; if (!r.P) continue; r.P.tick(dt);
         if (r.open) { const q = uv(r), by = fl === r.f.k && q[1] > -1.9 && q[0] > T.door[0] - 1.6 && q[0] < T.door[1] + 1.6; r.quit = inside(r) || by ? 0 : r.quit + dt;
           if (brain.on && inside(r) && !r.lying) { const d = Math.hypot(r.P.pos.x - pl.x, r.P.pos.z - pl.z); if (d < 3.2) { host.localToWorld(_w.set(r.P.pos.x, r.fy, r.P.pos.z)); bar.offer(r.hear, d, _w.x, _w.z); } }
           if (inside(r) && !r.busy && !r.P.seated && !r.P._path) r.P.look = eye;
           if (r.quit > 4 && !r.leaving) { r.open = false; const d = doors()[r.n]; if (d) d.open = false; r.P.look = null; if (r.st === 'home' || r.st === 'asleep') { r.gen++; r.P.halt(); run(() => routine(r)); } } } } },
-    hint() { if (msg > 0) return ''; const n = near(); if (!n || (R[n] && R[n].coming)) return ''; return 'Knock at flat ' + n + (FLATS[n] ? ' \u2014 ' + FLATS[n].name : ''); },
-    act() { const n = near(); if (!n) return false; const r = R[n]; msg = 4;
+    alts() { return gym.alts(); },
+    hint() { const gh = gym.hint(); if (gh || gym.busy) return gh; if (msg > 0) return ''; const n = near(); if (!n || (R[n] && R[n].coming)) return ''; return 'Knock at flat ' + n + (FLATS[n] ? ' \u2014 ' + FLATS[n].name : ''); },
+    act() { if (gym.busy || gym.hint()) return gym.act(); const n = near(); if (!n) return false; const r = R[n]; msg = 4;
       if (r && r.coming) return true;
       if (!r || !r.P || r.leaving) { caption('', 'You knock. No one answers.', 3.5); return true; }
       caption('', 'You knock.', 2); r.coming = true; run(() => answer(r)).then(() => { r.coming = false; }); return true; },
-    dbg: { R, get fl() { return fl; }, near },
-    dispose() { alive = false; for (const n in R) { const r = R[n]; r.dead = true; if (r.P) r.P.dispose(); } cover.dispose(); if (G.parent) G.parent.remove(G); }
+    dbg: { R, gym: gym.dbg, get fl() { return fl; }, near },
+    dispose() { alive = false; gym.dispose(); for (const n in R) { const r = R[n]; r.dead = true; if (r.P) r.P.dispose(); } cover.dispose(); if (G.parent) G.parent.remove(G); }
   };
 }

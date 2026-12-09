@@ -14,10 +14,10 @@ const GHOST = { leaf: 1, leafCore: 1, glow: 1, light: 1 }, BLOCK = { soil: 1, ba
 export function createVox(roots, box, y0 = -0.5, yMax = 40) {
   const nx = Math.ceil((box.x1 - box.x0) / CELL), nz = Math.ceil((box.z1 - box.z0) / CELL), NB = Math.ceil((yMax - y0) / BIN), NBY = Math.ceil(NB / 8);
   const bits = new Uint8Array(nx * nz * NBY), fl = new Float32Array(nx * nz * K).fill(NaN);
-  function mark(x, y, z, up, block) {
+  function mark(x, y, z, up, block, cap) {
     if (y < y0 || y >= yMax) return; const ix = Math.floor((x - box.x0) / CELL), iz = Math.floor((z - box.z0) / CELL); if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return;
     const c = iz * nx + ix, b = Math.floor((y - y0) / BIN); bits[c * NBY + (b >> 3)] |= 1 << (b & 7);
-    if (block) { for (let q = b + 1; q < Math.min(NB, b + 12); q++) bits[c * NBY + (q >> 3)] |= 1 << (q & 7); return; }
+    if (block) { for (let q = b + 1, q1 = Math.min(NB, b + 12, cap == null ? NB : Math.floor((cap - y0) / BIN)); q < q1; q++) bits[c * NBY + (q >> 3)] |= 1 << (q & 7); return; }
     if (!up) return; const o = c * K; let free = -1;
     for (let i = 0; i < K; i++) { const v = fl[o + i]; if (v !== v) { if (free < 0) free = i; } else if (Math.abs(v - y) < MERGE) { if (y > v) fl[o + i] = y; return; } }
     if (free >= 0) { fl[o + free] = y; return; }
@@ -25,26 +25,26 @@ export function createVox(roots, box, y0 = -0.5, yMax = 40) {
     let hi = 0; for (let i = 1; i < K; i++) if (fl[o + i] > fl[o + hi]) hi = i; if (y < fl[o + hi]) fl[o + hi] = y;
   }
   /* every triangle is covered with points no further apart than a cell */
-  function tri(a, b, c, block) {
+  function tri(a, b, c, block, cap) {
     if (Math.min(a.y, b.y, c.y) >= yMax || Math.max(a.y, b.y, c.y) < y0) return 1;
     if (Math.max(a.x, b.x, c.x) < box.x0 || Math.min(a.x, b.x, c.x) > box.x1 || Math.max(a.z, b.z, c.z) < box.z0 || Math.min(a.z, b.z, c.z) > box.z1) return 1;
     _n.subVectors(b, a).cross(_e.subVectors(c, a)); const up = _n.y > 0.8 * _n.length();
     const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)), n = Math.max(1, Math.ceil(e / GAP));
     const ux = (b.x - a.x) / n, uy = (b.y - a.y) / n, uz = (b.z - a.z) / n, vx = (c.x - a.x) / n, vy = (c.y - a.y) / n, vz = (c.z - a.z) / n;
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) mark(a.x + ux * i + vx * j, a.y + uy * i + vy * j, a.z + uz * i + vz * j, up, block);
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) mark(a.x + ux * i + vx * j, a.y + uy * i + vy * j, a.z + uz * i + vz * j, up, block, cap);
     return (n + 1) * (n + 2) / 2;
   }
   function* walk() {
     let spent = 0; const list = [];
     for (const r of roots) { r.updateWorldMatrix(true, true); r.traverse((o) => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || o.isSkinnedMesh) return; let block = false; if (GHOST[o.userData.k]) return; if (BLOCK[o.userData.k]) block = true;
-      for (let p = o; p; p = p.parent) { if (!p.visible && !p.userData.solid) return; if (p.userData.ghost) return; if (p.userData.block) block = true; } list.push([o, block]); }); }
-    for (const [o, block] of list) {
+      for (let p = o; p; p = p.parent) { if (!p.visible && !p.userData.solid) return; if (p.userData.ghost) return; if (p.userData.block) block = true; } list.push([o, block, o.userData.blockCap]); }); }   /* blockCap (world y): a thing to walk round stands no higher than this (a wall under a roof one can walk on) */
+    for (const [o, block, cap] of list) {
       const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, inst = o.isInstancedMesh ? o.count : 1;
       for (let q = 0; q < inst; q++) {
         if (o.isInstancedMesh) { o.getMatrixAt(q, _m); _m.premultiply(o.matrixWorld); } else _m.copy(o.matrixWorld);
         for (let i = 0; i + 2 < n; i += 3) {
           _a.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(_m); _b.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(_m); _c.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(_m);
-          spent += tri(_a, _b, _c, block); if (spent > 30000) { spent = 0; yield; }
+          spent += tri(_a, _b, _c, block, cap); if (spent > 30000) { spent = 0; yield; }
         }
       }
     }

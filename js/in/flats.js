@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { kit, plaque } from '../kit.js';
 import { furniture, fittings, roomMats, settle, room } from '../inkit.js';
 import { B, level, flatAt, toB, FL } from '../flats.js';
+import { gymMats, buildGym } from './gym.js';
 import { FLATS } from '../npc/days.js';
 import { solids } from '../solids.js';
 
@@ -19,7 +20,7 @@ export const T = { W: B.X - B.C, D: B.Z - B.K, door: [2.15, 3.25], part: 5.0, ba
 
 export default async function ({ env, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, { X, Z, C, K: KC, N, S } = B, TH = B.T;
-  const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
+  const { M, own, mk } = roomMats(M0, ({ std, tint }) => Object.assign(gymMats({ std }), {
     wallP: std({ color: 0xefe6d6, roughness: 0.96, emissive: 0xefe6d6, emissiveIntensity: 0.22 }), wallC: std({ color: 0xe3ddd0, roughness: 0.96, emissive: 0xe3ddd0, emissiveIntensity: 0.2 }), ceil: std({ color: 0x2a2926, roughness: 1, emissive: 0xe9e3d6, emissiveIntensity: 0.9 }),
     oakF: tint(M0.oak, 0xc9b08a, 0.3), tileF: std({ color: 0xb9b4a8, roughness: 0.5 }), tileW: std({ color: 0xe8e9e6, roughness: 0.28, emissive: 0xe8e9e6, emissiveIntensity: 0.12 }), skirt: std({ color: 0xf6f0e4, roughness: 0.5 }),
     cab: std({ color: 0x4f5a60, roughness: 0.6 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), worktop: tint(M0.stone, 0xe9e6df, 0.5, { roughness: 0.3 }), inox: std({ color: 0xa9adb1, metalness: 1, roughness: 0.34 }), hob: std({ color: 0x0e0f11, roughness: 0.12, metalness: 0.3 }),
@@ -91,12 +92,14 @@ export default async function ({ env, M: M0 }, host) {
       const a = P(T.door[0], 0.06), b = P(T.door[1], 0.06), wa = FL.world(a[0], 0, a[1]), wb = FL.world(b[0], 0, b[1]);
       doors[n] = { n, k: f.k, piv, open: false, e: 0, dir: -f.sx * f.sz, seg: solids.seg(wa.x, wa.z, wb.x, wb.z, 0.1) }; }
   }
-  settle(K, G, /^(lamp|rug|rugL|shade|weave|oakF|tileF|ceil)$/);
+  const gym = buildGym(env, K, G, M);
+  /* the walls and lamps of the top floor are not in the way of someone on the roof above them */
+  { host.updateWorldMatrix(true, false); const cap = host.localToWorld(new THREE.Vector3(0, level(N) - 0.25, 0)).y; for (const m of settle(K, G, /^(lamp|rug|rugL|shade|weave|oakF|tileF|ceil|gMatA|gMatB|gMatC)$/)) if (!/^g[A-Z]/.test(m.userData.k)) m.userData.blockCap = cap; }
   FL.doors = doors;
   const it = room(G, seats, own, L, {
-    doors,
-    tick(dt, who, onFoot) { const fl = Math.max(0, Math.min(N - 1, Math.round(((who.y || 0) - 0.15 - B.F) / S)));
+    doors, gym,
+    tick(dt, who, onFoot) { gym.tick(dt); const fl = (who.y || 0) - 0.15 > level(N - 1) + 1.5 ? -1 /* on the roof: no flat's door is in his way */ : Math.max(0, Math.min(N - 1, Math.round(((who.y || 0) - 0.15 - B.F) / S)));
       for (const n in doors) { const d = doors[n]; d.e += ((d.open ? 1 : 0) - d.e) * Math.min(1, dt * 4); const e = d.e * d.e * (3 - 2 * d.e); d.piv.rotation.y = d.dir * e * 1.45; d.seg.off = !onFoot || d.k !== fl || d.e > 0.6; } } });
-  const disp = it.dispose; it.dispose = () => { solids.remove(Object.values(doors).map((d) => d.seg)); FL.doors = {}; disp(); };
+  const disp = it.dispose; it.dispose = () => { solids.remove(Object.values(doors).map((d) => d.seg)); FL.doors = {}; gym.dispose(); disp(); };
   return it;
 }
