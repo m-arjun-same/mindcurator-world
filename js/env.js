@@ -31,7 +31,7 @@ export function pickQuality() {
 function tierValues(tier, o) {
   const dpr = o.dpr;
   if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 2), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 130, composer: true, ao: false, sky: '4k', aniso: 8 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '4k', aniso: 8 };
   return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 4 };
 }
 
@@ -113,7 +113,14 @@ export async function createEnv(canvas, q, manager) {
   }
   addEventListener('resize', resize);
   const pre = [];   /* things placed on the picture by where the camera stands, just before it is drawn */
-  function render() { for (const f of pre) f(camera); if (composer) composer.render(); else renderer.render(scene, camera); }
+  /* indoors the sun's shadow map is not drawn again every frame: nothing the sun reaches moves in there, so it is refreshed a
+     little over once a second (the day goes on, a door opens) and the whole shadow pass is saved in between */
+  /* and on foot at night, under the moon, it is drawn six times a second instead of sixty: its faint shadows are a step behind
+     whoever walks, which is not seen, and the rest of the town stands still */
+  const hold = { indoor: false, night: false, t: 0 };
+  function render() { for (const f of pre) f(camera);
+    if (hold.indoor || hold.night) { const now = performance.now(); sun.shadow.autoUpdate = false; if (now - hold.t > (hold.indoor ? 1400 : 160)) { hold.t = now; sun.shadow.needsUpdate = true; } } else if (!sun.shadow.autoUpdate) { sun.shadow.autoUpdate = true; hold.t = 0; }
+    if (composer) composer.render(); else renderer.render(scene, camera); }
   /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
   function stepDown() {
     if (q.lock) return false;
@@ -169,7 +176,7 @@ export async function createEnv(canvas, q, manager) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, pending, canvasTex, aniso, q, HAZE };
+  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

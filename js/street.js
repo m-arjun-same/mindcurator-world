@@ -9,9 +9,9 @@ import { cityLots } from './blocks.js';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
-  /* trees away from the stops are gathered by the 150 m square they stand in, not into one mesh for the whole city: what is
+  /* trees away from the stops are gathered by the 75 m square they stand in, not into one mesh for the whole city: what is
      behind the camera or out of the sun's shadow window is then not drawn at all */
-  const TK = new Map(), treeKit = (x, z) => { const k = Math.floor(x / 150) + ',' + Math.floor(z / 150); let t = TK.get(k); if (!t) TK.set(k, t = kit(M)); return t; };
+  const TK = new Map(), treeKit = (x, z) => { const k = Math.floor(x / 75) + ',' + Math.floor(z / 75); let t = TK.get(k); if (!t) TK.set(k, t = kit(M)); return t; };
   for (const s of S.STOPS) {
     if (!s.lm || s.gate) continue;
     const G = new THREE.Group(); G.position.set(s.lm.x, Y, s.lm.z); G.rotation.y = s.lm.rot; root.add(G); s.fore = G; s.seatsOut = [];

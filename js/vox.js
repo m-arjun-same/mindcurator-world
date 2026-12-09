@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 const CELL = 0.25, BIN = 0.125, GAP = 0.17, K = 28, MERGE = 0.19;   /* K: floors kept per cell; a stack of furnished rooms needs more than eight */
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _n = new THREE.Vector3(), _e = new THREE.Vector3();
-const GHOST = { leaf: 1, leafCore: 1, glow: 1, light: 1 }, BLOCK = { soil: 1, bark: 1, water: 1 };
+const GHOST = { leaf: 1, leaf2: 1, leafCore: 1, glow: 1, light: 1 }, BLOCK = { soil: 1, bark: 1, water: 1 };
 
 export function createVox(roots, box, y0 = -0.5, yMax = 40) {
   const nx = Math.ceil((box.x1 - box.x0) / CELL), nz = Math.ceil((box.z1 - box.z0) / CELL), NB = Math.ceil((yMax - y0) / BIN), NBY = Math.ceil(NB / 8);

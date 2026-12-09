@@ -39,15 +39,18 @@ export function metreUV(g, grainY) {
 }
 
 /* Collects geometry per material key and turns it into one mesh per material: few draw calls however detailed the building. */
+/* how finely a rounded edge is cut: by its radius. An edge of a few centimetres is one bevel under smooth normals (a sixth of the
+   triangles of the finest cut, which only a wide soft edge needs) */
+export const roundSeg = (r) => (r <= 0.045 ? 1 : r <= 0.09 ? 2 : 3);
 export function kit(M) {
   const P = {};
-  const add = (k, g) => { if (!M[k]) throw new Error('kit: no material "' + k + '"'); (P[k] || (P[k] = [])).push(g); return g; };
+  const add = (k, g) => { if (!M[k] && !(k === 'leaf2' && M.leaf)) throw new Error('kit: no material "' + k + '"'); (P[k] || (P[k] = [])).push(g); return g; };
   const box = (k, w, h, d, x, y, z, grain) => { const b = boxM(w, h, d, grain); b.translate(x, y, z); return add(k, b); };
   const bar = (k, a, b, t, t2) => add(k, beam(a, b, t, t2));
   const cyl = (k, r0, r1, h, x, y, z, seg = 24) => { const c = new THREE.CylinderGeometry(r0, r1, h, seg); c.translate(x, y, z); return add(k, c); };
   /* a rounded box, for anything a hand or an eye comes close to */
-  const rbox = (k, w, h, d, x, y, z, r = 0.04) => { const b = metreUV(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))); b.translate(x, y, z); return add(k, b); };
-  const done = (group, opts = {}) => { const out = []; for (const k in P) { const m = new THREE.Mesh(merge(P[k]), M[k]); m.castShadow = opts.cast !== false && !M[k].transparent; m.receiveShadow = true; m.userData.k = k; group.add(m); out.push(m); } return out; };
+  const rbox = (k, w, h, d, x, y, z, r = 0.04) => { const rr = Math.min(r, w / 2.01, h / 2.01, d / 2.01), b = metreUV(new RoundedBoxGeometry(w, h, d, roundSeg(rr), rr)); b.translate(x, y, z); return add(k, b); };
+  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || M.leaf, m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2';   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = true; m.userData.k = k; group.add(m); out.push(m); } return out; };
   /* a steel balustrade from a to b: posts, a top rail and wires */
   const rail = (a, b, h = 1.05, k = 'dark') => {
     const n = Math.max(1, Math.round(a.distanceTo(b) / 1.15));
@@ -254,12 +257,12 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
   for (let i = 0; i < 4; i++) { const a = a0 + 0.5 + (i + (R() - 0.5) * 0.5) / 4 * TAU, q = 0.36 + R() * 0.08; L.push([top.x + Math.cos(a) * rx * q, cy + ry * (0.24 + R() * 0.14), top.z + Math.sin(a) * rx * q, rx * (0.44 + R() * 0.08), 0]); }
   L.push([top.x, cy + ry * 0.62, top.z, rx * 0.43, 0]); if (sp !== 2) L.push([top.x, cy - ry * 0.02, top.z, rx * 0.56, 0]);
   const per = Math.round([42, 72, 108][TIER] * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1) * (lite ? 0.42 : 1)), sz0 = (0.17 + 0.085 * s) * [1.4, 1.12, 1][TIER] * (lite ? 1.5 : 1);
-  const pos = [], nor = [], uv = [], col = [], up = new THREE.Vector3(), ax = new THREE.Vector3(), bx = new THREE.Vector3(), d = new THREE.Vector3();
+  const A = { pos: [], nor: [], uv: [], col: [] }, Bq = K.parts ? { pos: [], nor: [], uv: [], col: [] } : A, up = new THREE.Vector3(), ax = new THREE.Vector3(), bx = new THREE.Vector3(), d = new THREE.Vector3();
   L.forEach(([lx, ly, lz, lr, low], li) => {
     const c = V(lx, ly, lz), lry = lr * flat, hue = 0.94 + R() * 0.12, lum = 0.92 + R() * 0.16;
     if (low) { const from = fork.clone().lerp(top, 0.05 + R() * 0.3), mid = from.clone().lerp(c, 0.55).setY(from.y + (c.y - from.y) * 0.45);
-      K.add('bark', limb(from, mid, r0 * 0.4, r0 * 0.24, 0.08 * s, 3, 6)); K.add('bark', limb(mid, c, r0 * 0.24, r0 * 0.07, -0.06 * s, 3, 5)); }
-    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.24 : 0.3), lry * (sp === 2 ? 0.22 : 0.28), lr * (sp === 2 ? 0.24 : 0.3), seed * 31 + li, TIER && !lite ? 2 : 1));
+      K.add('bark', limb(from, mid, r0 * 0.4, r0 * 0.24, 0.08 * s, 2, 5)); K.add('bark', limb(mid, c, r0 * 0.24, r0 * 0.07, -0.06 * s, 2, 4)); }
+    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.24 : 0.3), lry * (sp === 2 ? 0.22 : 0.28), lr * (sp === 2 ? 0.24 : 0.3), seed * 31 + li, 1));   /* (the heart is buried in its sprays: the coarser ball is not seen, and it was more triangles than the leaves) */
     for (let i = 0; i < per; i++) {
       const u = R() * 2 - 1, a = R() * TAU, sn = Math.sqrt(1 - u * u), k = 0.42 + 0.58 * Math.cbrt(R()); d.set(sn * Math.cos(a), u, sn * Math.sin(a)); if (d.y < -0.6 && R() < 0.3) continue;
       const px = lx + d.x * lr * k, py = ly + d.y * lry * k, pz = lz + d.z * lr * k, ox = (px - top.x) / rx, oy = (py - cy) / ry, oz = (pz - top.z) / rx, deep = Math.hypot(ox, oy, oz); if (deep < 0.34) continue;
@@ -268,18 +271,19 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
       const sh = (0.62 + 0.38 * Math.min(1, deep)) * (0.74 + 0.26 * (oy * 0.5 + 0.5)) * (0.9 + R() * 0.2) * lum, tw = Math.floor(R() * 4) * Math.PI / 2, ct = Math.cos(tw), st = Math.sin(tw), fl = R() < 0.5 ? -1 : 1;
       const nx = ox / ol * 0.6 + d.x * 0.4, ny = Math.max(-0.15, oy * 0.8 / ol * 0.6 + d.y * 0.4) + 0.45, nz = oz / ol * 0.6 + d.z * 0.4;
       /* each clump is two cards crossed, so it has body from every side and is never seen as one flat plate */
-      for (const [qx, qy] of [[ax, bx], [ax, up]]) for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
-        pos.push(px + (qx.x * a1 + qy.x * b1) * sz, py + (qx.y * a1 + qy.y * b1) * sz, pz + (qx.z * a1 + qy.z * b1) * sz); nor.push(nx, ny, nz);
-        uv.push((fl * a1 * ct - b1 * st + 1) / 2, (fl * a1 * st + b1 * ct + 1) / 2); col.push(0.68 * sh * tint[0] * (2 - hue), 0.68 * sh * tint[1], 0.68 * sh * tint[2] * hue); }
+      for (const [qx, qy, Q] of [[ax, bx, A], [ax, up, Bq]]) for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+        Q.pos.push(px + (qx.x * a1 + qy.x * b1) * sz, py + (qx.y * a1 + qy.y * b1) * sz, pz + (qx.z * a1 + qy.z * b1) * sz); Q.nor.push(nx, ny, nz);
+        Q.uv.push((fl * a1 * ct - b1 * st + 1) / 2, (fl * a1 * st + b1 * ct + 1) / 2); Q.col.push(0.68 * sh * tint[0] * (2 - hue), 0.68 * sh * tint[1], 0.68 * sh * tint[2] * hue); }
     }
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); K.add('leaf', g);
+  /* of each crossed pair one card casts the crown's shadow, its twin (leaf2) only shows: half the leaves in the sun's shadow pass */
+  for (const [Q, key] of Bq === A ? [[A, 'leaf']] : [[A, 'leaf'], [Bq, 'leaf2']]) { if (!Q.pos.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Q.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(Q.col, 3)); K.add(key, g); }
 }
 /* low planting inside a rectangle: mounded shrubs and tufts of grass */
 export function shrubs(K, x0, z0, x1, z1, y, seed = 1, hgt = 0.6) {
   const R = rnd(seed * 101 + 7), area = Math.abs((x1 - x0) * (z1 - z0)), n = Math.max(2, Math.round(area / 0.9));
   for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (0.1 + 0.8 * R()), z = z0 + (z1 - z0) * (0.15 + 0.7 * R()), r = 0.3 + R() * 0.3, hh = hgt * (0.6 + R() * 0.7);
-    K.add('leafCore', leafCore(x, y + hh * 0.4, z, r * 0.68, hh * 0.42, r * 0.68, seed * 53 + i, 2)); K.add('leaf', leafBlob(x, y + hh * 0.5, z, r * 1.05, hh * 0.62, r * 1.05, 30, seed * 53 + i, 0.2)); }
+    K.add('leafCore', leafCore(x, y + hh * 0.4, z, r * 0.68, hh * 0.42, r * 0.68, seed * 53 + i, 1)); K.add(K.parts ? 'leaf2' : 'leaf', leafBlob(x, y + hh * 0.5, z, r * 1.05, hh * 0.62, r * 1.05, 30, seed * 53 + i, 0.2)); }
 }
 /* a planter box of k (default dark steel) with soil and planting; top of wall at y + h */
 export function planter(K, x, y, z, w, d, h = 0.55, seed = 1, k = 'dark', withTree = 0) {

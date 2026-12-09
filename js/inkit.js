@@ -4,14 +4,15 @@
    Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { metreUV, V, screen } from './kit.js';
+import { metreUV, V, screen, roundSeg } from './kit.js';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
 export function furniture(K, seats, keys = {}) {
   const k = Object.assign({ fabric: 'felt', base: 'black', wood: 'oak', leg: 'black', hide: 'felt' }, keys);
   const put = (list, x, y, z, face) => { const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [key, q] of list) { q.applyMatrix4(m); K.add(key, q); } };
-  const rb = (w, h, d, px, py, pz, r) => { const m = metreUV(r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d)); m.translate(px, py, pz); return m; };
+  /* (an edge rounded by under 1.2 cm is a plain box: a chair leg was 588 triangles for a rounding nobody can see) */
+  const rb = (w, h, d, px, py, pz, r) => { const rr = r ? Math.min(r, w / 2.01, h / 2.01, d / 2.01) : 0, m = metreUV(rr > 0.012 ? new RoundedBoxGeometry(w, h, d, roundSeg(rr), rr) : new THREE.BoxGeometry(w, h, d)); m.translate(px, py, pz); return m; };
   const at = (x, z, face, t, f = 0.02) => [x + Math.cos(face) * t + Math.sin(face) * f, z - Math.sin(face) * t + Math.cos(face) * f];
   return {
     /* an upholstered sofa l long; face: the way a sitter looks (0 = +z) */
@@ -208,4 +209,21 @@ export function note(env, w, h, o = {}) {
     for (const b of [].concat(o.body || [])) { wrap(b, o.bs || 5, '#b9bcc2'); y += 2 * u; }
     const ls = o.ls || 6.2; g.font = FONT(400, ls * u); for (const t of o.list || []) { g.fillStyle = '#c9a36a'; g.fillRect(m, y - ls * u * 0.34, 2.6 * u, Math.max(1, 0.4 * u)); g.fillStyle = '#f2f0ea'; g.fillText(t, m + 5 * u, y, W - 2 * m - 5 * u); y += ls * u * 1.55; }
   }, { px: o.px || 1100, glow: o.glow == null ? 0.72 : o.glow });
+}
+
+/* a tall interior taken apart by storey, so only the storeys a person can see are drawn. meshes: what settle() gave (in G's own
+   metres), cuts: the heights where one storey ends and the next begins. Returns one group per storey, lowest first; a hidden
+   storey stays solid underfoot (userData.solid, js/vox.js). */
+export function storeys(meshes, G, cuts) {
+  const groups = []; for (let i = 0; i <= cuts.length; i++) { const g = new THREE.Group(); g.userData.solid = true; G.add(g); groups.push(g); }
+  for (const m of meshes) { const g0 = m.geometry, pos = g0.attributes.position; if (g0.index || m.parent !== G) continue;
+    const nt = pos.count / 3, band = new Uint8Array(nt), cnt = new Array(groups.length).fill(0);
+    for (let t = 0; t < nt; t++) { const y = (pos.getY(t * 3) + pos.getY(t * 3 + 1) + pos.getY(t * 3 + 2)) / 3; let b = 0; while (b < cuts.length && y >= cuts[b]) b++; band[t] = b; cnt[b]++; }
+    for (let b = 0; b < groups.length; b++) { if (!cnt[b]) continue; const g = new THREE.BufferGeometry();
+      for (const k in g0.attributes) { const a = g0.attributes[k], sz = a.itemSize, src = a.array, dst = new src.constructor(cnt[b] * 3 * sz); let o = 0;
+        for (let t = 0; t < nt; t++) if (band[t] === b) { dst.set(src.subarray(t * 3 * sz, (t + 1) * 3 * sz), o); o += 3 * sz; }
+        g.setAttribute(k, new THREE.BufferAttribute(dst, sz, a.normalized)); }
+      const n = new THREE.Mesh(g, m.material); n.castShadow = m.castShadow; n.receiveShadow = m.receiveShadow; Object.assign(n.userData, m.userData); groups[b].add(n); }
+    G.remove(m); g0.dispose(); }
+  return groups;
 }

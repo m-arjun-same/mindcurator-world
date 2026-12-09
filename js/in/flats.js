@@ -5,7 +5,7 @@
    shut: knock, and whoever is in opens (js/npc/at/flats.js). */
 import * as THREE from 'three';
 import { kit, plaque } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, storeys } from '../inkit.js';
 import { B, level, flatAt, toB, BLOCKS } from '../flats.js';
 import { gymMats, buildGym } from './gym.js';
 import { solids } from '../solids.js';
@@ -29,7 +29,7 @@ export default async function ({ env, M: M0 }, host) {
     doorF: tint(M0.oak, 0x8a6240, 0.3), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 }), box: std({ color: 0x8d9195, metalness: 0.8, roughness: 0.4 })
   }));
   const K = kit(M), L = fittings(env, K, G, mk), F = furniture(K, seats, { fabric: 'linen', base: 'steel', wood: 'oak', leg: 'steel', hide: 'felt' });
-  const doors = {};
+  const doors = {}, _w = new THREE.Vector3();
 
   for (let k = 0; k < N; k++) { const fy = level(k), top = level(k + 1) - 0.3, h = top - fy, my = (fy + top) / 2;
     /* the corridor and the hall: tiles underfoot, a ceiling, walls with a door to each flat */
@@ -94,11 +94,14 @@ export default async function ({ env, M: M0 }, host) {
   }
   const gym = D.gym ? buildGym(env, K, G, M) : null;
   /* the walls and lamps of the top floor are not in the way of someone on the roof above them */
-  { host.updateWorldMatrix(true, false); const cap = host.localToWorld(new THREE.Vector3(0, level(N) - 0.25, 0)).y; for (const m of settle(K, G, /^(lamp|rug|rugL|shade|weave|oakF|tileF|ceil|gMatA|gMatB|gMatC)$/)) if (!/^g[A-Z]/.test(m.userData.k)) m.userData.blockCap = cap; }
+  { host.updateWorldMatrix(true, false); const cap = host.localToWorld(new THREE.Vector3(0, level(N) - 0.25, 0)).y; const ms = settle(K, G, /^(lamp|rug|rugL|shade|weave|oakF|tileF|ceil|gMatA|gMatB|gMatC)$/); for (const m of ms) if (!/^g[A-Z]/.test(m.userData.k)) m.userData.blockCap = cap;
+    /* storey by storey: only the one he is on is drawn, with the one below while he is at the stair, and the next up once he is half way there */
+    var floors = storeys(ms, G, Array.from({ length: N }, (_, i) => level(i + 1) - 0.31)); }
   FL.doors = doors;
   const it = room(G, seats, own, L, {
     doors, gym,
-    tick(dt, who, onFoot) { if (gym) gym.tick(dt); const fl = (who.y || 0) - 0.15 > level(N - 1) + 1.5 ? -1 /* on the roof: no flat's door is in his way */ : Math.max(0, Math.min(N - 1, Math.round(((who.y || 0) - 0.15 - B.F) / S)));
+    tick(dt, who, onFoot) { if (gym) gym.tick(dt); { const y = (who.y || 0) - 0.15, lx = host.worldToLocal(_w.set(who.x, 0, who.z)).x, stair = Math.abs(lx) < C + 1.2, inn = onFoot && !who.far; floors.forEach((g, k) => { const d = y - level(k); g.visible = inn ? d > -1.7 && d < (stair ? S + 0.4 : S - 0.9) : k === 0; }); }
+      const fl = (who.y || 0) - 0.15 > level(N - 1) + 1.5 ? -1 /* on the roof: no flat's door is in his way */ : Math.max(0, Math.min(N - 1, Math.round(((who.y || 0) - 0.15 - B.F) / S)));
       for (const n in doors) { const d = doors[n]; d.e += ((d.open ? 1 : 0) - d.e) * Math.min(1, dt * 4); const e = d.e * d.e * (3 - 2 * d.e); d.piv.rotation.y = d.dir * e * 1.45; d.seg.off = !onFoot || d.k !== fl || d.e > 0.6; } } });
   const disp = it.dispose; it.dispose = () => { solids.remove(Object.values(doors).map((d) => d.seg)); FL.doors = {}; if (gym) gym.dispose(); disp(); };
   return it;
