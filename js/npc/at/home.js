@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import { armTo } from '../people.js';
 import { SPOT } from '../../in/home.js';
+import { H } from '../../home.js';
 import { menu as cards } from '../menu.js';
+import { OUTFITS } from '../../outfits.js';
 
 const PI = Math.PI, V = THREE.Vector3;
 
@@ -96,6 +98,38 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     else if (s.ph === 2 && s.t > 6.0) { s.ph = 3; veil.style.opacity = '0'; }
     else if (s.ph === 3 && s.t > 7.8) { foot.wake(); foot.st.th = yaw + PI; sleep = null; } }
 
+  /* ---- the wardrobe: its doors open when he asks, he picks what to wear from the hangers, and they stay open until he shuts them ---- */
+  const WR = SPOT.wardrobe; let wOpen = false, wK = 0, wDoors = null;
+  const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+  const garb = (o) => '<path style="fill:' + hex(o.shirt) + ';stroke:rgba(255,255,255,.35);stroke-width:1" d="M22 6c2 3 10 3 12 0l8 3 6 9-6 4-3-4v12H17V18l-3 4-6-4 6-9z"/><path style="fill:' + hex(o.legs) + ';stroke:rgba(255,255,255,.35);stroke-width:1" d="M18 32h20l2 20h-9l-3-13-3 13h-9z"/>';
+  const byWardrobe = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > WR.x0 - 0.15 && pl.x < WR.x1 + 0.5 && pl.z > WR.zf + 0.05 && pl.z < WR.zf + 1.5;
+  function tickWardrobe(dt) { if (!wDoors) { const w = host.getObjectByName('wardrobe'); if (!w) return; wDoors = w.userData.doors; }
+    const to = wOpen ? 1 : 0; if (wK === to) return; wK += Math.sign(to - wK) * Math.min(Math.abs(to - wK), dt / 0.9); const e = wK * wK * (3 - 2 * wK); wDoors.forEach((d, i) => { const k = Math.min(1, Math.max(0, e * 1.25 - i * 0.125)); d.pv.rotation.y = d.open * k; }); }
+  function chooseWear() { const who = foot.who, has = who.outfit;
+    cards.open({ title: 'Your wardrobe', note: who.bare ? 'Pick one and you put it on.' : 'Pick one and you change into it.', items: OUTFITS.map((o) => ({ key: o.key, name: o.name, line: o.key === has && !who.bare ? 'You have this on' : o.line, svg: garb(o) })).concat([{ key: '_shut', name: 'Close the wardrobe', line: who.bare ? 'Stay as you are' : 'Keep what you have on', svg: '<path d="M10 8h36v40H10zM28 8v40M24 27v4M32 27v4"/>' }]),
+      pick(x) { if (!alive) return; if (x === '_shut') { wOpen = false; return; } const p = who.bare ? who.dress().then(() => who.wear(x)) : who.wear(x); if (p && p.then) p.then(() => { if (window.MCW && MCW.resume && MCW.resume.save) MCW.resume.save(); }); } }); }
+
+  /* ---- the television: off until he turns it on. Its channels are the studio's five site films; one is fetched only when he switches to it,
+     and it is stopped and let go when he turns it off or leaves the house. At night the room takes a little of its light ---- */
+  const TVS = ['whisk-and-wren', 'biscuit-and-bramble', 'kapiloka-coffee', 'stoneforge-construction', 'velvet-crumb'], TV = SPOT.tv, tv = { on: false, ch: 0, v: null, tex: null, mesh: null };
+  const tvGlowM = new THREE.MeshBasicMaterial({ color: 0x9db6e0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, map: steamT }); own.push(tvGlowM);
+  const tvGlow = new THREE.Group(); tvGlow.visible = false; G.add(tvGlow);
+  { const fl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.0), tvGlowM); fl.rotation.x = -PI / 2; fl.position.set(-4.2, fy + 0.02, TV.z); fl.renderOrder = 2; tvGlow.add(fl); const wl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.9), tvGlowM); wl.rotation.y = PI / 2; wl.position.set(H.x0 + H.T + 0.02, TV.y, TV.z); wl.renderOrder = 2; tvGlow.add(wl); own.push(fl.geometry, wl.geometry); }
+  const tvMesh = () => tv.mesh || (tv.mesh = host.getObjectByName('tv') || null);
+  function tvDrop() { if (tv.v) { const v = tv.v; tv.v = null; v.pause(); v.removeAttribute('src'); v.load(); } if (tv.tex) { tv.tex.dispose(); tv.tex = null; } const m = tvMesh(); if (m) { m.material.emissiveMap = null; m.material.emissiveIntensity = tv.on ? 0.02 : 0; m.material.needsUpdate = true; } }
+  function tvShow() { const m = tvMesh(); if (!m) return; tvDrop(); const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = 'assets/video/' + TVS[tv.ch] + '.mp4'; tv.v = v;
+    v.addEventListener('playing', () => { if (tv.v !== v || !tv.on) return; if (!tv.tex) { const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace; const a = (v.videoWidth / v.videoHeight) / (TV.w / TV.h); if (a > 1) { t.repeat.set(1 / a, 1); t.offset.set((1 - 1 / a) / 2, 0); } else { t.repeat.set(1, a); t.offset.set(0, (1 - a) / 2); } tv.tex = t; } m.material.emissiveMap = tv.tex; m.material.emissiveIntensity = 0.85; m.material.needsUpdate = true; });
+    const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  function tvSet(on) { if (on === tv.on) return; tv.on = on; if (on) tvShow(); else tvDrop(); }
+  const byTv = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > -5.0 && pl.x < -1.95 && pl.z > -0.75 && pl.z < 2.75, indoors = () => player.on && Math.abs(pl.y - fy) < 0.8 && pl.x > H.x0 && pl.x < H.x1 && pl.z > H.z0 && pl.z < H.z1;
+  function tickTv(dt) { if (tv.on && !indoors()) tvSet(false); const n = tv.on && day ? Math.min(1, (day.night || 0) * 1.5) : 0; tvGlow.visible = n > 0.02; if (n > 0.02) tvGlowM.opacity = n * (0.2 + 0.03 * Math.sin(t * 7.3) + 0.025 * Math.sin(t * 2.1)); }
+  /* ---- clothes off, clothes on: only when the body for it is there (js/outfits.js BARE). Until then nothing offers it ---- */
+  const byBath = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > H.xi + 0.1 && pl.z < H.zi - 0.05 && !inShower();
+  let bareMsg = 0;
+  function tickBare(dt) { const who = foot.who; bareMsg = Math.max(0, bareMsg - dt); if (!who.bare || foot.mode !== 'walk') return;
+    /* he does not go out of his front door with nothing on */
+    if (Math.abs(pl.x - H.door[0]) < 1.0 && pl.z > H.z1 - 0.95) { const p = toWorld(pl.x, fy, H.z1 - 0.97); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; bareMsg = 2.5; } }
+
   /* he steps up to a fixture: as near the spot as he can stand and still walk away from (never into the fixture's own edge, where he would be held fast) */
   function stepTo(lx, lz, th) { const cx = pl.x, cz = pl.z; for (let k = 0; k <= 1.0001; k += 0.04) { const p = toWorld(lx + (cx - lx) * k, fy, lz + (cz - lz) * k), g = foot.stand(p.x, p.z, p.y); if (g === g) { foot.st.x = p.x; foot.st.z = p.z; if (th != null) foot.st.th = th; return true; } } if (th != null) foot.st.th = th; return false; }
   const what = () => {
@@ -110,19 +144,25 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       if (near(SPOT.bed.side, 1.0)) return ['down', w, SPOT.bedside]; }
     if (!c) {
       if (near(SPOT.wash, 0.75)) return wash > 0 ? ['wash', 'Turn the tap off'] : ['wash', 'Wash your hands'];
+      if (byWardrobe()) return wOpen ? ['wear', 'Choose what to wear'] : ['ward', 'Open the wardrobe'];
       if (inShower()) return ['shower', 'Turn the shower off and step out'];
       if (byShower()) return ['shower', 'Take a shower'];
       if (near(SPOT.bed.side, 1.0) || near([SPOT.bed.foot[0] - 0.5, SPOT.bed.foot[1]], 0.9) || near([SPOT.bed.side[0], SPOT.bed.head[1] * 2 - SPOT.bed.side[1]], 1.0)) return ['sleep', day && day.night > 0.5 ? 'Sleep until morning' : 'Lie down and rest']; }
     return null; };
 
   return {
-    dbg: { G, esp, grill, get job() { return job; }, get ready() { return ready; }, get sleep() { return sleep; } },
+    dbg: { G, esp, grill, tv, tvSet, get wardrobe() { return { open: wOpen, k: wK }; }, get job() { return job; }, get ready() { return ready; }, get sleep() { return sleep; } },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl);
       for (const m of made) m.tick(dt);
       if (job && !job.m.busy) { const j = job; job = null; j.done(); }
       for (let i = junk.length - 1; i >= 0; i--) { const j = junk[i]; j.t -= dt; if (j.t <= 0) { for (const o of j.objs) if (o.parent) o.parent.remove(o); junk.splice(i, 1); } }
-      tickWater(dt); if (sleep) tickSleep(dt); },
-    hint() { const w = what(); return w ? w[1] : ''; },
+      tickWater(dt); tickWardrobe(dt); tickTv(dt); tickBare(dt); if (sleep) tickSleep(dt); },
+    hint() { if (bareMsg > 0) return 'Get dressed before you go out'; const w = what(); return w ? w[1] : ''; },
+    /* the buttons beside the one key: the television from anywhere in the sitting corner (standing or sat), his clothes in the bathroom */
+    alts() { const out = [], who = foot.who;
+      if (byTv() || (player.seated && indoors() && pl.x < -1.95 && pl.z > -0.8)) { out.push({ key: 'Q', label: tv.on ? 'Turn the TV off' : 'Turn the TV on', run: () => tvSet(!tv.on) }); if (tv.on) out.push({ key: 'R', label: 'Next channel', run: () => { tv.ch = (tv.ch + 1) % TVS.length; tvShow(); } }); }
+      else if (who.canUndress && foot.mode === 'walk' && !life.carry) { if (who.bare) { if (indoors()) out.push({ key: 'Q', label: who.wet > 0.3 ? 'Dry yourself and get dressed' : 'Get dressed', run: () => { who.dress(); } }); } else if (byBath()) out.push({ key: 'Q', label: 'Take your clothes off', run: () => { if (showerOn) return; who.undress(); } }); }
+      return out; },
     act() { const w = what(); if (!w) return false; const k = w[0];
       if (k === 'menu') cards.open({ title: 'In your kitchen', note: 'Choose one and it is made here on the worktop.', items: [{ key: 'coffee', name: 'Coffee', line: 'From the machine' }, { key: 'burger', name: 'Burger', line: 'Cooked on the griddle' }], pick(x) { if (!alive || job || ready || life.carry) return; if (x === 'coffee') makeCoffee(); else cookBurger(); } });
       else if (k === 'take') { const r = ready; ready = null; const N = 5; if (r.fd) G.attach(r.fd.group);
@@ -135,8 +175,10 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } { const old = junk.filter((j) => j.set); if (old.length >= 3) old[0].t = 0; } junk.push({ t: 1e9, set: true, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'wash') { if (wash > 0) wash = 0; else { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 0.001; } }
       else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0], fy, S.head[2] + 0.02); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
+      else if (k === 'ward') wOpen = true;
+      else if (k === 'wear') chooseWear();
       else if (k === 'sleep') return goSleep();
       return true; },
-    dispose() { alive = false; cards.close(); if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
+    dispose() { alive = false; cards.close(); tvSet(false); if (foot.who.bare) foot.who.dress(); if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
   };
 }

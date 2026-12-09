@@ -6,26 +6,31 @@ import * as THREE from 'three';
 import { kit } from '../kit.js';
 import { furniture, fittings, roomMats, settle, room, noSun, potPlant } from '../inkit.js';
 import { H } from '../home.js';
+import { OUTFITS } from '../outfits.js';
+import { RoundedBoxGeometry as RB } from '../kit.js';
 
 const fy = H.F + 0.02;
 export const SPOT = { fy,
   counter: fy + 0.92, coffee: [-4.65, -3.98], hob: [-1.55, -3.95], sink: [-3.2, -3.93],
   basin: [3.1, -0.86], tap: [3.1, -0.74], basinTop: fy + 0.86, wash: [3.1, -1.36],
   shower: { x0: 4.02, x1: 5.24, z0: -4.24, z1: -3.02, head: [4.8, fy + 2.06, -3.63] },
+  wardrobe: { x0: H.xi + 0.1, x1: H.xi + 1.9, zb: H.zi + 0.065, zf: H.zi + 0.065 + 0.58, stand: [H.xi + 1.0, H.zi + 1.45] },
+  tv: { z: 1.62, y: fy + 1.22, w: 1.22, h: 0.69, seat: [-3.6, 1.62] },
   bed: { top: fy + 0.56, head: [4.9, 1.15], foot: [3.2, 1.15], side: [3.9, 2.3] }, bedside: [4.97, fy + 0.462, 2.15] };
 
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = H.C;
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakP: tint(M0.oak, 0xd9c7a8, 0.3), linen: std({ color: 0x8b8f8a, roughness: 0.96 }), cab: std({ color: 0x59625c, roughness: 0.62 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }),
+    oakP: tint(M0.oak, 0xd9c7a8, 0.3), linen: std({ color: 0x8b8f8a, roughness: 0.96 }), cab: std({ color: 0x59625c, roughness: 0.62 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), cabIn: tint(M0.oak, 0xcdbb9d, 0.25), tvB: std({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 }),
     worktop: tint(M0.stone, 0xe9e6df, 0.5, { roughness: 0.3 }), chrome: std({ color: 0xd4d7da, metalness: 1, roughness: 0.14 }), inox: std({ color: 0xa9adb1, metalness: 1, roughness: 0.34 }),
     enamel: std({ color: 0xf3f2ee, roughness: 0.16, metalness: 0.02, side: THREE.DoubleSide }), tileW: std({ color: 0xe8e9e6, roughness: 0.28 }), grout: std({ color: 0xb9bbb8, roughness: 0.9 }),
     frost: std({ color: 0xe6ecee, roughness: 0.6, transparent: true, opacity: 0.8, side: THREE.DoubleSide }), mirror: std({ color: 0xdfe5e8, metalness: 1, roughness: 0.03, envMapIntensity: 1.4 }),
     duvet: std({ color: 0xdcd8cf, roughness: 0.95 }), sheet: std({ color: 0xf1efe9, roughness: 0.9 }), throwB: std({ color: 0x4d5f6b, roughness: 0.95 }), towel: std({ color: 0x7c8f95, roughness: 1 }),
-    wallP: std({ color: 0xefebe3, roughness: 0.94 }), skirt: std({ color: 0xf5f3ee, roughness: 0.55 }), curtain: std({ color: 0xa9a294, roughness: 1, side: THREE.DoubleSide }), blind: std({ color: 0xe9e5db, roughness: 0.9 }),
+    wallP: std({ color: 0xf1e2c8, roughness: 0.96, emissive: 0xf1e2c8, emissiveIntensity: 0.25 }), skirt: std({ color: 0xf6f0e4, roughness: 0.5, emissive: 0xf6f0e4, emissiveIntensity: 0.16 }), curtain: std({ color: 0xa9a294, roughness: 1, side: THREE.DoubleSide }), blind: std({ color: 0xe9e5db, roughness: 0.9 }),
     tileF: std({ color: 0x9a9d9c, roughness: 0.9 }), mat: std({ color: 0xcfcabf, roughness: 1 }), tray: std({ color: 0xeeeeea, roughness: 0.3 }), hobG: std({ color: 0x0d0e10, roughness: 0.08, metalness: 0.4 }), plant: std({ color: 0x35612f, roughness: 0.5 }), plant2: std({ color: 0x5b8a3c, roughness: 0.5 }), soil: std({ color: 0x2a211a, roughness: 1 }), pot: std({ color: 0xb9735a, roughness: 0.85 })
   }));
+  OUTFITS.forEach((o, i) => { M['wS' + i] = mk(new THREE.MeshStandardMaterial({ color: o.shirt, roughness: 0.95 })); M['wL' + i] = mk(new THREE.MeshStandardMaterial({ color: o.legs, roughness: 0.9 })); });
   own.forEach(noSun);
   const K = kit(M), L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'linen', base: 'steel', wood: 'oakP', leg: 'steel', hide: 'hide' });
@@ -70,15 +75,23 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.cyl('pot', 0.05, 0.038, 0.09, tx + 0.46, fy + 0.785, tz, 16); potPlant(K, tx + 0.46, fy + 0.83, tz, 0.13, 3, 12);   /* at the end of the table, clear of both plates */ }
 
   /* ================= the sitting corner ================= */
-  { K.box('rugL', 2.9, 0.012, 2.1, -3.75, fy + 0.006, 1.25); F.sofa(-3.75, fy, 2.22, 2.2, PI); F.low(-3.75, fy, 0.95, 1.0, 0.55); L.books(-3.95, fy + 0.385, 0.95, 3, 2); K.cyl('cup', 0.04, 0.032, 0.075, -3.45, fy + 0.422, 1.02, 16);
-    F.chair(-1.75, fy, 1.3, -PI / 2);
+  { const T = SPOT.tv, tz = T.z, wx = x0 + 0.008;
+    K.box('rugL', 2.5, 0.012, 2.5, -3.75, fy + 0.006, tz); F.sofa(-2.72, fy, tz, 2.0, -PI / 2); F.low(-4.08, fy, tz, 0.5, 1.0); L.books(-4.08, fy + 0.385, tz - 0.28, 3, 2); K.cyl('cup', 0.04, 0.032, 0.075, -4.02, fy + 0.422, tz + 0.3, 16);
+    { const g = new RB(0.045, 0.016, 0.17, 2, 0.007); g.rotateY(0.5); g.translate(-4.12, fy + 0.393, tz + 0.08); K.add('gap', g); }   /* the remote */
+    F.chair(-4.3, fy, -0.12, -0.5);
+    /* the television: a flat screen on the wall facing the sofa, over a low oak unit. The picture itself is a mesh of its own (js/npc/at/home.js turns it on) */
+    K.box('gap', 0.03, 0.3, 0.4, wx + 0.015, T.y, tz); K.rbox('tvB', 0.028, T.h + 0.024, T.w + 0.024, wx + 0.044, T.y, tz, 0.006); K.box('tvB', 0.03, 0.012, 0.2, wx + 0.045, T.y - T.h / 2 - 0.018, tz);
+    { const scr = new THREE.Mesh(new THREE.PlaneGeometry(T.w, T.h), mk(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.12, metalness: 0.3, envMapIntensity: 0.6, emissive: 0xffffff, emissiveIntensity: 0 }))); scr.rotation.y = PI / 2; scr.position.set(wx + 0.0595, T.y, tz); scr.name = 'tv'; scr.userData.ghost = true; G.add(scr); }
+    { const ux = wx + 0.21, uw = 1.5, uh = 0.36, y = fy + 0.12; K.rbox('oakP', 0.4, uh, uw, ux, y + uh / 2, tz, 0.012); for (const q of [-1, 1]) for (const e of [-1, 1]) K.cyl('steel', 0.012, 0.012, 0.12, ux + q * 0.15, fy + 0.06, tz + e * (uw / 2 - 0.1), 8);
+      for (const q of [-0.3, 0.3]) K.box('gap', 0.004, uh - 0.04, 0.004, ux + 0.201, y + uh / 2, tz + q); K.box('gap', 0.004, 0.004, uw - 0.04, ux + 0.201, y + uh - 0.02, tz);
+      L.books(ux, y + uh, tz - 0.5, 4, 6); K.rbox('gap', 0.11, 0.2, 0.13, ux - 0.02, y + uh + 0.1, tz + 0.56, 0.02); K.cyl('steel', 0.035, 0.035, 0.004, ux + 0.036, y + uh + 0.13, tz + 0.56, 16); }   /* books, and a small speaker */
     /* the shelf on the wall between the two inner doors */
     const sx = xi - 0.06 - 0.16; for (const y of [0.42, 0.84, 1.26, 1.68]) K.box('oakP', 0.3, 0.03, 1.5, sx, fy + y, -0.1, 'z'); for (const z of [-0.84, 0.64]) K.box('oakP', 0.3, 1.72, 0.03, sx, fy + 0.86, z);
     let s = 7; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (const y of [0.435, 0.855, 1.275]) { let z = -0.8; while (z < 0.5) { const t = 0.022 + r() * 0.03, h = 0.2 + r() * 0.1; if (r() < 0.14) { z += 0.12; continue; } K.box(r() < 0.5 ? 'paper' : r() < 0.5 ? 'gap' : r() < 0.5 ? 'throwB' : 'pot', 0.17 + r() * 0.05, h, t, sx + 0.02, fy + y + h / 2, z + t / 2); z += t + 0.003; } }
     K.cyl('pot', 0.08, 0.06, 0.13, sx, fy + 1.76, 0.25, 16); potPlant(K, sx, fy + 1.825, 0.25, 0.27, 5, 18);
-    L.pendant(-3.75, fy + C - 0.02, 1.0, C - 1.9, 0.24); L.pool(-3.75, fy + 0.03, 1.2, 2.6, 2.0);
-    K.box('oakP', 0.7, 0.07, 0.02, -0.2, fy + 1.62, z1 - 0.012); for (const d of [-0.24, 0, 0.24]) K.cyl('inox', 0.008, 0.008, 0.05, -0.2 + d, fy + 1.61, z1 - 0.04, 8); K.box('mat', 0.9, 0.012, 0.55, H.door[0], fy + 0.006, z1 - 0.45); }
+    L.pendant(-3.6, fy + C - 0.02, SPOT.tv.z, 0.42, 0.24); L.pool(-3.75, fy + 0.03, SPOT.tv.z, 2.4, 2.2);
+    K.box('oakP', 0.5, 0.07, 0.02, -0.56, fy + 1.62, z1 - 0.012); for (const d of [-0.17, 0, 0.17]) K.cyl('inox', 0.008, 0.008, 0.05, -0.56 + d, fy + 1.61, z1 - 0.04, 8); K.box('mat', 0.9, 0.012, 0.55, H.door[0], fy + 0.006, z1 - 0.45); }
 
   /* ================= the bedroom ================= */
   { const b = SPOT.bed, bx = (b.head[0] + b.foot[0]) / 2 + 0.08, bz = b.head[1], bw = 1.55, bl = 2.02;
@@ -90,8 +103,36 @@ export default async function ({ env, manager, M: M0 }, host) {
     for (const sg of [-1, 1]) { const g = new THREE.SphereGeometry(1, 16, 10); g.scale(0.2, 0.06, 0.32); g.translate(x1 - 0.3, fy + 0.56, bz + sg * 0.38); K.add('sheet', g); }
     for (const sg of [-1, 1]) { const z = bz + sg * (bw / 2 + 0.34); K.box('oakP', 0.4, 0.46, 0.5, x1 - 0.24, fy + 0.23, z); K.box('gap', 0.36, 0.006, 0.01, x1 - 0.445, fy + 0.3, z);
       { const lx = x1 - 0.13, lz = z + sg * 0.15; K.cyl('inox', 0.05, 0.06, 0.012, lx, fy + 0.466, lz, 14); K.cyl('inox', 0.006, 0.006, 0.2, lx, fy + 0.57, lz, 6); K.cyl('shade', 0.07, 0.1, 0.14, lx, fy + 0.72, lz, 20); K.cyl('lamp', 0.06, 0.06, 0.005, lx, fy + 0.652, lz, 14); } L.pool(x1 - 0.24, fy + 0.47, z, 0.7, 0.7); }
-    /* the wardrobe on the wall behind the bathroom */
-    { const a = xi + 0.1, c = xi + 1.9, n = 3, w = (c - a) / n; for (let i = 0; i < n; i++) { K.box('cabL', w - 0.006, 2.1, 0.56, a + w * (i + 0.5), fy + 1.05, zi + 0.06 + 0.29); K.box('inox', 0.012, 0.22, 0.012, a + w * (i + 0.5) + (w / 2 - 0.05), fy + 1.05, zi + 0.06 + 0.58); } }
+    /* the wardrobe on the wall behind the bathroom: a carcass of three bays behind three doors that swing (js/npc/at/home.js opens them when he asks).
+       Two bays of hanging rail with what he can wear on it (js/outfits.js), one of shelves with folded things */
+    { const W = SPOT.wardrobe, a = W.x0, c = W.x1, zb = W.zb, zf = W.zf, d = zf - zb, w = (c - a) / 3, hh = 2.1, t = 0.018, zc = (zb + zf) / 2;
+      for (const x of [a + t / 2, a + 2 * w, c - t / 2]) K.box('cabL', t, hh, d - 0.02, x, fy + hh / 2, zc - 0.01);                       /* sides and the one upright */
+      K.box('cabL', c - a, t, d - 0.02, (a + c) / 2, fy + hh - t / 2, zc - 0.01); K.box('cabL', c - a, 0.08, d - 0.04, (a + c) / 2, fy + 0.04, zc - 0.02); K.box('cabIn', c - a - 0.02, hh - 0.1, 0.008, (a + c) / 2, fy + hh / 2 + 0.03, zb + 0.006);
+      K.box('cabIn', 2 * w - 0.03, 0.016, d - 0.05, a + w, fy + 0.088, zc - 0.015); K.box('cabIn', 2 * w - 0.03, 0.016, d - 0.05, a + w, fy + 1.9, zc - 0.015);   /* the hanging bays: a floor, a shelf over the rail */
+      { const g = new THREE.CylinderGeometry(0.011, 0.011, 2 * w - 0.03, 10); g.rotateZ(PI / 2); g.translate(a + w, fy + 1.8, zc - 0.02); K.add('inox', g); }
+      for (let i = 0; i < 4; i++) K.box('cabIn', w - 0.03, 0.016, d - 0.05, c - w / 2, fy + 0.088 + i * 0.46, zc - 0.015);                  /* the shelves */
+      /* a shirt on a hanger: cut out flat, hung edge-on to the room so the rail reads as a row of shoulders */
+      const shirtG = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.05, 0); sh.lineTo(-0.2, -0.07); sh.lineTo(-0.3, -0.26); sh.lineTo(-0.225, -0.3); sh.lineTo(-0.18, -0.2); sh.lineTo(-0.185, -0.68); sh.lineTo(0.185, -0.68); sh.lineTo(0.18, -0.2); sh.lineTo(0.225, -0.3); sh.lineTo(0.3, -0.26); sh.lineTo(0.2, -0.07); sh.lineTo(0.05, 0); sh.quadraticCurveTo(0, -0.045, -0.05, 0);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 6 }); g.translate(0, 0, -0.015); g.rotateY(PI / 2); return g; })();
+      const hang = (x, y, kS, kL, lean) => { const z = zc - 0.02;
+        { const g = new THREE.TorusGeometry(0.017, 0.0022, 6, 14, PI * 1.4); g.rotateY(PI / 2); g.rotateX(-0.6); g.translate(x, y - 0.012, z); K.add('inox', g); } K.cyl('inox', 0.0022, 0.0022, 0.035, x, y - 0.045, z, 6);
+        { const g = new THREE.CylinderGeometry(0.006, 0.006, 0.4, 6); g.rotateX(PI / 2); g.translate(x, y - 0.3, z); K.add('oakP', g); }   /* the bar the trousers lie over */
+        for (const sg of [-1, 1]) { const g = new THREE.CylinderGeometry(0.0055, 0.0055, 0.215, 6); g.rotateX(sg * 1.2); g.translate(x, y - 0.1, z + sg * 0.1); K.add('oakP', g); }
+        { const g = shirtG.clone(); g.rotateZ(lean); g.translate(x, y - 0.062, z); K.add(kS, g); }
+        { const g = new RB(0.05, 0.56, 0.3, 2, 0.02); g.rotateZ(lean); g.translate(x + 0.03, y - 0.58, z); K.add(kL, g); } };
+      OUTFITS.forEach((o, i) => hang(a + 0.16 + i * (2 * w - 0.32) / Math.max(1, OUTFITS.length - 1), fy + 1.8, 'wS' + i, 'wL' + i, ((i * 37) % 5 - 2) * 0.012));
+      /* folded things on the shelves, a pair of boxes at the bottom */
+      { let sd = 5; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, cols = ['sheet', 'towel', 'throwB', 'duvet', 'linen'];
+        for (let i = 1; i < 4; i++) for (const q of [-0.13, 0.13]) { let y = fy + 0.096 + i * 0.46; const n = 2 + Math.floor(r() * 3); for (let j = 0; j < n; j++) { const h = 0.035 + r() * 0.02; K.rbox(cols[Math.floor(r() * cols.length)], 0.22 - r() * 0.02, h, 0.34 - r() * 0.03, c - w / 2 + q + (r() - 0.5) * 0.012, y + h / 2, zc - 0.03 + (r() - 0.5) * 0.02, 0.012); y += h; } }
+        K.box('oakP', 0.3, 0.12, 0.34, c - w / 2 - 0.1, fy + 0.156, zc - 0.03); K.box('paper', 0.2, 0.1, 0.3, c - w / 2 + 0.17, fy + 0.146, zc - 0.03); }
+      /* the doors: each on its own hinge, so they are not part of the room's one mesh. They are passed through when open (no one is caught behind a door) */
+      const WG = new THREE.Group(); WG.name = 'wardrobe'; WG.userData.ghost = true; WG.userData.doors = []; G.add(WG);
+      const leaf = new THREE.BoxGeometry(w - 0.006, hh - 0.012, 0.02), pull = new THREE.BoxGeometry(0.012, 0.22, 0.012), glassG = new THREE.PlaneGeometry(w - 0.14, 1.5);
+      [[a, 1], [a + 2 * w, -1], [c, -1]].forEach(([hx, sg], i) => { const pv = new THREE.Group(); pv.position.set(hx, fy + hh / 2 + 0.003, zf - 0.01); WG.add(pv);
+        const m = new THREE.Mesh(leaf, M.cabL); m.position.set(sg * (w - 0.006) / 2 + sg * 0.003, 0, 0); m.receiveShadow = false; pv.add(m);
+        const h = new THREE.Mesh(pull, M.inox); h.position.set(sg * (w - 0.06), 0, 0.016); pv.add(h);
+        if (i === 2) { const mr = new THREE.Mesh(glassG, M.mirror); mr.rotation.y = PI; mr.position.set(sg * (w - 0.006) / 2, 0.12, -0.0105); pv.add(mr); }   /* a long mirror inside the last door */
+        WG.userData.doors.push({ pv, open: -sg * 1.75 }); }); }
     L.pendant(bx - 0.6, fy + C - 0.02, bz, 0.5, 0.22); }
 
   /* ================= the bathroom ================= */
@@ -175,7 +216,10 @@ export default async function ({ env, manager, M: M0 }, host) {
         cols.forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.moveTo(m, m + H2); const y0 = m + H2 * (0.45 + i * 0.13); g.lineTo(m, y0); for (let x = 0; x <= 1.001; x += 0.05) g.lineTo(m + W2 * x, y0 + Math.sin(x * (3 + i * 1.7) + seed + i * 2) * H2 * 0.06 + Math.sin(x * 9 + i) * H2 * 0.015); g.lineTo(m + W2, m + H2); g.fill(); }); }
       else { const cols = ['#b5694a', '#2f4a52', '#d8a657', '#8a9a8c', '#3b3a38']; for (let i = 0; i < 5; i++) { g.fillStyle = cols[(i + seed) % 5]; g.globalAlpha = 0.92; const x = m + W2 * (0.12 + r() * 0.6), y = m + H2 * (0.12 + r() * 0.6), q = Math.min(W2, H2) * (0.14 + r() * 0.2); g.beginPath(); if (i % 3 === 0) g.arc(x, y, q, 0, 7); else if (i % 3 === 1) g.arc(x, y + q, q, PI, 0); else g.rect(x - q * 0.5, y - q, q, q * 2); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#3b3a38'; g.lineWidth = 2; g.beginPath(); g.moveTo(m + W2 * 0.1, m + H2 * 0.82); g.lineTo(m + W2 * 0.9, m + H2 * 0.82); g.stroke(); }
       g.restore(); const t = mk(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mk(new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }))); return mesh; };
-    L.framed(print(0.6, 0.8, 3, 'shapes'), 0.6, 0.8, x0 + 0.02, fy + 1.55, 1.75, PI / 2); L.framed(print(1.2, 0.5, 8, 'hills'), 1.2, 0.5, x1 - 0.02, fy + 1.78, SPOT.bed.head[1], -PI / 2);
+    /* two of the studio's own sites, framed: on the wall by the front door and over the table */
+    { const tl = new THREE.TextureLoader(), pic = (file, w, h, x, y, z, ry) => { const m = mk(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })), mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); tl.load('assets/video/' + file + '.jpg?v=' + (window.MC && MC.V || 1), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; own.push(t); m.map = t; m.needsUpdate = true; }); L.framed(mesh, w, h, x, y, z, ry); };
+      pic('whisk-and-wren', 0.96, 0.54, 0.12, fy + 1.5, z1 - 0.02, PI); pic('kapiloka-coffee', 0.8, 0.45, x0 + 0.02, fy + 1.6, -3.3, PI / 2); }
+    L.framed(print(1.2, 0.5, 8, 'hills'), 1.2, 0.5, x1 - 0.02, fy + 1.78, SPOT.bed.head[1], -PI / 2);
     L.framed(print(0.45, 0.6, 14, 'shapes'), 0.45, 0.6, xi - 0.075, fy + 1.55, 2.3, -PI / 2);
     /* the tiles over the kitchen top: small ones laid in brick bond */
     { const a = x0 + 0.02, b = -0.72, top = fy + 0.9, y0 = top + 0.02; for (let j = 1; j < 5; j++) K.box('grout', b - a, 0.003, 0.002, (a + b) / 2, y0 + j * 0.1, z0 + 0.0145);
