@@ -164,6 +164,8 @@ export async function createFoot(env, drive, car) {
         { let e = chair.th + Math.PI - from.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); look.yaw = from.yaw + e * k; look.pitch = from.pitch + (0.1 - from.pitch) * k; }   /* the view swings round behind him, to look where he looks: into the room */ st.y = damp(st.y, st.g, 13, dt);
         if (T <= 0) { const dd = who.play('sit', 1.3); mode = 'sit'; T = D = dd || 0.3; } }
       else if (T <= 0) { if (mode === 'sit') mode = 'sat'; else if (mode !== 'sat') { if (mode === 'rise') clear(); mode = 'walk'; } } }
+    /* a soft seat gives under him: he sinks into it as he sits and comes up out of it as he stands */
+    if (chair && chair.drop && (mode === 'sit' || mode === 'sat' || mode === 'rise')) { const k = mode === 'sat' ? 1 : mode === 'sit' ? 1 - Math.max(0, T / D) : Math.max(0, T / D); st.g = st.y = chair.y - chair.drop * k; }
     place(dt);
     hint = mode === 'sat' ? 'stand' : mode !== 'walk' || pin ? '' : places.seat(st.x, st.g, st.z) ? 'sit' : lifts.near(st.x, st.g, st.z) ? 'lift' : nearCar() ? 'in' : '';
   }

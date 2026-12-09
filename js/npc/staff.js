@@ -24,7 +24,10 @@ const POSTS = {
     pts: [[-0.2, 2.6], [-2.9, 2.3], [-0.3, -2.4]], tops: [[-4.25, 0.775, 2.2], [1.45, 0.775, 2.2], [-0.62, 0.775, 0.05], [-2.78, 0.775, 0.05]] },
   /* a desk of their own: a free place at the long table in the Quote office, across from the man who works the figures there */
   desk: { place: 'quote', name: 'the Quote office', where: 'at a desk in the Quote office', does: 'you work at a desk in the Quote office: you answer enquiries and type up what the studio needs', doing: 'at your desk, typing on a laptop', inside: 0.1,
-    pts: [[-1.5, -1.3]], desk: { chair: [-1.5, -0.75], face: Math.PI, top: 0.742 } } };
+    pts: [[-1.5, -1.3]], desk: { chair: [-1.5, -0.75], face: Math.PI, top: 0.742 } },
+  /* and one in the Approval office: the free chair at the first of its three desks, on the upper floor (js/in/approval.js) */
+  deskA: { place: 'approval', name: 'the Approval office', where: 'at a desk in the Approval office', does: 'you work at a desk in the Approval office: you go through the pages that wait for a yes and type up the changes clients ask for', doing: 'at your desk, typing on a laptop', inside: 15.155,
+    pts: [[-2.9, -1.17]], desk: { chair: [-2.9, -0.62], face: Math.PI, top: 0.762 } } };
 export const postName = (k) => (POSTS[k] || POSTS.home).where;
 
 export function createStaff(env, ctx) {
@@ -78,7 +81,7 @@ export function createStaff(env, ctx) {
   let known = null; const fresh = new Map();
   function drop(s) { live.delete(s.m.name); if (s.lap) { s.lap.end(); s.lap = null; } if (propsFor === s) { propsFor = null; trayW = null; broom.visible = tray.visible = false; } if (s.E) s.E.dispose(); if (s.ring) solids.remove([s.ring]); if (s.P && !s.given) s.P.dispose(); s.dead = true; }
   async function bring(m) {
-    const s = { m, at: m.at || 'home', P: null, E: null, ring: null, t: 4 + Math.random() * 6, i: 0, dead: false, given: false, busy: false }; live.set(m.name, s);
+    const s = { m, at: m.at || 'home', P: null, E: null, ring: null, t: 1.2 + Math.random() * 1.5, i: 0, dead: false, given: false, busy: false }; live.set(m.name, s);
     const J = POSTS[s.at]; /* (a desk's seat is under the edge of its table, which is no place to stand: it is taken as given) */ let pts = J.desk ? (open(s.at) ? J.pts.map((p) => topW(s.at, [p[0], 0, p[1]])) : []) : J.pts.map((p) => world(s.at, p)).filter((p) => p && !solids.blocked(p.x, p.z, 0.3)); if (!pts.length) { s.none = true; return; }
     /* indoors: never out of thin air beside him: they are at the spot furthest from him */
     if (J.inside != null) { pts.sort((a, b) => Math.hypot(b.x - pl.x, b.z - pl.z) - Math.hypot(a.x - pl.x, a.z - pl.z)); if (Math.hypot(pts[0].x - pl.x, pts[0].z - pl.z) < 3.2) { live.delete(m.name); return; } s.tops = (J.tops || []).map((p) => topW(s.at, p)); } s.pts = pts;
@@ -101,7 +104,7 @@ export function createStaff(env, ctx) {
     life.company.take({ id: id(m), name: m.name, woman: !!m.body.woman, P, host: G, card: { name: m.name, age: m.body.age || 35, job: 'working for this person, who took you on (' + POSTS[s.at].does.replace(/^you /, '') + ')', place: POSTS[s.at].name.replace('your', 'their'), nature: 'You are glad of the job and respectful: this person is your boss.', facts: [], spots: {}, gestures: [], actions: {}, rule: '' },
       back: () => (s.pts ? s.pts[0] : null), onBack: () => { out.delete(m.name); } }).then((ok) => { if (!ok) { P.dispose(); out.delete(m.name); } }); }
   const out = new Set();
-  async function stroll(s) { const P = s.P; s.busy = true; try { s.i = (s.i + 1) % s.pts.length; const p = s.pts[s.i]; const way = s.E.find(P.pos.x, P.pos.y, P.pos.z, p.x, p.y, p.z, 3000); P.look = null; if (way) await P.go(way, 1.1); if (!s.dead) await P.turn(P.th + (Math.random() - 0.5) * 2.4); } catch (e) {} finally { s.busy = false; s.t = 18 + Math.random() * 25; } }
+  async function stroll(s) { const P = s.P; s.busy = true; try { s.i = (s.i + 1) % s.pts.length; const p = s.pts[s.i]; const way = s.E.find(P.pos.x, P.pos.y, P.pos.z, p.x, p.y, p.z, 3000); P.look = null; if (way) await P.go(way, 1.1); if (!s.dead) await P.turn(P.th + (Math.random() - 0.5) * 2.4); } catch (e) {} finally { s.busy = false; s.t = 4 + Math.random() * 5; } }
   /* the work indoors: to the next top, a cloth over it, bent to it; then a while of standing about, looking round */
   async function wipe(s) { const P = s.P, E = s.E; s.busy = true; const ok = () => !s.dead && !s.given && E.mode === 'stay';
     try { s.i = (s.i + 1) % s.tops.length; const w = s.tops[s.i]; if (Math.hypot(w.x - pl.x, w.z - pl.z) < 1.7 || (tray.visible && Math.hypot(w.x - tray.position.x, w.z - tray.position.z) < 0.5)) return;
@@ -111,7 +114,7 @@ export function createStaff(env, ctx) {
       P.bend = Math.max(0, Math.min(0.75, (0.5 - 0.32) * 1.5 + Math.max(0, 0.95 - w.y + P.pos.y) * 0.9)); P.look = new V(cx, w.y, cz); s.wiping = true; P.reach('R', cx, w.y + 0.05, cz); await P.wait(0.9);
       for (let i = 0; i < 40 && ok() && !E.thinking; i++) { const a = i * 0.45, x = cx + Math.sin(a) * 0.16 - fz * Math.sin(a * 0.31) * 0.12, z = cz + Math.cos(a * 0.8) * 0.1 + fx * Math.sin(a * 0.31) * 0.12; P.reach('R', x, w.y + 0.05, z);
         for (let n = 0; n < 4; n++) { await P.wait(0.045); palmOf(P.rig, 'R', _pm); if (Math.hypot(_pm.x - cx, _pm.z - cz) < 0.4 && Math.abs(_pm.y - w.y) < 0.17) { cloth.visible = true; cloth.position.set(_pm.x, w.y + 0.008, _pm.z); cloth.rotation.y = P.th + a * 0.2; } else cloth.visible = false; } }
-    } catch (e) {} finally { s.wiping = false; cloth.visible = false; if (s.P && !s.given) { P.bend = 0; P.drop('R'); P.look = null; } s.busy = false; s.t = 9 + Math.random() * 16; s.n = (s.n || 0) + 1; } }
+    } catch (e) {} finally { s.wiping = false; cloth.visible = false; if (s.P && !s.given) { P.bend = 0; P.drop('R'); P.look = null; } s.busy = false; s.t = 3 + Math.random() * 4; s.n = (s.n || 0) + 1; } }
   /* to a spot she can stand at beside (x, z), as near as r allows; true when she is there and turned to it */
   async function beside(s, w, rs, ok) { const P = s.P, E = s.E; let way = null; for (const r of rs) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = w.x + Math.sin(a) * r, z = w.z + Math.cos(a) * r; if (Math.hypot(x - pl.x, z - pl.z) < 0.7 || !E.clear(x, z, P.pos.y)) continue; const f = Math.hypot(x - P.pos.x, z - P.pos.z) < 0.15 ? [[x, P.pos.y, z]] : E.find(P.pos.x, P.pos.y, P.pos.z, x, P.pos.y, z, 4000); if (f && (!way || f.length < way.length)) way = f; } if (way) break; }
     if (!way) return false; P.look = null; await P.go(way, 1.1); if (!ok()) return false; await P.turn(Math.atan2(w.x - P.pos.x, w.z - P.pos.z)); return ok(); }
@@ -126,7 +129,7 @@ export function createStaff(env, ctx) {
         for (let i = 0; i < 4 && ok(); i++) { await P.once('Sweep', 0.9); if (!ok()) break; /* half a step on down the room between strokes */ if (i < 3 && b) { const d = Math.hypot(b.x - P.pos.x, b.z - P.pos.z), x = P.pos.x + (b.x - P.pos.x) / d * 0.3, z = P.pos.z + (b.z - P.pos.z) / d * 0.3; if (d > 0.5 && E.clear(x, z, P.pos.y) && Math.hypot(x - pl.x, z - pl.z) > 0.9) { s.broom = 'hand'; P.carry('R', 0.26, 0.98, 0.2); await P.go([[x, P.pos.y, z]], 0.7, true); P.drop('R'); s.broom = 'sweep'; } } }
         s.sweeping = false; s.broom = 'hand'; P.carry('R', 0.26, 0.98, 0.2); await P.wait(0.4); }
       if (s.dead || s.given) return; if (await beside(s, r.foot, [0.6, 0.75, 0.9], () => !s.dead && !s.given)) { P.reach('R', (r.foot.x + r.top.x) / 2, P.pos.y + 0.95, (r.foot.z + r.top.z) / 2); await P.wait(0.8); }
-    } catch (e) {} finally { s.sweeping = false; s.broom = null; if (s.P && !s.given) { P.drop('R'); P.look = null; } s.busy = false; s.t = 8 + Math.random() * 12; s.n = (s.n || 0) + 1; } }
+    } catch (e) {} finally { s.sweeping = false; s.broom = null; if (s.P && !s.given) { P.drop('R'); P.look = null; } s.busy = false; s.t = 3 + Math.random() * 4; s.n = (s.n || 0) + 1; } }
   /* the tray of glasses and the water jug: from the kitchen top to the table, and the next time back again */
   async function carryTray(s) { const P = s.P, E = s.E, J = POSTS[s.at], ta = J.ta || 0; s.busy = true; const ok = () => !s.dead && !s.given && E.mode === 'stay' && !E.thinking;
     const hands = (w, lift) => { const rx = -Math.cos(P.th), rz = Math.sin(P.th); P.reach('R', w.x + rx * 0.2, w.y + 0.03 + lift, w.z + rz * 0.2); P.reach('L', w.x - rx * 0.2, w.y + 0.03 + lift, w.z - rz * 0.2); };
@@ -135,7 +138,7 @@ export function createStaff(env, ctx) {
       trayW = s; P.bend = 0; P.carry('R', 0.2, 1.0, 0.3); P.carry('L', -0.2, 1.0, 0.3); await P.wait(0.6);
       const there = await beside(s, to, [0.62, 0.74, 0.86], () => !s.dead && !s.given); if (s.dead || s.given) return;
       if (there) { P.bend = Math.max(0, (0.98 - (to.y - P.pos.y)) * 0.9); hands(to, 0.02); await P.wait(0.9); J.ta = 1 - ta; trayW = null; await P.wait(0.3); } else trayW = null;
-    } catch (e) {} finally { if (trayW === s) trayW = null; if (s.P && !s.given) { P.bend = 0; P.drop('R'); P.drop('L'); P.look = null; } s.busy = false; s.t = 8 + Math.random() * 12; s.n = (s.n || 0) + 1; } }
+    } catch (e) {} finally { if (trayW === s) trayW = null; if (s.P && !s.given) { P.bend = 0; P.drop('R'); P.drop('L'); P.look = null; } s.busy = false; s.t = 3 + Math.random() * 4; s.n = (s.n || 0) + 1; } }
   return {
     /* where each of his people is just now, for the Team panel */
     where(m) { if (!m.body) return ''; if (out.has(m.name) || (life.company.has && life.company.has(id(m)))) return 'out with you'; { const s = live.get(m.name); if (s && s.at !== (m.at || 'home')) return 'on the way to ' + POSTS[m.at || 'home'].name; } if (fresh.has(m.name)) return 'on the way to ' + POSTS[m.at || 'home'].name; return POSTS[m.at || 'home'].where; },
@@ -151,7 +154,7 @@ export function createStaff(env, ctx) {
         if (d > 95 || !open(s.at)) { drop(s); continue; }
         s.E.tick(dt); P.tick(dt); s.ring.x = P.pos.x; s.ring.z = P.pos.z;
         /* the round of the post: only while nobody is talking to them and he is not right in front of them */
-        if (!s.busy && s.E.mode === 'stay' && !s.E.thinking && s.pts.length > 1) { if (d < 3.2 && player.on) { s.t = Math.max(s.t, 6); P.look = eye; } else { s.t -= dt; if (s.t <= 0) { const n = s.n || 0; if (propsFor === s) { /* the housekeeper's round: the floor, a top, the tray, a top, a look round */ const k = n % 5; if (k === 0 && J0(s).sweep) sweep(s); else if (k === 2 && J0(s).tray) carryTray(s); else if (k === 4) { s.n = n + 1; stroll(s); } else wipe(s); } else if (s.tops && n % 3 !== 2) wipe(s); else { s.n = n + 1; stroll(s); } } } }
+        if (!s.busy && s.E.mode === 'stay' && !s.E.thinking && s.pts.length > 1) { if (d < 1.5 && player.on) { s.t = Math.max(s.t, 2); P.look = eye; }   /* (only when he stands right in their way: someone at work goes on working while the owner is in the room) */ else { s.t -= dt; if (s.t <= 0) { const n = s.n || 0; if (propsFor === s) { /* the housekeeper's round: the floor, a top, the tray, a top, a look round */ const k = n % 5; if (k === 0 && J0(s).sweep) sweep(s); else if (k === 2 && J0(s).tray) carryTray(s); else if (k === 4) { s.n = n + 1; stroll(s); } else wipe(s); } else if (s.tops && n % 3 !== 2) wipe(s); else { s.n = n + 1; stroll(s); } } } }
         if (propsFor === s) props(s); if (s.lap && !s.given) { s.lap.tick(dt); if (!s.E.thinking && !(d < 2.6 && player.on)) P.look = s.lap.scr; else P.look = eye; }
       }
     },

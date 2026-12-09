@@ -63,7 +63,7 @@ a{color:inherit}
 .hd-alts kbd{font-family:var(--mono);font-size:11px;letter-spacing:0;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#0a0b0d}
 .touch .hd-alts{bottom:160px;flex-wrap:wrap;justify-content:center;max-width:94vw}.touch .hd-alts kbd{display:none}.touch .hd-alts button{padding:12px 18px}
 .docked .hd-alts{display:none}
-.onfoot #hud .hd-speed{opacity:0}.onfoot #gl{cursor:grab;touch-action:none}
+.onfoot #hud .hd-speed{opacity:0;visibility:hidden}.onfoot #gl{cursor:grab;touch-action:none}
 #tstick{left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,11,13,.3);backdrop-filter:blur(6px);display:none}
 #tnub{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85)}
 .onfoot #tstick{display:block}.onfoot #tsteer,.onfoot #tgas,.onfoot #tbrake{display:none}.onfoot #touch{height:150px}

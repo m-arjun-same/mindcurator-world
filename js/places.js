@@ -57,7 +57,7 @@ export const places = {
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 export function seatsOf(seats, host) {
   const res = []; host.updateWorldMatrix(true, false); host.getWorldQuaternion(_q); _e.setFromQuaternion(_q, 'YXZ');
-  for (const s of (seats || [])) { _v.set(s[0] + Math.sin(s[3]) * 0.55, s[1], s[2] + Math.cos(s[3]) * 0.55); host.localToWorld(_v); res.push({ x: _v.x, y: _v.y, z: _v.z, th: s[3] + _e.y }); }
+  for (const s of (seats || [])) { _v.set(s[0] + Math.sin(s[3]) * 0.55, s[1], s[2] + Math.cos(s[3]) * 0.55); host.localToWorld(_v); res.push({ x: _v.x, y: _v.y, z: _v.z, th: s[3] + _e.y, drop: s[4] || 0 }); }   /* drop: how far a sitter sinks into it */
   return res;
 }
 /* the world box of a w x d plot standing at (x, z) turned by rot (a multiple of a quarter turn), grown by m (mf at the street side) */

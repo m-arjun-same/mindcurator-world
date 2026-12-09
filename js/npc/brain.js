@@ -266,7 +266,7 @@ export const bar = {
    card: { name, age, job, place, nature, facts: [..], spots: { key: 'what is there' }, gestures: [..], actions: { name: 'what it means' }, rule?: '..' }
    The words are the owner's own: "you are a human being; act as the manager of this building". What they do with that is theirs.
    Keeps the last exchanges; think(perception) resolves a cleaned decision { thought, say, action, target, gesture, face } or null. */
-const JOBS_SAY = { home: 'keeping the door at their home', house: 'keeping house in their home: sweeping the floor, wiping down, laying and clearing the table, keeping the kitchen in order', build: 'keeping the door at the Build building', cafe: 'helping Meera in the cafe at the Build building: wiping tables, carrying the water and glasses, keeping the room in order', desk: 'working at a desk in the Quote office: answering enquiries, typing up what the studio needs' };
+const JOBS_SAY = { home: 'keeping the door at their home', house: 'keeping house in their home: sweeping the floor, wiping down, laying and clearing the table, keeping the kitchen in order', build: 'keeping the door at the Build building', cafe: 'helping Meera in the cafe at the Build building: wiping tables, carrying the water and glasses, keeping the room in order', desk: 'working at a desk in the Quote office: answering enquiries, typing up what the studio needs', deskA: 'working at a desk in the Approval office: going through the pages that wait for a yes, typing up the changes clients ask for' };
 export function mind(card) {
   /* who they are to him: the studio's own people know the founder when he walks in; anyone else learns it from him, and
      anyone may be offered a job and take it (js/team.js keeps who has) */
