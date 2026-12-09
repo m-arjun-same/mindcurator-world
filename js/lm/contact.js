@@ -12,10 +12,10 @@ export const inside = { yMax: 5.2, tick(dt, who, onFoot) { for (const d of doors
 function brickCanvas() {
   const W = 1024, H = 683, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(2024);
   const b = document.createElement('canvas'); b.width = W; b.height = H; const gb = b.getContext('2d');
-  g.fillStyle = '#d6cab4'; g.fillRect(0, 0, W, H); gb.fillStyle = '#404040'; gb.fillRect(0, 0, W, H);
+  g.fillStyle = '#cfc6b6'; g.fillRect(0, 0, W, H); gb.fillStyle = '#404040'; gb.fillRect(0, 0, W, H);
   const bw = W / 8, bh = H / 16, j = 5;
   for (let r = 0; r < 16; r++) for (let q = -1; q < 8; q++) { const x = q * bw + (r % 2) * bw / 2 + (R() - 0.5) * 2, y = r * bh + (R() - 0.5) * 1.5, t = R();
-    const L = 84 + R() * 7, col = t < 0.12 ? 'hsl(' + (33 + R() * 6) + ',' + (40 + R() * 14) + '%,' + (74 + R() * 6) + '%)' : 'hsl(' + (36 + R() * 8) + ',' + (30 + R() * 18) + '%,' + L + '%)';
+    const L = 84 + R() * 7, col = t < 0.12 ? 'hsl(' + (31 + R() * 6) + ',' + (30 + R() * 12) + '%,' + (72 + R() * 7) + '%)' : 'hsl(' + (34 + R() * 8) + ',' + (15 + R() * 13) + '%,' + L + '%)';
     for (const ox of [0, W]) { g.fillStyle = col; g.fillRect(x + ox + j / 2, y + j / 2, bw - j, bh - j);
       for (let k = 0; k < 14; k++) { g.fillStyle = R() < 0.5 ? 'rgba(255,252,244,0.25)' : 'rgba(150,130,100,0.14)'; g.fillRect(x + ox + j / 2 + R() * (bw - j - 8), y + j / 2 + R() * (bh - j - 4), 3 + R() * 14, 1.5 + R() * 3); }
       gb.fillStyle = 'rgb(' + Math.round(190 + R() * 60) + ',0,0)'; const v = Math.round(190 + R() * 60); gb.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; gb.fillRect(x + ox + j / 2 + 1, y + j / 2 + 1, bw - j - 2, bh - j - 2); } }
@@ -35,7 +35,8 @@ export default async function ({ env, manager, M: M0 }, G) {
   const lit = (m, i) => { const c = m.clone(); c.emissive = new THREE.Color(0xffc48a); c.emissiveMap = m.map; c.emissiveIntensity = i; return c; };
   const [bc, bb] = brickCanvas();
   const M = Object.assign({}, M0, {
-    brick: new THREE.MeshStandardMaterial({ map: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), bumpMap: env.canvasTex(bb, false, 1 / 1.8, 1 / 1.2), bumpScale: 1.6, roughness: 0.93, metalness: 0, color: new THREE.Color(0.9, 0.84, 0.74) }),
+    brick: new THREE.MeshStandardMaterial({ map: env.canvasTex(bc, true, 1 / 1.8, 1 / 1.2), bumpMap: env.canvasTex(bb, false, 1 / 1.8, 1 / 1.2), bumpScale: 1.6, roughness: 0.93, metalness: 0, color: new THREE.Color(0.93, 0.885, 0.82) }),
+    cGlass: new THREE.MeshStandardMaterial({ color: 0xffdcae, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.14, envMapIntensity: 0.7, depthWrite: false, side: THREE.DoubleSide }),
     cMast: new THREE.MeshStandardMaterial({ color: 0x7a623c, metalness: 1, roughness: 0.34 }),
     cPave: new THREE.MeshStandardMaterial({ map: env.canvasTex(paveCanvas(), true, 1 / 4.8), roughness: 0.85, metalness: 0, color: 0xb9b2a6 }),
     cSoldier: new THREE.MeshStandardMaterial({ color: 0xc9b99c, roughness: 0.92, metalness: 0 }),
@@ -78,7 +79,9 @@ export default async function ({ env, manager, M: M0 }, G) {
   { const g = new THREE.CylinderGeometry(OR - 0.02, OR - 0.02, 0.2, 120, 1, true); g.rotateX(Math.PI / 2); g.translate(ox, oy, ZF - 0.12); const m = M.cBrass.clone(); m.side = THREE.DoubleSide; M.cBrassIn = m; K.add('cBrassIn', g); }
   for (const deg of [2, 33, 62, 90, 118, 147, 178, 212, 328]) { const a = deg * Math.PI / 180; K.bar('cBrass', pol(1.57, a), pol(OR - 0.07, a), 0.04, 0.05); }
   { const r = OR - 0.06, yb = -Math.sqrt(r * r - 0.7225), a = Math.atan2(yb, 0.85), top = Math.sqrt(1.55 * 1.55 - 0.7225), sh = new THREE.Shape(); sh.moveTo(0.85, yb); sh.absarc(0, 0, r, a, Math.PI - a, false); sh.lineTo(-0.85, top); sh.lineTo(0.85, top); sh.closePath();
-    const g = new THREE.ShapeGeometry(sh, 48); g.translate(ox, oy, zg - 0.01); K.add('glassClear', g); }
+    const g = new THREE.ShapeGeometry(sh, 48); g.translate(ox, oy, zg - 0.01); K.add('cGlass', g);
+    /* the lamplight inside, seen from the street: a warm film behind the glass that only shows from outside */
+    const film = new THREE.Mesh(new THREE.CircleGeometry(OR - 0.08, 64), new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); film.position.set(ox, oy, zg - 0.12); film.renderOrder = 2; G.add(film); }
   const jh = oy + Math.sqrt(1.55 * 1.55 - 0.85 * 0.85); for (const s of [-1, 1]) K.box('cBrass', 0.06, jh, 0.07, ox + s * 0.85, jh / 2, zg);
   K.box('cBrass', 1.76, 0.07, 0.07, ox, jh - 0.035, zg);
   M.cDoor = new THREE.MeshStandardMaterial({ color: 0xe0d2b8, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.22, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
@@ -88,7 +91,7 @@ export default async function ({ env, manager, M: M0 }, G) {
      sides, a picture light over the back wall, the shadow where the wall meets the floor ---------- */
   { const zR = RM.ZBK, zE = ZF - WT, RI = IR - 0.05, cv = (W, H, draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); draw(g, W, H); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.channel = 1; return t; };
     const blob = (g, x, y, rx, ry, a, col = '255,222,180') => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, 'rgba(' + col + ',' + a + ')'); r.addColorStop(0.45, 'rgba(' + col + ',' + a * 0.42 + ')'); r.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
-    const plaster = (lm) => { const m = M0.white.clone(); m.color.set(0xd9ccb6); m.emissive = new THREE.Color(0xffffff); m.emissiveMap = lm; m.emissiveIntensity = 0.7; m.envMapIntensity = 0.2; return m; };
+    const plaster = (lm) => { const m = M0.white.clone(); m.color.set(0xd9c4a2); m.emissive = new THREE.Color(0xffd2a0); m.emissiveMap = lm; m.emissiveIntensity = 0.7; m.envMapIntensity = 0.2; return m; };
     const aS = Math.acos((oy - RM.LY) / RI) / TAU;                         /* how far round the wall the lights sit */
     /* the vault: u goes round from the floor up the right wall, over the top and down the left; v from the back wall to the front */
     const lmV = cv(1024, 512, (g, W, H) => { g.fillStyle = 'rgb(134,116,95)'; g.fillRect(0, 0, W, H);

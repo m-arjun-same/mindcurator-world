@@ -34,5 +34,41 @@ export function buildStreet(env, M) {
       tree(K, p[0], Y, p[1], 6 + R() * 3, Math.round(R() * 9999)); solids.circle(p[0], p[1], 0.2); }
     K.done(root);
   }
+  /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and
+     its lane a lawn with a stone edge and a few trees. Thin, flat, a handful of boxes per stop. ---------- */
+  { const K = kit(Object.assign({}, M, { lawn: lawnMat(env), line: new THREE.MeshStandardMaterial({ color: 0xc9cac5, roughness: 0.7 }) })), R = rnd(909), lowTier = env.q && env.q.tier === 0;
+    const L0 = 54, L1 = 65, PK = 59, y = Y + 0.012;
+    const foot = (x, z, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
+    /* a box given in a street's own terms: along it from a0 to a1, across it from c0 to c1 */
+    const strip = (f, k, a0, a1, c0, c1, h, yy) => { const p = f((a0 + a1) / 2, (c0 + c1) / 2), al = Math.abs(a1 - a0), ac = Math.abs(c1 - c0); K.box(k, p[2] ? ac : al, h, p[2] ? al : ac, p[0], yy + h / 2, p[1]); };
+    for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) {
+      const c = (v) => sd * v; let a = L0;
+      while (a < 334) { const b = Math.min(334, a + 14), pm = f((a + b) / 2, c((L0 + L1) / 2));
+        if ((pm[1] < 0 && Math.abs(pm[0]) < 52) || foot(pm[0], pm[1], 9)) { a = b; continue; }                       /* not through the Studio's ground or a deep plot */
+        strip(f, 'asphalt', a, b, c(L0), c(L1), 0.012, Y); strip(f, 'granite', a, b, c(L0 - 0.3), c(L0), 0.1, Y); strip(f, 'granite', a, b, c(L1), c(L1 + 0.3), 0.1, Y);
+        strip(f, 'line', a, b, c(PK - 0.05), c(PK + 0.05), 0.004, y); for (let t = a; t < b - 0.1; t += 2.8) strip(f, 'line', t - 0.05, t + 0.05, c(L0 + 0.3), c(PK), 0.004, y);
+        for (let t = a + 1; t < b - 2; t += 7) strip(f, 'line', t, t + 2.4, c((PK + L1) / 2 - 0.05), c((PK + L1) / 2 + 0.05), 0.004, y);
+        a = b; } }
+    K.done(root);
+    for (const s of S.STOPS) { if (!s.fore || s.gate) continue; const K2 = kit(K.M || Object.assign({}, M, { lawn: lawnMat(env) })), w = s.w, d = s.d, zb = -d / 2 - 0.8, zl = -(L0 - 0.3 - (S.A + 5 + d / 2)) + 0.8;
+      if (zb - zl < 3) continue; const x0 = -w / 2 - 4.5, x1 = w / 2 + 4.5, zc = (zb + zl) / 2, dz = zb - zl;
+      K2.box('lawn', x1 - x0, 0.05, dz, 0, 0.025, zc);
+      for (const [bw, bd, bx, bz] of [[x1 - x0 + 0.3, 0.15, 0, zb + 0.075], [x1 - x0 + 0.3, 0.15, 0, zl - 0.075], [0.15, dz, x0 - 0.075, zc], [0.15, dz, x1 + 0.075, zc]]) K2.box('granite', bw, 0.12, bd, bx, 0.06, bz);
+      const n = lowTier ? 2 : Math.max(3, Math.round((x1 - x0) / 9));
+      for (let i = 0; i < n; i++) { const x = x0 + 2 + (i + 0.5 + (R() - 0.5) * 0.5) * (x1 - x0 - 4) / n, z = zl + 1.6 + R() * Math.max(0.1, dz - 3.2); tree(K2, x, 0.04, z, 6.5 + R() * 4, Math.round(R() * 9999));
+        const wx = s.lm.x + Math.cos(s.lm.rot) * x + Math.sin(s.lm.rot) * z, wz = s.lm.z - Math.sin(s.lm.rot) * x + Math.cos(s.lm.rot) * z; solids.circle(wx, wz, 0.22); }
+      if (!lowTier) shrubs(K2, x0 + 0.6, zb - 1.4, x1 - 0.6, zb - 0.3, 0.04, Math.round(R() * 99) + 11, 0.8);
+      K2.done(s.fore); }
+  }
   return root;
 }
+
+/* mown grass, made here: fine blades and mowing stripes; one tile = 6 m */
+let _lawn = null;
+function lawnMat(env) { if (_lawn) return _lawn;
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rnd(4242);
+  g.fillStyle = '#5c7a3a'; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(120,150,70,0.16)' : 'rgba(40,62,24,0.14)'; g.fillRect(i * N / 8, 0, N / 8, N); }
+  for (let i = 0; i < 26000; i++) { const x = R() * N, y = R() * N, l = 2 + R() * 5, t = R(); g.strokeStyle = t < 0.4 ? 'rgba(150,176,88,0.35)' : t < 0.8 ? 'rgba(46,70,28,0.35)' : 'rgba(176,170,96,0.22)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 2.5, y - l); g.stroke(); }
+  for (let i = 0; i < 40; i++) { const x = R() * N, y = R() * N, r = 20 + R() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < 0.5 ? 'rgba(160,160,90,0.12)' : 'rgba(30,50,20,0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  _lawn = new THREE.MeshStandardMaterial({ map: env.canvasTex(c, true, 1 / 6), roughness: 0.96, metalness: 0, envMapIntensity: 0.25 }); return _lawn; }

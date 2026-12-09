@@ -383,7 +383,7 @@ export function createFood(env) {
   /* ====================================== plate ====================================== */
   function plate(d = 0.22) {
     const R = d / 2, top = 0.0062;
-    const g = G(prep(lathe([[0, 0.003], [0.52 * R, 0.003], [0.545 * R, 0.0004], [0.60 * R, 0.0004], [0.625 * R, 0.0022], [0.80 * R, 0.0085], [0.965 * R, 0.0152], [0.992 * R, 0.0168], [R, 0.0182], [0.994 * R, 0.0196], [0.972 * R, 0.0192], [0.80 * R, 0.0128], [0.68 * R, 0.0078], [0.62 * R, 0.0064], [0, top]], 48), col(0xf3f0e8)));
+    const g = G(prep(lathe([[0, 0.003], [0.52 * R, 0.003], [0.545 * R, 0.0004], [0.60 * R, 0.0004], [0.625 * R, 0.0022], [0.80 * R, 0.0085], [0.965 * R, 0.0152], [0.992 * R, 0.0168], [R, 0.0182], [0.994 * R, 0.0196], [0.972 * R, 0.0192], [0.80 * R, 0.0128], [0.68 * R, 0.0078], [0.62 * R, 0.0064], [0, top]], 48), col(0xd9d5cc)));
     const group = new THREE.Group(); group.add(mesh(g, mGlaze()));
     return { group, top, stats: () => stats(group) };
   }
@@ -398,7 +398,7 @@ export function createFood(env) {
       const pts = outer.concat(CUP_IN.slice().reverse());
       const handle = tube([[0.0432, 0.0545, 0], [0.051, 0.0575, 0], [0.0615, 0.050, 0], [0.0625, 0.037, 0], [0.054, 0.0245, 0], [0.044, 0.0185, 0], [0.0372, 0.0175, 0]], 0.0044, 22, 8);
       T(handle, 0, 0, 0, 0, 0, 0, 1, 1, 1.25);
-      cupGeo = merge([[lathe(pts, 40), col(0xf4f1ea)], [handle, col(0xf4f1ea)]]);
+      cupGeo = merge([[lathe(pts, 40), col(0xdcd8cf)], [handle, col(0xdcd8cf)]]);
       coffeeGeo = G(T(new THREE.CircleGeometry(1, 32), 0, 0, 0, -PI / 2));
       mCoffee = M(new THREE.MeshPhysicalMaterial({ map: tCrema(), roughness: 0.16, clearcoat: 0.5, clearcoatRoughness: 0.1 }));
     }
@@ -828,11 +828,11 @@ export function createFood(env) {
       for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < na; j++) { const a = id[i][j], b = id[i + 1][j], c = id[i][j + 1], d = id[i + 1][j + 1]; if (inward) A.i.push(a, b, c, b, d, c); else A.i.push(a, c, b, b, c, d); }
       return { A, hw: ax * Math.cos(chiMax), hh: ay * Math.cos(chiMax), rows, ax };
     }
-    const STUCCO = col(0xe9e2d3), DECK = col(0xcfbb95);
+    const STUCCO = col(0xcfc5b1), DECK = col(0xcfbb95);
     const outer = shell(AX, AY, CB, CF, ZF, 12, 8, 22, (o, x, y, z) => { o.copy(STUCCO).multiplyScalar(0.93 + 0.07 * sstep(y0, y0 + 0.2, y));
       /* years of smoke: a soot tongue up the crown from the mouth, strongest at the front edge, and a grey bloom round the flue */
       const soot = sstep(ZF - 0.2, ZF, z) * sstep(y0 + 0.13, y0 + 0.27, y) * (1 - sstep(0.03, 0.2, Math.abs(x))) * (0.75 + 0.25 * Math.sin(x * 190 + z * 70) * Math.sin(z * 130));
-      const flue = (1 - sstep(0.03, 0.1, Math.hypot(x, z - zc))) * sstep(y0 + 0.2, y0 + 0.29, y) * 0.45, k = clamp(soot * 0.62 + flue, 0, 0.8);
+      const flue = (1 - sstep(0.03, 0.1, Math.hypot(x, z - zc))) * sstep(y0 + 0.2, y0 + 0.29, y) * 0.45, k = clamp(soot * 0.9 + flue, 0, 0.88);
       o.r *= 1 - k * 0.80; o.g *= 1 - k * 0.83; o.b *= 1 - k * 0.84; }, false, 1);
     mineral.push(accGeo(outer.A));
     // flat front with the arched mouth
