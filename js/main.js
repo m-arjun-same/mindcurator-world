@@ -41,7 +41,8 @@ async function boot() {
   const studio = await buildStudio(env, manager, city.mats); env.scene.add(studio.group);
   await stage(0.6, 'Setting out the landmarks');
   W.env_pending = env.pending;
-  const lms = await buildLandmarks(env, manager, city.mats), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager);
+  /* ?all: every landmark before the start, as it used to be */
+  const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager);
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');
   const car = buildCar(env); env.scene.add(car.group);
@@ -86,6 +87,8 @@ async function boot() {
 
   await ui.reveal();
   W.state = 'start';
+  /* the landmarks further out go up now, behind the start screen, nearest to where he is (or was, last visit) first */
+  W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await frame(); await frame(); });
   mountBrains();
   const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();

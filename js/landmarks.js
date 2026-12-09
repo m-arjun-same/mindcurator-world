@@ -8,27 +8,42 @@ import { SITE } from './city.js';
 import { materials } from './kit.js';
 import { places, plotBox, seatsOf } from './places.js';
 
-export async function buildLandmarks(env, manager) {
-  const M = materials(env), looks = {}, made = [];
+/* Only the landmarks round the start are built before the start screen. The rest are set out as empty plots (their ground is
+   held shut: nobody can step onto a plot whose building is not there yet) and built one at a time once the start screen is up,
+   nearest to the visitor first, each one followed by drawn frames so the page never stops. `near` is how far from the
+   roundabout a landmark must stand to wait; who() says where the visitor is. */
+export async function buildLandmarks(env, manager, _mats, near = 1e9) {
+  const M = materials(env), looks = {}, made = [], wait = [];
+  const build = async (e) => {
+    const { s, G, mod } = e, L = e.L = await mod.default({ env, manager, M }, G), c = Math.cos(s.lm.rot), sn = Math.sin(s.lm.rot);
+    Object.assign(looks[s.id], { x: s.lm.x + L.x * c + L.z * sn, y: L.y, z: s.lm.z - L.x * sn + L.z * c });
+    if (e.p) { e.p.seatsOut = seatsOf((s.seatsOut || []).concat(L.seats || []), s.fore || G); e.p.unbuilt = false; }
+  };
   for (const s of SITE.STOPS) {
     if (!s.lm) continue;
     const mod = await import('./lm/' + s.id + '.js');
     const G = new THREE.Group(); G.position.set(s.lm.x, 0.15, s.lm.z); G.rotation.y = s.lm.rot; env.scene.add(G);
-    const L = await mod.default({ env, manager, M }, G), c = Math.cos(s.lm.rot), sn = Math.sin(s.lm.rot);
-    looks[s.id] = { x: s.lm.x + L.x * c + L.z * sn, y: L.y, z: s.lm.z - L.x * sn + L.z * c };
-    made.push({ s, G, mod, L });
+    const e = { s, G, mod, L: null, p: null }; looks[s.id] = { x: s.lm.x, y: 8, z: s.lm.z }; made.push(e);
+    if (Math.hypot(s.lm.x, s.lm.z) > near) wait.push(e); else await build(e);
   }
   /* every landmark is a place a person can walk round; those with an inside are walked into (called once the street furniture exists) */
   function register() {
-    for (const { s, G, mod, L } of made) {
+    for (const e of made) { const { s, G, mod, L } = e;
       const ins = mod.inside, roots = [G]; if (s.fore) roots.push(s.fore);
-      const sw = s.arm === 'S', gate = !!s.gate;
+      const gate = !!s.gate;
       const box = gate ? plotBox(s.lm.x, s.lm.z, s.w, s.d, s.lm.rot, 4.6, 4.6) : plotBox(s.lm.x, s.lm.z, s.w, s.d, s.lm.rot);
-      places.add({ id: s.id, name: s.name, box, roots, yMax: (ins && ins.yMax) || 14,
-        seatsOut: seatsOf((s.seatsOut || []).concat(L.seats || []), s.fore || G),
+      e.p = places.add({ id: s.id, name: s.name, box, roots, yMax: (ins && ins.yMax) || 14,
+        seatsOut: seatsOf((s.seatsOut || []).concat((L && L.seats) || []), s.fore || G),
         inner: ins ? { host: G, load: () => import('./in/' + s.id + '.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, manager, M }, G)) } : null,
         tick: ins && ins.tick ? (dt, who, onFoot) => ins.tick(dt, who, onFoot, G) : null });
+      e.p.unbuilt = !L;
     }
   }
-  return { looks, register };
+  /* build what waits, nearest first; resolves when every landmark stands */
+  let all = null;
+  function rest(who, pause) { if (all) return all; all = (async () => {
+    while (wait.length) { const w = who(); wait.sort((a, b) => Math.hypot(a.s.lm.x - w.x, a.s.lm.z - w.z) - Math.hypot(b.s.lm.x - w.x, b.s.lm.z - w.z)); const e = wait.shift();
+      try { await build(e); } catch (err) { console.error(err); (window.MCW && MCW.errors || []).push('landmark ' + e.s.id + ': ' + (err && err.message || err)); if (e.p) e.p.unbuilt = false; }
+      await pause(); } })(); return all; }
+  return { looks, register, rest, get waiting() { return wait.length; } };
 }

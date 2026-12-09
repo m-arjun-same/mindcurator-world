@@ -116,7 +116,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (scene && scene.live) scene.live.tick(dt);
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
-      if (FULL) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
+      if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
       bar.tick();
     },

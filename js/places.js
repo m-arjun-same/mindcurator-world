@@ -24,21 +24,23 @@ export const places = {
     for (const p of list) { const d = out(p, who.x, who.z); p.d = d; if (d < (p.want ? FAR : NEAR) && d < bd) { bd = d; best = p; } }
     for (const p of list) {
       const on = p === best;
-      if (on && !p.want) { p.want = true; if (p.inner && !p.it && !p.loading) { p.loading = p.inner.load().then((it) => { p.loading = null; if (!p.want) { it.dispose(); return; } p.it = it; p.inner.host.add(it.group); p.inner.host.updateWorldMatrix(true, true); p.seats = seatsOf(it.seats, p.inner.host); if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.onInner) p.onInner(true); }).catch((e) => { p.loading = null; p.failed = true; console.error(e); }); } }
-      if (!on && p.want) { p.want = false; if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.it) { p.inner.host.remove(p.it.group); p.it.dispose(); p.it = null; p.seats = []; if (p.onInner) p.onInner(false); } }
-      if (p.want && !p.loading) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); if (!p.vox.ready) p.vox.build(Math.max(onFoot ? 14 : 6, dt * 1000 * (onFoot ? 0.6 : 0.3))); }
+      if (on && !p.want) p.want = true;
+      /* a plot whose building is still to come (js/landmarks.js) has nothing to read yet and no inside to fetch */
+      if (on && !p.unbuilt && !p.asked) { p.asked = true; if (p.inner && !p.it && !p.loading) { p.loading = p.inner.load().then((it) => { p.loading = null; if (!p.want) { it.dispose(); return; } p.it = it; p.inner.host.add(it.group); p.inner.host.updateWorldMatrix(true, true); p.seats = seatsOf(it.seats, p.inner.host); if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.onInner) p.onInner(true); }).catch((e) => { p.loading = null; p.failed = true; console.error(e); }); } }
+      if (!on && p.want) { p.want = false; p.asked = false; if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.it) { p.inner.host.remove(p.it.group); p.it.dispose(); p.it = null; p.seats = []; if (p.onInner) p.onInner(false); } }
+      if (p.want && !p.loading && !p.unbuilt) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); if (!p.vox.ready) p.vox.build(Math.max(onFoot ? 14 : 6, dt * 1000 * (onFoot ? 0.6 : 0.3))); }
       if (p.want && p.it && p.it.tick) p.it.tick(dt, who, onFoot);
       if (p.want && p.tick) p.tick(dt, who, onFoot, p);
     }
   },
   /* the floor to stand on at (x, z) for feet now at height y; NaN where there is none within a step (a wall, a drop, or a place still being read) */
   ground(x, z, y) {
-    const b = base(x, z), p = at(x, z); let g = b <= y + STEP && b >= y - DROP ? b : NaN;
+    const b = base(x, z), p = at(x, z); if (p && p.unbuilt) return NaN; let g = b <= y + STEP && b >= y - DROP ? b : NaN;
     if (p) { if (!p.vox || !p.vox.ready) return NaN; const f = p.vox.floor(x, z, y - DROP, y + STEP); if (f === f && !(g > f)) g = f; }
     return g;
   },
   /* does anything stand in the way of a body whose feet are at height g here? low: also things between shin and knee */
-  hit(x, z, g, low) { const p = at(x, z); if (!p || !p.vox) return false; return p.vox.any(x, z, g + (low ? STEP + 0.1 : 0.72), g + TALL) || (low === 2 && p.vox.ledge(x, z, g + STEP, g + TALL)); },
+  hit(x, z, g, low) { const p = at(x, z); if (p && p.unbuilt) return true; if (!p || !p.vox) return false; return p.vox.any(x, z, g + (low ? STEP + 0.1 : 0.72), g + TALL) || (low === 2 && p.vox.ledge(x, z, g + STEP, g + TALL)); },
   /* the underside of what is overhead, 0 under the sky */
   roof(x, z, y) { const p = at(x, z); return p && p.vox && p.vox.ready ? p.vox.roof(x, z, y + 1.95, 40) : 0; },
   solid(x, y, z) { const p = at(x, z); return !!(p && p.vox && p.vox.solid(x, y, z)); },
@@ -46,7 +48,8 @@ export const places = {
   /* the nearest seat: { x, y, z, th } is where he stands in front of it, facing away from it, feet at y */
   seat(x, y, z, r = 1.25) { let best = null, bd = r; for (const p of list) { if (!p.want) continue; for (const s of p.seats.concat(p.seatsOut)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd && Math.abs(s.y - y) < 0.5) { bd = d; best = s; } } } return best; },
   /* finish reading whatever is being prepared, at once (used by the checks) */
-  finish() { for (const p of list) if (p.want && !p.loading) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); p.vox.build(1e6); } },
+  get building() { return list.some((p) => p.unbuilt); },
+  finish() { for (const p of list) if (p.want && !p.loading && !p.unbuilt) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); p.vox.build(1e6); } },
   name(x, z) { const p = at(x, z); return p ? p.name : ''; }
 };
 
