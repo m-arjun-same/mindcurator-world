@@ -29,7 +29,7 @@ export const tags = {
   /* the same for a body P standing in `host`'s metres */
   body(name, P, host, o) { if (!P || !P.root || !P.root.visible || !P.root.parent) return; _v.set(P.pos.x, P.pos.y + (P.seated ? 1.36 : (P.height || 1.72) + 0.07), P.pos.z); if (P.seated) { _v.x -= Math.sin(P.th) * 0.5; _v.z -= Math.cos(P.th) * 0.5; } host.localToWorld(_v); if (P.seated) (o = o || {}).sat = true; tags.at(name, _v.x, _v.y, _v.z, o); },
   /* whoever is called that and here just now: { name, x, y, z, o } or null */
-  find(name) { const e = now.get(key(name)); return e && e.f >= seq - 1 ? e : null; },
+  find(name) { const e = now.get(key(name)); return e && e.f >= seq - 90 ? e : null; },
   /* every name in sight or earshot just now, nearest first: [{ name, role, d }] */
   near(px, pz, max = 60) { const out = []; for (const e of now.values()) { if (e.f < seq - 1) continue; const d = Math.hypot(e.x - px, e.z - pz); if (d <= max) out.push({ name: e.name, role: e.o.role || '', d, can: !!e.o.come || !!e.o.who }); } return out.sort((a, b) => a.d - b.d); },
   /* where someone was last seen (for "too far to hear you") */

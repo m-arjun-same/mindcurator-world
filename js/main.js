@@ -15,6 +15,7 @@ import { places } from './places.js';
 import { solids } from './solids.js';
 import { createLife } from './npc/life.js';
 import { tags } from './npc/tags.js';
+import { mic } from './npc/mic.js';
 import { brain, mountBrains } from './npc/brain.js';
 import { team } from './team.js';
 import { buildHome } from './home.js';
@@ -73,6 +74,7 @@ async function boot() {
     if (driving) { foot.update(dt); life.update(dt); day.update(dt); resume.tick(dt); }
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st, foot.inside);
+    mic.tick(driving && foot.active);
     env.render(); frames++;
     if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); ui.foot(foot.active, life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */
@@ -100,7 +102,7 @@ async function boot() {
   W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await frame(); await frame(); }, sees);
   /* the start holds a beat (a few seconds at most) while a landmark that would be seen from the driving seat is still going up */
   ui.gate = () => { reach = 0.62; const ok = !lms.inView; reach = 1; return ok; };
-  mountBrains();
+  mountBrains(); mic.mount();
   const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
   ui.start(go, () => ui.page(true));

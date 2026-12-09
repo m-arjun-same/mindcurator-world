@@ -207,10 +207,10 @@ function route(text) {
 /* who hears him: the one he called, while they are by him; otherwise whoever is nearest and faced */
 function target() { const p = pinned && now() < pinT ? tags.find(pinned) : null; return p && p.o.who && Math.hypot(p.x - me[0], p.z - me[1]) < 14 ? p.o.who : cur; }
 /* what he says, however it was said (typed, spoken, a chip): a call by name first, otherwise to whoever he is talking with */
-function sayIt(v) { v = String(v || '').trim(); if (!v) return 'empty'; bar.line('You', v, true); const r = route(v); if (r) return r.far ? 'far' : 'called';
+function sayIt(v) { v = String(v || '').trim(); if (!v) return 'empty'; const r = route(v); if (r) { bar.line('You', v, true, r.name); return r.far ? 'far' : 'called'; }
   const to = target();
-  if (!to) { caption('', 'Nobody is near enough to hear you. Call someone by their name.', 3.5); return 'unheard'; }
-  if (badKey) { show(true); return 'nokey'; } to.hear(v); return 'said'; }
+  if (!to) { bar.line('You', v, true); caption('', 'Nobody is near enough to hear you. Call someone by their name.', 3.5); return 'unheard'; }
+  bar.line('You', v, true, to.name); if (badKey) { show(true); return 'nokey'; } to.hear(v); return 'said'; }
 const fmtName = (n) => n.charAt(0).toUpperCase() + n.slice(1);
 function mkBar() {
   style(); tbox = document.createElement('div'); tbox.id = 'ait'; tbox.hidden = true;
@@ -238,8 +238,8 @@ export const bar = {
   offer(who, d, x, z) { cands.push([who, d, x, z]); },
   look(px, pz, dx, dz) { view[0] = px; view[1] = pz; view[2] = dx; view[3] = dz; view.on = true; },
   /* where he is, and whether he is out in the world to be heard at all */
-  here(x, z, on) { me[0] = x; me[1] = z; me.on = !!on; }, say: sayIt, get pinned() { return pinned; },
-  line(name, text, me) { lines.push({ name: fmtName(name), text, me: !!me }); if (lines.length > 40) lines.shift(); if (tbox && !tbox.querySelector('.lg').hidden) drawLog(); },
+  here(x, z, on) { me[0] = x; me[1] = z; me.on = !!on; }, say: sayIt, get pinned() { return pinned; }, at: me, get to() { return target(); }, call(name) { return route(String(name)); }, onLine: null,
+  line(name, text, me, to) { if (bar.onLine) { try { bar.onLine(fmtName(name), text, !!me, to || ''); } catch (e) { console.error(e); } } lines.push({ name: fmtName(name), text, me: !!me }); if (lines.length > 40) lines.shift(); if (tbox && !tbox.querySelector('.lg').hidden) drawLog(); },
   /* once a frame, after everyone has had their say */
   tick() {
     let best = null, bd = 1e9; for (const [w, d, x, z] of cands) { let e = w === cur ? d - 0.7 : d; if (pinned && now() < pinT && String(w.name).toLowerCase() === pinned) { e -= 100; pinT = Math.max(pinT, now() + 25); } if (view.on && x != null) { const ax = x - view[0], az = z - view[1], l = Math.hypot(ax, az); if (l > 0.3) e += (1 - (ax * view[2] + az * view[3]) / l) * 1.5; } if (e < bd) { bd = e; best = w; } } cands.length = 0; view.on = false;

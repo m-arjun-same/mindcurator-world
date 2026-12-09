@@ -23,7 +23,7 @@ function style() {
 }
 const speaking = () => { try { return !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e) { return false; } };
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); };
-function show(text, dim) { if (!strip) return; lastWords = text; words.textContent = text; words.classList.toggle('dim', !!dim); }
+function show(text, dim) { if (!strip) return; if (mic.onWords) mic.onWords(text, dim); lastWords = text; words.textContent = text; words.classList.toggle('dim', !!dim); }
 function mark() { if (!btn) return; btn.firstChild.nodeValue = LABEL[mode]; btn.classList.toggle('live', running && !mic.paused); btn.classList.toggle('wait', mode !== 'off' && !(running && !mic.paused) && !denied && !!SR); btn.classList.toggle('no', mode !== 'off' && (!SR || denied)); btn.title = mode === 'off' ? 'Microphone off. Click: always on.' : mode === 'on' ? 'Microphone always on. Click: hold V to talk.' : 'Hold V to talk. Click: off.';
   if (strip) { strip.hidden = mode === 'off' || !SR || denied; strip.classList.toggle('mute', !running || mic.paused); if (!strip.hidden && !lastWords) show(mode === 'hold' && !held ? 'Hold V and speak' : mic.paused ? '\u2026' : 'Listening\u2026', true); } }
 
@@ -45,7 +45,7 @@ function start() {
 function stop() { if (rec) { try { rec.stop(); } catch (e) {} } }
 
 export const mic = {
-  get mode() { return mode; }, get can() { return !!SR; }, get running() { return running; }, get level() { return level; }, paused: false,
+  onWords: null, get mode() { return mode; }, get can() { return !!SR; }, get running() { return running; }, get level() { return level; }, paused: false,
   set(m) { if (!MODES.includes(m)) return; mode = m; denied = false; lastWords = ''; try { localStorage.setItem(KEY, m); } catch (e) {}
     if (m !== 'off' && !SR) caption('', 'This browser cannot listen: it has no speech recognition (Chrome, Edge and Safari do). Typing works as before.', 7);
     if (m === 'off') { stop(); meterOff(); } else if (SR) meterOn(); mark(); },
