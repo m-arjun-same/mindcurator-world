@@ -56,7 +56,7 @@ function bodyGeometry() {
       pos.push(x, y, zz); inArch.push(hit);
     }
   }
-  const paint = [], glass = [], trim = [], dPaint = [], dGlass = [];
+  const paint = [], glass = [], trim = [], dPaint = [], dGlass = [], pPaint = [], pGlass = [];
   const ZG0 = -1.93, ZG1 = 0.99;
   for (let s = 0; s < NS; s++) for (let j = 0; j < ring; j++) {
     const a = s * ring + j, b = s * ring + (j + 1) % ring, c = (s + 1) * ring + (j + 1) % ring, d = (s + 1) * ring + j;
@@ -65,17 +65,21 @@ function bodyGeometry() {
     const isGlass = k >= BELT_J + 1 && zm > ZG0 && zm < ZG1, low = k < SPAN + 2 || zm > Z1 - 0.03 || zm < Z0 + 0.03;
     /* the driver's door: the left flank from the sill to the roof rail, between the pillars. It is its own panel, hung on a hinge. */
     const isDoor = j + 1 < HALF && k >= SPAN + 2 && k < 7 * SPAN && zm > DOOR.z0 && zm < DOOR.z1;
-    (isDoor ? (isGlass ? dGlass : dPaint) : isGlass ? glass : low ? trim : paint).push(a, b, c, a, c, d);
+    /* and the passenger's, the same panel on the other flank */
+    const isDoor2 = j >= ring - HALF + 1 && k >= SPAN + 2 && k < 7 * SPAN && zm > DOOR.z0 && zm < DOOR.z1;
+    (isDoor ? (isGlass ? dGlass : dPaint) : isDoor2 ? (isGlass ? pGlass : pPaint) : isGlass ? glass : low ? trim : paint).push(a, b, c, a, c, d);
   }
   /* close the two ends */
   for (const s of [0, NS]) { const ci = pos.length / 3; let cy = 0; for (let j = 0; j < ring; j++) cy += pos[(s * ring + j) * 3 + 1]; pos.push(0, cy / ring, zs[s]); inArch.push(0); for (let j = 0; j < ring; j++) { const a = s * ring + j, b = s * ring + (j + 1) % ring; if (s === 0) trim.push(ci, b, a); else trim.push(ci, a, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(paint.concat(glass, trim)); g.addGroup(0, paint.length, 0); g.addGroup(paint.length, glass.length, 1); g.addGroup(paint.length + glass.length, trim.length, 2);
   /* shade the whole skin as one surface first, so the door's edges carry the same normals as the body beside them */
-  const all = new THREE.BufferGeometry(); all.setAttribute('position', g.attributes.position); all.setIndex(paint.concat(glass, trim, dPaint, dGlass)); all.computeVertexNormals(); g.setAttribute('normal', all.attributes.normal);
+  const all = new THREE.BufferGeometry(); all.setAttribute('position', g.attributes.position); all.setIndex(paint.concat(glass, trim, dPaint, dGlass, pPaint, pGlass)); all.computeVertexNormals(); g.setAttribute('normal', all.attributes.normal);
   const door = new THREE.BufferGeometry(); door.setAttribute('position', g.attributes.position); door.setAttribute('normal', g.attributes.normal);
   door.setIndex(dPaint.concat(dGlass)); door.addGroup(0, dPaint.length, 0); door.addGroup(dPaint.length, dGlass.length, 1);
-  return { body: g, door, all };
+  const door2 = new THREE.BufferGeometry(); door2.setAttribute('position', g.attributes.position); door2.setAttribute('normal', g.attributes.normal);
+  door2.setIndex(pPaint.concat(pGlass)); door2.addGroup(0, pPaint.length, 0); door2.addGroup(pPaint.length, pGlass.length, 1);
+  return { body: g, door, door2, all };
 }
 
 /* a line drawn round the nose or tail at a given height, hugging the skin */
@@ -118,6 +122,9 @@ export function buildCar(env) {
   const lining = new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.7, metalness: 0, side: THREE.BackSide });
   { const d = new THREE.Mesh(geo.door, [paint, glass]); d.position.copy(HP).negate(); d.castShadow = true; hinge.add(d);
     const di = new THREE.Mesh(geo.door, [lining, lining]); di.position.copy(d.position); hinge.add(di); }
+  const hinge2 = new THREE.Group(), HP2 = new THREE.Vector3(-HP.x, HP.y, HP.z); hinge2.position.copy(HP2); body.add(hinge2);
+  { const d = new THREE.Mesh(geo.door2, [paint, glass]); d.position.copy(HP2).negate(); d.castShadow = true; hinge2.add(d);
+    const di = new THREE.Mesh(geo.door2, [lining, lining]); di.position.copy(d.position); hinge2.add(di); }
   /* the cabin, seen only while the door is open: the inside of the shell, two seats, the wheel and the dash */
   const cabin = new THREE.Group(); cabin.visible = false; body.add(cabin);
   { const tub = new THREE.Mesh(geo.all, lining); tub.scale.setScalar(0.985); tub.position.y = 0.011; cabin.add(tub);
@@ -128,9 +135,10 @@ export function buildCar(env) {
     { const c = new RoundedBoxGeometry(0.2, 0.22, 1.0, 3, 0.04); c.translate(0, 0.36, 0.05); parts.push(c); const d = new RoundedBoxGeometry(1.7, 0.3, 0.34, 3, 0.08); d.translate(0, 0.82, 0.74); parts.push(d); }
     const sm = new THREE.Mesh(mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false), hide); cabin.add(sm);
     const wh = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.017, 10, 40), trim); wh.position.set(0.38, 0.9, 0.5); wh.rotation.x = -0.42; cabin.add(wh); }
-  let doorK = 0;
+  let doorK = 0, door2K = 0;
+  function door2(k) { door2K = Math.max(0, Math.min(1, k)); const e = door2K * door2K * (3 - 2 * door2K); hinge2.rotation.y = DOOR.open * e; cabin.visible = doorK > 0.002 || door2K > 0.002; }
   /* 0 shut .. 1 wide open */
-  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); hinge.rotation.y = -DOOR.open * e; cabin.visible = doorK > 0.002; }
+  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); hinge.rotation.y = -DOOR.open * e; cabin.visible = doorK > 0.002 || door2K > 0.002; }
 
   /* what you would glimpse through the arches: a dark floor pan and the arch liners */
   const pan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 4.2), trim); pan.position.y = 0.34; body.add(pan);
@@ -190,5 +198,5 @@ export function buildCar(env) {
     for (const w of wheels) { if (w.front) w.steer.rotation.y = o.steer; w.spin.rotation.x = o.spin * w.dir; }
     body.rotation.x = o.pitch; body.rotation.z = o.roll; body.position.y = o.heave;
   }
-  return { group: car, pose, door, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
+  return { group: car, pose, door, door2, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
 }

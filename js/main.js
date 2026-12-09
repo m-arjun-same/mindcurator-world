@@ -52,7 +52,7 @@ async function boot() {
   const drive = createDrive(env, car, city, looks);
   const foot = await createFoot(env, drive, car);
   const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
-  const life = createLife(env, { foot, drive, places, solids, q, day });   /* the people in the places, and what the player carries */
+  const life = createLife(env, { foot, drive, car, places, solids, q, day });   /* the people in the places, and what the player carries */
   const resume = createResume({ drive, foot, day, life, places, lifts });
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */

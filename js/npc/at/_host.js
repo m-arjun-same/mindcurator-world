@@ -18,7 +18,7 @@ const HER = ['Ananya', 'Kavya', 'Nisha', 'Farah', 'Aditi', 'Lakshmi', 'Priya', '
 const ORDER = ['studio', 'understand', 'free-sample', 'quote', 'approval', 'showroom', 'packages', 'go-live', 'handover', 'after-care', 'papers', 'contact'];
 const DESK_HER = ['Asha', 'Ritu', 'Tara', 'Zoya', 'Neha', 'Isha'], DESK_HIM = ['Dev', 'Sameer', 'Varun', 'Kiran', 'Amit', 'Yash'];
 
-export async function hostScene({ env, host, place, people, voice, player, solids, day: clock }, cfg) {
+export async function hostScene({ env, host, place, people, voice, player, solids, life, day: clock }, cfg) {
   const fy = cfg.fy, ID = cfg.id, R = cfg.room, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const pl = new V(), eye = new V(), _w = new V(), _v = new V(); let alive = true, t = 0;
   const own = [];
@@ -70,9 +70,15 @@ export async function hostScene({ env, host, place, people, voice, player, solid
         [ID === 'contact' ? 'What a project costs is talked about once the visitor gets in touch with the studio in one of the ways shown here.' : 'To start a project or to ask what one costs, the visitor should go to the Contact building.']) }; })();
   const E = embody({ id: ID + '.manager', show: NAME, woman: WOMAN, card: CARD, P: M, host, pl, eye, player, spots: SP, route, home: 'entrance', ring, lift: LIFT ? ID : '-', seats: () => place.seats, seatUse, time: () => (clock ? clock.time : ''),
     here: () => player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < Math.max(16, (R[1] - R[0]) * 0.8), onHome: () => { M.turn(doorYaw).catch(() => {}); } });
+  /* asked along, and gone further than the building reaches (or the visitor has got into the car): from here on he is the visitor's
+     company (js/npc/company.js), in the world's own metres, and his post stands empty until he is back */
+  const CID = ID + '.manager', hostYaw = (() => { host.updateWorldMatrix(true, false); return new THREE.Euler().setFromQuaternion(host.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; })(), postW = host.localToWorld(new V(POST[0], POST[1], POST[2]));
+  let wasOut = false;
+  function handOver() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z)), th = M.th + hostYaw; E.stop(); E.end(); awayT = 0;
+    life.company.take({ id: CID, name: NAME, woman: WOMAN, model: mc.model, height: mc.height || 1.76, card: CARD, at: { x: w.x, y: w.y, z: w.z, th }, back: () => postW, stay: 900 }); }
   function managerTick(dt) {
     if (E.minded) { const h = player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 48; awayT = inRoom() || (h && (E.mode === 'follow' || E.mode === 'lead' || E.inLift || (Math.abs(M.pos.y - pl.y) < 1.2 && dM() < 9))) ? 0 : awayT + dt;
-      if (E.mode === 'follow' && !h && !E.inLift) { E.stop(); awayT = 99; }
+      if (E.mode === 'follow' && !h && !E.inLift) { handOver(); return; }
       if (E.failed || !brain.on || brain.badKey || awayT > 20) { after = (E.failed || !brain.on) && !brain.badKey;   /* (a refused key: he never got a word out, so the recorded welcome is still owed) */ E.end(); E.goHome(); } return; }
     if (scripted) return;
     if (after) { if (!inRoom()) after = false; return; }
@@ -128,8 +134,9 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     host.localToWorld(_bw.set(P.pos.x, P.pos.y, P.pos.z)); bar.offer(s.who, d + 0.6, _bw.x, _bw.z); }); }
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
   return { dbg: { M, staff, G, E, typists },
-    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); managerTick(dt); E.tick(dt); M.tick(dt); if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
-      _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; deskTalk(); if (voice.busy) voice.volume(1.25 - dM() / 9); },
-    hint: () => can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
-    dispose() { alive = false; E.dispose(); voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };
+    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
+      { const o = life.company.has(CID); if (o !== wasOut) { wasOut = o; M.show(!o); ring.off = o; if (!o) { M.look = null; M.loop = 'idle'; M.place(POST[0], fy, POST[2], doorYaw); after = true; } } if (!o) { managerTick(dt); if (!life.company.has(CID)) { E.tick(dt); M.tick(dt); } } } if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
+      if (!wasOut) { _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; } deskTalk(); if (voice.busy) voice.volume(1.25 - dM() / 9); },
+    hint: () => !wasOut && can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
+    dispose() { if (alive && E.mode === 'follow' && !life.company.has(CID)) handOver(); alive = false; E.dispose(); voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };
 }

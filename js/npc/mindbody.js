@@ -68,7 +68,8 @@ export function embody(o) {
     const out = []; let a = 0; while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 16); while (b > a + 1 && !(Math.abs(pts[b][1] - pts[a][1]) < 0.05 && lineClear(pts[a], pts[b]))) b--; out.push(pts[b]); a = b; }
     return out; }
   const toL = (v) => { host.worldToLocal(_b.copy(v)); return [_b.x, _b.y, _b.z]; };
-  const myLift = () => (o.lift ? lifts.list.find((L) => L.name === o.lift) : lifts.list[0]) || null;
+  /* (o.lift may be a function: someone out in the city uses whichever lift is nearest) */
+  const myLift = () => (typeof o.lift === 'function' ? o.lift() : o.lift ? lifts.list.find((L) => L.name === o.lift) : lifts.list[0]) || null;
   const lineFree = (ax, az, bx, bz, y) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25)); let yy = y; for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!free(x, z, yy)) return false; const g = yAt(x, z, yy); if (g === g) yy = g; } return true; };
   /* a way given as corners becomes steps with the floor's height under each */
   const dense = (pts) => { const out = []; let x = P.pos.x, z = P.pos.z, y = P.pos.y; for (const p of pts) { const bx = p[0], bz = p.length > 2 ? p[2] : p[1], n = Math.max(1, Math.ceil(Math.hypot(bx - x, bz - z) / 0.2)); for (let i = 1; i <= n; i++) { const qx = x + (bx - x) * i / n, qz = z + (bz - z) * i / n, g = yAt(qx, qz, y); if (g === g) y = g; out.push([qx, y, qz]); } x = bx; z = bz; } return out; };
@@ -245,6 +246,9 @@ export function embody(o) {
     begin(first) { urgent = true; sessionOn = true; failed = false; said = false; spoke = false; idleN = 0; idleT = 45 + Math.random() * 25; wasHere = true; goneT = 0; ev.length = 0; if (first) ev.push(first); },
     end() { if (!sessionOn) return; sessionOn = false; const l = bar.lines.filter((x) => x.me || x.name.toLowerCase() === o.show.toLowerCase()).slice(-6).map((x) => (x.me ? 'Visitor: ' : 'You: ') + x.text).join(' | '); if (l && said) REMEMBER.set(o.id, l.slice(0, 700)); if (m) m.forget(); ev.length = 0; },
     goHome, giveWay, stop() { stop(); if (mode !== 'sit') mode = 'stay'; },
+    /* of their own accord, with no thought spent: go with the visitor; take the seat nearest them; get up */
+    follow() { if (P.seated) { standUp().then(() => { if (alive) api.follow(); }); return; } if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; } },
+    sit() { if (!acts.sit_down || P.seated || mode === 'sit') return; sitDown().catch(() => {}); }, stand() { return standUp(); },
     tick(dt) {
       if (!alive) return; t += dt;
       if (o.ring && ringT && t > ringT && (dP() > 0.62 || !sameFloor())) { o.ring.off = false; ringT = 0; }

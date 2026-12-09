@@ -10,6 +10,7 @@ import { mouthfuls, HOLD } from './acts.js';
 export { mouthfuls };
 import { createVoice } from './voice.js';
 import { createCrowd } from './crowd.js';
+import { createCompany } from './company.js';
 
 const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
@@ -98,9 +99,11 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
   }
 
-  let crowd = null;
+  let crowd = null, company = null;
   const api = {
     people, voice, player, get crowd() { return crowd; },
+    /* whoever is out with him just now (js/npc/company.js) */
+    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day })); },
     update(dt) {
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
       if (f.active) player.w.set(f.st.x, f.st.y, f.st.z); else player.w.set(ctx.drive.st.x, 0, ctx.drive.st.z);
@@ -116,9 +119,10 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
           .then((live) => { if (!live) return; if (s.dead) { live.dispose(); return; } s.live = live; }).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('life: ' + (e && e.message || e)); } });
       }
       if (scene && scene.live) scene.live.tick(dt);
+      if (company) company.update(dt);
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
-      if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
+      if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
       bar.tick();
     },

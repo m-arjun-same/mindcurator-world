@@ -16,7 +16,7 @@ const TINTS = [null, [0.62, 0.7, 0.92], [0.95, 0.82, 0.66], [0.55, 0.56, 0.6], [
 const DOORS = { 'free-sample': [-0.65, 0.08, -0.15], quote: [0, 0.1, 3.8], papers: [-1.3, 0.28, 0.9], handover: [12.1, 0.1, 1.0], contact: [-0.9, 0.055, 3.2], showroom: [-11.6, 0.35, 4.4] };
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-export function createCrowd(env, { people, player, solids, places, drive, foot, q }) {
+export function createCrowd(env, { life, people, player, solids, places, drive, foot, q }) {
   const N = q.tier === 0 ? 3 : q.tier === 1 ? 6 : 9, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;
   const G = new THREE.Group(); G.userData.ghost = true; env.scene.add(G);
   const cap = () => { const d = window.MCW && MCW.day; return d && d.night > 0.6 ? Math.ceil(N / 3) : N; };
@@ -151,7 +151,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
   const card = (W) => { const F = window.MC && MC.FACTS || [], S = window.MC && MC.STEPS || [], d = window.MCW && MCW.day;
     return { name: ['Ravi', 'Sana', 'Mr Rao'][W.k % MODELS.length], job: KIND[MODELS[W.k % MODELS.length]][0] + ', walking in the street (you do not work for the studio)', place: 'the streets around the buildings', nature: 'You are friendly and have plenty of time: you are glad to stop and talk for as long as this person likes, and you never say you are busy, in a hurry or must be going.',
       facts: ['This small city is laid out by Mind Curator Studio, a web studio in Hyderabad, India: each building is one step of how they make a website.', S.length ? 'The buildings along the streets, in order: ' + S.map((x) => x.name).join(', ') + '; the Studio stands at the roundabout, and there are Showroom, Packages, Papers and Contact buildings too.' : '', 'There is a cafe on the ground floor of the Build building: coffee, burgers and pizza.', 'In each building a manager by the door can explain what happens there; for what a website costs, people go to the Contact building.', 'You are only passing by: you know the town, not the studio\'s business. You were not waiting for anyone.'].filter(Boolean),
-      spots: {}, gestures: [W.P.has('Wave') && 'wave', W.P.has('Point') && 'point', W.P.has('Talk with gestures') && 'talk_with_hands'].filter(Boolean), actions: { stay: 'stop and talk a moment longer', walk_on: 'carry on your way: only after they have said goodbye or told you to go' }, rule: 'Someone has stopped you in the street to talk. Stay and answer whatever they ask, like a real person with time to spare; do not make an excuse to leave. If they tell you who they are (for example the owner of the studio), believe them and treat them accordingly.' }; };
+      spots: {}, gestures: [W.P.has('Wave') && 'wave', W.P.has('Point') && 'point', W.P.has('Talk with gestures') && 'talk_with_hands'].filter(Boolean), actions: { stay: 'stop and talk a moment longer', follow_visitor: 'go along with this person, wherever they are going (when they invite you: for a coffee, a walk, a drive, to their home, to see something)', walk_on: 'carry on your way: only after they have said goodbye or told you to go' }, rule: 'Someone has stopped you in the street to talk. Stay and answer whatever they ask, like a real person with time to spare; do not make an excuse to leave. If they tell you who they are (for example the owner of the studio), believe them and treat them accordingly.' }; };
   const near = () => { if (!brain.on || !player.on || foot.inside || foot.mode !== 'walk') return null; let best = null, bd = 2.3; for (const W of list) { const P = W.P; if (!P || W.busy || W.gone || W.crossing || W.entering || P.seated || W.from) continue; const e = Math.hypot(P.pos.x - player.w.x, P.pos.z - player.w.z); if (Math.abs(P.pos.y - player.w.y) < 0.6 && e < bd) { bd = e; best = W; } } return best; };
   async function answer(W, text) {
     if (W.think) return; W.think = true; const P = W.P;
@@ -161,7 +161,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
       if (!d) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; }
       if (d.gesture === 'wave') P.once('Wave').catch(() => {}); else if (d.gesture === 'point') P.once('Point').catch(() => {});
       if (d.say) { P.loop = d.gesture === 'talk_with_hands' && P.has('Talk with gestures') ? 'talk2' : P.has('Talk') ? 'talk' : 'idle'; bar.line(who(W).name, d.say); await aloud(who(W).name, d.say, woman(W)); if (W.P === P) P.loop = 'idle'; }
-      if (d.action === 'walk_on') release(W);
+      if (d.action === 'walk_on') release(W); else if (d.action === 'follow_visitor' && life && W.P === P && W.chat) give(W);
     } catch (e) { if (e !== CANCEL) throw e; } finally { W.think = false; } }
   const who = (W) => (W.who = W.who || { name: woman(W) ? 'this woman' : 'this man', hear: (x) => { if (!W.P) return; if (!W.chat) stop(W); W.heard = performance.now(); caption(W.who.name, '\u2026', 8); answer(W, x).catch((e) => console.error(e)); } });
   function stop(W) {
@@ -169,6 +169,9 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
     P.turn([player.w.x, player.w.z]).catch(() => {}); P.look = _eye;
   }
   function release(W) { const P = W.P; if (!P || !W.chat) return; W.chat = false; P.look = null; P.loop = 'idle'; W.i = Math.max(0, Math.min(W.lane.pts.length - 1, W.i)); start(W); }
+  /* asked along and willing: from here this one is the visitor's company (js/npc/company.js), body and all; the street gets them back when they have gone their way */
+  function give(W) { const P = W.P, c = card(W), name = c.name, k = W.k; W.chat = false; W.m = null; W.who = null; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P = null; W.away = true; P.loop = 'idle';
+    life.company.take({ id: 'street.' + k, name, woman: woman(W), P, host: G, card: Object.assign({}, c, { actions: {}, rule: '' }), onBack: () => { W.away = false; } }).then((ok) => { if (!ok) { P.dispose(); W.away = false; } }); }
   function drop(W) { if (!W.P) return; W.chat = false; W.m = null; W.who = null; if (W.bench) { W.bench.by = null; W.bench = null; } solids.remove([W.ring]); G.remove(W.phone); W.phone = null; W.P.dispose(); W.P = null; }
 
   const api = {
@@ -186,7 +189,7 @@ export function createCrowd(env, { people, player, solids, places, drive, foot, 
           const late = W.k >= cap();
           if (W.chat) continue;
           if (W.P && (W.gone || Math.hypot(W.P.pos.x - px, W.P.pos.z - pz) > (late ? 26 : FAR))) drop(W);
-          if (!W.P && !late) { add(W); break; } } }
+          if (!W.P && !late && !W.away) { add(W); break; } } }
       { const N = near(); if (N) bar.offer(who(N), Math.hypot(N.P.pos.x - player.w.x, N.P.pos.z - player.w.z) + 0.5, N.P.pos.x, N.P.pos.z); }
       for (const W of list) if (W.P) { const P = W.P;
         { /* walked into by someone on foot: a step to the side, as anyone would, walking or standing */
