@@ -10,6 +10,7 @@ import { HOLD, sipper, muncher, palmAt } from '../acts.js';
 import { LV } from '../../lm/build.js';
 import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js';
 import { embody } from '../mindbody.js';
+import { team } from '../../team.js';
 import { menu as cards } from '../menu.js';
 
 const PI = Math.PI, V = THREE.Vector3;
@@ -104,15 +105,17 @@ export default async function ({ env, host, place, people, voice, food, player, 
 
   /* the two at the table are people too: guests, not staff. Spoken to, they answer (never first), and stay where they sit. */
   const guests = [{ P: A, name: 'Kabir', age: 33, has: 'a coffee', id: 'build.kabir', model: WHO.a, height: 1.76, at: [-2.35, -0.7, 0] }, B && { P: B, name: 'Mr Iyer', age: 68, has: 'a burger', id: 'build.iyer', model: WHO.b, height: 1.7, at: [-1.05, 0.8, PI] }].filter(Boolean);
-  for (const g of guests) { const P = g.P; g.card = { name: g.name, age: g.age, job: 'a guest having ' + g.has + ' at the long table (you do not work for the studio)', place: 'the cafe on the ground floor of the Build building', nature: 'You are relaxed, friendly and in no hurry.',
+  for (const g of guests) { const P = g.P; g.card = { body: { model: g.model, woman: false, height: g.height, tint: null, age: g.age }, name: g.name, age: g.age, job: 'a guest having ' + g.has + ' at the long table (you do not work for the studio)', place: 'the cafe on the ground floor of the Build building', nature: 'You are relaxed, friendly and in no hurry.',
       facts: ['This cafe is on the ground floor of the Build building of Mind Curator Studio, a web studio in Hyderabad, India; each building in this small city is one step of how they make a website.', 'Meera behind the counter makes coffee, burgers and pizza to order; guests are not charged.', 'Vikram, the manager by the door, shows visitors round; for what a website costs, people go to the Contact building.', 'You are only a guest: you know the cafe, not the studio\'s business.'], spots: {}, gestures: [], actions: { stay: 'carry on at the table', follow_visitor: 'get up and go along with this person, wherever they are going (when they invite you: to sit with them, for a walk, a drive, to their home, to see something)' }, rule: 'You stay in your seat unless this person invites you along; then you gladly get up and go with them.' };
     g.who = { name: g.name, hear: (text) => { if (g.busy) return; g.busy = true; g.m = g.m || mind(g.card); P.look = eye; caption(g.name, '\u2026', 8);
       g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'Someone ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ' says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; if (alive && d.action === 'follow_visitor') return comeAlong(g); }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
   /* invited along: what he has is put down, he gets up from the table, and from there he is the visitor's company; his cup or plate stays where it is, and so does his seat, until he is back */
+  /* a guest he took on earlier is at their post now, not at this table (one taken on just now finishes their coffee here first) */
+  for (const g of guests) g.works = team.has(g.name);
   async function comeAlong(g) { const P = g.P, e = eats[guests.indexOf(g)]; if (g.out || life.company.has(g.id)) return; g.out = true; e.pin(0, 0); e.tick(0.016); P.drop('R'); P.drop('L'); P.look = eye; await P.wait(0.3); P.seated = false; if (P.has('Stand up')) await P.once('Stand up'); if (!alive) return;
     const w = host.localToWorld(new V(P.pos.x, P.pos.y, P.pos.z)), seatW = host.localToWorld(new V(g.at[0] + Math.sin(g.at[2]) * 1.3, fy, g.at[1] + Math.cos(g.at[2]) * 1.3)); g.m && g.m.forget && g.m.forget();
     await life.company.take({ id: g.id, name: g.name, model: g.model, height: g.height, card: Object.assign({}, g.card, { job: 'a guest who was having ' + g.has + ' at the cafe in the Build building (you do not work for the studio)', actions: {}, rule: '' }), at: { x: w.x, y: w.y, z: w.z, th: P.th + hostYaw }, back: () => seatW }); }
-  function guestsOut() { for (const g of guests) { const o = life.company.has(g.id); if (o === !!g.gone) continue; g.gone = o; g.P.show(!o); const e = eats[guests.indexOf(g)]; if (o) { e.pin(0, 0); } else { g.out = false; seat(g.P, g.at[0], g.at[1], g.at[2]); e.pin(null); } } }
+  function guestsOut() { for (const g of guests) { const o = life.company.has(g.id) || g.works; if (o === !!g.gone) continue; g.gone = o; g.P.show(!o); const e = eats[guests.indexOf(g)]; if (o) { e.pin(0, 0); } else { g.out = false; seat(g.P, g.at[0], g.at[1], g.at[2]); e.pin(null); } } }
   const _gw = new V();
   function guestTalk() { if (!brain.on || !player.on || Math.abs(pl.y - fy) > 0.7) return; for (const g of guests) { if (g.gone || g.out) continue; const P = g.P, x = P.pos.x - Math.sin(P.th) * 0.55, z = P.pos.z - Math.cos(P.th) * 0.55, d = Math.hypot(x - pl.x + (player.seated ? Math.sin(player.th - hostYaw) * 0.55 : 0), z - pl.z + (player.seated ? Math.cos(player.th - hostYaw) * 0.55 : 0)); if (d > 2.4) continue; host.localToWorld(_gw.set(x, fy, z)); bar.offer(g.who, d + 0.2, _gw.x, _gw.z); } }
 

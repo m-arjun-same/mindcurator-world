@@ -11,6 +11,8 @@ export { mouthfuls };
 import { createVoice } from './voice.js';
 import { createCrowd } from './crowd.js';
 import { createCompany } from './company.js';
+import { createStaff } from './staff.js';
+import { team } from '../team.js';
 
 const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
@@ -99,9 +101,9 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
   }
 
-  let crowd = null, company = null;
+  let crowd = null, company = null, staff = null, staffT = 0;
   const api = {
-    people, voice, player, get crowd() { return crowd; },
+    people, voice, player, get crowd() { return crowd; }, get staff() { return staff; },
     /* whoever is out with him just now (js/npc/company.js) */
     get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day })); },
     update(dt) {
@@ -120,6 +122,8 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       }
       if (scene && scene.live) scene.live.tick(dt);
       if (company) company.update(dt);
+      /* the people he has taken on, at their posts (js/npc/staff.js) */
+      if (FULL) { if (!staff) { staff = createStaff(env, { life: api, people, player, places: ctx.places, solids: ctx.solids, day: ctx.day }); team.where = (m) => staff.where(m); } staff.update(dt); staffT += dt; if (staffT > 2) { staffT = 0; team.redraw(); } }
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
       if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }

@@ -255,7 +255,7 @@ export function mind(card) {
       const brief = { role: 'user', content: JSON.stringify({ happening: perception.happening }) };
       let say = str(o.say, 360); if (say) { for (const k of spots) if (k.includes('_') && say.includes(k)) say = say.split(k).join(k.replace(/_/g, ' ')); const parts = say.match(/[^.!?]+[.!?]*/g) || [say]; say = parts.slice(0, 3).join('').trim(); }
       const a = str(o.action, 40), tg = str(o.target, 40), g = str(o.gesture, 30), f = str(o.face, 40);
-      let took = false; if (a === 'accept_job' && !staff) { took = team.hire(card.name, card.job.replace(/\s*\(you do not work for the studio\)/, '').replace(/^(a|an|the) /, '')); }
+      let took = false; if (a === 'accept_job' && !staff) { took = team.hire(card.name, card.job.replace(/\s*\(you do not work for the studio\)/, '').replace(/,? ?(walking in the street|at the long table)/, '').replace(/^(a|an|the) /, ''), card.body); }
       const d = { thought: str(o.thought, 200) || '', say, action: a && a !== 'accept_job' && acts.includes(a) ? a : null, hired: took, target: tg && spots.includes(tg) ? tg : null, gesture: g && gest.includes(g) ? g : null, face: f && (f === 'visitor' || spots.includes(f)) ? f : null };
       hist.push(brief, { role: 'assistant', content: JSON.stringify({ say: d.say, action: d.action, target: d.target }) }); while (hist.length > 8) hist.splice(0, 2); return d;
     },
