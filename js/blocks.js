@@ -6,17 +6,20 @@ import { SITE } from './city.js';
 import { boxM } from './kit.js';
 import { solids } from './solids.js';
 import { ledScreen } from './led.js';
+import { HOMES } from './npc/days.js';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 /* every block's footprint, for whoever lays ground between them (js/street.js) */
 export const cityLots = [];
+/* the one lot of the first row that is not offices: where people live (js/flats.js builds it). { x, z, w, d, face } */
+export let resLot = null;
 
 export function buildBlocks(env, g, mats, KERB) {
   const S = SITE;
   const M = mats;
-  const P = {}; const box = (k, w, h, d, x, y, z) => { const b = boxM(w, h, d); b.translate(x, y, z); (P[k] || (P[k] = [])).push(b); };
+  const P = {}; let skip = false; const box = (k, w, h, d, x, y, z) => { if (skip) return; const b = boxM(w, h, d); b.translate(x, y, z); (P[k] || (P[k] = [])).push(b); };
   /* walk the outline of a w x d rectangle; cb(dx, dz, alongX) */
   const perim = (w, d, step, cb) => {
     const nx = Math.max(1, Math.round(w / step)), nz = Math.max(1, Math.round(d / step));
@@ -32,6 +35,9 @@ export function buildBlocks(env, g, mats, KERB) {
   for (let i = 0; i < 46; i++) { const an = R() * Math.PI * 2, rr = 360 + R() * 520, x = Math.cos(an) * rr, z = Math.sin(an) * rr; if (Math.abs(x) < 60 && z < 0 && z > -300) continue; lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
   const kept = [];
   for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
+
+  /* across the road from the Build building: the block of flats stands on this lot instead of an office block */
+  if (HOMES) { let best = null, bd = 1e9; for (const l of kept) { if (l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - 78, l.z - 30); if (d < bd) { bd = d; best = l; } } resLot = best; if (best) best.res = true; }
 
   /* the city behind the first row: a second row of blocks beyond the back lanes (js/street.js), then a loose scatter out to the
      far towers, so no view from a street or a terrace ends on open ground. Plain massing only (the far kind), its own dice so
@@ -51,6 +57,7 @@ export function buildBlocks(env, g, mats, KERB) {
   const BH = 5.4;
   let bill = null;
   kept.forEach((l, n) => {
+    skip = !!l.res;   /* (the dice are still thrown for it, so every other block stays as it was) */
     let t = Math.floor(R() * 6); const x = l.x, z = l.z, y0 = KERB, yb = y0 + BH;
     let floors = l.mid ? l.mid : l.far ? 14 + Math.floor(R() * 22) : Math.max(4, Math.round(4 + (l.dist / 320) * 9 + R() * 5));
     if (t === 3 && (l.far || floors > 8)) t = 0;
@@ -59,11 +66,11 @@ export function buildBlocks(env, g, mats, KERB) {
     if (dLm < 170 && t === 5) t = 1; if (l.mid && dLm < 112) floors = Math.min(floors, 5 + (n % 3)); else if (l.mid && dLm < 140) floors = Math.min(floors, 9 + (n % 3));
     const fh = [3.9, 3.6, 4.1, 3.6, 3.6, 3.8][t], bay = [1.5, 5.4, 1.35, 0.55, 2.7, 7.6][t];
     const w = Math.round(l.w / 2.7) * 2.7, d = Math.round(l.d / 2.7) * 2.7, H = floors * fh, top = yb + H, near = !l.far;
-    if (near || l.mid) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
+    if ((near || l.mid) && !skip) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
     /* the blocks behind stand on their own kerbed pavement, so what lies between them reads as streets */
     if (l.mid) { box('paving', w + 9, 0.1, d + 9, x, y0 + 0.05, z); box('granite', w + 9.5, 0.08, d + 9.5, x, y0 + 0.03, z); }
     const fine = l.row && !(env.q && env.q.tier === 0);
-    if (near && Math.hypot(x, z) < 85 && z > 0 && H > 20 && (!bill || H > bill.H)) bill = { x, z, w, d, H, yb };
+    if (near && !skip && Math.hypot(x, z) < 85 && z > 0 && H > 20 && (!bill || H > bill.H)) bill = { x, z, w, d, H, yb };
 
     /* street level: a recessed glass lobby behind columns, a canopy over the door */
     const colK = t === 5 ? 'dark' : t === 4 ? 'tiles' : t === 0 || t === 2 ? 'granite' : 'wall';
@@ -102,7 +109,7 @@ export function buildBlocks(env, g, mats, KERB) {
     if (near) { const pw = Math.min(w - 5, 6 + R() * 8), pd = Math.min(d - 5, 5 + R() * 5); box('plate', pw, 2.8, pd, x + (R() - 0.5) * (w - pw - 3), top + 1.4 + (t === 0 || t === 2 ? 1.1 : 1.5), z + (R() - 0.5) * (d - pd - 3)); }
     else if (R() < 0.5) box(t === 0 || t === 2 ? 'dark' : 'wall', w * 0.5, 6 + R() * 8, d * 0.5, x, top + 4, z);
   });
-  billboard();
+  skip = false; billboard();
 
   for (const k in P) { if (!P[k].length) continue; const m = new THREE.Mesh(merge(P[k]), M[k]); m.castShadow = k !== 'lobby'; m.receiveShadow = true; g.add(m); }
   return M;

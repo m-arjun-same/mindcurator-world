@@ -17,6 +17,7 @@ import { createLife } from './npc/life.js';
 import { brain, mountBrains } from './npc/brain.js';
 import { team } from './team.js';
 import { buildHome } from './home.js';
+import { buildFlats } from './flats.js';
 import { createResume } from './resume.js';
 import { createDay } from './daynight.js';
 
@@ -43,7 +44,7 @@ async function boot() {
   await stage(0.6, 'Setting out the landmarks');
   W.env_pending = env.pending;
   /* ?all: every landmark before the start, as it used to be */
-  const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager);
+  const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager); await buildFlats(env);
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');
   const car = buildCar(env); env.scene.add(car.group);

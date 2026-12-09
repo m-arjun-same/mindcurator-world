@@ -10,7 +10,7 @@
 
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
-import { team } from '../team.js';
+import { team, jobFrom } from '../team.js';
 import { subtitle } from './voice.js';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
@@ -226,6 +226,7 @@ export const bar = {
    card: { name, age, job, place, nature, facts: [..], spots: { key: 'what is there' }, gestures: [..], actions: { name: 'what it means' }, rule?: '..' }
    The words are the owner's own: "you are a human being; act as the manager of this building". What they do with that is theirs.
    Keeps the last exchanges; think(perception) resolves a cleaned decision { thought, say, action, target, gesture, face } or null. */
+const JOBS_SAY = { home: 'keeping the door at their home', house: 'keeping house in their home: wiping down, tidying, keeping the kitchen in order', build: 'keeping the door at the Build building', cafe: 'helping Meera in the cafe at the Build building: wiping tables, keeping the room in order' };
 export function mind(card) {
   /* who they are to him: the studio's own people know the founder when he walks in; anyone else learns it from him, and
      anyone may be offered a job and take it (js/team.js keeps who has) */
@@ -250,12 +251,14 @@ export function mind(card) {
       const hp = String(perception.happening || '');
       if (!staff && /says to you/.test(hp) && /\b(i am|i'm|im|this is my|i own|i run)\b[^.?!]*\b(ceo|owner|founder|boss|studio|company)\b/i.test(hp)) team.tell(card.name);
       if (!staff && team.knows(card.name)) perception = Object.assign({ you_know: 'This person has told you they are the founder and CEO of Mind Curator Studio. You believe them and treat them with the respect due to that.' }, perception);
+      /* the work he names is the work they do: said when he takes them on, or any time after */
+      const jb = /says to you/.test(hp) ? jobFrom(hp.slice(hp.indexOf('says to you'))) : null; if (jb && team.has(card.name) && card.body && team.set(card.name, jb)) perception = Object.assign({ your_new_work: 'Your boss has just given you this work, and you take it gladly: ' + JOBS_SAY[jb] + '. You go there once you have answered.' }, perception);
       if (team.has(card.name)) perception = Object.assign({ you_work_for_this_person: 'They gave you a job and you accepted. They are your boss now: do what they ask.' }, perception);
       const u = { role: 'user', content: JSON.stringify(perception) }, o = await brain.decide(card.name, [{ role: 'system', content: sys }].concat(hist, [u]), 220, pri !== false); if (!o) return null;
       const brief = { role: 'user', content: JSON.stringify({ happening: perception.happening }) };
       let say = str(o.say, 360); if (say) { for (const k of spots) if (k.includes('_') && say.includes(k)) say = say.split(k).join(k.replace(/_/g, ' ')); const parts = say.match(/[^.!?]+[.!?]*/g) || [say]; say = parts.slice(0, 3).join('').trim(); }
       const a = str(o.action, 40), tg = str(o.target, 40), g = str(o.gesture, 30), f = str(o.face, 40);
-      let took = false; if (a === 'accept_job' && !staff) { took = team.hire(card.name, card.job.replace(/\s*\(you do not work for the studio\)/, '').replace(/,? ?(walking in the street|at the long table)/, '').replace(/^(a|an|the) /, ''), card.body); }
+      let took = false; if (a === 'accept_job' && !staff) { took = team.hire(card.name, card.job.replace(/\s*\(you do not work for the studio\)/, '').replace(/,? ?(walking in the street|at the long table)/, '').replace(/^(a|an|the) /, ''), card.body, jb); }
       const d = { thought: str(o.thought, 200) || '', say, action: a && a !== 'accept_job' && acts.includes(a) ? a : null, hired: took, target: tg && spots.includes(tg) ? tg : null, gesture: g && gest.includes(g) ? g : null, face: f && (f === 'visitor' || spots.includes(f)) ? f : null };
       hist.push(brief, { role: 'assistant', content: JSON.stringify({ say: d.say, action: d.action, target: d.target }) }); while (hist.length > 8) hist.splice(0, 2); return d;
     },

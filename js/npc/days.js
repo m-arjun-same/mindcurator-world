@@ -1,0 +1,38 @@
+/* Mind Curator World — everyone's day. Who lives in which flat of the Residences (js/flats.js), and where each of them is
+   at any hour of the city's clock: asleep, at home, on the way, at work or out. Every place that shows a person asks here
+   before it does, so nobody is at a desk at midnight or in two places at once, and anyone asked where they live or what
+   they are doing answers from the same facts.
+   Hours are the city's (0..24). way: how long the walk between home and the place takes on the clock. */
+const H = (h) => { const m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+/* flat number -> who lives there. out: the hours they are away [from, to, where they are, what they do there] */
+export const FLATS = {
+  1: { name: 'Vikram', model: 'manager-m', height: 1.78, age: 41, job: 'manager of the Build building of Mind Curator Studio', wake: 6.25, sleep: 22.75, out: [[8, 18, 'build', 'at work in the Build building, by the door']] },
+  2: { name: 'Meera', model: 'cafe-worker-woman-26', woman: true, height: 1.64, age: 26, job: 'you run the cafe counter in the Build building of Mind Curator Studio', wake: 6, sleep: 22.5, out: [[7.5, 18.25, 'build', 'at work behind the cafe counter in the Build building']] },
+  3: { name: 'Kabir', model: 'street-man-33', height: 1.76, age: 33, job: 'a designer who works for himself, mostly from home (you do not work for the studio)', wake: 7.5, sleep: 23.5, out: [[10, 12.5, 'build', 'having a coffee at the cafe in the Build building'], [15, 17.5, 'build', 'having a coffee at the cafe in the Build building']] },
+  4: { name: 'Mr Iyer', model: 'street-man-68', height: 1.7, age: 68, job: 'a retired teacher (you do not work for the studio)', wake: 5.5, sleep: 21.5, out: [[9, 11.5, 'build', 'having a late breakfast at the cafe in the Build building'], [16, 18, 'build', 'having a burger at the cafe in the Build building']] }
+};
+const BY = {}; for (const n in FLATS) { FLATS[n].flat = +n; BY[FLATS[n].name] = FLATS[n]; }
+const WAY = 0.75;
+/* the homes are not opened to everyone yet: the page asks for them with ?flats */
+export const HOMES = typeof location !== 'undefined' && /[?&]flats\b/.test(location.search);
+const hour = () => (typeof window !== 'undefined' && window.MCW && MCW.day ? MCW.day.hour : 12);
+const within = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
+
+export const days = {
+  FLATS, who: (name) => BY[name] || null,
+  /* 'asleep' | 'home' | 'out' (o: which outing) | 'going' (on the way there) | 'coming' (on the way home); anyone not listed is where their place puts them */
+  at(name, h = hour()) { const p = BY[name]; if (!p) return { s: 'out', o: null };
+    for (const o of p.out) { if (within(h, o[0], o[1])) return { s: 'out', o }; if (within(h, o[0] - WAY, o[0])) return { s: 'going', o, k: (h - (o[0] - WAY)) / WAY }; if (within(h, o[1], o[1] + WAY)) return { s: 'coming', o, k: (h - o[1]) / WAY }; }
+    return { s: within(h, p.sleep, p.wake) ? 'asleep' : 'home', o: null }; },
+  state(name, h) { return days.at(name, h).s; },
+  /* is this one at that place just now (and so to be shown there)? Anyone without a day here always is. */
+  there(name, place, h) { const p = BY[name]; if (!p || !HOMES) return true; const a = days.at(name, h); return a.s === 'out' && a.o[2] === place; },
+  /* true things they know about their own day, for whoever asks them */
+  facts(name) { const p = BY[name]; if (!p || !HOMES) return [];
+    return ['You live in flat ' + p.flat + ' at the Residences, the block of flats across the road from the Build building, on the ' + ['ground', 'first', 'second'][Math.floor((p.flat - 1) / 4)] + ' floor. You walk between home and the Build building: it is a few minutes.',
+      'Your day: up at ' + H(p.wake) + '; ' + p.out.map((o) => H(o[0]) + ' to ' + H(o[1]) + ' ' + o[3]).join('; ') + '; otherwise at home; asleep by ' + H(p.sleep) + '.']; },
+  now(name, h = hour()) { const p = BY[name]; if (!p) return null; const a = days.at(name, h);
+    return a.s === 'out' ? 'You are ' + a.o[3] + ' until ' + H(a.o[1]) + ', then you walk home.' : a.s === 'going' ? 'You are walking from home to the Build building.' : a.s === 'coming' ? 'You are walking home from the Build building.' : a.s === 'asleep' ? 'You were asleep at home.' : 'You are at home in your flat' + (p.out.some((o) => o[0] > h) ? '; you go out again at ' + H(p.out.find((o) => o[0] > h)[0] - WAY) + '.' : ' for the rest of the day.'); }
+};
+if (typeof window !== 'undefined') window.MCWdays = days;

@@ -12,9 +12,10 @@ import { createVoice } from './voice.js';
 import { createCrowd } from './crowd.js';
 import { createCompany } from './company.js';
 import { createStaff } from './staff.js';
+import { createCommute } from './commute.js';
 import { team } from '../team.js';
 
-const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1 };
+const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1, flats: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
 export const FULL = !/[?&]life=min/.test(location.search);
 const V = THREE.Vector3, UP = new V(0, 1, 0); const _look = new V();
@@ -101,11 +102,11 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
   }
 
-  let crowd = null, company = null, staff = null, staffT = 0;
+  let crowd = null, company = null, staff = null, staffT = 0, commute = null;
   const api = {
-    people, voice, player, get crowd() { return crowd; }, get staff() { return staff; },
+    people, voice, player, get crowd() { return crowd; }, get commute() { return commute; }, get staff() { return staff; },
     /* whoever is out with him just now (js/npc/company.js) */
-    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day })); },
+    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch })); },
     update(dt) {
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
       if (f.active) player.w.set(f.st.x, f.st.y, f.st.z); else player.w.set(ctx.drive.st.x, 0, ctx.drive.st.z);
@@ -117,20 +118,22 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); { const sb = document.getElementById('mcw-sub'); if (sb) sb.textContent = ''; }   /* and the words themselves go, so nothing of the last place can show in the next */ }
       if (want && !scene) {
         const s = scene = { place: want, it: want.it, id: want.id, live: null, dead: false };
-        Promise.all([import('./at/' + want.id + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })
+        Promise.all([import('./at/' + want.id + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' || want.id === 'flats' ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })
           .then((live) => { if (!live) return; if (s.dead) { live.dispose(); return; } s.live = live; }).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('life: ' + (e && e.message || e)); } });
       }
       if (scene && scene.live) scene.live.tick(dt);
       if (company) company.update(dt);
       /* the people he has taken on, at their posts (js/npc/staff.js) */
       if (FULL) { if (!staff) { staff = createStaff(env, { life: api, people, player, places: ctx.places, solids: ctx.solids, day: ctx.day }); team.where = (m) => staff.where(m); } staff.update(dt); staffT += dt; if (staffT > 2) { staffT = 0; team.redraw(); } }
+      /* whoever is walking between home and work just now (js/npc/commute.js) */
+      if (FULL && !ctx.places.building) { if (!commute) commute = createCommute(env, { people, player, places: ctx.places, solids: ctx.solids, life: api }); commute.update(dt); }
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
       if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
       bar.tick();
     },
-    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, get carry() { return carry; }, give, takeBack,
+    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, get carry() { return carry; }, give, takeBack,
     /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */
     table(kind) { const f = ctx.foot; if (!f.active || f.mode !== 'sat') return null; const tb = tableAhead(), th = f.st.th, b = player.w, fx = Math.sin(th), fz = Math.cos(th), rx = -Math.cos(th), rz = Math.sin(th);
       return kind === 'coffee' ? { tab: tb.tab, x: b.x + rx * 0.25 + fx * tb.fwd, z: b.z + rz * 0.25 + fz * tb.fwd } : { tab: tb.tab, x: b.x - fx * 0.06, z: b.z - fz * 0.06 }; },
