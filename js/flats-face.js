@@ -51,7 +51,7 @@ function bells(env, names) { const [c, g] = cv(320, 560);
   g.fillStyle = '#16181b'; g.beginPath(); g.arc(160, 44, 17, 0, 7); g.fill(); g.fillStyle = '#39424c'; g.beginPath(); g.arc(160, 44, 8, 0, 7); g.fill();
   g.fillStyle = '#2a2d31'; for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(112 + i * 16, 82 + j * 12, 3, 0, 7); g.fill(); }
   g.font = '600 19px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textBaseline = 'middle';
-  for (let i = 0; i < 12; i++) { const y = 130 + i * 34; g.fillStyle = '#f3ecd9'; g.fillRect(64, y, 196, 26); g.fillStyle = '#2b2d30'; g.textAlign = 'left'; g.fillText((i + 1) + '  ' + (names[i + 1] || ''), 72, y + 14, 180);
+  for (let i = 0; i < 12; i++) { const y = 130 + i * 34; g.fillStyle = '#f3ecd9'; g.fillRect(64, y, 196, 26); g.fillStyle = '#2b2d30'; g.textAlign = 'left'; g.fillText(names[i + 1] || '', 72, y + 14, 180);   /* the number stands once, to the left of the plate */
     g.fillStyle = '#d8dbdd'; g.beginPath(); g.arc(288, y + 13, 11, 0, 7); g.fill(); g.strokeStyle = '#6b7075'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#5b6065'; g.textAlign = 'center'; g.fillText(String(i + 1), 34, y + 14); }
   const t = tex(env, c), m = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.47), new THREE.MeshStandardMaterial({ map: t, metalness: 0.55, roughness: 0.42, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.1 }));
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.03), new THREE.MeshStandardMaterial({ color: 0x7c8186, metalness: 0.9, roughness: 0.4 })); b.position.z = -0.017; m.add(b); m.userData.ghost = b.userData.ghost = true; return m; }
@@ -63,7 +63,7 @@ function fan(env) { const [c, g] = cv(256, 176); g.fillStyle = '#dcd9d0'; g.fill
   g.fillStyle = '#c4c1b8'; g.beginPath(); g.arc(104, 82, 12, 0, 7); g.fill(); g.fillStyle = '#b4b1a8'; for (let i = 0; i < 9; i++) g.fillRect(190, 26 + i * 13, 48, 5);
   return tex(env, c); }
 
-export function faceMats(env, M0) { const std = (o) => new THREE.MeshStandardMaterial(o);
+export function faceMats(env, M0, look = 0) { const std = (o) => new THREE.MeshStandardMaterial(o);
   const tints = [0xe9e2d2, 0xd9c7a6, 0xb8c2b0, 0xc9a48a, 0xaab4bf, 0xe4dccb, 0xd6cfc2];
   const set = [[0, 0], [1, 1], [2, 5], [1, 2], [3, 3], [0, 6], [2, 4], [1, 4], [3, 0]], cur = [], lits = [];
   const pair = (kind, tint, seed) => { const [c, e] = behind(kind, tint, seed), map = tex(env, c), em = tex(env, e);
@@ -73,8 +73,8 @@ export function faceMats(env, M0) { const std = (o) => new THREE.MeshStandardMat
   const lantern = std({ color: 0xfff1d8, emissive: 0xffc77e, emissiveIntensity: 0.25, roughness: 0.4 });
   const pool = new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: (() => { const [c, g] = cv(128, 128), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })() });
   const mats = {
-    render: std({ map: stucco(env), color: 0xffffff, roughness: 0.94 }),
-    trim: (() => { const m = M0.limestone.clone(); m.color.set(0xf6eedd); return m; })(),
+    render: std({ map: stucco(env), color: look ? 0xe4d6c0 : 0xffffff, roughness: 0.94 }),
+    trim: (() => { const m = M0.limestone.clone(); m.color.set(look ? 0xd9cdb8 : 0xf6eedd); return m; })(),
     streak: std({ map: streak(env), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     soffit: (() => { const m = M0.oak.clone(); m.color.set(0xe2c9a4); return m; })(),
     acu: std({ color: 0xdcd9d0, roughness: 0.55, metalness: 0.1 }), acf: std({ map: fan(env), roughness: 0.6, metalness: 0.1 }),

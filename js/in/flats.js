@@ -6,19 +6,19 @@
 import * as THREE from 'three';
 import { kit, plaque } from '../kit.js';
 import { furniture, fittings, roomMats, settle, room } from '../inkit.js';
-import { B, level, flatAt, toB, FL } from '../flats.js';
+import { B, level, flatAt, toB, BLOCKS } from '../flats.js';
 import { gymMats, buildGym } from './gym.js';
-import { FLATS } from '../npc/days.js';
 import { solids } from '../solids.js';
 
 /* the one plan */
 export const T = { W: B.X - B.C, D: B.Z - B.K, door: [2.15, 3.25], part: 5.0, bath: 1.9,
   inDoor: [2.7, 0.75], outDoor: [2.7, -0.5], stand: [2.5, 1.5],
-  table: [2.6, 3.9], seatA: [1.98, 3.9, 1, 0], seatB: [3.22, 3.9, -1, 0], cook: [1.05, 3.4, -1, 0], sink: [1.05, 2.2, -1, 0], top: 0.92,
+  table: [1.8, 3.95], seatA: [1.22, 3.95, 1, 0], seatB: [2.38, 3.95, -1, 0],   /* the table stands clear of the balcony door */ cook: [1.05, 3.4, -1, 0], sink: [1.05, 2.2, -1, 0], top: 0.92,
   sofa: [4.45, 1.9], sofaSeat: [4.43, 2.25, -1, 0], guest: [4.43, 1.55, -1, 0],
   bed: { u: 7.1, v: 3.7, top: 0.52, head: [1, 0] }, bedDoor: [5.0, 4.25] };
 
 export default async function ({ env, M: M0 }, host) {
+  const D = BLOCKS[host.userData.blk || 0], FL = D.FL, FLATS = D.FLATS;
   const G = new THREE.Group(), seats = [], PI = Math.PI, { X, Z, C, K: KC, N, S } = B, TH = B.T;
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => Object.assign(gymMats({ std }), {
     wallP: std({ color: 0xefe6d6, roughness: 0.96, emissive: 0xefe6d6, emissiveIntensity: 0.22 }), wallC: std({ color: 0xe3ddd0, roughness: 0.96, emissive: 0xe3ddd0, emissiveIntensity: 0.2 }), ceil: std({ color: 0x2a2926, roughness: 1, emissive: 0xe9e3d6, emissiveIntensity: 0.9 }),
@@ -67,7 +67,7 @@ export default async function ({ env, M: M0 }, host) {
     bx('cabL', 0.34, 0.68, 3.3, 0.23, 1.82, 2.85); for (let i = 1; i < 6; i++) bx('gap', 0.008, 0.66, 0.008, 0.402, 1.82, 1.2 + i * 0.55); bx('inox', 0.5, 0.05, 0.58, 0.31, 1.5, 3.4);
     bx('tileW', 0.012, 0.52, 3.3, 0.068, 1.2, 2.85); cy('cup', 0.04, 0.032, 0.085, 0.3, T.top + 0.043, 4.2); cy('inox', 0.075, 0.075, 0.19, 0.3, T.top + 0.095, 3.95, 18);
     /* a table for two by the window, a sofa and a low table */
-    { const p = P(T.table[0], T.table[1]); F.table(p[0], fy, p[1], 0.8, 0.8); for (const s of [T.seatA, T.seatB]) { const q = P(s[0], s[1]); F.seat(q[0], fy, q[1], ang(s[2], s[3])); } L.pendant(p[0], top - 0.02, p[1], top - fy - 1.7, 0.18); L.pool(p[0], fy + 0.75, p[1], 1.2, 1.2); }
+    { const p = P(T.table[0], T.table[1]); F.table(p[0], fy, p[1], 0.7, 0.7); for (const s of [T.seatA, T.seatB]) { const q = P(s[0], s[1]); F.seat(q[0], fy, q[1], ang(s[2], s[3])); } L.pendant(p[0], top - 0.02, p[1], top - fy - 1.7, 0.18); L.pool(p[0], fy + 0.75, p[1], 1.2, 1.2); }
     { const p = P(T.sofa[0], T.sofa[1]); F.sofa(p[0], fy, p[1], 1.8, ang(-1, 0)); const q = P(3.45, 1.9); F.low(q[0], fy, q[1], 0.5, 1.0); const r = P(3.55, 1.9); K.box('rugL', 2.3, 0.012, 2.4, r[0], fy + 0.02, r[1]); L.books(q[0], fy + 0.385, q[1] + 0.2, 2, n); }
     /* the bedroom: a bed against the end wall, a wardrobe, a small table by the bed */
     { const b = T.bed; bx('ward', 2.02, 0.26, 1.54, b.u, 0.15, b.v); rb('sheet', 1.98, 0.2, 1.5, b.u, 0.38, b.v, 0.05); rb('duvet', 1.42, 0.1, 1.56, b.u - 0.3, 0.5, b.v, 0.04); for (const s of [-1, 1]) rb('sheet', 0.4, 0.11, 0.62, b.u + 0.72, 0.53, b.v + s * 0.36, 0.05); bx('ward', 0.06, 1.0, 1.6, b.u + 1.03, 0.5, b.v);
@@ -92,14 +92,14 @@ export default async function ({ env, M: M0 }, host) {
       const a = P(T.door[0], 0.06), b = P(T.door[1], 0.06), wa = FL.world(a[0], 0, a[1]), wb = FL.world(b[0], 0, b[1]);
       doors[n] = { n, k: f.k, piv, open: false, e: 0, dir: -f.sx * f.sz, seg: solids.seg(wa.x, wa.z, wb.x, wb.z, 0.1) }; }
   }
-  const gym = buildGym(env, K, G, M);
+  const gym = D.gym ? buildGym(env, K, G, M) : null;
   /* the walls and lamps of the top floor are not in the way of someone on the roof above them */
   { host.updateWorldMatrix(true, false); const cap = host.localToWorld(new THREE.Vector3(0, level(N) - 0.25, 0)).y; for (const m of settle(K, G, /^(lamp|rug|rugL|shade|weave|oakF|tileF|ceil|gMatA|gMatB|gMatC)$/)) if (!/^g[A-Z]/.test(m.userData.k)) m.userData.blockCap = cap; }
   FL.doors = doors;
   const it = room(G, seats, own, L, {
     doors, gym,
-    tick(dt, who, onFoot) { gym.tick(dt); const fl = (who.y || 0) - 0.15 > level(N - 1) + 1.5 ? -1 /* on the roof: no flat's door is in his way */ : Math.max(0, Math.min(N - 1, Math.round(((who.y || 0) - 0.15 - B.F) / S)));
+    tick(dt, who, onFoot) { if (gym) gym.tick(dt); const fl = (who.y || 0) - 0.15 > level(N - 1) + 1.5 ? -1 /* on the roof: no flat's door is in his way */ : Math.max(0, Math.min(N - 1, Math.round(((who.y || 0) - 0.15 - B.F) / S)));
       for (const n in doors) { const d = doors[n]; d.e += ((d.open ? 1 : 0) - d.e) * Math.min(1, dt * 4); const e = d.e * d.e * (3 - 2 * d.e); d.piv.rotation.y = d.dir * e * 1.45; d.seg.off = !onFoot || d.k !== fl || d.e > 0.6; } } });
-  const disp = it.dispose; it.dispose = () => { solids.remove(Object.values(doors).map((d) => d.seg)); FL.doors = {}; gym.dispose(); disp(); };
+  const disp = it.dispose; it.dispose = () => { solids.remove(Object.values(doors).map((d) => d.seg)); FL.doors = {}; if (gym) gym.dispose(); disp(); };
   return it;
 }

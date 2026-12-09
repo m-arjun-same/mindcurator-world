@@ -6,15 +6,16 @@
 import * as THREE from 'three';
 import { CANCEL } from '../people.js';
 import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js';
-import { B, level, flatAt, toB } from '../../flats.js';
+import { B, level, flatAt, toB, BLOCKS } from '../../flats.js';
 import { gymLife } from './gym.js';
 import { T } from '../../in/flats.js';
-import { days, FLATS } from '../days.js';
+import { days } from '../days.js';
 import { team } from '../../team.js';
 
 const V = THREE.Vector3, PI = Math.PI;
 
 export default async function ({ env, host, place, people, player, life, day, foot }) {
+  const D = BLOCKS[host.userData.blk || 0], FLATS = D.FLATS;
   const G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const pl = new V(), eye = new V(), _w = new V(); let alive = true, t = 0, scan = 0, fl = 0, msg = 0;
   const R = {};   /* flat number -> { n, f, who, P, st, door, ... } */
@@ -23,11 +24,11 @@ export default async function ({ env, host, place, people, player, life, day, fo
   const run = (f) => f().catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('flats life: ' + (e && e.message || e)); } });
   const away = (name) => team.has(name) || (life.company.who && life.company.who.name === name);
 
-  const gym = gymLife({ host, G, place, people, player, life, day, foot, run, alive: () => alive, cardOf: (n) => (R[n] ? R[n].card : null) });
+  const gym = !D.gym ? { tick() {}, hint: () => '', alts: () => [], act: () => false, busy: false, dbg: {}, dispose() {} } : gymLife({ host, G, place, people, player, life, day, foot, run, alive: () => alive, cardOf: (n) => (R[n] ? R[n].card : null) });
 
   function make(n) { const who = FLATS[n], f = flatAt(n), fy = level(f.k), r = R[n] = { n, f, fy, who, P: null, st: '', lying: false, open: false, busy: false, knock: false, quit: 0, gen: 0, m: null, dead: false };
     r.at = (u, v) => { const p = toB(f, u, v); return [p[0], fy, p[1]]; }; r.ang = (du, dv) => Math.atan2(f.sx * du, f.sz * dv);
-    r.card = { body: { model: who.model, woman: !!who.woman, height: who.height, tint: null, age: who.age }, name: who.name, age: who.age, job: who.job, place: 'home in your own flat, number ' + n + ' at the Residences, the block of flats across the road from the Build building',
+    r.card = { body: { model: who.model, woman: !!who.woman, height: who.height, tint: null, age: who.age }, name: who.name, age: who.age, job: who.job, place: 'home in your own flat, number ' + n + ' at ' + (D.blk ? D.name + ', the block of flats near the Residences' : 'the Residences, the block of flats across the road from the Build building'),
       nature: 'You are at home and at ease; a visitor at your door is welcome.', facts: (window.MC && MC.FACTS || []).concat(days.facts(who.name), ['Your flat is one room to live and cook in, a bedroom and a bathroom. Your neighbours on this floor: ' + Object.values(FLATS).filter((x) => x !== who).map((x) => x.name + ' in flat ' + x.flat).join(', ') + '.']),
       spots: {}, gestures: [], actions: { stay: 'carry on as you are' }, rule: 'You have let this person into your home. Answer what they ask about your day and your home truthfully from what is listed here.' };
     r.say = async (text) => { r.P.talking = true; r.P.loop = 'talk'; try { await aloud(who.name, text, !!who.woman); } finally { if (r.P) { r.P.talking = false; r.P.loop = r.P.seated ? 'sit' : 'idle'; } } };
@@ -47,7 +48,7 @@ export default async function ({ env, host, place, people, player, life, day, fo
     while (alive && !r.dead && g === r.gen) {
       if (r.st === 'asleep') { if (!r.lying) { if (P.seated) await stand(r); await P.go([r.at(2.9, 2.9), r.at(3.9, 3.2), r.at(4.6, 4.25), r.at(5.6, 4.25), r.at(T.bed.u - 1.4, T.bed.v)]); lie(r, true); } await P.wait(4); continue; }
       if (r.lying) await stand(r);
-      if (i === 0) { await sit(r, T.seatA, [HUB, [1.98, 3.3]]); P.look = null; await P.wait(26 + (r.n % 3) * 7); await stand(r); }
+      if (i === 0) { await sit(r, T.seatA, [HUB, [1.22, 3.3]]); P.look = null; await P.wait(26 + (r.n % 3) * 7); await stand(r); }
       else if (i === 1) { await P.go([r.at(HUB[0], HUB[1]), r.at(T.cook[0], T.cook[1])]); await P.turn(r.ang(-1, 0)); const c = r.at(0.4, T.cook[1]); let k = 0;
         await P.until(() => { k += 0.016; P.reach('R', c[0] + Math.sin(k * 2.2) * 0.1, r.fy + T.top + 0.16, c[2] + Math.cos(k * 2.2) * 0.12); return false; }, 12); P.drop('R'); await P.wait(0.6); await P.go([r.at(HUB[0], HUB[1])]); }
       else { await sit(r, T.sofaSeat, [HUB, [3.9, 2.9], [4.0, 2.25]]); await P.wait(30 + (r.n % 2) * 9); await stand(r); }

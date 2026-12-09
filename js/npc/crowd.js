@@ -6,6 +6,7 @@
    has begun, not with the page. */
 import * as THREE from 'three';
 import { tags } from './tags.js';
+import { days } from './days.js';
 import { CANCEL, handFrame } from './people.js';
 import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js';
 
@@ -200,7 +201,7 @@ export function createCrowd(env, { life, people, player, solids, places, drive, 
       clock -= dt; if (clock <= 0) { clock = 0.5; const px = player.w.x, pz = player.w.z;
         for (const W of list) { if (W.busy) continue;
           /* after dark the streets thin out: one in three stays */
-          const late = W.k >= cap();
+          const late = W.k >= cap() || (days.who(nameOf(W)) && days.who(nameOf(W)).out[0][2] === 'street' && days.state(nameOf(W)) !== 'out');   /* ...and whoever of the street has a home (js/npc/days.js) is in it at this hour */
           if (W.chat) continue;
           if (W.P && (W.gone || Math.hypot(W.P.pos.x - px, W.P.pos.z - pz) > (late ? 26 : FAR))) drop(W);
           if (!W.P && !late && !W.away) { add(W); break; } } }

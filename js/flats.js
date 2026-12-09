@@ -9,8 +9,8 @@ import { kit, materials, plaque, bench, bikeRack, V } from './kit.js';
 import { faceMats } from './flats-face.js';
 import { furniture, swingDoors } from './inkit.js';
 import { places, plotBox } from './places.js';
-import { resLot } from './blocks.js';
-import { days, FLATS } from './npc/days.js';
+import { resLot, resLot2 } from './blocks.js';
+import { days, FLATS as ALL } from './npc/days.js';
 
 /* the block: half width, half depth, wall, the hall's half width, the corridor's half width, floors, storey */
 export const B = { X: 10, Z: 6, T: 0.24, C: 1.6, K: 0.9, N: 3, S: 3.0, F: 0.2 };
@@ -23,19 +23,26 @@ export const GY = { x0: 2.7, x1: 9.3, z0: -5.1, z1: 5.1, y: ROOF + 0.03, h: 2.72
 export const flatAt = (n) => { const i = (n - 1) % 4; return { k: Math.floor((n - 1) / 4), sx: i % 2 ? 1 : -1, sz: i < 2 ? 1 : -1 }; };
 export const toB = (f, u, v) => [f.sx * (B.C + u), f.sz * (B.K + v)];
 export const DOOR_U = [2.0, 3.3];
-export const FL = { doors: [], world: null };
+/* the blocks: each has its own doors and its own twelve tenants (flat 1..12 of the block is ALL[off + n] of js/npc/days.js).
+   The first has the gym on its roof; the second is built of red brick with a pale top storey, so the two are not twins. */
+export const FLS = [{ doors: [], world: null }, { doors: [], world: null }];
+export const FL = FLS[0];
+const slice = (off) => { const o = {}; for (let n = 1; n <= 12; n++) if (ALL[n + off]) o[n] = ALL[n + off]; return o; };
+export const BLOCKS = [{ blk: 0, id: 'flats', name: 'The Residences', gym: true, FL: FLS[0], FLATS: slice(0), look: 0 }, { blk: 1, id: 'flats2', name: 'Curator Court', gym: false, FL: FLS[1], FLATS: slice(12), look: 1 }];
 
-export async function buildFlats(env) {
-  const lot = resLot; if (!lot) return null;
+export async function buildFlats(env) { const a = await buildBlock(env, BLOCKS[0], resLot); if (a && resLot2) await buildBlock(env, BLOCKS[1], resLot2); return a; }
+async function buildBlock(env, D, lot) {
+  if (!lot) return null; const FL = D.FL, FLATS = D.FLATS; D.lot = lot;
   const M0 = materials(env), std = (o) => new THREE.MeshStandardMaterial(o);
-  const FACE = faceMats(env, M0);
+  const FACE = faceMats(env, M0, D.look);
   const M = Object.assign({}, M0, FACE.mats, {
     sill: FACE.mats.trim, frame: std({ color: 0x2a2c30, roughness: 0.5, metalness: 0.55 }),
     pane: std({ color: 0x9fb4be, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.34, envMapIntensity: 1.7, depthWrite: false }),
     slabC: std({ color: 0xb9b6ae, roughness: 0.9 }), rubber: std({ color: 0x2b2d30, roughness: 0.95 }), gymC: std({ color: 0xe9e6de, roughness: 0.95, emissive: 0xe9e6de, emissiveIntensity: 0.18 }), roofT: std({ color: 0x3a3c40, roughness: 0.9 }), cope: std({ color: 0x34363a, roughness: 0.6, metalness: 0.4 }),
     doorW: (() => { const m = M0.oak.clone(); m.color.set(0x6f4a2c); return m; })(), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 }), rail: std({ color: 0x2a2c30, roughness: 0.5, metalness: 0.6 }) });
+  if (D.look) { M.brick = M0.brick.clone(); M.brick.color.set(0xb06a4c); }
   const rot = Math.atan2(lot.face[0], lot.face[1]);
-  const G = new THREE.Group(); G.position.set(lot.x, 0.15, lot.z); G.rotation.y = rot; env.scene.add(G);
+  const G = new THREE.Group(); G.userData.blk = D.blk; G.position.set(lot.x, 0.15, lot.z); G.rotation.y = rot; env.scene.add(G);
   const K = kit(M), { X, Z, T, C, N, S } = B, top = level(N) - 0.2, W = 1.6;
   const hw = (Math.abs(lot.face[0]) ? lot.d : lot.w) / 2, hd = (Math.abs(lot.face[0]) ? lot.w : lot.d) / 2;
 
@@ -71,7 +78,7 @@ export async function buildFlats(env) {
     K.box('frame', 0.2, 0.08, 0.14, 0, ROOF + 2.36, zf + 0.06); K.box('lantern', 0.16, 0.05, 0.1, 0, ROOF + 2.31, zf + 0.07);
     K.cyl('lantern', 0.06, 0.06, 0.012, 0, y0 + hh - 0.01 - 0.0, -2.6, 14); }
   /* the terrace: a strip of tiles from the stair-head to the gym; the gym: steel posts and glass on three sides, a solid wall to the back, a flat roof with a deep fascia */
-  { const g = GY, y = ROOF, h = g.h + 0.03, yt = y + h, pw = 0.09, zm = (g.z0 + g.z1) / 2, xm = (g.x0 + g.x1) / 2, D = g.door;
+  if (D.gym) { const g = GY, y = ROOF, h = g.h + 0.03, yt = y + h, pw = 0.09, zm = (g.z0 + g.z1) / 2, xm = (g.x0 + g.x1) / 2, D = g.door;
     K.box('tiles', g.x0 + 1.3, 0.02, 1.9, (g.x0 - 1.3) / 2, y + 0.012, 0.05);
     K.box('rubber', g.x1 - g.x0, 0.03, g.z1 - g.z0, xm, y + 0.015, zm);
     K.box('slabC', g.x1 - g.x0 + 0.9, 0.14, g.z1 - g.z0 + 0.9, xm, yt + 0.07, zm); K.box('cope', g.x1 - g.x0 + 0.96, 0.24, g.z1 - g.z0 + 0.96, xm, yt + 0.2, zm); K.box('gymC', g.x1 - g.x0 - 0.1, 0.02, g.z1 - g.z0 - 0.1, xm, yt - 0.01, zm);
@@ -93,7 +100,7 @@ export async function buildFlats(env) {
   /* a mark on a wall face: ax, at, out as for a wall; a..b along it, from y1 down to y0 */
   const mark = (ax, at, out, a, b, y0, y1) => { const g = new THREE.PlaneGeometry(b - a, y1 - y0); g.rotateY(ax ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2)); const o = at + out * (T / 2 + 0.006); g.translate(ax ? (a + b) / 2 : o, (y0 + y1) / 2, ax ? o : (a + b) / 2); K.add('streak', g); };
   /* a wall along x (ax) at z = at, or along z at x = at; out: which way is outside; holes: [a, b, sill, head, flat, door?] on floor k */
-  const wall = (ax, at, out, a, b, k, holes) => { const y0 = k ? level(k) - 0.3 : B.F - 0.02, y1 = level(k + 1) - 0.3 + (k === N - 1 ? 0.1 : 0), fy = level(k), mat = k ? 'render' : 'brick', IN = -0.065, PR = T / 2 + 0.01;
+  const wall = (ax, at, out, a, b, k, holes) => { const y0 = k ? level(k) - 0.3 : B.F - 0.02, y1 = level(k + 1) - 0.3 + (k === N - 1 ? 0.1 : 0), fy = level(k), mat = (D.look ? k < N - 1 : !k) ? 'brick' : 'render', IN = -0.065, PR = T / 2 + 0.01;
     const put = (kk, p, q, ya, yb, th = T, o = 0) => { if (q - p < 0.01 || yb - ya < 0.01) return; ax ? K.box(kk, q - p, yb - ya, th, (p + q) / 2, (ya + yb) / 2, at + out * o) : K.box(kk, th, yb - ya, q - p, at + out * o, (ya + yb) / 2, (p + q) / 2); };
     let p = a; for (const h of holes.slice().sort((u, v) => u[0] - v[0])) { put(mat, p, h[0], y0, y1); put(mat, h[0], h[1], y0, fy + h[2]); put(mat, h[0], h[1], fy + h[3], y1); p = h[1]; if (h[5]) continue;
       const ya = fy + h[2], yb = fy + h[3], w = h[1] - h[0], n = Math.max(1, Math.round(w / 0.9)), tall = h[2] < 0.3;
@@ -156,22 +163,22 @@ export async function buildFlats(env) {
     for (const s of [-1, 1]) { K.box('frame', 0.14, 0.34, 0.05, s * 1.3, B.F + 1.95, zf + 0.025); K.box('lantern', 0.1, 0.24, 0.07, s * 1.3, B.F + 1.95, zf + 0.085); K.box('frame', 0.16, 0.03, 0.14, s * 1.3, B.F + 2.1, zf + 0.07); }
     const names = {}; for (const n in FLATS) names[n] = FLATS[n].name; const bell = FACE.bells(names); bell.position.set(1.3, B.F + 1.38, zf + 0.04); G.add(bell);
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.4), FACE.pool); pool.rotation.x = -Math.PI / 2; pool.position.set(0, B.F + 0.02, zf + 1.1); pool.userData.ghost = true; pool.renderOrder = 2; G.add(pool); }
-  { const p = plaque(env, 'The Residences', 2.6, 0.42, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.32, Z + 0.02); G.add(p); }
+  { const p = plaque(env, D.name, 2.6, 0.42, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.32, Z + 0.02); G.add(p); }
   K.done(G); G.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.ghost && !(o.material && o.material.transparent); o.receiveShadow = true; } });
 
   /* the front door: one oak leaf that swings in for whoever walks up */
   const piv = new THREE.Group(); piv.position.set(-0.64, B.F, Z - T / 2); piv.userData.ghost = true; G.add(piv);
   { const g = new THREE.BoxGeometry(1.28, 2.22, 0.05); g.translate(0.64, 1.11, 0); const m = new THREE.Mesh(g, M.doorW); m.castShadow = true; piv.add(m); const gl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.3, 0.06), M.pane); gl.position.set(0.64, 1.35, 0); piv.add(gl);
     for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 10), M.pull); q.position.set(1.14, 1.1, s * 0.06); piv.add(q); } }
-  const gdoor = swingDoors(G, { x: GY.x0 + 0.05, y: ROOF + 0.03, z: (GY.door[0] + GY.door[1]) / 2, w: GY.door[1] - GY.door[0], h: 2.1, ry: -Math.PI / 2, frame: M.frame, glass: M.pane, pull: M.pull });
+  const gdoor = !D.gym ? null : swingDoors(G, { x: GY.x0 + 0.05, y: ROOF + 0.03, z: (GY.door[0] + GY.door[1]) / 2, w: GY.door[1] - GY.door[0], h: 2.1, ry: -Math.PI / 2, frame: M.frame, glass: M.pane, pull: M.pull });
   let open = 0; const dc = new THREE.Vector3();
   G.updateWorldMatrix(true, true); FL.world = (x, y, z) => G.localToWorld(new THREE.Vector3(x, y, z)); FL.group = G; FL.rot = rot;
   const curtain = () => { const d = window.MCW && MCW.day, n = d ? Math.min(1, Math.max(0, (d.night - 0.25) * 2.2)) : 0; FACE.night(n);
     for (const w of wins) { const who = w.n ? FLATS[w.n] : null, on = n > 0.05 && (w.n ? !!who && days.state(who.name) === 'home' : true); const m = on ? w.v.lit : w.v.day; if (w.m.material !== m) { w.m.material = m; w.m2.material = m; } } };
   let ct = 0;
-  places.add({ id: 'flats', name: 'The Residences', box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 4.6,
+  places.add({ id: D.id, name: D.name, box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 4.6,
     inner: { host: G, load: () => import('./in/flats.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, M: M0 }, G)) },
     tick: (dt, who, onFoot) => { dc.set(0, 0, Z - T / 2); G.localToWorld(dc); const near = onFoot && Math.hypot(who.x - dc.x, who.z - dc.z) < 2.1 && Math.abs((who.y || 0) - 0.3) < 1.5; open += ((near || FL.hold ? 1 : 0) - open) * Math.min(1, dt * 4.5); piv.rotation.y = -open * open * (3 - 2 * open) * 1.5;
-      gdoor.tick(dt, who, onFoot); ct -= dt; if (ct <= 0) { ct = 1.5; curtain(); } } });
+      if (gdoor) gdoor.tick(dt, who, onFoot); ct -= dt; if (ct <= 0) { ct = 1.5; curtain(); } } });
   return { group: G, look: { x: lot.x, y: 4, z: lot.z } };
 }

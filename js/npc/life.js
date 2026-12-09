@@ -16,7 +16,7 @@ import { createStaff } from './staff.js';
 import { createCommute } from './commute.js';
 import { team } from '../team.js';
 
-const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1, flats: 1 };
+const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1, flats: 1, flats2: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
 export const FULL = !/[?&]life=min/.test(location.search);
 const V = THREE.Vector3, UP = new V(0, 1, 0); const _look = new V();
@@ -120,7 +120,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); { const sb = document.getElementById('mcw-sub'); if (sb) sb.textContent = ''; }   /* and the words themselves go, so nothing of the last place can show in the next */ }
       if (want && !scene) {
         const s = scene = { place: want, it: want.it, id: want.id, live: null, dead: false };
-        Promise.all([import('./at/' + want.id + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' || want.id === 'flats' ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })
+        Promise.all([import('./at/' + (want.id === 'flats2' ? 'flats' : want.id) + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' || /^flats/.test(want.id) ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })
           .then((live) => { if (!live) return; if (s.dead) { live.dispose(); return; } s.live = live; }).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('life: ' + (e && e.message || e)); } });
       }
       if (scene && scene.live) scene.live.tick(dt);
