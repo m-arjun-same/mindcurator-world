@@ -185,6 +185,9 @@ async function buildBlock(env, D, lot) {
   const curtain = () => { const d = window.MCW && MCW.day, n = d ? Math.min(1, Math.max(0, (d.night - 0.25) * 2.2)) : 0; FACE.night(n);
     for (const w of wins) { const who = w.n ? FLATS[w.n] : null, on = n > 0.05 && (w.n ? !!who && days.state(who.name) === 'home' : true); if (on !== w.on) fold(w, on); } };
   let ct = 0;
+  /* the windows are lit for whoever sees the block, from across the street or the other end of town: looked to every two seconds
+     whether or not he is at the door (it used to wait for him to come within the plot) */
+  { let last = 0; env.pre.push(() => { const now = performance.now(); if (now - last < 2000) return; last = now; ct = 1.5; curtain(); }); }
   places.add({ id: D.id, name: D.name, box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 4.6,
     inner: { host: G, load: () => import('./in/flats.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, M: M0 }, G)) },
     tick: (dt, who, onFoot) => { dc.set(0, 0, Z - T / 2); G.localToWorld(dc); const near = onFoot && Math.hypot(who.x - dc.x, who.z - dc.z) < 2.1 && Math.abs((who.y || 0) - 0.3) < 1.5; open += ((near || FL.hold ? 1 : 0) - open) * Math.min(1, dt * 4.5); piv.rotation.y = -open * open * (3 - 2 * open) * 1.5;

@@ -70,7 +70,8 @@ export function palmFor(it, side, th, lip, out) {
    the clips gave). A clip that holds a bone still is not written again by the mixer, so what was added last frame is first taken off. */
 const _rq = new THREE.Quaternion(), _rb = new THREE.Vector3(), _rn = new THREE.Vector3(), _rf = new THREE.Vector3(), _rx = new THREE.Vector3();
 /* (the clips already half close the last three fingers; it is the first finger that stands out straight, and the spread) */
-const EASE = { Index: [0.34, 0.42, 0.26], Middle: [0.14, 0.16, 0.1], Ring: [0.08, 0.1, 0.08], Pinky: [0.05, 0.08, 0.06], Thumb: [0.1, 0.12, 0.12] };
+/* (v99: eased by about four tenths; with the old figures on top of the clips' own curl the resting hand was a claw) */
+const EASE = { Index: [0.2, 0.24, 0.15], Middle: [0.07, 0.09, 0.05], Ring: [0.02, 0.04, 0.03], Pinky: [0, 0.02, 0.02], Thumb: [0.06, 0.07, 0.07] };
 export function easeHand(rig, side, w) {
   const B = rig.B, s = side === 'R' ? 'Right' : 'Left', memo = rig._ease || (rig._ease = new Map());
   const put = []; for (const fn in EASE) for (let j = 1; j <= 3; j++) { const b = B[s + 'Hand' + fn + j]; if (!b) continue; let m = memo.get(b); if (!m) memo.set(b, m = { pre: b.quaternion.clone(), post: null });

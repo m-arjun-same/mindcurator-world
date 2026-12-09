@@ -29,7 +29,7 @@ export async function buildHome(env, manager) {
     render: M0.white, sill: std({ color: 0xd8d6d0, roughness: 0.7 }), frame: std({ color: 0x24262a, roughness: 0.5, metalness: 0.6 }),
     pane: std({ color: 0xbfd2da, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
     frost: std({ color: 0xe9eef0, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.86, side: THREE.DoubleSide }),
-    inW: std({ color: 0xefebe3, roughness: 0.94, emissive: 0xefe7d8, emissiveIntensity: 0.03 }), inC: std({ color: 0xf6f4ee, roughness: 0.96, emissive: 0xf4ecdc, emissiveIntensity: 0.2 }),
+    inW: std({ color: 0xf1e2c8, roughness: 0.96, emissive: 0xf1e2c8, emissiveIntensity: 0.22 })  /* (the inner walls are the same warm paint as the lining of the outer ones, js/in/home.js wallP: they stood bare grey beside it) */, inC: std({ color: 0xf6f4ee, roughness: 0.96, emissive: 0xf4ecdc, emissiveIntensity: 0.2 }),
     tile: std({ color: 0xcfd3d2, roughness: 0.35, metalness: 0.05 }), oakF: M0.oak.clone(), roofT: std({ color: 0x3a3c40, roughness: 0.9 }),
     doorW: (() => { const m = M0.oak.clone(); m.color.set(0x8a5a34); return m; })(), doorP: std({ color: 0xe7e4dd, roughness: 0.6 }), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 })
   });
