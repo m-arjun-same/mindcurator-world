@@ -62,7 +62,28 @@ export function buildGym(env, K, G, M) {
     m.draw(); return m; });
 
   /* ---------- the mirror wall and the rack of dumbbells under it ---------- */
-  { const z = GY.z0 + 0.165, xm = (GY.x0 + GY.x1) / 2, w = GY.x1 - GY.x0 - 1.5; bx('gMirror', w, 1.9, 0.01, xm + 0.45, 1.3, z); bx('gSilver', w + 0.06, 0.03, 0.02, xm + 0.45, 0.34, z); bx('gSilver', w + 0.06, 0.03, 0.02, xm + 0.45, 2.26, z);
+  { const z = GY.z0 + 0.165, xm = (GY.x0 + GY.x1) / 2, w = GY.x1 - GY.x0 - 1.5; bx('gGrip', w + 0.02, 1.92, 0.006, xm + 0.45, 1.3, z - 0.004);
+    /* the glass is a real mirror: the room is drawn again from behind it, small and only while the glass is in view and he is up here */
+    { const RT = new THREE.WebGLRenderTarget(640, 384, { samples: 0 }); RT.texture.colorSpace = THREE.SRGBColorSpace; own.push(RT);
+      const mm = new THREE.MeshBasicMaterial({ map: RT.texture, color: 0xd9dee0, toneMapped: false }); own.push(mm);
+      const geo = new THREE.PlaneGeometry(w, 1.9); { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); } own.push(geo);
+      const glass = new THREE.Mesh(geo, mm); glass.position.set(xm + 0.45, y0 + 1.3, z + 0.006); glass.userData.ghost = true; G.add(glass);
+      const vc = new THREE.PerspectiveCamera(), P0 = new THREE.Vector3(), N = new THREE.Vector3(), cp = new THREE.Vector3(), tl = new THREE.Vector3(), R = new THREE.Matrix4(), q = new THREE.Quaternion(); let busy = false, n = 0;
+      const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      glass.onBeforeRender = (renderer, scene, camera) => { if (busy || !camera.isPerspectiveCamera) return; if (n++ % 2) return;
+        P0.setFromMatrixPosition(glass.matrixWorld); N.set(0, 0, 1).applyQuaternion(glass.getWorldQuaternion(q)).normalize(); cp.setFromMatrixPosition(camera.matrixWorld);
+        const dist = cp.clone().sub(P0).dot(N); if (dist <= 0.05 || dist > 14) return;
+        /* the eye behind the glass, looking out through the glass itself: an off-axis view whose window is exactly the mirror */
+        const eye = cp.clone().addScaledVector(N, -2 * dist); const hw = w / 2, hh = 0.95;
+        corner[0].set(hw, -hh, 0).applyMatrix4(glass.matrixWorld); corner[1].set(-hw, -hh, 0).applyMatrix4(glass.matrixWorld); corner[2].set(hw, hh, 0).applyMatrix4(glass.matrixWorld);
+        const vr = corner[1].clone().sub(corner[0]).normalize(), vu = corner[2].clone().sub(corner[0]).normalize(), vn = new THREE.Vector3().crossVectors(vr, vu).normalize();
+        const va = corner[0].clone().sub(eye), vb = corner[1].clone().sub(eye), vcc = corner[2].clone().sub(eye), d = -va.dot(vn), near = Math.max(0.05, d), far = 60;
+        const l = vr.dot(va) * near / d, r = vr.dot(vb) * near / d, b = vu.dot(va) * near / d, t = vu.dot(vcc) * near / d;
+        vc.projectionMatrix.makePerspective(l, r, t, b, near, far); vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
+        R.makeBasis(vr, vu, vn); vc.position.copy(eye); vc.quaternion.setFromRotationMatrix(R); vc.updateMatrixWorld(true);
+        busy = true; glass.visible = false; const rt = renderer.getRenderTarget(), xr = renderer.xr.enabled, sh = renderer.shadowMap.autoUpdate; renderer.xr.enabled = false; renderer.shadowMap.autoUpdate = false;
+        renderer.setRenderTarget(RT); renderer.state.buffers.depth.setMask(true); if (renderer.autoClear === false) renderer.clear(); renderer.render(scene, vc);
+        renderer.xr.enabled = xr; renderer.shadowMap.autoUpdate = sh; renderer.setRenderTarget(rt); glass.visible = true; busy = false; }; } bx('gSilver', w + 0.06, 0.03, 0.02, xm + 0.45, 0.34, z); bx('gSilver', w + 0.06, 0.03, 0.02, xm + 0.45, 2.26, z);
     for (let i = 1; i < 4; i++) bx('gGrip', 0.006, 1.9, 0.012, xm + 0.45 - w / 2 + w * i / 4, 1.3, z); }
   const R = GYM.rack, rests = [];
   { for (const s of [-1, 1]) { bar('gIron', [R.x + s * (R.w / 2), 0, R.z - 0.22], [R.x + s * (R.w / 2), 0.95, R.z - 0.22], 0.05); bar('gIron', [R.x + s * (R.w / 2), 0.02, R.z - 0.24], [R.x + s * (R.w / 2), 0.02, R.z + 0.26], 0.05, 0.04); bar('gIron', [R.x + s * (R.w / 2), 0.36, R.z + 0.18], [R.x + s * (R.w / 2), 0.36, R.z - 0.22], 0.04); bar('gIron', [R.x + s * (R.w / 2), 0.78, R.z + 0.1], [R.x + s * (R.w / 2), 0.78, R.z - 0.22], 0.04); }

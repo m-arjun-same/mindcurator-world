@@ -5,6 +5,7 @@
    the morning. Everything here is made in code. */
 import * as THREE from 'three';
 import { armTo } from '../people.js';
+import { sipper, muncher } from '../acts.js';
 import { SPOT } from '../../in/home.js';
 import { H } from '../../home.js';
 import { menu as cards } from '../menu.js';
@@ -163,12 +164,19 @@ export default async function ({ env, host, food, player, life, foot, day }) {
 
   /* he steps up to a fixture: as near the spot as he can stand and still walk away from (never into the fixture's own edge, where he would be held fast) */
   function stepTo(lx, lz, th) { const cx = pl.x, cz = pl.z; for (let k = 0; k <= 1.0001; k += 0.04) { const p = toWorld(lx + (cx - lx) * k, fy, lz + (cz - lz) * k), g = foot.stand(p.x, p.z, p.y); if (g === g) { foot.st.x = p.x; foot.st.z = p.z; if (th != null) foot.st.th = th; return true; } } if (th != null) foot.st.th = th; return false; }
+  function giveTo(g0) { /* at his own table the seats are drawn in under the top: the cup goes on their side of it, a hand's reach from them */ const gp = g0.P.pos, gt = g0.P.th, g = { P: g0.P, x: gp.x - Math.sin(gt) * 0.15, y: g0.y, z: gp.z - Math.cos(gt) * 0.15 }; const it = life.takeBack(), r = it.src, main = it.main; env.scene.attach(main); main.position.set(g.x, g.y + 0.004, g.z); main.rotation.set(0, 0, 0); main.visible = true;
+        const objs = [main]; let eat; if (r.fd) { const fg = r.fd.group; env.scene.attach(fg); fg.position.set(g.x, g.y + 0.004 + r.main.top, g.z); fg.rotation.set(0, 0, 0); fg.visible = true; objs.push(fg); eat = muncher(g.P, r.fd, [g.x, g.y + 0.004 + r.main.top, g.z]); eat.what = 'a burger'; }
+        else { eat = sipper(g.P, r.main, [g.x, g.y + 0.004, g.z]); eat.what = 'a coffee'; }
+        if (!life.company.serve(eat, () => { if (alive) junk.push({ t: 45, objs }); })) junk.push({ t: 45, objs }); }
+  const canGive = () => { const c = life.carry, g = c && c.src ? life.company.guest : null; return g && Math.hypot(g.x - player.w.x, g.z - player.w.z) < 1.7 ? g : null; };
   const what = () => {
     if (!player.on || Math.abs(pl.y - fy) > 0.6) return null; const c = life.carry;
     if (food) {
       if (ready && !c && atRun(ready.x, 0.9)) return ['take', ready.kind === 'coffee' ? 'Take the coffee' : 'Take the burger'];
       if (c && atRun(SPOT.sink[0], 0.8)) return ['sink', c.kind === 'coffee' ? 'Leave the cup in the sink' : 'Leave the plate in the sink'];
       if (!c && !job && !ready && (atRun(SPOT.coffee[0], 0.7) || atRun(SPOT.hob[0], 0.7))) return ['menu', 'Choose what to make']; }
+    if (c && c.src) {   /* company sitting at a table of his with nothing in front of them: what he has made can be given to them */
+      const g = life.company.guest; if (g && Math.hypot(g.x - player.w.x, g.z - player.w.z) < 1.7) return ['give', 'Give ' + g.name + (c.kind === 'coffee' ? ' the coffee' : ' the burger'), g]; }
     if (c) {   /* something in his hand: it can be set down by the basin or on the bedside table */
       const w = c.kind === 'coffee' ? 'Put the cup down' : 'Put the plate down';
       if (near(SPOT.wash, 0.75)) return ['down', w, [SPOT.basin[0] + 0.36, SPOT.basinTop + 0.004, SPOT.basin[1] + 0.02]];
@@ -182,7 +190,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     return null; };
 
   return {
-    dbg: { G, esp, grill, tv, tvSet, get wardrobe() { return { open: wOpen, k: wK }; }, get job() { return job; }, get ready() { return ready; }, get sleep() { return sleep; } },
+    dbg: { G, esp, grill, tv, tvSet, make: (k) => { if (job || ready || life.carry) return false; if (k === 'burger') cookBurger(); else makeCoffee(); return true; }, get wardrobe() { return { open: wOpen, k: wK }; }, get job() { return job; }, get ready() { return ready; }, get sleep() { return sleep; } },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl);
       for (const m of made) m.tick(dt);
       if (job && !job.m.busy) { const j = job; job = null; j.done(); }
@@ -191,18 +199,20 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     hint() { if (bareMsg > 0) return 'Get dressed before you go out'; const w = what(); return w ? w[1] : ''; },
     /* the buttons beside the one key: the television from anywhere in the sitting corner (standing or sat), his clothes in the bathroom */
     alts() { const out = [], who = foot.who;
+      { const g = player.seated ? canGive() : null; if (g) out.push({ key: 'R', label: 'Give ' + g.name + (life.carry.kind === 'coffee' ? ' the coffee' : ' the burger'), run: () => { const g2 = canGive(); if (g2) giveTo(g2); } }); }
       if (byTv() || (player.seated && indoors() && pl.x < -1.95 && pl.z > -0.8)) { out.push({ key: 'Q', label: tv.on ? 'Turn the TV off' : 'Turn the TV on', run: () => tvSet(!tv.on) }); if (tv.on) out.push({ key: 'R', label: 'Next channel', run: () => { tv.ch = (tv.ch + 1) % TVS.length; tvShow(); } }); }
       else if (who.canUndress && foot.mode === 'walk' && !life.carry) { if (who.bare) { if (inShower() || dry > 0) { /* under the water, or the towel in his hand: nothing else just now */ } else if (who.wet > 0.25) { if (byBath()) out.push({ key: 'Q', label: 'Dry yourself with the towel', run: startDry }); } else if (byBath()) out.push({ key: 'Q', label: 'Put your clothes back on', run: () => { who.dress(); } }); } else if (byBath()) out.push({ key: 'Q', label: 'Take your clothes off', run: () => { if (showerOn) return; who.undress(); } }); }
       return out; },
     act() { const w = what(); if (!w) return false; const k = w[0];
       if (k === 'menu') cards.open({ title: 'In your kitchen', note: 'Choose one and it is made here on the worktop.', items: [{ key: 'coffee', name: 'Coffee', line: 'From the machine' }, { key: 'burger', name: 'Burger', line: 'Cooked on the griddle' }], pick(x) { if (!alive || job || ready || life.carry) return; if (x === 'coffee') makeCoffee(); else cookBurger(); } });
       else if (k === 'take') { const r = ready; ready = null; const N = 5; if (r.fd) G.attach(r.fd.group);
-        life.give({ kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n: N, bite: (left) => { if (r.kind === 'coffee') r.main.setLevel(left / N); else { r.fd.setEaten(1 - left / N); if (left <= 0) r.fd.group.visible = false; } } }); }
+        life.give({ src: r, kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n: N, bite: (left) => { if (r.kind === 'coffee') r.main.setLevel(left / N); else { r.fd.setEaten(1 - left / N); if (left <= 0) r.fd.group.visible = false; } } }); }
       else if (k === 'sink') { /* what he leaves in the sink stays in the sink (it used to vanish after a few seconds): cups side by side, plates one on another; only when there is no more room does the oldest go */
         const it = life.takeBack(), cup = it.kind === 'coffee', mine = junk.filter((j) => j.sink), n = mine.filter((j) => j.cup === cup).length;
         if (mine.length >= 4) mine[0].t = 0;
         const sx = SPOT.sink[0] + (cup ? 0.1 - (n % 2) * 0.09 : -0.07), sy = TOP + 0.03 + (cup ? 0 : n * 0.014), sz = SPOT.sink[1] + (cup ? (n > 1 ? 0.07 : -0.03) : 0);
         it.main.position.set(sx, sy, sz); it.main.rotation.set(0, n * 1.3, 0); if (it.food) { it.food.position.set(sx, sy + (it.plateTop || 0.012), sz); it.food.rotation.set(0, 0, 0); } junk.push({ t: 1e9, sink: true, cup, objs: [it.main, it.food].filter(Boolean) }); }
+      else if (k === 'give') giveTo(life.company.guest || w[2]);
       else if (k === 'down') { const it = life.takeBack(), p = w[2]; it.main.position.set(p[0], p[1], p[2]); it.main.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(p[0], p[1] + (it.plateTop || 0.012), p[2]); it.food.rotation.set(0, 0, 0); } { const old = junk.filter((j) => j.set); if (old.length >= 3) old[0].t = 0; } junk.push({ t: 1e9, set: true, objs: [it.main, it.food].filter(Boolean) }); }
       else if (k === 'wash') { if (wash > 0) wash = 0; else { stepTo(SPOT.wash[0], SPOT.wash[1], yaw); wash = 0.001; } }
       else if (k === 'shower') { if (inShower()) stepOut(); else { showerOn = true; shower = 14; /* he steps under the head, facing the way out */ const p = toWorld(S.head[0], fy, S.head[2] + 0.02); foot.st.x = p.x; foot.st.z = p.z; foot.st.v = 0; foot.st.th = yaw; } }
