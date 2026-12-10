@@ -50,7 +50,7 @@ export function kit(M) {
   const cyl = (k, r0, r1, h, x, y, z, seg = 24) => { const c = new THREE.CylinderGeometry(r0, r1, h, seg); c.translate(x, y, z); return add(k, c); };
   /* a rounded box, for anything a hand or an eye comes close to */
   const rbox = (k, w, h, d, x, y, z, r = 0.04) => { const rr = Math.min(r, w / 2.01, h / 2.01, d / 2.01), b = metreUV(new RoundedBoxGeometry(w, h, d, roundSeg(rr), rr)); b.translate(x, y, z); return add(k, b); };
-  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || M.leaf, m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2' && k !== 'rivet' /* rivet heads: smaller than a texel of the sun's shadow */;   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = k !== 'leaf' && k !== 'leaf2' /* leaves take their shade from the round of the crown, not card by card from the sun's shadow of other cards: that came out as speckle */; m.userData.k = k; group.add(m); out.push(m); } return out; };
+  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || M.leaf, m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2' && k !== 'rivet' /* rivet heads: smaller than a texel of the sun's shadow */;   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = true /* leaves look the sun's shadow up 1.5 m out along the crown's own normal (M.leaf below): a building's shadow falls on a tree, the crown's own cards do not speckle it */; m.userData.k = k; group.add(m); out.push(m); } return out; };
   /* a steel balustrade from a to b: posts, a top rail and wires */
   const rail = (a, b, h = 1.05, k = 'dark') => {
     const n = Math.max(1, Math.round(a.distanceTo(b) / 1.15));
@@ -121,14 +121,14 @@ function leafTexture(env) {
   for (let t = 0; t < 9; t++) { let a = t / 9 * TAU + R() * 0.5, x = N / 2, y = N / 2; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < 7; i++) { a += (R() - 0.5) * 0.6; x += Math.cos(a) * N * 0.05; y += Math.sin(a) * N * 0.05; g.lineTo(x, y); } g.stroke(); }
   /* (leaves a third smaller and half as many again, duller and darker, with more of the dark between them showing: at the old size and
      brightness a crown read as painted) */
-  for (const [n, lo, hi, s0, reach] of [[520, 11, 15, 52, 0.93], [460, 15, 20, 58, 1], [230, 19, 25, 62, 1]]   /* (the three depths closer in tone and fuller in colour: far apart and grey they read as speckle, and went pale in the sun) */) for (let i = 0; i < n; i++) {
+  for (const [n, lo, hi, s0, reach] of [[520, 18, 24, 33, 0.93], [460, 25, 31, 36, 1], [230, 31, 38, 38, 1]]   /* (the three depths closer in tone and fuller in colour: far apart and grey they read as speckle, and went pale in the sun) */) for (let i = 0; i < n; i++) {
     const a = R() * TAU, r = edge(a) * reach * Math.pow(R(), 0.55), l = N * (0.03 + R() * 0.024); if (r > edge(a) * 0.62 && R() < (r / edge(a) - 0.62) * 2.1) continue;   /* thinning out towards the rim: a ragged outline, not a disc */ if (r + l * 0.5 > N * 0.49) continue;
-    leaf(N / 2 + Math.cos(a) * r - Math.cos(a) * l * 0.3, N / 2 + Math.sin(a) * r - Math.sin(a) * l * 0.3, a + (R() - 0.5) * 2.6, l, 80 + R() * 20, s0 + R() * 8, lo + R() * (hi - lo)); }
+    leaf(N / 2 + Math.cos(a) * r - Math.cos(a) * l * 0.3, N / 2 + Math.sin(a) * r - Math.sin(a) * l * 0.3, a + (R() - 0.5) * 2.6, l, 88 + R() * 20, s0 + R() * 8, lo + R() * (hi - lo)); }
   /* sky through the clump: a dozen holes eaten out of it */
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 16; i++) { const a = R() * TAU, r = N * (0.1 + R() * 0.32), rr = N * (0.018 + R() * 0.03); g.beginPath(); g.ellipse(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r, rr, rr * (0.5 + R() * 0.5), R() * 3, 0, TAU); g.fill(); } g.globalCompositeOperation = 'source-over';
   /* the gaps between the leaves keep a leaf green under their zero alpha, so the smaller copies of the picture used far off and
      edge-on average to green and not to black squares */
-  const im = g.getImageData(0, 0, N, N), px = im.data; for (let i = 0; i < px.length; i += 4) if (px[i + 3] < 10) { px[i] = 44; px[i + 1] = 66; px[i + 2] = 30; }
+  const im = g.getImageData(0, 0, N, N), px = im.data; for (let i = 0; i < px.length; i += 4) if (px[i + 3] < 10) { px[i] = 70; px[i + 1] = 102; px[i + 2] = 46; }
   const t = new THREE.DataTexture(new Uint8Array(px.buffer), N, N, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 function barkTexture(env) {
@@ -186,15 +186,17 @@ export function materials(env) {
     /* the rest */
     soil: std({ color: 0x2a2520, roughness: 1 }), cream: std({ color: 0xd9b98a, roughness: 0.7 }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
     water: new THREE.MeshPhysicalMaterial({ color: 0x0d1a1e, roughness: 0.03, metalness: 0.6, envMapIntensity: 1.3 }),
-    leaf: std({ map: leafTexture(env), alphaTest: 0.3, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, envMapIntensity: 0.06, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
+    leaf: std({ map: leafTexture(env), alphaTest: 0.3, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
   };
   /* foliage is lit by its crown's outward normal on both faces: a card seen from behind is not turned to face inward and go black */
-  M.leaf.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n\tnormal *= faceDirection;\n#endif')
+  M.leaf.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n\tnormal *= faceDirection;\n#endif')
     /* a card seen edge-on fades out (its crossed twin covers for it), and light coming through the leaves keeps the underside from going black */
     .replace('#include <map_fragment>', '#include <map_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); if ( abs( dot( fn, normalize( vViewPosition ) ) ) < 0.1 ) discard; }')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.11;')
     /* a leaf card is not a sheet of plastic: the sun's sheen off the flat of the cards was what turned the lit side of every crown pale grey */
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.06; reflectedLight.indirectSpecular *= 0.06;'); };
+  M.pavers.userData.stain = 1.9; M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
   /* glass with no pane lines of its own: how wide a pane and how high a storey the rooms behind it are, for the lights after dark */
@@ -216,7 +218,7 @@ export function leafBlob(cx, cy, cz, rx, ry, rz, n, seed, card = 0.5) {
     const sh = (0.72 + 0.3 * k) * (0.8 + 0.2 * (d.y * 0.5 + 0.5)) * (0.9 + R() * 0.2), tw = Math.floor(R() * 4) * Math.PI / 2, ct = Math.cos(tw), sn = Math.sin(tw);
     for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
       pos.push(px + (ax.x * a1 + bx.x * b1) * sz, py + (ax.y * a1 + bx.y * b1) * sz, pz + (ax.z * a1 + bx.z * b1) * sz); nor.push(d.x * 0.75 + up.x * 0.2, d.y * 0.75 + 0.4, d.z * 0.75 + up.z * 0.2);
-      uv.push((a1 * ct - b1 * sn + 1) / 2, (a1 * sn + b1 * ct + 1) / 2); col.push(sh, sh, sh); }
+      uv.push((a1 * ct - b1 * sn + 1) / 2, (a1 * sn + b1 * ct + 1) / 2); col.push(sh * 0.72, sh * 0.8, sh * 0.76); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
 }
@@ -276,12 +278,12 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
       const px = lx + d.x * lr * k, py = ly + d.y * lry * k, pz = lz + d.z * lr * k, ox = (px - top.x) / rx, oy = (py - cy) / ry, oz = (pz - top.z) / rx, deep = Math.hypot(ox, oy, oz); if (deep < 0.34) continue;
       const sz = sz0 * (0.8 + R() * 0.5), ol = Math.hypot(ox, oy * 0.8, oz) || 1;
       up.set(d.x + (R() - 0.5) * 0.8, d.y + 0.2 + (R() - 0.5) * 0.8, d.z + (R() - 0.5) * 0.8).normalize(); ax.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(up).normalize(); bx.crossVectors(up, ax);
-      const sh = (0.36 + 0.64 * Math.pow(Math.min(1, deep), 1.6)) * (0.5 + 0.5 * (oy * 0.5 + 0.5)) * (0.94 + R() * 0.12) * lum, hj = 0.96 + R() * 0.08, bj = 0.92 + R() * 0.14,   /* darker towards the heart and underneath, and no two sprays quite the same green */ tw = Math.floor(R() * 4) * Math.PI / 2, ct = Math.cos(tw), st = Math.sin(tw), fl = R() < 0.5 ? -1 : 1;
+      const sh = (0.42 + 0.58 * Math.pow(Math.min(1, deep), 1.6)) * (0.58 + 0.42 * (oy * 0.5 + 0.5)) * (0.94 + R() * 0.12) * lum, hj = 0.96 + R() * 0.08, bj = 0.92 + R() * 0.14,   /* darker towards the heart and underneath, and no two sprays quite the same green */ tw = Math.floor(R() * 4) * Math.PI / 2, ct = Math.cos(tw), st = Math.sin(tw), fl = R() < 0.5 ? -1 : 1;
       const nx = ox / ol * 0.82 + d.x * 0.18, ny = Math.max(-0.15, oy * 0.8 / ol * 0.82 + d.y * 0.18) + 0.22, nz = oz / ol * 0.82 + d.z * 0.18;   /* lit as one crown, not clump by clump: the light rolls round the whole tree */
       /* each clump is two cards crossed, so it has body from every side and is never seen as one flat plate */
       for (const [qx, qy, Q] of [[ax, bx, A], [ax, up, Bq]]) for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
         Q.pos.push(px + (qx.x * a1 + qy.x * b1) * sz, py + (qx.y * a1 + qy.y * b1) * sz, pz + (qx.z * a1 + qy.z * b1) * sz); Q.nor.push(nx, ny, nz);
-        Q.uv.push((fl * a1 * ct - b1 * st + 1) / 2, (fl * a1 * st + b1 * ct + 1) / 2); Q.col.push(0.7 * sh * tint[0] * (2 - hue) * hj, 0.68 * sh * tint[1], 0.66 * sh * tint[2] * hue * bj); }
+        Q.uv.push((fl * a1 * ct - b1 * st + 1) / 2, (fl * a1 * st + b1 * ct + 1) / 2); Q.col.push(0.6 * sh * tint[0] * (2 - hue) * hj, 0.67 * sh * tint[1], 0.68 * sh * tint[2] * hue * bj); }
     }
   });
   /* of each crossed pair one card casts the crown's shadow, its twin (leaf2) only shows: half the leaves in the sun's shadow pass */
