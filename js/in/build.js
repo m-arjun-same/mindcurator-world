@@ -28,7 +28,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   /* light that falls: a soft pool laid on a floor or table, a scallop washed down a wall */
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,170,1)'); r.addColorStop(0.5, 'rgba(255,200,150,0.35)'); r.addColorStop(1, 'rgba(255,190,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const glowM = mk(new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.2, toneMapped: false }));
-  const lights = new THREE.Group(); lights.userData.ghost = true; G.add(lights);
+  const lights = new THREE.Group(); lights.userData.ghost = true; lights.userData.fuse = true;   /* its pools and washes are one mesh once the room stands (js/places.js) */ G.add(lights);
   const pool = (x, y, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), glowM); m.rotation.x = -PI / 2; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); };
   const wash = (x, y, z, w, h, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowM); m.rotation.y = ry || 0; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); };
   /* a pendant: a spun shade on a cord with a lit disc inside */

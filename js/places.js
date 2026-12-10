@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { roadSD } from './city.js';
 import { createVox } from './vox.js';
+import { fuse } from './env.js';
 
 const STEP = 0.36, DROP = 0.7, TALL = 1.72, NEAR = 30, FAR = 64;
 const list = [];
@@ -26,7 +27,7 @@ export const places = {
       const on = p === best;
       if (on && !p.want) p.want = true;
       /* a plot whose building is still to come (js/landmarks.js) has nothing to read yet and no inside to fetch */
-      if (on && !p.unbuilt && !p.asked) { p.asked = true; if (p.inner && !p.it && !p.loading) { p.loading = p.inner.load().then((it) => { p.loading = null; if (!p.want) { it.dispose(); return; } p.it = it; p.inner.host.add(it.group); p.inner.host.updateWorldMatrix(true, true); p.seats = seatsOf(it.seats, p.inner.host); if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.onInner) p.onInner(true); }).catch((e) => { p.loading = null; p.failed = true; console.error(e); }); } }
+      if (on && !p.unbuilt && !p.asked) { p.asked = true; if (p.inner && !p.it && !p.loading) { p.loading = p.inner.load().then((it) => { p.loading = null; if (!p.want) { it.dispose(); return; } p.it = it; { const fs = []; it.group.traverse((o) => { if (o.userData.fuse) fs.push(o); }); for (const o of fs) { o.userData.fuse = false; fuse(o); } } p.inner.host.add(it.group); p.inner.host.updateWorldMatrix(true, true); p.seats = seatsOf(it.seats, p.inner.host); if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.onInner) p.onInner(true); }).catch((e) => { p.loading = null; p.failed = true; console.error(e); }); } }
       if (!on && p.want) { p.want = false; p.asked = false; if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.it) { p.inner.host.remove(p.it.group); p.it.dispose(); p.it = null; p.seats = []; if (p.onInner) p.onInner(false); } }
       if (p.want && !p.loading && !p.unbuilt) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); if (!p.vox.ready) p.vox.build(Math.max(onFoot ? 14 : 6, dt * 1000 * (onFoot ? 0.6 : 0.3))); }
       if (p.want && p.it && p.it.tick) p.it.tick(dt, who, onFoot);

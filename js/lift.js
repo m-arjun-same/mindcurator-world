@@ -7,6 +7,7 @@
    open, he walks out. While he is in the lift it carries him, so there is nothing to fall through; the shaft itself cannot be
    walked into (blocked), whatever the doors are doing. */
 import * as THREE from 'three';
+import { fuse } from './env.js';
 
 const list = [], _v = new THREE.Vector3(), _w = new THREE.Vector3();
 let MAT = null, ui = null, riding = null;
@@ -97,6 +98,9 @@ export function makeLift(host, o) {
     L.btns = floors.map((f, i) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 16).rotateX(Math.PI / 2), M.btn); b.position.set(px + (cols > 1 ? ((i % 2) - 0.5) * 0.085 : 0), 1.25 - ph / 2 + 0.1 + Math.floor(i / cols) * ((ph - 0.2) / Math.max(1, rows - 1)), hd - 0.036); car.add(b); return b; }); }
   const ca = box(car, M.steel, DW / 2, DH, 0.03, -DW / 4, DH / 2, hd + 0.03), cb = box(car, M.steel, DW / 2, DH, 0.03, DW / 4, DH / 2, hd + 0.03);
   G.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } });
+  /* the still parts drawn as few: the landings' frames and plates as one mesh a material, the car's shell likewise. What moves or changes
+     stays its own: the door leaves, the call buttons, the car's buttons (a 13-floor lift was some 190 meshes, each a draw call of its own) */
+  { const own = new Set([car, ca, cb].concat(L.btns)); for (const l of land) own.add(l.a).add(l.b).add(l.dot); fuse(G, (o) => own.has(o)); own.delete(car); fuse(car, (o) => own.has(o)); }
 
   const toW = (x, y, z, v = _v) => G.localToWorld(v.set(x, y, z));
   const place = () => { car.position.y = L.y; const k = sm(L.carOpen) * DW / 2 * 0.96; ca.position.x = -DW / 4 - k; cb.position.x = DW / 4 + k; land.forEach((l, i) => { const q = sm(L.open[i]) * DW / 2 * 0.96; l.a.position.x = -DW / 4 - q; l.b.position.x = DW / 4 + q; l.dot.material = L.call === i ? M.glowB : M.btn; }); L.btns.forEach((b, i) => { b.material = L.dest === i ? M.glowB : M.btn; }); };

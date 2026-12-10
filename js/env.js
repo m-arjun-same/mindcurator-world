@@ -214,6 +214,25 @@ function findSun(hdr) {
 
 /* merge any mix of geometries: everything is made non-indexed with position, normal and uv only */
 import { mergeGeometries as _merge } from 'three/addons/utils/BufferGeometryUtils.js';
+/* Many small still things drawn as few: every mesh under `root` that shares a material (and the way it is drawn) is baked
+   into one mesh in root's own metres, and the small ones are taken away. skip(o): leave this one, and all under it, as it
+   is (whatever moves, is shown and hidden by itself, or has its material changed). Nothing looks different: same
+   triangles, same materials, fewer draw calls. */
+export function fuse(root, skip = null) {
+  const by = new Map(), I = new THREE.Matrix4();
+  const walk = (o, mat) => { for (const c of o.children) { if (!c.visible || (skip && skip(c))) continue; c.updateMatrix(); const cm = new THREE.Matrix4().multiplyMatrices(mat, c.matrix);
+    if (c.isMesh && !c.isInstancedMesh && !c.isSkinnedMesh && !Array.isArray(c.material) && c.geometry && c.geometry.attributes.position && !c.children.length) {
+      let e = by.get(c.material); if (!e) by.set(c.material, e = new Map()); const k = c.renderOrder + '|' + (c.castShadow ? 1 : 0) + (c.receiveShadow ? 1 : 0) + (c.userData.ghost ? 1 : 0) + (c.userData.block ? 1 : 0) + (c.frustumCulled ? 1 : 0);
+      let l = e.get(k); if (!l) e.set(k, l = []); l.push([c, cm]); }
+    else walk(c, cm); } };
+  walk(root, I); let saved = 0;
+  for (const [mt, e] of by) for (const l of e.values()) { if (l.length < 2) continue;
+    const parts = l.map(([c, cm]) => c.geometry.clone().applyMatrix4(cm)), g = merge(parts), c0 = l[0][0], m = new THREE.Mesh(g, mt);
+    for (const q of parts) q.dispose(); if (!g) continue;
+    m.renderOrder = c0.renderOrder; m.castShadow = c0.castShadow; m.receiveShadow = c0.receiveShadow; m.frustumCulled = c0.frustumCulled; if (c0.userData.ghost) m.userData.ghost = true; if (c0.userData.block) m.userData.block = true;
+    for (const [c] of l) { c.parent.remove(c); c.geometry.dispose(); } root.add(m); saved += l.length - 1; }
+  return saved;
+}
 export function merge(list, groups = false) {
   const col = list.some((g) => g.attributes.color);   /* vertex tint is kept when any part carries one; the rest get white */
   const out = list.map((g0) => {

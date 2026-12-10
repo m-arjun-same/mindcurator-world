@@ -169,7 +169,7 @@ export function fittings(env, K, G, mk) {
   const PI = Math.PI;
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,170,1)'); r.addColorStop(0.5, 'rgba(255,200,150,0.35)'); r.addColorStop(1, 'rgba(255,190,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const glowM = mk(new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.2, toneMapped: false }));
-  const lights = new THREE.Group(); lights.userData.ghost = true; G.add(lights);
+  const lights = new THREE.Group(); lights.userData.ghost = true; lights.userData.fuse = true;   /* its pools and washes are one mesh once the room stands (js/places.js) */ G.add(lights);
   /* what hangs from a ceiling is not in anyone's way, and must not be read as furniture: a thing to walk round is taken as solid for a metre and a half
      above it, which from a ceiling reaches up through the slab and stood as an unseen block on the floor above (Go-Live floor 8, ahead of the lift) */
   const CK = K.has('steelC') ? 'steelC' : 'steel';
