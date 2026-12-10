@@ -159,5 +159,6 @@ export default async function ({ env, manager, M: M0 }, host) {
 
   /* everything in here is furniture and fittings: walked round, never stood on; rugs and lamps are not in the way at all */
   for (const m of K.done(G)) { m.castShadow = false; m.receiveShadow = false; if (/^(lamp|rug|rugL)$/.test(m.userData.k)) m.userData.ghost = true; else m.userData.block = true; }
-  return { group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); glowTex.dispose(); own.forEach((m) => m.dispose()); } };
+  const things = [['window', -1.7, Y0 + 0.04, 2.55, 'the shopfront window'], ['counter', 0.95, Y0 + 0.04, -1.6, 'the service counter'], ['table', -1.7, Y0 + 0.04, 0.05, 'the long shared table']];
+  return { group: G, seats, things, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); glowTex.dispose(); own.forEach((m) => m.dispose()); } };
 }

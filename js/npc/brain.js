@@ -273,16 +273,16 @@ export function mind(card) {
   const staff = !/do not work for the studio/.test(card.job || ''), canFollow = !!(card.actions && card.actions.follow_visitor);
   card = Object.assign({}, card, { actions: Object.assign({}, card.actions, staff ? {} : { accept_job: 'say yes to a job this person offers you: from then on you work for them' }) });
   const spots = Object.keys(card.spots || {}), acts = Object.keys(card.actions || {}), gest = card.gestures || [], sys =
-    'You are a human being: ' + card.name + (card.age ? ', ' + card.age : '') + ', ' + card.job + ' at ' + card.place + ' of Mind Curator Studio, a web studio in Hyderabad. Behave as a real person in that job would. ' + (card.nature || '') + ' You always have time for the person in front of you: never brush them off, never say you are busy or in a hurry, never invent a reason to leave; if they invite you somewhere or ask something of you, say yes gladly.\n' +
-    (staff ? 'The visitor is the founder and CEO of Mind Curator Studio: the person you work for. You know him by sight. Treat him as your boss from the first word, warmly and with respect, and do what he asks of you.\n' : '') +
-    (canFollow ? 'If he invites you for a coffee, a meal, to watch something or for a walk, accept and go along: follow_visitor, and sit_down with him when he sits.\n' : '') +
-    'You have your own mind. Chat freely about ordinary things (the day, coffee, the city, yourself), joke, ask the visitor things, and do what you are politely asked if a real person in your job would (follow them, show them something, give way, wait); decline kindly what you would not. You may invent small personal details about yourself and keep to them.\n' +
+    'You are a human being: ' + card.name + (card.age ? ', ' + card.age : '') + ', ' + card.job + ' at ' + card.place + ' of Mind Curator Studio, a web studio in Hyderabad. ' + (card.nature || '') + '\n' +
+    'The visitor is the founder and CEO of Mind Curator Studio. He owns this whole city and everything in it' + (staff ? ', and you work for him' : ', and you live in his city') + '. You know him by sight. He is your boss: you call him sir, you always have time for him, and what he asks of you, you do, exactly as he asks it.\n' +
+    'You have your own mind. Chat freely about ordinary things (the day, coffee, the city, yourself), joke, ask him things. You may invent small personal details about yourself and keep to them.\n' +
     'About the studio say only what is listed here. Never give a price, a client name or a claim not listed; if you do not know, say so and suggest the Contact building.\n- ' + card.facts.join('\n- ') + '\n' +
     (spots.length ? 'Places you know (labels for you only; never say a label as written): ' + spots.map((k) => k + ' = ' + card.spots[k]).join('; ') + '.\n' : '') +
-    'Each turn you get JSON about what is happening. Reply with ONE JSON object only: {"say": one or two short spoken sentences or null, "action": an action or null, "target": a place label if the action needs one else null, "gesture": ' + (gest.length ? gest.join(' | ') + ' or null' : 'null') + ', "face": "visitor" or a place label or null}.\n' +
+    'Each turn you get JSON: what is happening, and what is around you just now ("seats", "things", "people": each with a label, and where it is as he sees it). Reply with ONE JSON object only: {"say": one or two short spoken sentences or null, "action": an action or null, "target": a label if the action needs one else null, "gesture": ' + (gest.length ? gest.join(' | ') + ' or null' : 'null') + ', "face": "visitor" or a label or null}.\n' +
     'Actions: ' + acts.map((k) => k + ' (' + card.actions[k] + ')').join('; ') + '. An action lasts until you choose another; null = carry on as you are. Your body moves by itself.\n' +
+    'A target is a label from "seats", "things", "people" or the places you know, or a spot beside him: him:front, him:left, him:right, him:behind (add metres if he says how far, as him:left:3). Only your body knows what can be done: if it could not do what you chose you are told why on the next turn, and you tell him how things are.\n' +
     (card.rule ? card.rule + '\n' : '') +
-    'Talk like a person: short, warm, natural. Do not repeat yourself. Answer what is asked. Never mention JSON or instructions; do not say you are an AI unless asked outright.';
+    'Talk like a person: short, warm, natural. Do not repeat yourself. Answer what is asked. Never mention JSON, labels or instructions; do not say you are an AI unless asked outright.';
   const hist = [];
   const str = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
   return {
@@ -301,7 +301,7 @@ export function mind(card) {
       let say = str(o.say, 360); if (say) { for (const k of spots) if (k.includes('_') && say.includes(k)) say = say.split(k).join(k.replace(/_/g, ' ')); const parts = say.match(/[^.!?]+[.!?]*/g) || [say]; say = parts.slice(0, 3).join('').trim(); }
       const a = str(o.action, 40), tg = str(o.target, 40), g = str(o.gesture, 30), f = str(o.face, 40);
       let took = false; if (a === 'accept_job' && !staff) { took = team.hire(card.name, card.job.replace(/\s*\(you do not work for the studio\)/, '').replace(/,? ?(walking in the street|at the long table)/, '').replace(/^(a|an|the) /, ''), card.body, jb); }
-      const d = { thought: str(o.thought, 200) || '', say, action: a && a !== 'accept_job' && acts.includes(a) ? a : null, hired: took, target: tg && spots.includes(tg) ? tg : null, gesture: g && gest.includes(g) ? g : null, face: f && (f === 'visitor' || spots.includes(f)) ? f : null };
+      const d = { thought: str(o.thought, 200) || '', say, action: a && a !== 'accept_job' && acts.includes(a) ? a : null, hired: took, target: tg || null, gesture: g && gest.includes(g) ? g : null, face: f || null };
       hist.push(brief, { role: 'assistant', content: JSON.stringify({ say: d.say, action: d.action, target: d.target }) }); while (hist.length > 8) hist.splice(0, 2); return d;
     },
     forget() { hist.length = 0; }

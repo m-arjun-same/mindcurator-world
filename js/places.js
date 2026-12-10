@@ -17,7 +17,7 @@ export const places = {
   list, STEP,
   /* p: { id, name, box:{x0,z0,x1,z1}, roots:[Object3D], yMax, inner?: { load: async () => it, host: Object3D }, seatsOut?: seats, onInner?(on), tick?(dt, who, onFoot) }
      it (an interior): { group, seats?: [[x, y, z, facing]] in the host's own metres (the seat's middle, and the way a sitter faces), tick?(dt, who, onFoot), dispose() } */
-  add(p) { p.vox = null; p.it = null; p.loading = null; p.seats = []; p.seatsOut = p.seatsOut || []; p.want = false; list.push(p); return p; },
+  add(p) { p.vox = null; p.it = null; p.loading = null; p.seats = []; p.things = []; p.seatsOut = p.seatsOut || []; p.want = false; list.push(p); return p; },
   at,
   /* prepare the place someone is at, drop the ones left behind. who: { x, y, z } */
   update(dt, who, onFoot) {
@@ -27,8 +27,8 @@ export const places = {
       const on = p === best;
       if (on && !p.want) p.want = true;
       /* a plot whose building is still to come (js/landmarks.js) has nothing to read yet and no inside to fetch */
-      if (on && !p.unbuilt && !p.asked) { p.asked = true; if (p.inner && !p.it && !p.loading) { p.loading = p.inner.load().then((it) => { p.loading = null; if (!p.want) { it.dispose(); return; } p.it = it; { const fs = []; it.group.traverse((o) => { if (o.userData.fuse) fs.push(o); }); for (const o of fs) { o.userData.fuse = false; fuse(o); } } p.inner.host.add(it.group); p.inner.host.updateWorldMatrix(true, true); p.seats = seatsOf(it.seats, p.inner.host); if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.onInner) p.onInner(true); }).catch((e) => { p.loading = null; p.failed = true; console.error(e); }); } }
-      if (!on && p.want) { p.want = false; p.asked = false; if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.it) { p.inner.host.remove(p.it.group); p.it.dispose(); p.it = null; p.seats = []; if (p.onInner) p.onInner(false); } }
+      if (on && !p.unbuilt && !p.asked) { p.asked = true; if (p.inner && !p.it && !p.loading) { p.loading = p.inner.load().then((it) => { p.loading = null; if (!p.want) { it.dispose(); return; } p.it = it; { const fs = []; it.group.traverse((o) => { if (o.userData.fuse) fs.push(o); }); for (const o of fs) { o.userData.fuse = false; fuse(o); } } p.inner.host.add(it.group); p.inner.host.updateWorldMatrix(true, true); p.seats = seatsOf(it.seats, p.inner.host); p.things = thingsOf(it.things, p.inner.host); if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.onInner) p.onInner(true); }).catch((e) => { p.loading = null; p.failed = true; console.error(e); }); } }
+      if (!on && p.want) { p.want = false; p.asked = false; if (p.vox) { p.vox.dispose(); p.vox = null; } if (p.it) { p.inner.host.remove(p.it.group); p.it.dispose(); p.it = null; p.seats = []; p.things = []; if (p.onInner) p.onInner(false); } }
       if (p.want && !p.loading && !p.unbuilt) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); if (!p.vox.ready) p.vox.build(Math.max(onFoot ? 14 : 6, dt * 1000 * (onFoot ? 0.6 : 0.3))); }
       if (p.want && p.it && p.it.tick) p.it.tick(dt, who, onFoot);
       if (p.want && p.tick) p.tick(dt, who, onFoot, p);
@@ -58,9 +58,12 @@ export const places = {
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 export function seatsOf(seats, host) {
   const res = []; host.updateWorldMatrix(true, false); host.getWorldQuaternion(_q); _e.setFromQuaternion(_q, 'YXZ');
-  for (const s of (seats || [])) { _v.set(s[0] + Math.sin(s[3]) * 0.55, s[1], s[2] + Math.cos(s[3]) * 0.55); host.localToWorld(_v); res.push({ x: _v.x, y: _v.y, z: _v.z, th: s[3] + _e.y, drop: s[4] || 0 }); }   /* drop: how far a sitter sinks into it */
+  for (const s of (seats || [])) { _v.set(s[0] + Math.sin(s[3]) * 0.55, s[1], s[2] + Math.cos(s[3]) * 0.55); host.localToWorld(_v); res.push({ x: _v.x, y: _v.y, z: _v.z, th: s[3] + _e.y, drop: s[4] || 0, k: s[5] || 'seat' }); }   /* drop: how far a sitter sinks into it */
   return res;
 }
+/* things in a room a person could mean (a window, the counter, the television): given by an interior as [kind, x, floor y, z, words?]
+   in the host's own metres; kept in the world's */
+export function thingsOf(things, host) { const res = []; host.updateWorldMatrix(true, false); for (const s of (things || [])) { _v.set(s[1], s[2], s[3]); host.localToWorld(_v); res.push({ k: s[0], x: _v.x, y: _v.y, z: _v.z, what: s[4] || s[0] }); } return res; }
 /* the world box of a w x d plot standing at (x, z) turned by rot (a multiple of a quarter turn), grown by m (mf at the street side) */
 export function plotBox(x, z, w, d, rot, mf = 5.4, m = 4.6) {
   const c = Math.round(Math.cos(rot)), s = Math.round(Math.sin(rot)), pts = [[-w / 2 - m, -d / 2 - m], [w / 2 + m, d / 2 + mf]].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);

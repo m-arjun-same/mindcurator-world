@@ -38,10 +38,10 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
 
   function make(o, P, host) {
     const ring = solids.circle(P.pos.x, P.pos.z, 0.28);
-    const card = Object.assign({}, o.card, { rule: 'You have said yes to this person and are out with them as their company: you go where they go and sit when they sit, and you are enjoying it. You do not make excuses to leave. You go back only when they say you may go, or say goodbye.' });
+    const card = Object.assign({}, o.card, { rule: 'You have said yes to him and are out with him as his company, and you are enjoying it. You go back to where you were when he says you may go, or says goodbye.' });
     const c = { o, P, host, ring, E: null, t: 0, satT: 0, upT: 0, warned: false, car: null, ct: 0, lastLift: null };
     P.blocked = (x, z) => player.on && Math.hypot(x - pl.x, z - pl.z) < 0.55;
-    c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, lift: () => lifts.riding || c.lastLift, seats, seatUse, sitBy: () => (player.seated ? { x: pl.x + Math.sin(player.th) * 0.45, y: pl.y, z: pl.z + Math.cos(player.th) * 0.45 } : null), here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
+    c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, lift: () => lifts.riding || c.lastLift, seats, seatUse, here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
       where: () => 'out in the city with the visitor', doing: () => (c.car ? 'riding beside the visitor in their car' : c.watching ? 'sitting with the visitor, watching the television with them' : c.eat ? 'sitting with the visitor, having ' + (c.eat.what || 'a coffee') + ' with them' : P.seated ? 'sitting with the visitor' : 'standing with the visitor'),
       see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice' }),
       extra: { go_home: { say: 'say goodbye and go back to where you were (only when they have told you that you may go, or have said goodbye)', run: () => { setTimeout(() => api.release(), 2500); } } } });
@@ -124,8 +124,11 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
         P.tick(dt); return; }
       if (!c.car) {
         /* he sits: they take the seat nearest him; he gets up and walks off: so do they */
-        if (player.seated && !P.seated && E.mode !== 'sit' && !E.inLift) { c.satT += dt; if (c.satT > 1.0 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < 7) { c.satT = -6; E.sit(); } } else if (!player.seated) c.satT = 0;
-        if (P.seated && player.on && !player.seated && (Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) > 2.6 || Math.abs(P.pos.y - pl.y) > 1)) { c.upT += dt; if (c.upT > 0.6) { c.upT = 0; unserve(c); E.stand().then(() => { if (C === c) E.follow(); }); } } else c.upT = 0;
+        /* he sits down, he gets up and walks off: they are told, and it is theirs to choose a seat, or to come along. Only someone whose
+           mind cannot be reached just now (no key, a pause) does the plain thing by reflex: the nearest seat, and up again after him */
+        if (player.seated && !P.seated && E.mode !== 'sit' && !E.inLift) { c.satT += dt; if (c.satT > 1.0 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < 7) { c.satT = -1e9; if (E.awake) E.tell('He has sat down.'); else E.sit(); } } else if (!player.seated) c.satT = 0;
+        if (P.seated && player.on && !player.seated && (Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) > 2.6 || Math.abs(P.pos.y - pl.y) > 1)) { c.upT += dt; if (c.upT > 0.6 && !c.toldUp && E.awake) { c.toldUp = true; E.tell('He has got up and is walking away.'); }
+          if (c.upT > 0.6 && (!E.awake || (c.upT > 14 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) > 9))) { c.upT = 0; c.toldUp = false; unserve(c); E.stand().then(() => { if (C === c) E.follow(); }); } } else { c.upT = 0; c.toldUp = false; }
         if (P.seated && c.sat0 == null) c.sat0 = t; if (!P.seated) { c.sat0 = null; c.noServe = false; }
         /* seated with a screen playing in the room: they watch it, and look round at him when he speaks */
         { const w = P.seated && ctx.watch ? ctx.watch() : null; if (w && !E.thinking && !P.talking) { c.tv = c.tv || new V(); c.tv.set(w.x, w.y, w.z); P.look = c.tv; c.watching = true; } else if (c.watching) { c.watching = false; P.look = P.seated ? eye : null; } }

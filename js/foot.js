@@ -175,7 +175,7 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    get active() { return active; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    get active() { return active; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */

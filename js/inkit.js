@@ -22,36 +22,36 @@ export function furniture(K, seats, keys = {}) {
         g.push([k.fabric, rb(l, 0.13, 0.88, 0, 0.195, -0.02, 0.025)], [k.fabric, rb(l - 0.3, 0.52, 0.13, 0, 0.5, -0.395, 0.03)]);
         for (const sx of [-1, 1]) g.push([k.fabric, rb(0.16, 0.4, 0.88, sx * (l / 2 - 0.08), 0.44, -0.02, 0.035)]);
         const n = Math.max(1, Math.round((l - 0.34) / 0.85)), cw = (l - 0.34) / n;
-        for (let i = 0; i < n; i++) { const c = -(l - 0.34) / 2 + (i + 0.5) * cw; g.push([k.fabric, rb(cw - 0.016, 0.14, 0.66, c, 0.335, 0.075, 0.04)]); const bk = rb(cw - 0.03, 0.4, 0.15, 0, 0, 0, 0.055); bk.rotateX(-0.2); bk.translate(c, 0.63, -0.25); g.push([k.fabric, bk]); const p = at(x, z, face, c); seats.push([p[0], y, p[1], face, 0.03]); }   /* (a soft, low seat: whoever sits sinks 3 cm into it) */
+        for (let i = 0; i < n; i++) { const c = -(l - 0.34) / 2 + (i + 0.5) * cw; g.push([k.fabric, rb(cw - 0.016, 0.14, 0.66, c, 0.335, 0.075, 0.04)]); const bk = rb(cw - 0.03, 0.4, 0.15, 0, 0, 0, 0.055); bk.rotateX(-0.2); bk.translate(c, 0.63, -0.25); g.push([k.fabric, bk]); const p = at(x, z, face, c); seats.push([p[0], y, p[1], face, 0.03, 'sofa']); }   /* (a soft, low seat: whoever sits sinks 3 cm into it) */
         for (const sx of [-1, 1]) { const cu = rb(0.4, 0.4, 0.11, 0, 0, 0, 0.05); cu.rotateX(-0.3); cu.rotateY(sx * 0.5); cu.rotateZ(sx * 0.12); cu.translate(sx * (l / 2 - 0.36), 0.6, -0.13); g.push([k.accent || k.fabric, cu]); }
         put(g, x, y, z, face); return; }
       g.push([k.base, rb(l - 0.1, 0.1, 0.8, 0, 0.05, -0.02)], [k.fabric, rb(l, 0.2, 0.9, 0, 0.2, -0.02, 0.05)]); for (const sx of [-1, 1]) g.push([k.fabric, rb(0.2, 0.36, 0.9, sx * (l / 2 - 0.1), 0.46, -0.02, 0.07)]);
       const n = Math.max(1, Math.round((l - 0.4) / 0.85)), cw = (l - 0.4) / n;
-      for (let i = 0; i < n; i++) { const c = -(l - 0.4) / 2 + (i + 0.5) * cw; g.push([k.fabric, rb(cw - 0.02, 0.16, 0.66, c, 0.36, 0.08, 0.06)]); const bk = rb(cw - 0.02, 0.5, 0.2, 0, 0, 0, 0.08); bk.rotateX(-0.16); bk.translate(c, 0.66, -0.36); g.push([k.fabric, bk]); const p = at(x, z, face, c); seats.push([p[0], y, p[1], face]); }
+      for (let i = 0; i < n; i++) { const c = -(l - 0.4) / 2 + (i + 0.5) * cw; g.push([k.fabric, rb(cw - 0.02, 0.16, 0.66, c, 0.36, 0.08, 0.06)]); const bk = rb(cw - 0.02, 0.5, 0.2, 0, 0, 0, 0.08); bk.rotateX(-0.16); bk.translate(c, 0.66, -0.36); g.push([k.fabric, bk]); const p = at(x, z, face, c); seats.push([p[0], y, p[1], face, 0, 'sofa']); }
       put(g, x, y, z, face); },
     /* an armchair */
     chair(x, y, z, face = 0) {
       if (k.fine) { const g = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.push([k.wood, rb(0.05, 0.13, 0.05, sx * 0.33, 0.065, sz * 0.33)]);
         g.push([k.fabric, rb(0.8, 0.13, 0.8, 0, 0.195, 0, 0.025)], [k.fabric, rb(0.56, 0.5, 0.12, 0, 0.49, -0.34, 0.03)], [k.fabric, rb(0.5, 0.14, 0.6, 0, 0.335, 0.07, 0.04)]);
         for (const sx of [-1, 1]) g.push([k.fabric, rb(0.14, 0.38, 0.8, sx * 0.33, 0.43, 0, 0.035)]);
-        const bk = rb(0.49, 0.4, 0.14, 0, 0, 0, 0.055); bk.rotateX(-0.2); bk.translate(0, 0.63, -0.21); g.push([k.fabric, bk]); put(g, x, y, z, face); const p = at(x, z, face, 0, 0.04); seats.push([p[0], y, p[1], face, 0.03]); return; }
+        const bk = rb(0.49, 0.4, 0.14, 0, 0, 0, 0.055); bk.rotateX(-0.2); bk.translate(0, 0.63, -0.21); g.push([k.fabric, bk]); put(g, x, y, z, face); const p = at(x, z, face, 0, 0.04); seats.push([p[0], y, p[1], face, 0.03, 'armchair']); return; }
       const g = [[k.base, rb(0.7, 0.1, 0.7, 0, 0.05, 0)], [k.fabric, rb(0.78, 0.2, 0.8, 0, 0.2, 0, 0.05)], [k.fabric, rb(0.5, 0.16, 0.6, 0, 0.36, 0.06, 0.06)]]; for (const sx of [-1, 1]) g.push([k.fabric, rb(0.14, 0.34, 0.8, sx * 0.32, 0.45, 0, 0.06)]);
-      const bk = rb(0.5, 0.5, 0.18, 0, 0, 0, 0.07); bk.rotateX(-0.16); bk.translate(0, 0.66, -0.3); g.push([k.fabric, bk]); put(g, x, y, z, face); const p = at(x, z, face, 0, 0.04); seats.push([p[0], y, p[1], face]); },
+      const bk = rb(0.5, 0.5, 0.18, 0, 0, 0, 0.07); bk.rotateX(-0.16); bk.translate(0, 0.66, -0.3); g.push([k.fabric, bk]); put(g, x, y, z, face); const p = at(x, z, face, 0, 0.04); seats.push([p[0], y, p[1], face, 0, 'armchair']); },
     /* a slab bench on two blade legs, l long, sat on from the side `face` looks to */
     bench(x, y, z, l, face = 0) { const g = [[k.wood, rb(l, 0.07, 0.56, 0, 0.425, 0, 0.02)]]; for (const t of [-l / 2 + 0.35, l / 2 - 0.35]) g.push([k.leg, rb(0.05, 0.39, 0.46, t, 0.195, 0)]); put(g, x, y, z, face);
-      const n = Math.max(1, Math.floor((l - 0.4) / 0.9)); for (let i = 0; i < n; i++) { const p = at(x, z, face, (i - (n - 1) / 2) * 0.9, 0); seats.push([p[0], y, p[1], face]); } },
+      const n = Math.max(1, Math.floor((l - 0.4) / 0.9)); for (let i = 0; i < n; i++) { const p = at(x, z, face, (i - (n - 1) / 2) * 0.9, 0); seats.push([p[0], y, p[1], face, 0, 'bench']); } },
     /* a round stool on a steel stem */
     stool(x, y, z, face = 0) { const L = (pts, key, seg = 28) => { const g = new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg); g.translate(x, y, z); K.add(key, g); };
       L([[0.001, 0.4], [0.165, 0.4], [0.188, 0.408], [0.198, 0.426], [0.198, 0.446], [0.186, 0.464], [0.15, 0.472], [0.001, 0.474]], k.hide);            /* a padded seat with a rolled edge */
       L([[0.001, 0.37], [0.075, 0.372], [0.085, 0.385], [0.16, 0.398], [0.001, 0.4]], k.leg, 20);                                                   /* the pan under it */
       L([[0.001, 0], [0.19, 0], [0.2, 0.008], [0.192, 0.018], [0.09, 0.03], [0.04, 0.06], [0.03, 0.09], [0.027, 0.37], [0.001, 0.37]], k.leg, 24);    /* a trumpet foot running into the stem */
-      seats.push([x, y, z, face]); },
+      seats.push([x, y, z, face, 0, 'stool']); },
     /* a dining chair: seat, four legs, a back */
     seat(x, y, z, face = 0) { const g = [[k.wood, rb(0.41, 0.055, 0.41, 0, 0.405, 0)], [k.hide, rb(0.45, 0.05, 0.45, 0, 0.455, 0.005, 0.022)]];   /* the frame under the seat, and a pad on it */
       for (const sx of [-1, 1]) { g.push([k.leg, rb(0.038, 0.4, 0.038, sx * 0.185, 0.2, 0.185, 0.006)], [k.leg, rb(0.038, 0.44, 0.038, sx * 0.185, 0.22, -0.185, 0.006)], [k.leg, rb(0.02, 0.022, 0.34, sx * 0.185, 0.16, 0, 0.004)]);
         const post = rb(0.036, 0.47, 0.034, 0, 0, 0, 0.006); post.rotateX(-0.15); post.translate(sx * 0.185, 0.665, -0.222); g.push([k.leg, post]); }
       for (const [h, yy, zz, w] of [[0.15, 0.8, -0.243, 0.4], [0.045, 0.62, -0.214, 0.34]]) { const r = rb(w, h, 0.024, 0, 0, 0, 0.01); r.rotateX(-0.15); r.translate(0, yy, zz); g.push([k.wood, r]); }
-      put(g, x, y, z, face); seats.push([x, y, z, face]); },
+      put(g, x, y, z, face); seats.push([x, y, z, face, 0, 'chair']); },
     /* a low table, and a table at working height on blade legs */
     low(x, y, z, w, d) { K.rbox(k.wood, w, 0.05, d, x, y + 0.36, z, 0.02); K.box(k.leg, Math.max(0.1, w - 0.3), 0.33, 0.05, x, y + 0.17, z); },
     table(x, y, z, w, d, h = 0.74) { K.rbox(k.wood, w, 0.05, d, x, y + h - 0.025, z, 0.02); const ax = w >= d; for (const t of [-1, 1]) K.box(k.leg, ax ? 0.05 : w - 0.3, h - 0.05, ax ? d - 0.3 : 0.05, x + (ax ? t * (w / 2 - 0.3) : 0), y + (h - 0.05) / 2, z + (ax ? 0 : t * (d / 2 - 0.3))); },

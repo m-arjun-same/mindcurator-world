@@ -23,22 +23,22 @@ const V = THREE.Vector3, _a = new V(), _b = new V();
 const REMEMBER = new Map();   /* what was said with each of them earlier in this visit to the city */
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const ACTS = {
-  stay: 'stand where you are',
-  go_to: 'walk to target',
+  stay: 'stay where you are',
+  go_to: 'walk to target and stand there',
   lead_visitor: 'walk the visitor to target, waiting if they lag',
   follow_visitor: 'walk with the visitor wherever they go',
+  sit: 'sit on the seat named in target',
+  stand_up: 'get up from your seat',
   come_closer: 'walk up to the visitor',
   back_off: 'step back',
   step_aside: 'get out of their way',
-  go_back_to_work: 'return to your usual place',
-  sit_down: 'take the free seat nearest the visitor (when asked to sit, or to sit with them)',
-  stand_up: 'get up from your seat'
+  go_back_to_work: 'return to your usual place'
 };
 
 export function embody(o) {
   const P = o.P, host = o.host, pl = o.pl, eye = o.eye, player = o.player, spots = o.spots || {}, places = window.MCW && MCW.places;
   const canWalk = o.walk !== false, G = o.gestures || { wave: 'Wave', point: 'Point' };
-  const acts = {}; if (canWalk) for (const k in ACTS) { if ((k === 'go_to' || k === 'lead_visitor') && !Object.keys(spots).length) continue; if ((k === 'sit_down' || k === 'stand_up') && !(o.seats && P.has('Sit down') && P.has('Stand up') && P.has('Sit idle'))) continue; acts[k] = ACTS[k]; } else acts.stay = 'carry on where you are';
+  const acts = {}; if (canWalk) for (const k in ACTS) { if (k === 'lead_visitor' && !Object.keys(spots).length) continue; if ((k === 'sit' || k === 'stand_up') && !(P.has('Sit down') && P.has('Stand up') && P.has('Sit idle'))) continue; acts[k] = ACTS[k]; } else acts.stay = 'carry on where you are';
   for (const k in o.extra || {}) acts[k] = o.extra[k].say;
   const card = Object.assign({}, o.card, { spots: Object.fromEntries(Object.keys(spots).map((k) => [k, spots[k].what])), gestures: Object.keys(G).filter((g) => P.has(G[g])).concat(P.has('Talk with gestures') ? ['talk_with_hands'] : []), actions: acts });
   let m = null, alive = true, t = 0, mode = 'stay', cur = o.home || null, gen = 0, thinking = false, lastSaid = -99, lastHeard = -99, spoke = false, quietT = 0, idleN = 0, idleT = 12 + Math.random() * 10;
@@ -68,6 +68,7 @@ export function embody(o) {
     if (!best) return null; const pts = []; for (let c = best; c; c = c.from) pts.unshift([c.x, c.y, c.z]); pts.push([bx, pts[pts.length - 1][1], bz]);
     const out = []; let a = 0; while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 16); while (b > a + 1 && !(Math.abs(pts[b][1] - pts[a][1]) < 0.05 && lineClear(pts[a], pts[b]))) b--; out.push(pts[b]); a = b; }
     return out; }
+  const wayLen = (w) => { let l = 0, x = P.pos.x, y = P.pos.y, z = P.pos.z; for (const q of w) { l += Math.hypot(q[0] - x, q[2] - z) + Math.abs(q[1] - y) * 2; x = q[0]; y = q[1]; z = q[2]; } return l; };
   const toL = (v) => { host.worldToLocal(_b.copy(v)); return [_b.x, _b.y, _b.z]; };
   /* (o.lift may be a function: someone out in the city uses whichever lift is nearest) */
   const myLift = () => (typeof o.lift === 'function' ? o.lift() : o.lift ? lifts.list.find((L) => L.name === o.lift) : lifts.list[0]) || null;
@@ -153,15 +154,24 @@ export function embody(o) {
     urgent = !!led; ev.push('You have arrived at ' + key + (led ? (dP() < 4 && sameFloor() ? '; the visitor is with you.' : '; the visitor has not come along.') : '.')); }
   function goTo(key, led) { const w = wayTo(key) || pathTo(key); if (!w) return false; mode = led ? 'lead' : 'goto'; target = key; lagT = 0; walk(w, led ? P.pace * 1.05 : P.pace, () => arrive(key, led)); return true; }
   function goHome() { if (!o.home) { mode = 'stay'; return; } if (cur === o.home && !own.length && still()) { mode = 'stay'; if (o.onHome) o.onHome(); return; } if (P.seated) { standUp().then(() => { if (alive) goHome(); }); return; } const w = wayTo(o.home) || pathTo(o.home); if (!w) { mode = 'stay'; return; } mode = 'home'; target = '#home'; walk(w, P.pace, () => arrive(o.home, false)); }
-  /* ---- a seat: the free one nearest the visitor; he walks to it, turns, sits; up again before anything that needs legs ---- */
-  async function sitDown() { const all = (o.seats ? o.seats() : []).map((s) => { const q = toL(_a.set(s.x, s.y, s.z)), f = toL(_a.set(s.x + Math.sin(s.th), s.y, s.z + Math.cos(s.th))); return { s, x: q[0], y: q[1], z: q[2], th: Math.atan2(f[0] - q[0], f[2] - q[2]) }; }).filter((c) => Math.abs(c.y - pl.y) < 0.6 && Math.abs(c.y - P.pos.y) < 0.9 && Math.hypot(c.x - pl.x, c.z - pl.z) > (o.sitBy ? 0.08 : 0.45) && Math.hypot(c.x - pl.x, c.z - pl.z) < 4.5 && !(o.taken && o.taken(c.x, c.z)));
-    /* the visitor's own table first: the seat across it from them (its front is hardly a step from theirs), then the one beside them */
-    { const sb = o.sitBy ? o.sitBy() : null, r = sb ? toL(_a.set(sb.x, sb.y, sb.z)).slice() : [pl.x, pl.y, pl.z]; all.sort((a, b) => Math.hypot(a.x - r[0], a.z - r[2]) - Math.hypot(b.x - r[0], b.z - r[2])); }
-    for (const c of all.slice(0, 4)) { let w = null; for (const r of [0.45, 0.7, 0.95, 1.2]) { let bd = 1e9; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; if (!clear(x, z, c.y) || Math.abs(yAt(x, z, c.y) - c.y) > 0.05 || Math.hypot(x - pl.x, z - pl.z) < 0.6) continue; const f = find(P.pos.x, P.pos.y, P.pos.z, x, c.y, z, 2500); if (f && f.length < bd) { bd = f.length; w = f; } } if (w) break; } if (!w) continue; c.from = w[w.length - 1]; w.push([c.x, c.y, c.z]); stop(); mode = 'sit'; const g = gen; trackOwn(); pushOwn([c.x, c.y, c.z]);
-      try { const last = w.pop(); await P.go(w, P.pace); if (g !== gen) return; { /* the last step is into the seat itself: a sofa is solid to the walker */ const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { await P.go([last], P.pace * 0.8); } finally { P.wall = wl; P.blocked = bl; } } if (g !== gen) return; await P.turn(c.th); if (g !== gen) return; P.seated = true; seat = c.s; seatFrom = c.from; if (o.seatUse) o.seatUse(c.s, true); P.look = eye; if (c.s && c.s.drop) { sunk = c.s.drop; P.pos.y -= sunk; }   /* a soft seat gives under them too */ await P.once('Sit down'); } catch (e) {} return; }
-    ev.push('There is no free seat near the visitor that you can get to.'); }
+  /* ---- seats ---- every seat of the places that are awake, in the world's metres (o.seats may narrow them) */
+  const allSeats = () => { if (o.seats) return o.seats(); const out = []; if (places) for (const p of places.list) if (p.want) { for (const s of p.seats) out.push(s); for (const s of p.seatsOut) out.push(s); } return out; };
+  const seatUse = (s, on) => { if (o.seatUse) return o.seatUse(s, on);
+    if (on) { for (const p of places.list) for (const k of ['seats', 'seatsOut']) if (p[k].indexOf(s) >= 0) { p[k] = p[k].filter((x) => x !== s); s._of = [p, k, p.it]; return; } return; }
+    const of = s._of; if (!of) return; s._of = null; const [p, k, it] = of; if ((k === 'seatsOut' || p.it === it) && p[k].indexOf(s) < 0) p[k].push(s); };
+  const seatL = (s) => { const q = toL(_a.set(s.x, s.y, s.z)), f = toL(_a.set(s.x + Math.sin(s.th), s.y, s.z + Math.cos(s.th))); return { s, x: q[0], y: q[1], z: q[2], th: Math.atan2(f[0] - q[0], f[2] - q[2]) }; };
+  /* walk to this seat, turn, sit. Resolves '' once seated, or the plain reason why not */
+  async function sitOn(s) { const c = seatL(s); if (Math.abs(c.y - P.pos.y) > 0.9) return 'That seat is on another floor.';
+    let w = null; for (const r of [0.45, 0.7, 0.95, 1.2]) { let bd = 1e9; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; if (!clear(x, z, c.y) || Math.abs(yAt(x, z, c.y) - c.y) > 0.05 || Math.hypot(x - pl.x, z - pl.z) < 0.6) continue; const f = find(P.pos.x, P.pos.y, P.pos.z, x, c.y, z, 2500); if (f && wayLen(f) < bd) { bd = wayLen(f); w = f; } } if (w) break; }
+    if (!w) return 'You cannot get to that seat from where you are.';
+    c.from = w[w.length - 1]; w.push([c.x, c.y, c.z]); stop(); mode = 'sit'; const g = gen; trackOwn(); pushOwn([c.x, c.y, c.z]);
+    try { const last = w.pop(); await P.go(w, P.pace); if (g !== gen) return ''; { /* the last step is into the seat itself: a sofa is solid to the walker */ const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { await P.go([last], P.pace * 0.8); } finally { P.wall = wl; P.blocked = bl; } } if (g !== gen) return ''; await P.turn(c.th); if (g !== gen) return ''; P.seated = true; seat = c.s; seatFrom = c.from; seatUse(c.s, true); P.look = eye; if (c.s && c.s.drop) { sunk = c.s.drop; P.pos.y -= sunk; }   /* a soft seat gives under them too */ await P.once('Sit down'); } catch (e) {} return ''; }
+  /* with no mind to ask (the reflex of someone whose thoughts cannot be reached): the free seat nearest the visitor */
+  async function sitDown() { const all = allSeats().map(seatL).filter((c) => Math.abs(c.y - pl.y) < 0.6 && Math.abs(c.y - P.pos.y) < 0.9 && c.s !== player.chair && Math.hypot(c.x - pl.x, c.z - pl.z) > 0.08 && Math.hypot(c.x - pl.x, c.z - pl.z) < 4.5 && !(o.taken && o.taken(c.x, c.z)));
+    all.sort((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(b.x - pl.x, b.z - pl.z));
+    for (const c of all.slice(0, 4)) if (!(await sitOn(c.s))) return; }
   let sunk = 0;
-  async function standUp() { if (!P.seated) return; P.seated = false; if (sunk) { P.pos.y += sunk; sunk = 0; } try { await P.once('Stand up'); if (seatFrom) { const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { await P.go([seatFrom], P.pace); } finally { P.wall = wl; P.blocked = bl; } } } catch (e) {} if (seat && o.seatUse) o.seatUse(seat, false); seat = null; seatFrom = null; if (mode === 'sit') mode = 'stay'; }
+  async function standUp() { if (!P.seated) return; P.seated = false; if (sunk) { P.pos.y += sunk; sunk = 0; } try { await P.once('Stand up'); if (seatFrom) { const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { await P.go([seatFrom], P.pace); } finally { P.wall = wl; P.blocked = bl; } } } catch (e) {} if (seat) seatUse(seat, false); seat = null; seatFrom = null; if (mode === 'sit') mode = 'stay'; }
   /* a clear spot about d from the visitor, tried on the side they are already on first */
   function spotBy(d, spread) { const ax = P.pos.x - pl.x, az = P.pos.z - pl.z, base = Math.atan2(ax, az); for (const da of spread) { const x = pl.x + Math.sin(base + da) * d, z = pl.z + Math.cos(base + da) * d; if (free(x, z, P.pos.y) && lineFree(P.pos.x, P.pos.z, x, z, P.pos.y)) return [x, z]; } return null; }
 
@@ -201,6 +211,55 @@ export function embody(o) {
   function voice(text, aside) { lastSaid = t; said = true; bar.line(o.show, text); const was = P.loop; if (o.talkLoops !== false && P.has('Talk') && !P.seated && (was === 'idle' || was === 'talk' || was === 'talk2')) P.loop = Math.random() < 0.5 && P.has('Talk with gestures') ? 'talk2' : 'talk'; P.talking = true;
     return aloud(o.show, text, !!o.woman).then(() => { P.talking = false; if (P.loop === 'talk' || P.loop === 'talk2') P.loop = 'idle'; lastSaid = t; }); }
 
+  /* ---- what is around: told to the mind in plain words, each thing with a short label it can answer with ----
+     All in the world's metres. Where things are is said from the visitor's side (his left, his right, in front of him),
+     since that is how he speaks of them. `seenNow` keeps what each label stood for, for the body to act on. */
+  let seenNow = { seats: {}, things: {} };
+  const kindW = { sofa: 'sofa seat', armchair: 'armchair', bench: 'bench', stool: 'stool', chair: 'chair', seat: 'seat' };
+  /* where he is and which way he faces: on a seat, the seat's own middle and facing */
+  function him() { const c = player.seated ? player.chair : null; return c ? { x: c.x - Math.sin(c.th) * 0.55, y: c.y, z: c.z - Math.cos(c.th) * 0.55, th: c.th, c } : { x: player.w.x, y: player.w.y, z: player.w.z, th: player.th || 0, c: null }; }
+  function rel(h, x, z) { const vx = x - h.x, vz = z - h.z, d = Math.hypot(vx, vz), f = vx * Math.sin(h.th) + vz * Math.cos(h.th), r = -vx * Math.cos(h.th) + vz * Math.sin(h.th), a = Math.atan2(r, f), ab = Math.abs(a);
+    return { d, f, r, s: ab < 0.4 ? 'in front of him' : ab > 2.75 ? 'behind him' : (ab < 1.2 ? 'in front of him to his ' : ab < 1.95 ? 'to his ' : 'behind him to his ') + (a > 0 ? 'right' : 'left') }; }
+  function around() {
+    const h = him(), me = toW(P.pos.x, P.pos.y, P.pos.z, new V()), out = {}, seen = { seats: {}, things: {} }, folk = tags.all().filter((e) => e.name !== o.show);
+    /* seats: those near him (or near them), on his floor */
+    const ss = []; for (const s of allSeats()) { if (s === h.c || Math.abs(s.y - h.y) > 0.7) continue; const mx = s.x - Math.sin(s.th) * 0.55, mz = s.z - Math.cos(s.th) * 0.55, R = rel(h, mx, mz); if (R.d > 7 && Math.hypot(mx - me.x, mz - me.z) > 4) continue; ss.push({ s, mx, mz, R }); }
+    ss.sort((a, b) => a.R.d - b.R.d); const st = {}; let n = 0;
+    for (const { s, mx, mz, R } of ss.slice(0, 9)) { const id = 's' + (++n), facing = (Math.sin(s.th) * (h.x - mx) + Math.cos(s.th) * (h.z - mz)) / Math.max(R.d, 0.01);
+      let w; if (R.f > 0.5 && Math.abs(R.r) < 0.75 && R.d < 2.6 && facing > 0.6) w = 'opposite him' + (places && places.solid((h.x + mx) / 2, s.y + 0.7, (h.z + mz) / 2) ? ' across the table' : '') + ', face to face';
+      else if (Math.abs(R.f) < 0.5 && R.d < 1.5) w = 'beside him on his ' + (R.r > 0 ? 'right' : 'left') + (h.c && h.c.k === 'sofa' && s.k === 'sofa' ? ', same sofa' : '');
+      else w = R.d.toFixed(1) + ' m ' + R.s + (facing > 0.6 ? ', facing him' : '');
+      const by = folk.find((e) => e.o && e.o.sat && Math.hypot(e.x - mx, e.z - mz) < 0.45 && Math.abs(e.y - s.y) < 2);
+      st[id] = (kindW[s.k] || 'seat') + ', ' + w + (by ? ', taken by ' + by.name : ''); seen.seats[id] = { s, by: by ? by.name : null }; }
+    if (n) out.seats = st;
+    /* things he could mean: what the rooms here hold, the lift, his car */
+    const th = [], tw = {}; if (places) for (const p of places.list) if (p.want) for (const q of p.things || []) th.push(q);
+    for (const L of lifts.list) { const i = L.floorAt(h.y), q = L.spot(i); if (q && Math.abs(q.y - h.y) < 0.9) th.push({ k: 'lift', x: q.x, y: q.y, z: q.z, what: 'the lift' }); }
+    if (player.car) th.push({ k: 'car', x: player.car.x, y: h.y, z: player.car.z, what: 'his car', flat: true });
+    const cnt = {}; for (const q of th) { if (!q.flat && Math.abs(q.y - h.y) > 1.2) continue; const R = rel(h, q.x, q.z); if (R.d > (q.k === 'car' ? 40 : 14)) continue; cnt[q.k] = (cnt[q.k] || 0) + 1; const id = q.k + (cnt[q.k] > 1 ? cnt[q.k] : ''); tw[id] = q.what + ', ' + R.d.toFixed(1) + ' m ' + R.s; seen.things[id] = q; }
+    if (Object.keys(tw).length) out.things = tw;
+    const near = folk.filter((e) => Math.hypot(e.x - h.x, e.z - h.z) < 9 && Math.abs(e.y - h.y) < 3).map((e) => e.name + (e.o && e.o.sat ? ' (sitting)' : '')); if (near.length) out.people = near.slice(0, 6);
+    { if (P.seated) { const b = toW(P.pos.x - Math.sin(P.th) * 0.55, P.pos.y, P.pos.z - Math.cos(P.th) * 0.55, new V()); me.copy(b); } const R = rel(h, me.x, me.z); out.you_are_at = (P.seated && R.f > 0.5 && Math.abs(R.r) < 0.75 && R.d < 2.6 ? 'opposite him, face to face' : P.seated && Math.abs(R.f) < 0.5 && R.d < 1.5 ? 'beside him on his ' + (R.r > 0 ? 'right' : 'left') : R.d.toFixed(1) + ' m ' + R.s) + (P.seated ? ', sitting' : ', standing'); }
+    seenNow = seen; return out;
+  }
+  /* what a label the mind gave stands for: { x, y, z } in their own metres and what to call it; null if there is no such thing */
+  function mean(label) { if (!label) return null; const k = String(label).trim(), lk = k.toLowerCase();
+    if (lk === 'visitor' || lk === 'him') return { x: pl.x, y: pl.y, z: pl.z, him: true, name: 'him' };
+    if (/^him:/.test(lk)) { const part = lk.split(':'), h = him(), m = Math.max(0.8, Math.min(12, parseFloat(part[2]) || (h.c ? 1.7 : 1.3))), dir = { front: 0, ahead: 0, right: 1, behind: 2, back: 2, left: 3 }[part[1]]; if (dir == null) return null; const a = h.th - dir * Math.PI / 2, q = toL(_a.set(h.x + Math.sin(a) * m, h.y, h.z + Math.cos(a) * m)); return { x: q[0], y: q[1], z: q[2], exact: true, faceHim: true, name: (dir === 0 ? 'in front of him' : dir === 2 ? 'behind him' : dir === 1 ? 'to his right' : 'to his left') }; }
+    const se = seenNow.seats[lk]; if (se) { const q = toL(_a.set(se.s.x, se.s.y, se.s.z)); return { x: q[0], y: q[1], z: q[2], seat: se, name: 'that seat' }; }
+    const tg = seenNow.things[lk]; if (tg) { const q = toL(_a.set(tg.x, tg.y, tg.z)); return { x: q[0], y: tg.flat ? P.pos.y : q[1], z: q[2], thing: tg, name: tg.what }; }
+    const e = tags.find(k); if (e && e.name !== o.show) { const q = toL(_a.set(e.x, e.y, e.z)); return { x: q[0], y: P.pos.y, z: q[2], person: e, name: e.name }; }
+    return null; }
+  /* go and stand at (or by) what was meant; '' if on the way, or the plain reason why not */
+  function standAt(M) { const y = Math.abs(M.y - P.pos.y) < 1.2 ? M.y : P.pos.y; let best = null, bd = 1e9;
+    for (const r of (M.exact ? [0, 0.35, 0.7] : M.thing && M.thing.k === 'car' ? [2.2, 2.8] : [0.75, 1.05, 1.4, 1.9])) { for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * Math.PI / 4, x = M.x + Math.sin(a) * r, z = M.z + Math.cos(a) * r, g = yAt(x, z, y); if (g !== g || Math.abs(g - y) > 0.3 || !clear(x, z, g) || Math.hypot(x - pl.x, z - pl.z) < 0.6 || gap(x, z, g)) continue; const f = Math.hypot(x - P.pos.x, z - P.pos.z) < 0.3 ? [[x, g, z]] : find(P.pos.x, P.pos.y, P.pos.z, x, g, z, 4000); if (f && wayLen(f) < bd) { bd = wayLen(f); best = f; } } if (best) break; }
+    if (!best) return M.exact ? 'There is no room to stand ' + M.name + '.' : 'You cannot get to ' + M.name + ' from where you are.';
+    stop(); mode = 'goto'; target = M.name; trackOwn(); for (const q of best) pushOwn(q);
+    walk(best, P.pace, () => { mode = 'stay'; target = null; if (M.faceHim || M.him) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } else if (!M.exact) { P.look = null; P.turn([M.x, M.z]).catch(() => {}); } });
+    return ''; }
+  /* the body could not do what the mind chose: the mind hears of it next, and answers for it */
+  const cannot = (why) => { ev.push('Your body could not do what you chose: ' + why); urgent = true; };
+
   /* ---- the mind ---- */
   const doing = () => (P.seated ? 'sitting down' : aboard ? 'in the lift' : mode === 'sit' ? 'walking to a seat' : mode === 'follow' ? 'following the visitor' : mode === 'lead' ? 'leading the visitor to ' + target : mode === 'goto' ? 'walking to ' + target : mode === 'home' ? 'walking back to your usual place' : o.doing ? o.doing() : 'standing');
   const whereAmI = () => (cur && !own.length ? 'at ' + cur : cur && own.length < 8 ? 'near ' + cur : o.where ? o.where() : 'away from your usual place');
@@ -208,7 +267,7 @@ export function embody(o) {
     if (thinking || !ev.length) return; thinking = true; urgent = false; lastCall = t; const what = (notes.length ? '(Before this: ' + notes.splice(0).slice(-3).join(' ') + ') ' : '') + ev.splice(0).join(' '), asked = /says to you/.test(what);
     try {
       if (!m) { m = mind(card); }
-      const mem = REMEMBER.get(o.id), u = Object.assign({ time: o.time ? o.time() : '', you_are: doing() + ', ' + whereAmI(), visitor: here() || mode === 'follow' ? { metres_away: +dP().toFixed(1), same_floor: sameFloor(), is: player.seated ? 'sitting' : player.v > 0.3 ? 'walking' : 'standing' } : 'not here' }, o.see ? o.see() : {}, mem && !spoke ? { earlier_today_with_this_visitor: mem } : {}, { happening: what });
+      const mem = REMEMBER.get(o.id), u = Object.assign({ time: o.time ? o.time() : '', you_are: doing() + ', ' + whereAmI(), visitor: here() || mode === 'follow' ? { metres_away: +dP().toFixed(1), same_floor: sameFloor(), is: player.seated ? 'sitting' : player.v > 0.3 ? 'walking' : 'standing' } : 'not here' }, o.see ? o.see() : {}, (here() || mode === 'follow') && !/^Nothing has happened/.test(what) ? around() : {}, mem && !spoke ? { earlier_today_with_this_visitor: mem } : {}, { happening: what });
       if (asked) { /* at once, before any answer comes: eyes on them, a turn of the shoulders, the dots under the name */ P.look = eye; if (canWalk && still() && !P.seated) P.turn([pl.x, pl.z]).catch(() => {}); caption(o.show, '\u2026', 8); }
       let d = await m.think(u, asked); if (!alive) return;
       for (let n = 0; !d && n < (asked ? 8 : 1) && (brain.why === 'cap' || brain.why === 'bad' || brain.why === 'limit' || brain.why === 'off'); n++) { /* too many at once, or told to wait: a breath, then again */ const w0 = t; while (alive && (t - w0 < (brain.why === 'bad' ? 0.5 : 2) || (!brain.room(asked) && brain.on && t - w0 < 70))) { if (asked && brain.wait > 1.5) caption(o.show, '\u2026 one moment (' + Math.ceil(brain.wait) + ' s)', 3); await new Promise((r) => setTimeout(r, 250)); } if (!alive || !brain.on) break; if (asked) caption(o.show, '\u2026', 8); d = await m.think(u, asked); }
@@ -221,14 +280,21 @@ export function embody(o) {
     if (d.gesture && G[d.gesture] && !P.seated) P.once(G[d.gesture]).catch(() => {});
     const a = d.action;
     if (a && o.extra && o.extra[a]) o.extra[a].run(d.target);
-    else if (a === 'sit_down' && acts.sit_down) { if (!P.seated && mode !== 'sit') sitDown().catch(() => {}); }
+    else if (a === 'sit' && acts.sit) { const se = d.target ? seenNow.seats[String(d.target).toLowerCase()] : null;
+      if (!d.target) cannot('you did not say which seat (give one of the labels under "seats" as target).');
+      else if (!se) cannot('there is no seat called "' + d.target + '" here.');
+      else if (se.by) cannot('that seat is taken by ' + se.by + '.');
+      else if (seat === se.s && P.seated) { /* already on it */ }
+      else { const go = () => sitOn(se.s).then((why) => { if (why && alive) cannot(why); }, () => {}); if (P.seated) standUp().then(() => { if (alive) go(); }); else go(); } }
     else if (a === 'stand_up') standUp();
     else if (a && canWalk && P.seated && a !== 'stay') { standUp().then(() => { if (alive) apply({ action: a, target: d.target, keep: true }); }); }
     else if (a && canWalk && (inLift || liftJob)) { /* in or at the lift: that is seen through first, then this */ if (a !== 'follow_visitor') later = { action: a, target: d.target, keep: true }; }
     else if (a && canWalk) {
       if (a === 'stay') { stop(); if (mode === 'follow') trackOwn(); mode = 'stay'; }
       else if (a === 'follow_visitor') { if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; if (!lineFree(P.pos.x, P.pos.z, pl.x, pl.z, P.pos.y) && Math.abs(P.pos.y - pl.y) < 0.5) { /* not in plain sight of each other: by the known ways as near as they go, then straight */ } } }
-      else if (a === 'go_to' || a === 'lead_visitor') { if (d.target) { stop(); if (!goTo(d.target, a === 'lead_visitor')) ev.push('You do not know the way to ' + d.target + ' from here.'); } }
+      else if (a === 'go_to' || a === 'lead_visitor') { if (!d.target) cannot('you did not say where to (give a target).');
+        else if (spots[d.target]) { stop(); if (!goTo(d.target, a === 'lead_visitor')) cannot('you do not know the way to ' + d.target + ' from here.'); }
+        else { const M = mean(d.target); if (!M) cannot('there is nothing called "' + d.target + '" here that you know of.'); else { const why = standAt(M); if (why) cannot(why); } } }
       else if (a === 'come_closer') { stop(); const s = spotBy(1.35, [0, 0.5, -0.5, 1, -1]); if (s && dP() > 1.6) { mode = 'stay'; trackOwn(); pushOwn([s[0], P.pos.y, s[1]]); walk(dense([s]), P.pace, () => { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); }); } }
       else if (a === 'back_off') { stop(); const s = spotBy(Math.max(2.2, dP() + 1), [0, 0.4, -0.4, 0.9, -0.9]); if (s) { mode = 'stay'; trackOwn(); pushOwn([s[0], P.pos.y, s[1]]); P.go(dense([s]), 0.9, true).then(() => {}, () => {}); } }
       else if (a === 'step_aside') { yieldT = 0; giveWay('ask'); }
@@ -236,6 +302,7 @@ export function embody(o) {
     }
     const f = d.face || (d.say ? 'visitor' : null);
     if (f === 'visitor') { P.look = eye; if (canWalk && still() && !P.seated && mode !== 'follow') P.turn([pl.x, pl.z]).catch(() => {}); }
+    else if (f && !spots[f] && mean(f)) { const M = mean(f); P.look = new V(M.x, M.y + (M.person ? 0 : 1.2), M.z); if (canWalk && still() && !P.seated) P.turn([M.x, M.z]).catch(() => {}); }
     else if (f && spots[f] && spots[f].at) { const s = spots[f]; P.look = new V(s.at[0], (s.y == null ? P.pos.y : s.y) + (s.lookY || 1.5), s.at[1]); if (canWalk && still() && !P.seated) P.turn(Math.atan2(s.at[0] - P.pos.x, s.at[1] - P.pos.z) + (d.gesture === 'point' ? 0.45 : 0)).catch(() => {}); }
     if (d.say) voice(d.say); else if (!d.keep) caption('', '', 0.01);
   }
@@ -251,7 +318,7 @@ export function embody(o) {
     goHome, giveWay, stop() { stop(); if (mode !== 'sit') mode = 'stay'; },
     /* of their own accord, with no thought spent: go with the visitor; take the seat nearest them; get up */
     follow() { if (P.seated) { standUp().then(() => { if (alive) api.follow(); }); return; } if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; } },
-    sit() { if (!acts.sit_down || P.seated || mode === 'sit') return; sitDown().catch(() => {}); }, stand() { return standUp(); },
+    sit() { if (!acts.sit || P.seated || mode === 'sit') return; sitDown().catch(() => {}); }, get awake() { return sessionOn && brain.on && !brain.badKey && !failed; }, around, stand() { return standUp(); },
     /* called by name: they turn to him and walk over, then stand with him (no thought spent) */
     come() { lastHeard = t; P.look = eye; if (!canWalk) { return 'Yes?'; } if (P.seated) { standUp().then(() => { if (alive) api.come(); }); return 'Coming.'; } if (mode === 'follow') return 'Right here.';
       if (dP() < 1.9 && sameFloor()) { if (still()) P.turn([pl.x, pl.z]).catch(() => {}); return 'Yes?'; }
@@ -311,7 +378,7 @@ export function embody(o) {
       glanceT -= dt; if (glanceT <= 0 && still() && !P.talking && !thinking) { glanceT = 4 + Math.random() * 7; const r = Math.random(), ks = Object.keys(spots);
         if (on && sf && d < 5 && r < 0.6) P.look = eye; else if (ks.length && r < 0.85) { const s = spots[ks[Math.floor(Math.random() * ks.length)]]; if (s.at) P.look = new V(s.at[0], (s.y == null ? P.pos.y : s.y) + (s.lookY || 1.5), s.at[1]); } else P.look = null; }
     },
-    dispose() { alive = false; api.end(); if (o.ring) o.ring.off = false; if (seat && o.seatUse) o.seatUse(seat, false); const L = myLift(); if (L && (inLift || aboard)) L.release(); },
+    dispose() { alive = false; api.end(); if (o.ring) o.ring.off = false; if (seat) seatUse(seat, false); const L = myLift(); if (L && (inLift || aboard)) L.release(); },
     spots, find, clear, dbg: { gap, steps, landing, clear, free, yAt, narrow, sitDown, besideVisitor, pl }, bad: () => narrow(P.pos.x, P.pos.z, P.pos.y), get seated() { return P.seated; }, get inLift() { return inLift || liftJob; }
   };
   return api;

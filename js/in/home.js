@@ -242,5 +242,6 @@ export default async function ({ env, manager, M: M0 }, host) {
   }
 
   for (const m of settle(K, G, /^(lamp|rug|rugL|shade|mat|tray|curtain|skirt|wallP|blind|tileF|grout)$/)) if (/^(curtain|skirt|wallP|blind)$/.test(m.userData.k)) m.receiveShadow = true;   /* these lie on the outer walls: the sun must not reach them through the wall */
-  return room(G, seats, own, L, { SPOT });
+  const things = [['tv', x0 + 0.05, fy, SPOT.tv.z, 'the television on the wall'], ['window', -3.6, fy, z1 - 0.55, 'the front window, behind the sofa'], ['door', H.door[0], fy, z1 - 0.6, 'the front door'], ['table', -3.1, fy, -1.5, 'the dining table for two'], ['kitchen', -3.2, fy, -3.6, 'the kitchen counter and sink'], ['bed', 4.0, fy, 1.15, 'the bed, in the bedroom']];
+  return room(G, seats, own, L, { SPOT, things });
 }

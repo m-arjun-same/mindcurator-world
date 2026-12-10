@@ -32,6 +32,8 @@ export const tags = {
   find(name) { const e = now.get(key(name)); return e && e.f >= seq - 90 ? e : null; },
   /* every name in sight or earshot just now, nearest first: [{ name, role, d }] */
   near(px, pz, max = 60) { const out = []; for (const e of now.values()) { if (e.f < seq - 1) continue; const d = Math.hypot(e.x - px, e.z - pz); if (d <= max) out.push({ name: e.name, role: e.o.role || '', d, can: !!e.o.come || !!e.o.who }); } return out.sort((a, b) => a.d - b.d); },
+  /* everyone here this frame: [{ name, x, y, z, o }] */
+  all() { const out = []; for (const e of now.values()) if (e.f >= seq - 1) out.push(e); return out; },
   /* where someone was last seen (for "too far to hear you") */
   last(name) { return seen.get(key(name)) || null; }, know(name, where) { seen.set(key(name), { name, where }); },
   names() { const s = new Set(); for (const e of now.values()) s.add(e.name); for (const e of seen.values()) s.add(e.name); return Array.from(s); },
