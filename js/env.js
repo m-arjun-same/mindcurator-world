@@ -117,9 +117,10 @@ export async function createEnv(canvas, q, manager) {
      little over once a second (the day goes on, a door opens) and the whole shadow pass is saved in between */
   /* and on foot at night, under the moon, it is drawn six times a second instead of sixty: its faint shadows are a step behind
      whoever walks, which is not seen, and the rest of the town stands still */
-  const hold = { indoor: false, night: false, t: 0 };
+  /* (stir: someone is walking near him just now. Then it is drawn as often as every second frame, so their shadow keeps step) */
+  const hold = { indoor: false, night: false, stir: false, t: 0 };
   function render() { for (const f of pre) f(camera);
-    if (hold.indoor || hold.night) { const now = performance.now(); sun.shadow.autoUpdate = false; if (now - hold.t > (hold.indoor ? 1400 : 160)) { hold.t = now; sun.shadow.needsUpdate = true; } } else if (!sun.shadow.autoUpdate) { sun.shadow.autoUpdate = true; hold.t = 0; }
+    if (hold.indoor || hold.night) { const now = performance.now(); sun.shadow.autoUpdate = false; if (now - hold.t > (hold.stir ? 30 : hold.indoor ? 1400 : 160)) { hold.t = now; sun.shadow.needsUpdate = true; } } else if (!sun.shadow.autoUpdate) { sun.shadow.autoUpdate = true; hold.t = 0; }
     if (composer) composer.render(); else renderer.render(scene, camera); }
   /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
   function stepDown() {

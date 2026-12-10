@@ -68,6 +68,16 @@ async function boot() {
   await stage(1, 'Ready');
 
   let driving = false, last = performance.now(), slow = 0, frames = 0;
+  /* is anyone walking near him (he himself, too)? Then the held shadow map (js/env.js) is drawn afresh as they go, so a shadow walks
+     with whoever throws it and never lags or jumps; it is held only while the room, or the night street, stands still */
+  const mv = { list: [], t: -1e9, was: new Map() };
+  function stirring(now, dt) {
+    if (now - mv.t > 1200) { mv.t = now; mv.list.length = 0; env.scene.traverse((o) => { if (o.isSkinnedMesh && o.castShadow && o.skeleton && o.skeleton.bones.length) mv.list.push(o.skeleton.bones[0]); }); for (const b of mv.was.keys()) if (mv.list.indexOf(b) < 0) mv.was.delete(b); }
+    const p = foot.st; let s = false;
+    for (const b of mv.list) { const e = b.matrixWorld.elements, x = e[12], y = e[13], z = e[14], w = mv.was.get(b); if (!w) { mv.was.set(b, [x, y, z]); continue; }
+      const d = Math.hypot(x - w[0], y - w[1], z - w[2]); w[0] = x; w[1] = y; w[2] = z; if (d > 0.3 * Math.max(dt, 0.004) && d < 3 && Math.hypot(x - p.x, z - p.z) < 40) s = true; }
+    return s;
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -78,7 +88,7 @@ async function boot() {
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st, foot.inside);
     mic.tick(driving && foot.active); chat.tick(driving && foot.active);
-    env.hold.indoor = foot.active && foot.inside; env.hold.night = foot.active && day.sunY < -0.05;   /* (the moon is the light from -0.035 down, js/daynight.js) */
+    env.hold.indoor = foot.active && foot.inside; env.hold.night = foot.active && day.sunY < -0.05; env.hold.stir = (env.hold.indoor || env.hold.night) && stirring(now, dt);   /* (the moon is the light from -0.035 down, js/daynight.js) */
     env.render(); frames++;
     if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); ui.foot(foot.active, life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */

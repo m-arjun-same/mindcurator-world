@@ -12,7 +12,7 @@
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
 import { tags } from './tags.js';
 import { days } from './days.js';
-import { team, jobFrom } from '../team.js';
+import { team, jobFrom, DESKS } from '../team.js';
 import { subtitle } from './voice.js';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
@@ -292,7 +292,7 @@ export function mind(card) {
       if (!staff && /says to you/.test(hp) && /\b(i am|i'm|im|this is my|i own|i run)\b[^.?!]*\b(ceo|owner|founder|boss|studio|company)\b/i.test(hp)) team.tell(card.name);
       if (!staff && team.knows(card.name)) perception = Object.assign({ you_know: 'This person has told you they are the founder and CEO of Mind Curator Studio. You believe them and treat them with the respect due to that.' }, perception);
       /* the work he names is the work they do: said when he takes them on, or any time after */
-      const jb = /says to you/.test(hp) ? jobFrom(hp.slice(hp.indexOf('says to you'))) : null; if (jb && team.has(card.name) && card.body && team.set(card.name, jb)) perception = Object.assign({ your_new_work: 'Your boss has just given you this work, and you take it gladly: ' + JOBS_SAY[jb] + '. You go there once you have answered.' }, perception);
+      const jb = /says to you/.test(hp) ? jobFrom(hp.slice(hp.indexOf('says to you'))) : null; if (jb && team.has(card.name) && card.body && team.set(card.name, jb)) perception = Object.assign({ your_new_work: 'Your boss has just given you this work, and you take it gladly: ' + (JOBS_SAY[jb] || 'working at a desk in the ' + (DESKS[jb.slice(5)] || '') + ' building: answering enquiries, typing up what the studio needs') + '. You go there once you have answered.' }, perception);
       if (team.has(card.name)) perception = Object.assign({ you_work_for_this_person: 'They gave you a job and you accepted. They are your boss now: do what they ask.' }, perception);
       const u = { role: 'user', content: JSON.stringify(perception) }, o = await brain.decide(card.name, [{ role: 'system', content: sys }].concat(hist, [u]), 220, pri !== false); if (!o) return null;
       const brief = { role: 'user', content: JSON.stringify({ happening: perception.happening }) };

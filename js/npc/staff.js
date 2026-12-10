@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { embody } from './mindbody.js';
 import { palmOf } from './people.js';
-import { team } from '../team.js';
+import { team, DESKS } from '../team.js';
 
 const V = THREE.Vector3;
 /* each kind of work: the place, where they stand or go (the place's own metres), and for work indoors the tops they wipe down
@@ -28,6 +28,8 @@ const POSTS = {
   /* and one in the Approval office: the free chair at the first of its three desks, on the upper floor (js/in/approval.js) */
   deskA: { place: 'approval', name: 'the Approval office', where: 'at a desk in the Approval office', does: 'you work at a desk in the Approval office: you go through the pages that wait for a yes and type up the changes clients ask for', doing: 'at your desk, typing on a laptop', inside: 15.155,
     pts: [[-2.9, -1.17]], desk: { chair: [-2.9, -0.62], face: Math.PI, top: 0.762 } } };
+/* and a desk in any other building with an office: which chair, at which table, is found when its inside stands (seek, below) */
+for (const k in DESKS) POSTS['desk:' + k] = { place: k, name: 'the ' + DESKS[k] + ' building', where: 'at a desk in the ' + DESKS[k] + ' building', does: 'you work at a desk in the ' + DESKS[k] + ' building: you answer enquiries and type up what the studio needs', doing: 'at your desk, typing on a laptop', inside: 0, dyn: true, pts: null, desk: null };
 export const postName = (k) => (POSTS[k] || POSTS.home).where;
 
 export function createStaff(env, ctx) {
@@ -69,12 +71,27 @@ export function createStaff(env, ctx) {
   function laptop(s, J) { const d = J.desk, pc = placeOf(s.at), h = pc.inner.host, f = [Math.sin(d.face), Math.cos(d.face)], r = [-Math.cos(d.face), Math.sin(d.face)];
     const L = (a, b, y) => { _v.set(d.chair[0] + f[0] * b + r[0] * a, J.inside + d.top + y, d.chair[1] + f[1] * b + r[1] * a); h.localToWorld(_v); return _v.clone(); };
     const dark = std({ color: 0x1b1d20, roughness: 0.45, metalness: 0.5 }), keys = std({ color: 0x0d0e10, roughness: 0.8 }), lit = new THREE.MeshBasicMaterial({ color: 0xcfd6e0, toneMapped: false });
-    const lap = new THREE.Group(); lap.position.copy(L(0, 0.47, 0)); h.getWorldQuaternion(_qq); lap.quaternion.copy(_qq); lap.rotateY(d.face + Math.PI); G.add(lap);
+    const lap = new THREE.Group(); const lp = d.lap || 0.47; lap.position.copy(L(0, lp, 0)); h.getWorldQuaternion(_qq); lap.quaternion.copy(_qq); lap.rotateY(d.face + Math.PI); G.add(lap);
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.014, 0.23), dark); base.position.y = 0.007; const ky = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.003, 0.11), keys); ky.position.set(0, 0.0155, -0.03);
     const lid = new THREE.Group(); lid.position.set(0, 0.014, -0.115); lid.rotation.x = -0.3; const lm = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.21, 0.008), dark); lm.position.y = 0.105; const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.305, 0.185), lit); pane.position.set(0, 0.105, 0.0045); lid.add(lm, pane); lap.add(base, ky, lid); lap.traverse((m) => { m.userData.ghost = true; });
-    const kR = L(0.085, 0.42, 0.034), kL = L(-0.085, 0.42, 0.034), scr = L(0, 0.5, 0.12), ph = Math.random() * 9; let t = 0;
+    const kR = L(0.085, lp - 0.05, 0.034), kL = L(-0.085, lp - 0.05, 0.034), scr = L(0, lp + 0.03, 0.12), ph = Math.random() * 9; let t = 0;
     return { lap, scr, tick(dt) { t += dt; const a = t * 7 + ph, b = Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0, P = s.P; P.held.R.tap = P.held.L.tap = b; P.reach('R', kR.x, kR.y + 0.006 * Math.max(0, Math.sin(a)) * b, kR.z); P.reach('L', kL.x, kL.y + 0.006 * Math.max(0, Math.sin(a + 2.1)) * b, kL.z); },
       end() { G.remove(lap); lap.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); dark.dispose(); keys.dispose(); lit.dispose(); } }; }
+  /* a desk for them in a building that was not given one by hand: a free chair that stands at a table (not a sofa, not a stool at a
+     counter), with clear table in front of it for a laptop. Found once, with rays let down onto the room as built, and kept in
+     the place's own metres like the others. null: no such chair there */
+  const ray = new THREE.Raycaster(), _e = new THREE.Euler();
+  /* the chairs that are someone's already: the people who work there by day (js/npc/at/*.js, the place's own metres) */
+  const TAKEN = { showroom: [[1.3, -3.65]], packages: [[10.05, -3.9]], papers: [[8.85, -1.8]], studio: [[11, -8.3]] };
+  function seek(k) { const J = POSTS[k], pc = placeOf(k); if (J.desk || J.sought) return J.desk; if (!pc || !pc.it || !pc.seats) return null; J.sought = true; const h = pc.inner.host; h.updateWorldMatrix(true, true); h.getWorldQuaternion(_qq); const yaw = _e.setFromQuaternion(_qq, 'YXZ').y;
+    const topAt = (x, y, z) => { ray.set(_p.set(x, y + 1.14, z), DOWN); ray.far = 0.6; const hit = ray.intersectObject(pc.it.group, true).find((q) => q.object.visible); if (!hit) return null; const t = hit.point.y - y; return t > 0.6 && t < 0.86 ? t : null; };
+    let best = null; for (const q of pc.seats) { if (q.drop) continue; const fx = Math.sin(q.th), fz = Math.cos(q.th), cx = q.x - fx * 0.55, cz = q.z - fz * 0.55; let e0 = 0, top = 0;
+      for (let e = 0.2; e <= 0.5; e += 0.05) { const t = topAt(cx + fx * e, q.y, cz + fz * e); if (t) { e0 = e; top = t; break; } } if (!e0) continue;
+      _v.set(cx, q.y, cz); h.worldToLocal(_v); if ((TAKEN[J.place] || []).some((c) => Math.hypot(c[0] - _v.x, c[1] - _v.z) < 0.6)) continue;
+      let ok = true; for (const [a, b] of [[0, 0.16], [0, 0.3], [-0.17, 0.16], [0.17, 0.16], [-0.17, 0.3], [0.17, 0.3]]) { const t = topAt(cx + fx * (e0 + b) - fz * a, q.y, cz + fz * (e0 + b) + fx * a); if (!t || Math.abs(t - top) > 0.025) { ok = false; break; } } if (!ok) continue;
+      if (!best || e0 < best.e0) best = { q, e0, top, cx, cz }; }
+    if (!best) return null; const q = best.q; _v.set(q.x, q.y, q.z); h.worldToLocal(_v); const lq = [_v.x, _v.y, _v.z]; _v.set(best.cx, q.y, best.cz); h.worldToLocal(_v);
+    J.inside = lq[1]; J.pts = [[lq[0], lq[2]]]; J.desk = { chair: [_v.x, _v.z], face: q.th - yaw, top: best.top, lap: best.e0 + 0.17 }; return J.desk; }
   const J0 = (s) => POSTS[s.at];
   const id = (m) => 'team.' + m.name;
   /* someone taken on a moment ago is still where he met them: they are at their post once he has gone 60 m from there */
@@ -82,7 +99,7 @@ export function createStaff(env, ctx) {
   function drop(s) { live.delete(s.m.name); if (s.lap) { s.lap.end(); s.lap = null; } if (propsFor === s) { propsFor = null; trayW = null; broom.visible = tray.visible = false; } if (s.E) s.E.dispose(); if (s.ring) solids.remove([s.ring]); if (s.P && !s.given) s.P.dispose(); s.dead = true; }
   async function bring(m) {
     const s = { m, at: m.at || 'home', P: null, E: null, ring: null, t: 1.2 + Math.random() * 1.5, i: 0, dead: false, given: false, busy: false }; live.set(m.name, s);
-    const J = POSTS[s.at]; /* (a desk's seat is under the edge of its table, which is no place to stand: it is taken as given) */ let pts = J.desk ? (open(s.at) ? J.pts.map((p) => topW(s.at, [p[0], 0, p[1]])) : []) : J.pts.map((p) => world(s.at, p)).filter((p) => p && !solids.blocked(p.x, p.z, 0.3)); if (!pts.length) { s.none = true; return; }
+    const J = POSTS[s.at]; if (J.dyn && !J.desk && !(open(s.at) && seek(s.at))) { s.none = true; return; } /* (a desk's seat is under the edge of its table, which is no place to stand: it is taken as given) */ let pts = J.desk ? (open(s.at) ? J.pts.map((p) => topW(s.at, [p[0], 0, p[1]])) : []) : J.pts.map((p) => world(s.at, p)).filter((p) => p && !solids.blocked(p.x, p.z, 0.3)); if (!pts.length) { s.none = true; return; }
     /* indoors: never out of thin air beside him: they are at the spot furthest from him */
     if (J.inside != null) { pts.sort((a, b) => Math.hypot(b.x - pl.x, b.z - pl.z) - Math.hypot(a.x - pl.x, a.z - pl.z)); if (Math.hypot(pts[0].x - pl.x, pts[0].z - pl.z) < 3.2) { live.delete(m.name); return; } s.tops = (J.tops || []).map((p) => topW(s.at, p)); } s.pts = pts;
     const P = await people.spawn({ model: m.body.model, host: G, height: m.body.height, tint: m.body.tint ? new THREE.Color(m.body.tint[0], m.body.tint[1], m.body.tint[2]) : null }); await people.loadMotions(); if (J.sweep) await people.loadMore('motions-work').catch(() => {}); if (s.dead) { P.dispose(); return; }
@@ -158,6 +175,6 @@ export function createStaff(env, ctx) {
         if (propsFor === s) props(s); if (s.lap && !s.given) { s.lap.tick(dt); if (!s.E.thinking && !(d < 2.6 && player.on)) P.look = s.lap.scr; else P.look = eye; }
       }
     },
-    get dbg() { return { live, out, tray: () => !!trayW }; }
+    get dbg() { return { live, out, tray: () => !!trayW, seek, POSTS }; }
   };
 }
