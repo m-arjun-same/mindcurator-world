@@ -33,7 +33,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   K.box('oak', 3.6, 0.06, 4.3, -4.2, MZ - 0.03, -6.55, 'x'); K.box('cedar', 3.6, 0.2, 4.3, -4.2, MZ - 0.16, -6.55, 'x');
   for (const [x, z] of [[-2.55, -4.55], [-5.7, -4.55]]) K.box('black', 0.12, MZ - FL - 0.26, 0.12, x, FL + (MZ - FL - 0.26) / 2, z);
   K.glassRail(V(-2.42, MZ, -7.4), V(-2.42, MZ, -4.42)); K.glassRail(V(-5.95, MZ, -4.42), V(-2.42, MZ, -4.42));
-  F.chair(-3.7, MZ, -6.7, -Math.PI / 2); F.chair(-3.7, MZ, -5.3, -Math.PI / 2);
+  F.chair(-3.7, MZ, -6.7, -Math.PI / 2); F.chair(-3.7, MZ, -5.3, -Math.PI / 2); F.table(-4.4, MZ, -6.0, 0.7, 2.3);   /* (the two chairs up here had nothing in front of them: a work table, where someone he gives a desk can sit) */
   /* the stair along the back wall */
   FS.stair(V(2.3, FL + 0.01, -8.0), V(-2.4, MZ, -8.0), 1.1, { rail: -1 });
   /* under the loft: a sofa turned to the glazed corner */

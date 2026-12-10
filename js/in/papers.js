@@ -31,7 +31,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   { const P = MC.PATHS || []; L.framed(note(env, 2.1, 2.6, { k: 'Two ways to work', t: P.map((p) => p.name), ts: 11, body: P.map((p) => p.name + '. ' + p.text), bs: 5.2 }), 2.1, 2.6, RM.x0 + 0.035, y + 1.9, (RM.z0 + RM.z1) / 2, PI / 2, 'brz'); L.wash(RM.x0 + 0.09, y + 2.0, (RM.z0 + RM.z1) / 2, 2.8, 3.4, PI / 2); }
 
   /* ---------- right end: a table with the list, a chair ---------- */
-  { const x = RM.x1 - 0.75, zc = (RM.z0 + RM.z1) / 2; F.table(x, y, zc, 0.9, 1.8); F.seat(x - 0.85, y, zc, PI / 2); L.books(x, y + 0.75, zc - 0.4, 4, 3); L.books(x + 0.05, y + 0.75, zc + 0.35, 2, 8); L.pendant(x, RM.C, zc, 2.6, 0.2);
+  { const x = RM.x1 - 0.75, zc = (RM.z0 + RM.z1) / 2; F.table(x, y, zc, 0.9, 1.8); F.seat(x - 0.85, y, zc, PI / 2); F.seat(x - 0.85, y, zc + 0.68, PI / 2);   /* (a second seat beside the first: for whoever he gives a desk here) */ L.books(x, y + 0.75, zc - 0.4, 4, 3); L.books(x + 0.05, y + 0.75, zc + 0.35, 2, 8); L.pendant(x, RM.C, zc, 2.6, 0.2);
     L.framed(note(env, 1.9, 2.2, { k: 'The paperwork', t: ['Four', 'documents.'], ts: 14, list: DOCS.map((d) => d.n + '  ' + d.name), ls: 4.6 }), 1.9, 2.2, RM.x1 - 0.035, y + 2.9, zc, -PI / 2, 'brz'); }
 
   /* ---------- the passage: a line of light at the foot of each wall ---------- */
