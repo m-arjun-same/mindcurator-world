@@ -47,7 +47,7 @@ export default async function ({ env, manager, M }, G) {
     return new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: 1.4, color: tint, roughness: 0.93, metalness: 0 }); };
   const stone = (seed, base, spread, size, slabs, rough = 0.88) => new THREE.MeshStandardMaterial({ map: env.canvasTex(stoneCanvas(seed, base, spread, slabs), true, 1 / size), roughness: rough, metalness: 0 });
   const smooth = stone(11, 84, 10, 5), dstone = stone(23, 50, 7, 4, null, 0.7), gpave = stone(31, 108, 7, 3.6, [8, 170, 340], 0.8), gpaveD = stone(37, 82, 6, 3.6, [8, 170, 340], 0.8);
-  M = Object.assign({}, M, { board: mk(false, 0x8a8a8a), boardD: mk(false, 0x707072), boardV: mk(true, 0x868686), smooth, dstone, gpave, gpaveD,
+  M = Object.assign({}, M, { board: mk(false, 0xbcbcbc), boardD: mk(false, 0x9c9c9e), boardV: mk(true, 0xb6b6b6),   /* (a third lighter: the core stood near black in daylight, its boards and pour joints lost; the concept's is a mid charcoal) */ smooth, dstone, gpave, gpaveD,
     joint: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.9 }) });
   M.gDoor = new THREE.MeshStandardMaterial({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
   M.oakN = (M.limestone || M.granite).clone(); M.oakN.color = new THREE.Color(0xd4d0c8); M.oakN.envMapIntensity = 0.3;   /* pale stone: the oak came out orange however it was tinted */                      /* natural oak, not orange */
