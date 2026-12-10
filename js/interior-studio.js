@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js';
+import { furniture, carafe } from './inkit.js';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;
@@ -31,17 +32,25 @@ const DRAW = {
     ((window.MC || {}).FACTS || []).slice(1).forEach((t, i) => { g.fillStyle = '#c9a36a'; g.fillRect(90, 136 + i * 122 - 22, 26, 3); g.fillStyle = '#f2f0ea'; g.fillText(t, 150, 136 + i * 122, W - 240); }); }, { px: 2048, glow: 0.7 }]
 };
 
+const EDGE0 = -3.5;
 export async function buildInterior(env, manager, o) {
   const G = new THREE.Group(), M0 = materials(env), own = [], R = o.ROOM, CH = R.h, W = o.WIN, cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, wx = R.x1 - R.x0, wz = R.z1 - R.z0;
   const tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); k.envMapIntensity = e; Object.assign(k, q || {}); own.push(k); return k; };
   const std = (q) => { const k = new THREE.MeshStandardMaterial(q); own.push(k); return k; };
   const M = {
-    floor: tint(M0.granite, 0x45474b, 0.16, { roughness: 0.42, roughnessMap: null }), wall: tint(M0.concreteD, 0x77797c, 0.2), plate: tint(o.black, 0xa4a6ac, 0.1, { metalness: 0.35 }), ceil: std({ color: 0x0a0b0c, roughness: 0.9 }),
-    steel: tint(M0.black, 0x15161a, 0.2), oak: tint(M0.oak, 0xb39a7e, 0.25), cedar: tint(M0.cedar, 0xffffff, 0.25), brass: tint(M0.brass, 0xb8975a, 0.9), felt: std({ color: 0x4a4b4f, roughness: 0.96 }), hide: std({ color: 0x5a4636, roughness: 0.7 }),
-    glassClear: M0.glassClear, alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.75) })
+    /* a dark hall, but a lit one: honed stone that takes the light of the ceiling lines, concrete and plate that show their surface */
+    floor: tint(M0.granite, 0x6c6e72, 0.5, { roughness: 0.34, roughnessMap: null }), wall: tint(M0.concreteD, 0xa3a4a6, 0.5), plate: tint(o.black, 0xffffff, 0.7, { metalness: 0.25, roughness: 0.55 }), ceil: std({ color: 0x17181b, roughness: 0.9 }),
+    steel: tint(M0.black, 0x1b1c20, 0.4), oak: tint(M0.oak, 0xb39a7e, 0.5), cedar: tint(M0.cedar, 0xffffff, 0.45), brass: tint(M0.brass, 0xb8975a, 0.9), felt: std({ color: 0x5b5c61, roughness: 0.96 }), hide: std({ color: 0x6b5340, roughness: 0.7 }),
+    glassClear: M0.glassClear, alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.75) }),
+    paper: std({ color: 0xe6e2d8, roughness: 0.8 }), ink: std({ color: 0x15161a, roughness: 0.6 })
   };
   own.push(M.light, M.glow);
-  const K = kit(M), KB = kit(M) /* furniture: walked round, never stood on */, seats = [];
+  const K = kit(M), KB = kit(M) /* furniture: walked round, never stood on */, KG = kit(M) /* what hangs: in nobody's way */, seats = [];
+  /* the light the lines and lamps leave on stone and wall: soft warm pools, added over what is there */
+  const poolT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,226,190,1)'); r.addColorStop(0.5, 'rgba(255,214,170,0.38)'); r.addColorStop(1, 'rgba(255,200,150,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const poolM = new THREE.MeshBasicMaterial({ map: poolT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3, toneMapped: false, fog: false }); own.push(poolM);
+  const lights = new THREE.Group(); lights.userData.ghost = true; lights.userData.fuse = true; G.add(lights);
+  const pool = (x, y, z, w, d, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), poolM); if (ry == null) m.rotation.x = -Math.PI / 2; else m.rotation.y = ry; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); };
 
   /* ---- the shell: floor, ceiling, walls with the doorway and the long window cut out of the front ---- */
   K.box('floor', wx, 0.04, wz, cx, 0, cz);
@@ -55,6 +64,9 @@ export async function buildInterior(env, manager, o) {
   /* lines of light in the ceiling, running from the door towards the work */
   for (let x = R.x0 + 2.5; x < R.x1 - 1; x += 3.6) K.box('light', 0.08, 0.02, wz - 2.4, x, CH - 0.011, cz);
   for (const z of [R.z0 + 0.4, R.z1 - 0.4]) K.box('light', wx - 1.2, 0.02, 0.06, cx, CH - 0.011, z);
+  /* what those lines leave on the open floor of the hall, and on the plate walls either side */
+  for (let x = R.x0 + 2.5; x < 14; x += 3.6) pool(x, 0.045, (EDGE0 + R.z1) / 2, 4.6, R.z1 - EDGE0 + 1.5);
+  pool(R.x0 + 0.012, 5.2, 4.5, 15, 9, Math.PI / 2); pool(cx, CH - 2.6, R.z0 + 0.012, wx - 2, 6, 0);
 
   /* ---- the upper floor: a deck across the back, a gallery down the east side, a lounge at the window ---- */
   const EDGE = -3.5, GX = 14.5, LX = 10.5, LZ = 5.5, SX = R.x0 + 1.8;        /* deck edge, gallery edge, lounge edges, stair's open side */
@@ -69,6 +81,7 @@ export async function buildInterior(env, manager, o) {
     for (const y of [2.63, UP + 2.63]) K.box('brass', 0.03, 0.03, zb - za + 0.1, x0 - 0.02, y, LF.z); }
   /* the soffit under it: lines of light over the gallery of work */
   for (let x = R.x0 + 3; x < R.x1 - 1; x += 3.4) K.box('light', 0.06, 0.02, EDGE - R.z0 - 1.6, x, UP - 0.311, (R.z0 + EDGE) / 2);
+  for (let x = R.x0 + 3; x < R.x1 - 1; x += 3.4) pool(x, 0.045, (R.z0 + EDGE) / 2, 3.6, EDGE - R.z0);
   /* a brass line along every open edge, glass above it */
   const edge = (a, b) => { const mid = a.clone().lerp(b, 0.5), d = b.clone().sub(a), ax = Math.abs(d.x) > Math.abs(d.z); K.box('brass', ax ? d.length() : 0.03, 0.05, ax ? 0.03 : d.length(), mid.x, UP - 0.1, mid.z); K.glassRail(a.clone().setY(UP), b.clone().setY(UP), 1.1); };
   edge(V(SX, 0, EDGE), V(GX, 0, EDGE)); edge(V(GX, 0, EDGE), V(GX, 0, LZ)); edge(V(GX, 0, LZ), V(LX, 0, LZ)); edge(V(LX, 0, LZ), V(LX, 0, R.z1));
@@ -108,6 +121,24 @@ export async function buildInterior(env, manager, o) {
   { const x = 12.5, y = UP + 0.022, z = -8.72; KB.rbox('oak', 0.42, 0.05, 0.42, x, y + 0.405, z, 0.012); KB.rbox('hide', 0.45, 0.05, 0.45, x, y + 0.455, z - 0.005, 0.02);
     for (const sx of [-1, 1]) { KB.box('steel', 0.036, 0.4, 0.036, x + sx * 0.185, y + 0.2, z - 0.185); KB.box('steel', 0.036, 0.9, 0.036, x + sx * 0.185, y + 0.45, z + 0.2); }
     KB.rbox('oak', 0.4, 0.16, 0.024, x, y + 0.8, z + 0.215, 0.01); KB.rbox('oak', 0.34, 0.045, 0.022, x, y + 0.62, z + 0.205, 0.008); seats.push([x, y, z, Math.PI]); }
+
+  /* ---- the meeting table in the hall: a long oak slab with a brass line let into it, on two blackened steel trestles; six
+     chairs, three a side, so those called to it face each other; a bar of light hung low over it ---- */
+  { const tx = 9.0, tz = 3.0, y = 0.02, L = 3.6, D = 1.15, F2 = furniture(KB, seats, { wood: 'oak', hide: 'hide', leg: 'steel' });
+    KB.rbox('oak', L, 0.06, D, tx, y + 0.725, tz, 0.022, 'x'); KB.box('brass', L - 0.5, 0.004, 0.012, tx, y + 0.757, tz);
+    KB.box('steel', L - 1.0, 0.09, 0.05, tx, y + 0.65, tz);                                             /* the spine under the slab */
+    for (const sx of [-1, 1]) { const x = tx + sx * (L / 2 - 0.55); KB.box('steel', 0.06, 0.03, D - 0.2, x, y + 0.68, tz); KB.box('steel', 0.07, 0.02, D - 0.1, x, y + 0.01, tz);
+      for (const sz of [-1, 1]) KB.bar('steel', V(x, y + 0.02, tz + sz * (D / 2 - 0.1)), V(x, y + 0.67, tz + sz * 0.16), 0.05, 0.03); }
+    for (const i of [-1, 0, 1]) { F2.seat(tx + i * 1.15, y, tz - D / 2 - 0.36, 0); F2.seat(tx + i * 1.15, y, tz + D / 2 + 0.36, Math.PI); }
+    (seats.things || (seats.things = [])).push(['table', tx - L / 2 - 0.6, y, tz, 'the meeting table']);
+    /* on it: water, and what was being worked on */
+    carafe(KB, tx + 0.15, y + 0.755, tz, 4);
+    for (const [px, pz, r] of [[-0.95, -0.28, 0.12], [1.0, 0.27, -0.2], [-0.2, 0.3, 0.05]]) { const g = new THREE.BoxGeometry(0.21, 0.004, 0.297); g.rotateY(r); g.translate(tx + px, y + 0.759, tz + pz); KB.add('paper', g); }
+    { const g = new THREE.BoxGeometry(0.16, 0.014, 0.23); g.rotateY(0.3); g.translate(tx - 1.25, y + 0.764, tz + 0.25); KB.add('ink', g); }
+    /* the light over it */
+    KG.box('steel', L - 0.6, 0.05, 0.07, tx, 2.12, tz); KG.box('light', L - 0.7, 0.012, 0.05, tx, 2.092, tz);
+    for (const sx of [-1, 1]) KG.cyl('steel', 0.004, 0.004, CH - 2.14, tx + sx * (L / 2 - 0.5), 2.14 + (CH - 2.14) / 2, tz, 5);
+    pool(tx, y + 0.762, tz, L + 0.6, D + 0.5); pool(tx, 0.047, tz, L + 3.2, D + 3.4); }
   /* ---- the walls speak: the studio's own words and work ---- */
   const hang = (m, x, y, z, ry, k = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(k); G.add(m); own.push(m.material); return m; };
   const board = (id, x, y, z, ry, k) => { const d = DRAW[id]; return hang(screen(env, d[0], d[1], d[2], d[3]), x, y, z, ry, k); };
@@ -123,5 +154,6 @@ export async function buildInterior(env, manager, o) {
 
   for (const m of K.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   for (const m of KB.done(G)) { m.castShadow = false; m.receiveShadow = false; m.userData.block = true; }
-  return { group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) x.material.emissiveMap.dispose(); }); own.forEach((m) => m.dispose()); } };
+  for (const m of KG.done(G)) { m.castShadow = false; m.receiveShadow = false; m.userData.ghost = true; }
+  return { group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) x.material.emissiveMap.dispose(); }); own.forEach((m) => m.dispose()); poolT.dispose(); } };
 }
