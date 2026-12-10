@@ -5,7 +5,7 @@
    Same local metres as js/lm/after-care.js. */
 import * as THREE from 'three';
 import { kit, V } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, note } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js';
 import { RM } from '../lm/after-care.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
@@ -62,6 +62,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.cyl('zinc', 0.13, 0.13, 0.26, mx + 1.3, y + 1.02, 0.3, 14); K.bar('zinc', V(mx + 1.4, y + 1.0, 0.3), V(mx + 1.72, y + 1.2, 0.3), 0.035);
     /* a plain pine desk in the front corner, past the shelves: where the care plans are written up, for whoever he gives a desk here */
     F.table(14.03, y, 2.85, 0.7, 1.25); F.seat(13.35, y, 2.85, PI / 2); L.books(14.12, y + 0.743, 3.3, 3, 5);
+    tableLamp(K, 14.15, y + 0.743, 2.38, 'dk'); workWall(K, L, xb - 0.01, y, 2.85, -PI / 2, { w: 0.9, h: 0.6, at: 1.42, frame: 'dk', wood: 'pine', shelf: 1.95 });   /* a lamp, the week's visits pinned up, a shelf of files */
     for (const x of [mx - 1.6, mx + 1.6]) L.pendant(x, y + S.hb + 0.1, -0.6, 1.0, 0.2);
     L.pool(mx, y + 0.02, -1.0, 6.0, 4.0);
   }

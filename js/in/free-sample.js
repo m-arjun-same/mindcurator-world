@@ -5,7 +5,7 @@
    Same local metres as js/lm/free-sample.js. */
 import * as THREE from 'three';
 import { kit, V, workScreen } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall } from '../inkit.js';
 import { RM } from '../lm/free-sample.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
@@ -52,8 +52,10 @@ export default async function ({ env, manager, M: M0 }, host) {
     const cx = 4.3, cz = -3.0; K.box('rug', 4.6, 0.014, 3.6, cx, y1 + 0.007, cz);
     F.sofa(cx, y1, cz - 1.5, 2.8, 0); Fd.chair(cx - 2.0, y1, cz + 0.3, PI / 2); Fd.chair(cx + 2.0, y1, cz + 0.3, -PI / 2);
     F.low(cx, y1, cz + 0.3, 1.1, 0.7); L.books(cx - 0.2, y1 + 0.385, cz + 0.3, 3, 2); L.pool(cx, y1 + 0.4, cz + 0.2, 3.2, 2.8);
-    /* a desk at the east glass, past the lounge and clear of where the exhibit is read from: for whoever he gives a desk here */
-    Fd.table(6.72, y1, -0.6, 0.7, 1.3); Fd.seat(6.02, y1, -0.6, PI / 2); tableLamp(K, 6.82, y1 + 0.743, -1.05, 'steel'); L.books(6.8, y1 + 0.743, -0.1, 2, 9);
+    /* the desk stands against the concrete of the core (the one solid wall up here), beside the way out of it: a lamp, papers pinned
+       over it, a shelf of files, the lounge behind the chair. For whoever he gives a desk here */
+    Fd.table(0.77, y1, -1.2, 0.62, 1.2); Fd.seat(1.42, y1, -1.2, -PI / 2); tableLamp(K, 0.68, y1 + 0.743, -1.62, 'steel'); L.books(0.72, y1 + 0.743, -0.82, 2, 9);
+    workWall(K, L, RM.x1 + 0.25 /* the core's face up here stands a quarter of a metre proud of the room's line */, y1, -1.2, PI / 2, { w: 0.9, h: 0.6, at: 1.42, frame: 'steel', wood: 'oakD', shelf: 1.95 });
     K.cyl('steel', 0.012, 0.012, 1.5, cx + 1.75, y1 + 0.75, cz - 1.7, 8); K.cyl('steel', 0.15, 0.15, 0.02, cx + 1.75, y1 + 0.01, cz - 1.7, 16); K.cyl('shade', 0.11, 0.17, 0.26, cx + 1.75, y1 + 1.6, cz - 1.7, 24);
   }
 

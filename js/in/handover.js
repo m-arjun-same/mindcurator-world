@@ -5,7 +5,7 @@
    Same local metres as js/lm/handover.js; everything is drawn once in |x| and placed on both sides. */
 import * as THREE from 'three';
 import { kit, V, workScreen } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall } from '../inkit.js';
 import { RM } from '../lm/handover.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
@@ -35,8 +35,10 @@ export default async function ({ env, manager, M: M0 }, host) {
     for (const z of [-2.4, 0]) L.pendant(14.6, RM.C0, z, 1.0);
     /* the lift stands in the back corner now; the headline hangs behind the desk */
     L.framed(note(env, 1.6, 2.0, { k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.6, 2.0, RM.xo - 0.035, y + 2.05, 3.9, -PI / 2); L.wash(RM.xo - 0.08, y + 2.1, 3.9, 2.4, 3.0, -PI / 2);
-    /* a desk in the front corner against the timber lining, clear of both doors: for whoever he gives a desk here */
-    FB.table(12.98, y, 5.95, 1.3, 0.62); FB.seat(12.98, y, 5.32, 0); L.books(13.44, y + 0.743, 6.02, 3, 6);
+    /* the back desk, on the concrete wall between the step board and the counter: a lamp, the day's papers pinned over it, the room
+       open behind the chair. For whoever he gives a desk here */
+    FB.table(18.33, y, 2.08, 0.62, 1.2); FB.seat(17.68, y, 2.08, PI / 2); tableLamp(K, 18.42, y + 0.743, 1.66, 'steel'); L.books(18.38, y + 0.743, 2.46, 3, 6);
+    workWall(K, L, RM.xo - 0.05, y, 2.08, -PI / 2, { w: 0.9, h: 0.6, at: 1.5 });
     for (const [x, z] of [[15.4, 4.6], [13.4, 3.0], [16.6, 1.2]]) L.spot(x, RM.C0, z); }
 
   /* ---------- limestone: the hall. What you receive, five in a row; a bench to read them from; two chairs by the bridge ---------- */

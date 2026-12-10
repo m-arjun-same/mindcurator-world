@@ -76,10 +76,11 @@ export function swingDoors(G, o) {
   for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * lw, 0, 0); root.add(piv);
     const fr = []; const b = (w, h, d, x, y) => { const g = metreUV(new THREE.BoxGeometry(w, h, d)); g.translate(x, y, 0); fr.push(g); };
     b(0.07, o.h, 0.05, -s * 0.035, o.h / 2); b(0.07, o.h, 0.05, -s * (lw - 0.035), o.h / 2); b(lw, 0.08, 0.05, -s * lw / 2, o.h - 0.04); b(lw, 0.16, 0.05, -s * lw / 2, 0.08);
+    const samePull = !o.pull || o.pull === o.frame; if (samePull) { const g = metreUV(new THREE.BoxGeometry(0.025, 0.5, 0.06)); g.translate(-s * (lw - 0.1), 1.05, 0.05); fr.push(g); }   /* the pull is of the frame's metal: drawn with it */
     const pos = []; for (const g of fr) pos.push(...(g.index ? g.toNonIndexed() : g).attributes.position.array); const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.computeVertexNormals(); metreUV(fg);
     const fm = new THREE.Mesh(fg, o.frame); fm.castShadow = true; piv.add(fm);
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.12, o.h - 0.26), o.glass); gl.position.set(-s * lw / 2, o.h / 2 + 0.04, 0); gl.renderOrder = 3; piv.add(gl);
-    const pull = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.5, 0.06), o.pull || o.frame); pull.position.set(-s * (lw - 0.1), 1.05, 0.05); piv.add(pull);
+    if (!samePull) { const pull = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.5, 0.06), o.pull); pull.position.set(-s * (lw - 0.1), 1.05, 0.05); piv.add(pull); }
     leaves.push([piv, s]); }
   let open = 0; const p = new THREE.Vector3();
   return { root, tick(dt, who, onFoot) { root.getWorldPosition(p); const near = onFoot && Math.hypot(who.x - p.x, who.z - p.z) < 3.4 && Math.abs((who.y || 0) - p.y) < 2.5; open += ((near ? 1 : 0) - open) * Math.min(1, dt * 4); const e = open * open * (3 - 2 * open); for (const [piv, s] of leaves) piv.rotation.y = s * e * 1.45; } };
@@ -138,6 +139,18 @@ export function sideboard(K, k, x, y, z, w, face = 0, d = 0.45) { const ax = Mat
   B('gap', w - 0.1, 0.08, d - 0.08, 0, 0.04, 0); B(k, w, 0.6, d, 0, 0.39, 0); B(k, w + 0.03, 0.03, d + 0.03, 0, 0.705, 0);
   for (let i = 0; i < n; i++) { B(k, dw - 0.012, 0.57, 0.02, -w / 2 + dw * (i + 0.5), 0.39, d / 2 + 0.004); B('steel', 0.012, 0.16, 0.012, -w / 2 + dw * (i + 0.5) + (i % 2 ? -1 : 1) * (dw / 2 - 0.05), 0.5, d / 2 + 0.02); } }
 /* a table lamp: a turned base, a drum shade lit from within; (x, y, z) is where it stands */
+/* the wall over a work desk: a cork pinboard in a slim frame with a few sheets pinned to it, and (o.shelf) a short shelf above
+   with a stack of books and a box file. x, z: on the wall; y: the floor; ry: the way the wall looks into the room (as framed()).
+   o: { w, h: the board, at: its middle above the floor, frame, cork, wood: material keys, shelf: metres above the floor or 0 } */
+export function workWall(K, L, x, y, z, ry, o = {}) {
+  const nx = Math.sin(ry), nz = Math.cos(ry), ax = Math.cos(ry), az = -Math.sin(ry), alongX = Math.abs(nz) > 0.5, w = o.w || 0.9, h = o.h || 0.6, at = o.at || 1.45, fr = o.frame || 'steel', ck = o.cork || 'cork', wd = o.wood || 'birch';
+  const B = (k, a, hh, d, u, v, n, g) => K.box(k, alongX ? a : d, hh, alongX ? d : a, x + ax * u + nx * n, y + v, z + az * u + nz * n, g);
+  B(fr, w + 0.05, h + 0.05, 0.024, 0, at, 0.012); B(ck, w, h, 0.02, 0, at, 0.02);
+  const sheets = [[-0.3, 0.1, 0.15, 0.21, 'paper'], [-0.1, -0.06, 0.21, 0.15, 'paper'], [0.13, 0.11, 0.15, 0.21, 'paper'], [0.32, -0.08, 0.13, 0.18, 'paper'], [0.3, 0.17, 0.1, 0.07, 'gap'], [-0.33, -0.17, 0.12, 0.08, 'paper']];
+  for (const [u, v, sw, sh, k] of sheets) B(k, sw * w / 0.9, sh * h / 0.6, 0.004, u * w / 0.9, at + v * h / 0.6, 0.032);
+  if (o.shelf) { const sy = o.shelf; B(wd, w + 0.1, 0.03, 0.2, 0, sy, 0.1, alongX ? 'x' : 'z'); for (const u of [-w / 2 + 0.06, w / 2 - 0.06]) B(fr, 0.02, 0.12, 0.16, u, sy - 0.075, 0.08);
+    L.books(x + ax * (-w / 4) + nx * 0.1, y + sy + 0.015, z + az * (-w / 4) + nz * 0.1, 4, 7); B('gap', 0.08, 0.26, 0.18, w / 4, sy + 0.145, 0.1); B('paper', 0.08, 0.24, 0.18, w / 4 + 0.085, sy + 0.135, 0.1); }
+}
 export function tableLamp(K, x, y, z, k = 'steel') { K.cyl(k, 0.06, 0.07, 0.02, x, y + 0.01, z, 16); K.cyl(k, 0.012, 0.012, 0.26, x, y + 0.15, z, 8); K.cyl('shade', 0.085, 0.11, 0.16, x, y + 0.34, z, 20); K.cyl('lamp', 0.07, 0.07, 0.004, x, y + 0.262, z, 14); }
 /* a floor lamp: a thin stem on a disc, a drum shade */
 export function floorLamp(K, x, y, z, k = 'steel') { K.cyl(k, 0.15, 0.15, 0.02, x, y + 0.01, z, 18); K.cyl(k, 0.012, 0.012, 1.45, x, y + 0.74, z, 8); K.cyl('shade', 0.13, 0.17, 0.26, x, y + 1.56, z, 24); K.cyl('lamp', 0.11, 0.11, 0.004, x, y + 1.432, z, 16); }
@@ -157,7 +170,7 @@ export function roomMats(M0, extra) {
   const M = Object.assign({}, M0, {
     ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
     felt: std({ color: 0x5d6064, roughness: 0.96 }), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
-    steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }), paper: std({ color: 0xe6e2d8, roughness: 0.8 }),
+    steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }), paper: std({ color: 0xe6e2d8, roughness: 0.8 }), cork: std({ color: 0x9a7650, roughness: 0.96 }),
     shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), plant: std({ color: 0x2f5a2c, roughness: 0.66, envMapIntensity: 0.35 }), plant2: std({ color: 0x4f7d38, roughness: 0.62, envMapIntensity: 0.35 }), plant3: std({ color: 0x3f6b2a, roughness: 0.7, envMapIntensity: 0.3 }), pot: std({ color: 0xb9735a, roughness: 0.85 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
   });
   if (extra) Object.assign(M, extra({ std, tint, mk, M0 }));

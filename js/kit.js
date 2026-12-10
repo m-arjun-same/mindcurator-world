@@ -50,7 +50,7 @@ export function kit(M) {
   const cyl = (k, r0, r1, h, x, y, z, seg = 24) => { const c = new THREE.CylinderGeometry(r0, r1, h, seg); c.translate(x, y, z); return add(k, c); };
   /* a rounded box, for anything a hand or an eye comes close to */
   const rbox = (k, w, h, d, x, y, z, r = 0.04) => { const rr = Math.min(r, w / 2.01, h / 2.01, d / 2.01), b = metreUV(new RoundedBoxGeometry(w, h, d, roundSeg(rr), rr)); b.translate(x, y, z); return add(k, b); };
-  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || M.leaf, m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2';   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = true; m.userData.k = k; group.add(m); out.push(m); } return out; };
+  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || M.leaf, m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2' && k !== 'rivet' /* rivet heads: smaller than a texel of the sun's shadow */;   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = true; m.userData.k = k; group.add(m); out.push(m); } return out; };
   /* a steel balustrade from a to b: posts, a top rail and wires */
   const rail = (a, b, h = 1.05, k = 'dark') => {
     const n = Math.max(1, Math.round(a.distanceTo(b) / 1.15));
