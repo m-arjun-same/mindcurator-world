@@ -143,7 +143,7 @@ export function buildCity(env) {
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
-    const paint = new THREE.MeshStandardMaterial({ color: 0xcfd0cb, roughness: 0.62, metalness: 0, normalMap: env.tex('asphalt_04_nor.jpg', false, 3.2), normalScale: new THREE.Vector2(0.6, 0.6), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xb2b3ae /* worn road paint, not fresh white: in the sun it glowed */, roughness: 0.7, metalness: 0, normalMap: env.tex('asphalt_04_nor.jpg', false, 3.2), normalScale: new THREE.Vector2(0.6, 0.6), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 

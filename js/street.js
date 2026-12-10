@@ -40,7 +40,7 @@ export function buildStreet(env, M) {
   }
   /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and
      its lane a lawn with a stone edge and a few trees. Thin, flat, a handful of boxes per stop. ---------- */
-  { const K = kit(Object.assign({}, M, { lawn: lawnMat(env), line: new THREE.MeshStandardMaterial({ color: 0xc9cac5, roughness: 0.7 }) })), R = rnd(909), lowTier = env.q && env.q.tier === 0;
+  { const K = kit(Object.assign({}, M, { lawn: lawnMat(env), line: new THREE.MeshStandardMaterial({ color: 0xb2b3ae, roughness: 0.7 }) })), R = rnd(909), lowTier = env.q && env.q.tier === 0;
     const L0 = 54, L1 = 65, PK = 59, y = Y + 0.012;
     const foot = (x, z, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
     /* a box given in a street's own terms: along it from a0 to a1, across it from c0 to c1 */

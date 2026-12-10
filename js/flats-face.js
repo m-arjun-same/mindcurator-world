@@ -73,8 +73,8 @@ export function faceMats(env, M0, look = 0) { const std = (o) => new THREE.MeshS
   const lantern = std({ color: 0xfff1d8, emissive: 0xffc77e, emissiveIntensity: 0.25, roughness: 0.4 });
   const pool = new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: (() => { const [c, g] = cv(128, 128), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })() });
   const mats = {
-    render: std({ map: stucco(env), color: look ? 0xe4d6c0 : 0xffffff, roughness: 0.94 }),
-    trim: (() => { const m = M0.limestone.clone(); m.color.set(look ? 0xd9cdb8 : 0xf6eedd); return m; })(),
+    render: std({ map: stucco(env), color: look ? 0xe4d6c0 : 0xe6e0d3 /* (was pure white: in the midday sun the whole block burned out and glowed) */, roughness: 0.94 }),
+    trim: (() => { const m = M0.limestone.clone(); m.color.set(look ? 0xd9cdb8 : 0xe2d9c6); return m; })(),
     streak: std({ map: streak(env), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     soffit: (() => { const m = M0.oak.clone(); m.color.set(0xe2c9a4); return m; })(),
     acu: std({ color: 0xdcd9d0, roughness: 0.55, metalness: 0.1 }), acf: std({ map: fan(env), roughness: 0.6, metalness: 0.1 }),

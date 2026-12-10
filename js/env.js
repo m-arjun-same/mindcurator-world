@@ -31,8 +31,8 @@ export function pickQuality() {
 function tierValues(tier, o) {
   const dpr = o.dpr;
   if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 2), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '4k', aniso: 8 };
-  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 4 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '4k', aniso: 16 };
+  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 8 };
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -100,7 +100,7 @@ export async function createEnv(canvas, q, manager) {
           this.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && (o.material.alphaTest > 0 || o.material.transparent && o.material.depthWrite === false && o.userData.ghost)) {   /* nor steam, smoke, flames and stains: they have no body to shade and showed as dark squares */ o.visible = false; cache.push(o); } }); }; }
       composer.addPass(aoPass);
     }
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.55, 1.15));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.55, 1.5 /* (was 1.15: white walls and road paint in the midday sun glowed like lamps) */));
     composer.addPass(new OutputPass());
   }
   if (q.composer) buildComposer();
@@ -169,7 +169,8 @@ export async function createEnv(canvas, q, manager) {
   function pbr(name, size, o) {
     const arm = tex(name + '_arm.jpg', false, size);
     return weather(new THREE.MeshStandardMaterial(Object.assign({
-      map: tex(name + '_diff.jpg', true, size), normalMap: tex(name + '_nor.jpg', false, size),
+      /* a surface given its own colour picture, or none, does not fetch the set's */
+      map: o && 'map' in o ? o.map : tex(name + '_diff.jpg', true, size), normalMap: tex(name + '_nor.jpg', false, size),
       aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1
     }, o || {})));
   }
