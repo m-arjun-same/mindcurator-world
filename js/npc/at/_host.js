@@ -153,7 +153,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const deskName = (sx) => { const i = typists.indexOf(sx); return days.desk(ID, allDesks.indexOf(sx.d)) || (/woman/.test(sx.d.model) ? DESK_HER : DESK_HIM)[(i + ID.length) % 6]; };
   const team = () => { const out = []; if (!wasOut && !M.seated && !E.inLift && !touring && Math.abs(M.pos.y - pl.y) < 1 && M.has('Sit down') && M.has('Stand up')) out.push({ m: true, name: NAME, P: M, woman: WOMAN });
     typists.forEach((sx) => { if (sx.off || sx.busy || Math.abs((sx.d.fy == null ? fy : sx.d.fy) - pl.y) > 1 || !sx.P.has('Sit down') || !sx.P.has('Stand up')) return; out.push({ s: sx, name: deskName(sx), P: sx.P, woman: /woman/.test(sx.d.model) }); }); return out.slice(0, 3); };
-  const canMeet = () => false && !meet && !insp && player.on && player.seated && inRoom() && !E.thinking && team().length >= 2 && freeSeats().length >= 2;
+  const canMeet = () => !meet && !insp && player.on && player.seated && inRoom() && !E.thinking && team().length >= 2 && freeSeats().length >= 2;
   const list = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
   /* the one who chairs it waits on the clock, not on anybody's body: a body told to walk drops whatever it was waiting for */
   const nap = (sec) => new Promise((r) => setTimeout(r, sec * 1000)), untilT = async (fn, sec) => { for (let k = 0; k < sec * 4; k++) { if (!alive || fn()) return true; await nap(0.25); } return false; };
