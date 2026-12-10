@@ -6,7 +6,7 @@
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
 import { tags } from '../tags.js';
 import * as THREE from 'three';
-import { CANCEL } from '../people.js';
+import { CANCEL, armTo } from '../people.js';
 import { FULL } from '../life.js';
 import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js';
 import { embody } from '../mindbody.js';
@@ -20,7 +20,7 @@ const HER = ['Ananya', 'Kavya', 'Nisha', 'Farah', 'Aditi', 'Lakshmi', 'Priya', '
 const ORDER = ['studio', 'understand', 'free-sample', 'quote', 'approval', 'showroom', 'packages', 'go-live', 'handover', 'after-care', 'papers', 'contact'];
 const DESK_HER = ['Asha', 'Ritu', 'Tara', 'Zoya', 'Neha', 'Isha'], DESK_HIM = ['Dev', 'Sameer', 'Varun', 'Kiran', 'Amit', 'Yash'];
 
-export async function hostScene({ env, host, place, people, voice, player, solids, life, day: clock }, cfg) {
+export async function hostScene({ env, host, place, people, voice, player, solids, life, day: clock, foot }, cfg) {
   const fy = cfg.fy, ID = cfg.id, R = cfg.room, G = new THREE.Group(); G.userData.ghost = true; host.add(G);
   const pl = new V(), eye = new V(), _w = new V(), _v = new V(); let alive = true, t = 0;
   const own = [];
@@ -90,7 +90,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
       outT = E.mode === 'follow' && player.on && !player.inside && !E.inLift && Math.abs(pl.y - fy) < 1.2 && !inRoom() ? outT + dt : 0;
       if (E.mode === 'follow' && !E.inLift && (!h || outT > 1.5)) { handOver(); return; }
       if (E.failed || !brain.on || brain.badKey || awayT > 20) { after = (E.failed || !brain.on) && !brain.badKey;   /* (a refused key: he never got a word out, so the recorded welcome is still owed) */ E.end(); E.goHome(); } return; }
-    if (scripted) return;
+    if (scripted || insp) return;
     if (after) { if (!inRoom()) after = false; return; }
     if (inRoom() && E.mode === 'stay') { if (brain.ready) { awayT = 0; E.begin('A visitor has just walked in through the door.'); } else if (Math.hypot(M.pos.x - POST[0], M.pos.z - POST[2]) < 0.3) run(script); else E.goHome(); }
   }
@@ -110,9 +110,9 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     const base = new THREE.Mesh(gBase, mDark); base.position.y = 0.007; lap.add(base); const keys = new THREE.Mesh(gKeys, mKeys); keys.position.set(0, 0.0155, -0.03); lap.add(keys);
     const lid = new THREE.Group(); lid.position.set(0, 0.014, -0.115); lid.rotation.x = -0.3; lap.add(lid); const lm = new THREE.Mesh(gLid, mDark); lm.position.y = 0.105; lid.add(lm); const pane = new THREE.Mesh(gPane, mLit); pane.position.set(0, 0.105, 0.0045); lid.add(pane);
     const kR = at(0.085, (d.reach || 0.47) - 0.05), kL = at(-0.085, (d.reach || 0.47) - 0.05), ph = Math.random() * 9;
-    run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); P.look = Math.abs(pl.y - dy) < 1 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < (d.see || 2.6) && Math.random() < 0.6 ? eye : new V(c[0], d.top + 0.12, c[1]); } });
+    run(async () => { for (;;) { await P.wait(3 + Math.random() * 5); if (P._meet) continue; P.look = Math.abs(pl.y - dy) < 1 && Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z) < (d.see || 2.6) && Math.random() < 0.6 ? eye : new V(c[0], d.top + 0.12, c[1]); } });
     P.look = new V(c[0], d.top + 0.12, c[1]);
-    return { P, d, tick(dt) { if (this.off) { if (this.shut) { lid.rotation.x += (1.56 - lid.rotation.x) * Math.min(1, (dt || 0.016) * 3.5); pane.visible = lid.rotation.x < 0.9; } return; } const a = t * 7 + ph, burst = !this.pause && Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
+    return { P, d, wake() { this.shut = false; lid.rotation.x = -0.3; pane.visible = true; }, tick(dt) { if (this.off) { if (this.shut) { lid.rotation.x += (1.56 - lid.rotation.x) * Math.min(1, (dt || 0.016) * 3.5); pane.visible = lid.rotation.x < 0.9; } return; } const a = t * 7 + ph, burst = !this.pause && Math.sin(t * 0.6 + ph) > -0.5 ? 1 : 0;   /* runs of typing, a pause to read */
       P.held.R.tap = P.held.L.tap = burst;
       P.reach('R', kR[0] + r[0] * 0.03 * Math.sin(a * 0.31) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a)) * burst, kR[1] + r[1] * 0.03 * Math.sin(a * 0.31) * burst);
       P.reach('L', kL[0] + r[0] * 0.03 * Math.sin(a * 0.27 + 1) * burst, d.top + 0.034 + 0.006 * Math.max(0, Math.sin(a + 2.1)) * burst, kL[1] + r[1] * 0.03 * Math.sin(a * 0.27 + 1) * burst); } }; };
@@ -144,10 +144,85 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     if (!brain.on || !player.on) return; typists.forEach((s, i) => { if (s.off) return; const P = s.P, dy = s.d.fy == null ? fy : s.d.fy; if (Math.abs(pl.y - dy) > 1) return; const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d > 2.6) { if (s.m && s.heard && t - s.heard > 40) { s.m.forget(); s.heard = 0; } return; }
     host.localToWorld(_bw.set(P.pos.x, P.pos.y, P.pos.z)); bar.offer(s.who, d + 0.6, _bw.x, _bw.z); }); }
   const can = () => greeted && !touring && !tourAsk && !M.talking && inRoom() && dM() < (cfg.ask || 3.2);
-  return { dbg: { M, staff, G, E, typists },
+  /* ---- a meeting called to the table: sitting in the building with free seats about him, he calls whoever runs it and the people from
+     the desks on that floor by name. They leave what they are doing, come, sit, and speak in turn: each one thing the studio's own
+     pages say (js/data.js). No thought is spent unless he speaks to one of them by name; then that one alone answers. On his word,
+     or when he gets up and leaves, they go back to their work. The bodies and minds are the ones every building already has. ---- */
+  let meet = null;
+  const freeSeats = () => (place.seats || []).filter((q) => q !== player.chair && Math.abs(q.y - player.w.y) < 0.6 && Math.hypot(q.x - player.w.x, q.z - player.w.z) < 4.6 && Math.hypot(q.x - player.w.x, q.z - player.w.z) > 0.3).sort((a, b) => Math.hypot(a.x - player.w.x, a.z - player.w.z) - Math.hypot(b.x - player.w.x, b.z - player.w.z));
+  const deskName = (sx) => { const i = typists.indexOf(sx); return days.desk(ID, allDesks.indexOf(sx.d)) || (/woman/.test(sx.d.model) ? DESK_HER : DESK_HIM)[(i + ID.length) % 6]; };
+  const team = () => { const out = []; if (!wasOut && !M.seated && !E.inLift && !touring && Math.abs(M.pos.y - pl.y) < 1 && M.has('Sit down') && M.has('Stand up')) out.push({ m: true, name: NAME, P: M, woman: WOMAN });
+    typists.forEach((sx) => { if (sx.off || sx.busy || Math.abs((sx.d.fy == null ? fy : sx.d.fy) - pl.y) > 1 || !sx.P.has('Sit down') || !sx.P.has('Stand up')) return; out.push({ s: sx, name: deskName(sx), P: sx.P, woman: /woman/.test(sx.d.model) }); }); return out.slice(0, 3); };
+  const canMeet = () => false && !meet && !insp && player.on && player.seated && inRoom() && !E.thinking && team().length >= 2 && freeSeats().length >= 2;
+  const list = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
+  /* the one who chairs it waits on the clock, not on anybody's body: a body told to walk drops whatever it was waiting for */
+  const nap = (sec) => new Promise((r) => setTimeout(r, sec * 1000)), untilT = async (fn, sec) => { for (let k = 0; k < sec * 4; k++) { if (!alive || fn()) return true; await nap(0.25); } return false; };
+  function meeting() { if (!canMeet()) return; const T = team(), seats = freeSeats(), who = T.slice(0, Math.min(T.length, seats.length)), job = meet = { stop: false, who, at: 'coming', turn: -1 };
+    const S = window.MC && MC.STEPS || [], st = S.find((x) => x.slug === ID) || {}, pool = (st.about || []).concat(window.MC && MC.FACTS || []).map((x) => String(x).slice(0, 220)); let pi = 0;
+    const ok = () => alive && !job.stop && !wasOut, speakAs = async (q, text) => { job.turn = who.indexOf(q); for (const o2 of who) if (o2 !== q && o2.P.seated) { const h = new V(q.P.pos.x, q.P.pos.y + (q.P.seated ? 1.15 : 1.55), q.P.pos.z); o2.P.look = h; } q.P.look = eye; bar.line(q.name, text); q.P.loop = 'talk'; q.P.talking = true; try { await aloud(q.name, text, q.woman); } finally { q.P.talking = false; q.P.loop = 'idle'; } };
+    if (scripted) M.halt(); if (who[0].m) { E.end(); E.stop(); } voice.hush && voice.hush(); bar.line('You', list(who.map((q) => q.name)) + ', come and sit with me, please.');
+    run(async () => { try { await new Promise((r) => setTimeout(r, 0)); if (who[0].m) { scripted = true; touring = false; tourAsk = false; }
+        /* each leaves what they were doing and comes to the seat nearest him that is still free */
+        who.forEach((q, n) => { q.seat = seats[n]; q.done = false; run(async () => { const P = q.P; await P.wait(0.3 + n * 0.9); if (!ok()) return;
+            if (q.s) { const sx = q.s; sx.off = true; P._meet = true; P.look = eye; P.drop('R'); P.drop('L'); P.hold('R', null); P.hold('L', null); await P.wait(0.5); sx.shut = true; await P.wait(0.9); if (P.seated) { P.seated = false; await P.once('Stand up'); } P.loop = 'idle'; q.back = [P.pos.x, P.pos.y, P.pos.z, P.th];
+              q.E = embody({ id: ID + '.desk.' + q.name, role: 'Team', whereTag: 'at the table in the ' + (place.name || ID) + ' building', show: q.name, woman: q.woman, card: deskCard(sx, typists.indexOf(sx)), P, host, pl, eye, player, spots: {}, seats: () => place.seats, seatUse, time: () => (clock ? clock.time : ''), here: () => inRoom() }); }
+            else { M.look = eye; await face().catch(() => {}); }
+            if (!ok()) return; bar.line(q.name, n ? 'Coming, sir.' : 'Right away, sir.'); const why = await (q.m ? E : q.E).sitAt(q.seat); q.done = true; q.sat = !why && P.seated; }); });
+        await untilT(() => who.every((q) => q.done) || !ok(), 90); await nap(1.2); if (!ok()) return;
+        const sat = who.filter((q) => q.sat); if (sat.length < 2) { bar.line(who[0].name, 'There is not room for all of us to sit here, sir.'); return; }
+        job.at = 'round'; await speakAs(sat[0], 'We are all here, sir. Shall we go round, one at a time?'); await nap(0.8);
+        for (let n = 0; n < sat.length && ok(); n++) { const q = sat[n], f = pool[pi++ % Math.max(1, pool.length)] || ''; await untilT(() => !sat.some((x) => (x.m ? E : x.E).thinking || (x !== q && x.P.talking)), 30);
+          await speakAs(q, (n === 0 ? 'To begin, sir. ' : n === 1 ? 'From my desk, sir. ' : 'And to add to that, sir. ') + f); await nap(1.0); }
+        if (!ok()) return; await speakAs(sat[0], 'That is where we stand, sir. Speak to any one of us by name and they will answer.'); job.turn = -1; for (const q of sat) q.P.look = eye;
+        job.at = 'open'; await untilT(() => !ok() || !player.seated || !inRoom(), 3600);
+      } finally { const was = job.who; job.at = 'over'; if (alive) { if (!wasOut && was[0].P && !job.quiet) bar.line(was[0].name, 'Thank you, sir. Back to work, everyone.');
+          await Promise.all(was.map(async (q, n) => { const P = q.P, X = q.m ? E : q.E; try { await P.wait(0.4 + n * 0.7).catch(() => {}); if (q.m) { P.look = null; if (P.seated) await X.stand(); if (!wasOut && !E.minded) E.goHome(); return; }
+              if (!X) { if (q.s && q.s.off && !q.back) { /* never got up */ } return; } if (P.seated) await X.stand(); P.look = null;
+              if (q.back) { const w = X.find(P.pos.x, P.pos.y, P.pos.z, q.back[0], q.back[1], q.back[2], 6000); const wl = P.wall, bl = P.blocked; P.wall = null; P.blocked = null; try { if (w && w.length) await P.go(w, 1.1); else await P.go([[q.back[0], q.back[1], q.back[2]]], 1.1); await P.turn(q.s.d.face); if (!q.s.d.stand) await P.once('Sit down').catch(() => {}); } catch (e) {} finally { P.wall = wl; P.blocked = bl; } }
+            } finally { if (!q.m && q.E) { q.E.dispose(); q.E = null; } if (q.s && alive) { const d = q.s.d, dy = d.fy == null ? fy : d.fy; P.seated = !d.stand; P.place(d.chair[0] + Math.sin(d.face) * (d.stand ? 0 : 0.55), dy, d.chair[1] + Math.cos(d.face) * (d.stand ? 0 : 0.55), d.face); P.hold('R', null, { grip: 'keys' }); P.hold('L', null, { grip: 'keys' }); q.s.wake(); q.s.off = false; P._meet = false; P.loop = 'idle'; } } })); }
+        if (was[0].m) { scripted = false; greeted = false; after = true; } meet = null; } }); }
+  /* ---- the walk round the building: asked, whoever runs it takes him through it floor by floor, the stops of the ground floor first and
+     then up by the lift, pointing at each thing and saying what the studio's own pages (js/data.js) say of this step; a handshake at the
+     end. No thought is spent on it: the way is the one they know, the words are the step's own. He walks at the visitor's pace and
+     waits; left behind too long, he lets it go. ---- */
+  let insp = null, shake = null; const _hs = new V(), _hp = new V();
+  const canInsp = () => !insp && !touring && !wasOut && !M.seated && !E.inLift && !E.thinking && player.on && !player.seated && Math.abs(pl.y - M.pos.y) < 0.8 && dM() < (cfg.ask || 3.2) + 0.6;
+  const tell = async (text) => { bar.line(NAME, text); M.loop = 'talk'; M.talking = true; try { await aloud(NAME, text, WOMAN); } finally { M.talking = false; M.loop = 'idle'; } };
+  function inspect() { if (!canInsp()) return; const S = window.MC && MC.STEPS || [], st = S.find((x) => x.slug === ID) || {}, job = insp = { stop: false, at: '' };
+    const lines = (st.about || []).concat(st.stops && st.stops.length ? ['What is dealt with here: ' + st.stops.join(', ') + '.'] : [], (st.papers || []).map((q) => q.name + '. ' + q.text), st.storiesIntro ? [st.storiesIntro] : []).map((x) => String(x).slice(0, 230)); if (!lines.length) for (const x of (window.MC && MC.FACTS || []).slice(0, 4)) lines.push(String(x).slice(0, 230));
+    let li = 0; const next = () => (li < lines.length ? lines[li++] : ''), ok = () => alive && !job.stop && !wasOut;
+    const with_ = () => Math.hypot(dM(), M.pos.y - pl.y) < 6.5;
+    const to = async (key) => { if (E.cur !== key || Math.hypot(M.pos.x - SP[key].p[0], M.pos.z - SP[key].p[1]) > 0.6) { E.firm = true; try { if (!E.lead(key)) return false; await M.until(() => E.mode !== 'lead' && !E.inLift, 600); } finally { E.firm = false; } if (E.cur !== key) return false; } M.look = eye; if (!(await M.until(with_, 30))) return false; return ok(); };
+    const keys = KEYS.filter((k) => SP[k]), floors = Object.keys(SP).filter((k) => SP[k].lift != null).sort((a, b) => SP[a].y - SP[b].y);
+    /* a tall building is not walked floor by floor to the last: three of its floors, the top among them */
+    const up = floors.length > 3 ? [floors[0], floors[Math.floor(floors.length / 2)], floors[floors.length - 1]] : floors;
+    if (scripted) M.halt(); E.end(); E.stop(); voice.hush && voice.hush();
+    run(async () => { let done = false; try { await new Promise((r) => setTimeout(r, 0)); scripted = true; touring = false; tourAsk = false;
+        M.look = eye; await face(); await tell('Of course, sir. Let me walk you round' + (st.name ? ' ' + (/^the /i.test(st.name) ? '' : 'the ') + st.name + ' building' : '') + (st.full ? ': ' + st.full.charAt(0).toLowerCase() + st.full.slice(1) + '.' : '.')); if (!ok()) return;
+        for (const k of keys) { job.at = k; if (!(await to(k))) return; const sp = SP[k]; if (sp.at) { M.look = new V(sp.at[0], fy + (sp.lookY || 1.6), sp.at[1]); await M.turn(Math.atan2(sp.at[0] - M.pos.x, sp.at[1] - M.pos.z) + 0.5); M.once('Point').catch(() => {}); await M.wait(0.9); } M.look = eye; const l = next(); if (l) await tell(l); await M.wait(0.5); if (!ok()) return; }
+        for (const k of up) { job.at = k; if (!(await to(k))) return; const f = LIFT.floors[SP[k].lift]; M.look = null; await M.turn(M.th + 2.4); M.once('Point').catch(() => {}); await M.wait(0.9); M.look = eye; await tell((f.name ? 'This is the ' + String(f.name).charAt(0).toLowerCase() + String(f.name).slice(1) : 'This is floor ' + f.label) + ', sir.' + (next() ? ' ' + lines[li - 1] : '')); await M.wait(0.5); if (!ok()) return; }
+        /* the end of it: up to him, a hand held out, his taken */
+        job.at = 'end'; M.look = eye; if (!(await M.until(() => with_() && player.v < 0.2 && !player.seated && Math.abs(pl.y - M.pos.y) < 0.4, 30))) return;
+        { const d = dM() || 1, ux = (M.pos.x - pl.x) / d, uz = (M.pos.z - pl.z) / d; if (d > 1.05 || d < 0.8) await M.go([[pl.x + ux * 0.92, M.pos.y, pl.z + uz * 0.92]], 0.9, true).catch(() => {}); await face(); }
+        if (!ok() || dM() > 1.5) return;
+        { const w = host.localToWorld(_w.set(pl.x, pl.y, pl.z)); if (foot && foot.active) foot.pin = { x: w.x, z: w.z, y: w.y, th: Math.atan2(M.pos.x - pl.x, M.pos.z - pl.z) + hostYaw, speed: 0, run: false }; }
+        shake = { t: 0, T: 2.9 }; tell('That is the whole of it, sir. Thank you for walking round with me.').catch(() => {}); await M.until(() => !shake, 6); done = true; await M.wait(0.8);
+      } finally { if (shake) { shake = null; M.drop('R'); } if (foot && foot.pin && job.at === 'end') foot.pin = null; insp = null;
+        if (alive) { if (!done && !wasOut && !job.quiet) { M.look = eye; bar.line(NAME, 'We can go on another time, sir.'); } M.look = null; if (!wasOut && !E.minded) { E.goHome(); await M.until(() => Math.hypot(M.pos.x - POST[0], M.pos.z - POST[2]) < 0.5 && Math.abs(M.pos.y - fy) < 0.5 || wasOut, 240).catch(() => {}); } }
+        scripted = false; greeted = false; after = true; } }); }
+  function shakeTick(dt) { if (!shake) return; shake.t += dt; { /* a hand is only taken at arm's length: they close the last of the gap as the hand comes up */ const d0 = dM(); if (d0 > 0.95 && d0 < 2.6 && !M._path) { const st = Math.min(d0 - 0.92, dt * 1.3); M.pos.x += (pl.x - M.pos.x) / d0 * st; M.pos.z += (pl.z - M.pos.z) / d0 * st; } } const k = Math.max(0, Math.min(1, Math.min(shake.t / 0.55, (shake.T - shake.t) / 0.5))), e = k * k * (3 - 2 * k), d = dM() || 1, ux = (M.pos.x - pl.x) / d, uz = (M.pos.z - pl.z) / d;
+    const bob = shake.t > 0.6 && shake.t < shake.T - 0.6 ? Math.sin((shake.t - 0.6) * 12.5) * 0.028 : 0; _hs.set(pl.x + ux * d * 0.5, pl.y + 1.03 + bob, pl.z + uz * d * 0.5);
+    if (e > 0.02) M.reach('R', _hs.x - ux * 0.035, _hs.y - (1 - e) * 0.22, _hs.z - uz * 0.035); else M.drop('R');
+    if (player.rig && e > 0.02) { host.localToWorld(_hp.copy(_hs)); _hp.y -= (1 - e) * 0.22; const th = foot ? foot.st.th : 0; _w.set(-Math.cos(th) * 0.6, -1, Math.sin(th) * 0.6).addScaledVector(_v.set(Math.sin(th), 0, Math.cos(th)), -0.3); armTo(player.rig, 'R', _hp, _w, e); }
+    if (shake.t >= shake.T) { shake = null; M.drop('R'); if (foot) foot.pin = null; } }
+  return { dbg: { M, staff, G, E, typists, why: () => ({ room: inRoom(), pl: [pl.x, pl.y, pl.z].map((v) => +v.toFixed(2)), team: team().map((q) => q.name), free: freeSeats().length, think: E.thinking, m: [wasOut, M.seated, E.inLift, touring, +M.pos.y.toFixed(2), M.has('Sit down'), M.has('Stand up')], typ: typists.map((sx) => [!!sx.off, !!sx.d.stand, sx.d.fy, sx.P.has('Sit down'), !!sx.busy]), later: later.length }) },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
-      { const o = life.company.has(CID); if (o !== wasOut) { wasOut = o; M.show(!o); ring.off = o; if (!o) { M.look = null; M.loop = 'idle'; M.place(POST[0], fy, POST[2], doorYaw); after = true; } } if (!o) { managerTick(dt); if (!life.company.has(CID)) { E.tick(dt); M.tick(dt); } } } if (later.length) wake(); if (!left && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
+      { const o = life.company.has(CID); if (o !== wasOut) { wasOut = o; M.show(!o); ring.off = o; if (!o) { M.look = null; M.loop = 'idle'; M.place(POST[0], fy, POST[2], doorYaw); after = true; } } if (!o) { managerTick(dt); if (!life.company.has(CID)) { E.tick(dt); M.tick(dt); } } } if (later.length) wake(); if (!left && !meet && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
+      if (meet) for (const q of meet.who) if (q.E) q.E.tick(dt);
+      shakeTick(dt); if (insp && (wasOut || E.minded)) { insp.stop = true; insp.quiet = true; }
       if (!wasOut) { _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; } deskTalk(); if (voice.busy) voice.volume(1.25 - dM() / 9); },
     hint: () => !wasOut && can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
-    dispose() { if (alive && E.mode === 'follow' && !life.company.has(CID)) handOver(); alive = false; E.dispose(); voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };
+    alts() { if (meet) return meet.at === 'over' ? [] : [{ key: 'R', label: 'End the meeting', run: () => { meet.stop = true; } }]; if (canMeet()) return [{ key: 'R', label: 'Call ' + list(team().slice(0, Math.min(3, freeSeats().length)).map((q) => q.name)) + ' to a meeting', run: meeting }];
+      if (insp) return insp.at === 'end' ? [] : [{ key: 'R', label: 'Tell ' + NAME + ' that is enough', run: () => { insp.stop = true; insp.quiet = true; bar.line(NAME, 'As you wish, sir.'); E.stop(); M.halt && M.halt(); } }]; return canInsp() ? [{ key: 'R', label: 'Ask ' + NAME + ' to walk you round the building', run: inspect }] : []; }, get insp() { return insp; }, get meet() { return meet; }, get shake() { return shake; },
+    dispose() { if (alive && E.mode === 'follow' && !life.company.has(CID)) handOver(); alive = false; E.dispose(); if (meet) { meet.stop = true; for (const q of meet.who) if (q.E) { q.E.dispose(); q.E = null; } } voice.stop(); solids.remove([ring]); for (const p of got) p.dispose(); for (const o of own) o.dispose(); host.remove(G); } };
 }

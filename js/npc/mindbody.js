@@ -79,7 +79,7 @@ export function embody(o) {
   const here = () => (o.here ? o.here() : player.on);
   P.wall = (x, z) => !free(x, z, P.pos.y);
   /* someone standing in the way of where they are walking: after a moment they say excuse me and edge past, as people do */
-  let passT = 0; { const was = P.blocked; if (was) P.blocked = (x, z) => (t < passT ? false : was(x, z)); }
+  let passT = 0, firm = false; { const was = P.blocked; if (was) P.blocked = (x, z) => (firm || t < passT ? false : was(x, z)); }
   const still = () => !P._path && !P._nudge && P.v < 0.15;
 
   /* their own steps, remembered so they can find the way back; a loop walked is forgotten */
@@ -333,6 +333,8 @@ export function embody(o) {
     /* walked to a place they know with the visitor in tow, with no thought spent (the walk round the building): true if there is a way */
     /* sent to a seat somebody else chose for them (a meeting called to a table): '' once on the way, or the plain reason not */
     sitAt(s) { if (!acts.sit || P.seated) return Promise.resolve('cannot sit'); return sitOn(s); },
+    /* firm: on a walk they are leading they do not step aside for him or stop for him; they go by */
+    set firm(v) { firm = !!v; }, get firm() { return firm; },
     lead(key) { if (P.seated || inLift || liftJob || !spots[key]) return false; stop(); return goTo(key, true); }, get inLift() { return !!(inLift || liftJob || aboard); },
     /* of their own accord, with no thought spent: go with the visitor; take the seat nearest them; get up */
     follow() { if (P.seated) { standUp().then(() => { if (alive) api.follow(); }); return; } if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; } },
@@ -355,7 +357,7 @@ export function embody(o) {
       if (later && !inLift && !liftJob) { const d0 = later; later = null; apply(d0); }
       if (aboard && !P._path) { const q = toL(aboard.inside(1)); P.pos.set(q[0], q[1], q[2]); }
       if (canWalk && on && sf && !P.seated && !player.seated && !inLift) {
-        if (d < 0.7 || (d < 0.95 && player.v > 0.5 && (P.pos.x - pl.x) * Math.sin(player.th || 0) + (P.pos.z - pl.z) * Math.cos(player.th || 0) > d * 0.55)) { if (!P._nudge) giveWay('pass'); }
+        if (d < 0.7 || (d < 0.95 && player.v > 0.5 && (P.pos.x - pl.x) * Math.sin(player.th || 0) + (P.pos.z - pl.z) * Math.cos(player.th || 0) > d * 0.55)) { if (!P._nudge && !firm) giveWay('pass'); }
         checkT -= dt; if (checkT <= 0) { checkT = 0.5; if (still() && mode !== 'home' && mode !== 'sit' && !inLift && !liftJob && d < 8 && !atSpot() && narrow(P.pos.x, P.pos.z, P.pos.y)) { const w = mode === 'follow' ? besideVisitor() : null; if (w) { trackOwn(); for (const q of w) pushOwn(q); trail = []; P.go(w, P.pace).then(() => {}, () => {}); } const s = w ? null : clearOf(); if (s) { trackOwn(); pushOwn([s[0], P.pos.y, s[1]]); P.go(dense([s]), P.pace).then(() => {}, () => {});  } } }
         /* an arm's length when face to face and talking */
         if (still() && d < 1.05 && d >= 0.7 && t - lastHeard < 12 && player.v < 0.2 && t > yieldT) { const s = spotBy(1.4, [0, 0.5, -0.5, 1, -1]); if (s) { trackOwn(); pushOwn([s[0], P.pos.y, s[1]]); P.nudge(s[0], s[1], Math.atan2(pl.x - s[0], pl.z - s[1])); yieldT = t + 2; } }
