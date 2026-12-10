@@ -9,6 +9,7 @@ import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js
 import { GY, ROOF } from '../../flats.js';
 import { GYM } from '../../in/gym.js';
 import { days, FLATS } from '../days.js';
+import { tags } from '../tags.js';
 
 const V = THREE.Vector3, PI = Math.PI, UP = new V(0, 1, 0);
 const SPEEDS = [[1.3, 'a walk'], [2.3, 'a jog'], [3.3, 'a run']];
@@ -49,16 +50,44 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
     L.w = clamp(L.w + (L.st === 'to' ? -dt * 3 : dt * 3), 0, 1); L.k = clamp(L.k + (L.lifting && L.st === 'hold' ? dt : -dt) * 2, 0, 1);
     if (!rig) { if (holding) pair.forEach((d, i) => { const w = world(pl.x + (i ? 0.26 : -0.26), y0 + 0.78, pl.z - 0.05); host.worldToLocal(w); d.m.position.copy(w); d.m.rotation.set(PI / 2, 0, 0); }); else pair.forEach((d) => d.home()); return; }
     _f.set(Math.sin(th), 0, Math.cos(th)); _r.set(-Math.cos(th), 0, Math.sin(th));
+    L.pw = clamp((L.pw || 0) + (L.press ? dt : -dt) * 2.5, 0, 1);
+    { const cp = L.pw > 0 ? curl(L.t, 3.4) * L.k : 0; L.c = cp; if (cp > 0.92 && !L.top) { L.top = true; L.reps = (L.reps || 0) + 1; onRep(L.reps); } else if (cp < 0.3) L.top = false; }
     const reachK = L.st === 'take' ? sm(clamp(L.t / 0.5, 0, 1)) * (1 - sm(clamp((L.t - 0.6) / 0.3, 0, 1))) : L.st === 'put' && L.down ? sm(clamp(L.t / 0.45, 0, 1)) * (1 - sm(clamp((L.t - 0.55) / 0.35, 0, 1))) : 0;
     ['R', 'L'].forEach((side, i) => { const q = side === 'R' ? 1 : -1, d = pair[i ? 0 : 1], it = L.it[side];
-      const c = L.lifting || L.k > 0 ? curl(L.t + (i ? 1.55 : 0), 3.1) * L.k : 0, a = -1.36 + c * 2.4;
+      const c = (L.lifting || L.k > 0) && !L.press ? curl(L.t + (i ? 1.55 : 0), 3.1) * L.k : 0, a = -1.36 + c * 2.4;
       _p.copy(player.w).addScaledVector(_r, q * 0.215).addScaledVector(UP, 1.085 * hk).addScaledVector(_f, -0.04);                                   /* the elbow, kept by the ribs */
       _p.addScaledVector(_f, Math.cos(a) * 0.3 * hk).addScaledVector(UP, Math.sin(a) * 0.3 * hk).addScaledVector(_r, -q * 0.03 * c);
+      /* pressing overhead (someone spotting him): the dumbbells at the shoulders, elbows out, and straight up */
+      if (L.pw > 0) { _a.copy(player.w).addScaledVector(_r, q * (0.37 - 0.13 * L.c)).addScaledVector(UP, (1.46 + 0.5 * L.c) * hk).addScaledVector(_f, 0.05); _p.lerp(_a, sm(L.pw)); }
       if (reachK > 0) { world(d.rest.x, d.rest.y + 0.03, d.rest.z + 0.05); _p.lerp(_w, reachK); }
-      _pole.set(0, -1, 0).addScaledVector(_f, -0.55).addScaledVector(_r, q * 0.25); armTo(rig, side, _p, _pole, L.w);
+      _pole.set(0, -1, 0).addScaledVector(_f, -0.55).addScaledVector(_r, q * (0.25 + 1.3 * sm(L.pw))); armTo(rig, side, _p, _pole, L.w);
       if (holding) { rig[side][1].getWorldPosition(_a); rig[side][2].getWorldPosition(_b); _b.sub(_a).normalize(); it.tilt = Math.asin(clamp(_b.y, -1, 1)); it.obj = d.m; holdIn(rig, side, it, th, 1); } else { it.obj = null; holdIn(rig, side, it, th, L.w * 0.6); d.home(); } });
   }
-  function letGo() { const g = gym(); if (me && me.kind === 'mill') { me.m.want = 0; me.m.user = null; } if (me && me.kind === 'lift' && g) { for (const d of g.pairs[0]) d.home(); g.pairs[0].busy = null; } me = null; foot.pin = null; }
+  function letGo() { spotOff(true); const g = gym(); if (me && me.kind === 'mill') { me.m.want = 0; me.m.user = null; } if (me && me.kind === 'lift' && g) { for (const d of g.pairs[0]) d.home(); g.pairs[0].busy = null; } me = null; foot.pin = null; }
+
+  /* ---------------- the man who keeps the gym: he spots whoever asks him ---------------- */
+  const TR = { name: 'Arjun', model: 'office-staff-man-30', height: 1.78, age: 29 }, POST = [5.9, -1.2], NUM = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+  let tr = null, trBusy = false, trM = null;
+  const trOpen = () => { const h = day && day.hour != null ? day.hour : 12; return h >= 6 && h < 21.5; };
+  const trSay = async (text) => { const P = tr && tr.P; if (!P) return; bar.line(TR.name, text); P.loop = 'talk'; try { await aloud(TR.name, text, false); } finally { if (tr && tr.P === P && P.loop === 'talk') P.loop = 'idle'; } };
+  function onRep(n) { if (!tr || tr.st !== 'spot') return; if (n % 8 === 0) trSay('That is ' + n + ', sir. Strong. Rest when you like.'); else caption(TR.name, NUM[(n - 1) % 12] + '.', 1.5); }
+  function spotOn() { const L = me, P = tr && tr.P; if (!P || !L || L.kind !== 'lift') return false; L.spot = true; L.press = true; L.lifting = false; L.reps = 0; tr.st = 'come';
+    run(async () => { P.halt(); P.look = null; trSay('Of course, sir. I am right behind you.'); await P.go([[GYM.lift[0][0] + 0.95, y0, GYM.lift[0][1] + 1.0], [GYM.lift[0][0], y0, GYM.lift[0][1] + 0.64]], 1.1); await P.turn(PI); if (tr && tr.P === P && me && me.spot) tr.st = 'spot'; }); return true; }
+  function spotOff(quiet) { if (me && me.kind === 'lift') { me.spot = false; me.press = false; me.lifting = false; } const P = tr && tr.P; if (!P || tr.st === 'post' || tr.st === 'back') return; tr.st = 'back';
+    run(async () => { P.halt(); P.drop('R'); P.drop('L'); P.hand.R.rate = P.hand.L.rate = 0; if (!quiet) trSay('Good work, sir.'); await P.go([[POST[0], y0, POST[1]]], 1.0); await P.turn(-PI / 2); if (tr && tr.P === P) tr.st = 'post'; }); }
+  const trHear = { name: TR.name, hear: (text) => { const P = tr && tr.P; if (trBusy || !P) return; trBusy = true; trM = trM || mind({ body: { model: TR.model, woman: false, height: TR.height, age: TR.age }, name: TR.name, age: TR.age, job: 'you look after the gym on the roof of the Residences: you keep it in order, and you spot people when they lift', place: 'the gym on the roof of the Residences', nature: 'Fit, patient, encouraging without shouting.',
+      facts: ['The gym has three treadmills, a rack of dumbbells under the mirror, two benches, mats, kettlebells and a water cooler.', 'When someone presses dumbbells overhead you stand right behind them with your hands under their elbows and count.'], spots: {}, gestures: [P.has('Wave') && 'wave', P.has('Point') && 'point'].filter(Boolean),
+      actions: { spot_him: 'stand behind him and spot him while he presses the dumbbells overhead (he must have the dumbbells in his hands)', stand_back: 'step back to where you usually stand', stay: 'carry on as you are' } });
+    if (tr.st === 'post') P.look = eye; caption(TR.name, '\u2026', 8);
+    trM.think({ time: day ? day.time : '', you_are: tr.st === 'spot' ? 'standing right behind him, spotting him' : 'standing in the gym, keeping an eye on things', he_is: me && me.kind === 'lift' ? 'holding a pair of dumbbells in front of the mirror' : me && me.kind === 'mill' ? 'on a treadmill' : 'standing in the gym, his hands empty', happening: 'He says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive() || !tr || tr.P !== P) return; if (!d) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; }
+      if (d.action === 'spot_him' && me && me.kind === 'lift' && me.st === 'hold' && !me.spot) spotOn(); else if (d.action === 'stand_back' && me && me.spot) spotOff(true); if (d.say) return trSay(d.say); }).catch(() => {}).then(() => { trBusy = false; if (tr && tr.P === P && tr.st === 'post') P.look = null; }); } };
+  function trUpdate(up, g) { if (up && g && trOpen() && !tr) { const t0 = tr = { P: null, st: 'post' }; people.spawn({ model: TR.model, host: G, height: TR.height, tint: new THREE.Color(0x7f8a99) }).then((P) => { if (!alive() || tr !== t0) { P.dispose(); return; } t0.P = P; P.place(POST[0], y0, POST[1], -PI / 2); }).catch(() => { if (tr === t0) tr = null; }); }
+    else if (tr && (!up || !trOpen()) && !(me && me.spot)) { if (tr.P) tr.P.dispose(); tr = null; } }
+  function trTick(dt) { const P = tr && tr.P; if (!P) return;
+    if (tr.st === 'spot' && me && me.spot) { const c = me.c || 0; P.hand.R.rate = P.hand.L.rate = 14; P.carry('R', 0.31 - 0.1 * c, 1.27 + 0.47 * c, 0.5); P.carry('L', -0.31 + 0.1 * c, 1.27 + 0.47 * c, 0.5); }
+    else if (tr.st === 'spot') spotOff(true);
+    P.tick(dt); tags.body(TR.name, P, G, { role: 'Trainer', who: trHear, where: 'in the gym on the roof of the Residences' });
+    if (brain.on && inGym()) { const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d < 3.4) { world(P.pos.x, y0, P.pos.z); bar.offer(trHear, d, _w.x, _w.z); } } }
 
   /* ---------------- the residents ---------------- */
   const who = {};   /* name -> { n, P, gen, busy, m } */
@@ -102,7 +131,7 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
     r.hear = { name: f.name, hear: (text) => { if (r.busy || !r.P) return; const c = cardOf(r.n); if (!c) return; r.busy = true; r.m = r.m || mind(Object.assign({}, c, { place: 'the gym on the roof of the Residences, where you live', nature: 'You are in the middle of your exercise, in a good mood, a little out of breath; glad of a word.' })); r.P.look = eye; caption(f.name, '\u2026', 8);
       r.m.think({ time: day ? day.time : '', you_are: days.now(f.name) + ' Just now you are exercising in the gym on the roof.', happening: 'Someone in the gym says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive() || !r.P) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(f.name, d.say); return say(r, d.say); }).catch(() => {}).then(() => { r.busy = false; if (r.P) r.P.look = null; }); } };
     return r; }
-  function update() { const up = player.on && pl.y > ROOF - 1.7, g = gym();
+  function update() { const up = player.on && pl.y > ROOF - 1.7, g = gym(); trUpdate(up, g);
     for (const n in FLATS) { const f = FLATS[n]; if (!f.out.some((o) => o[2] === 'gym')) continue; const r = who[f.name] || make(n), on = up && g && here(f.name);
       if (on && !r.spawned) { r.spawned = true; const gen = ++r.gen; people.spawn({ model: f.model, host: G, height: f.height }).then((P) => { if (!alive() || gen !== r.gen) { P.dispose(); return; } r.P = P; if (inGym()) { P.place(-0.8, ROOF, -1.5, 0); run(async () => { await P.go([[-0.35, ROOF, -0.2], [2.2, ROOF, -0.5], [3.5, y0, -0.5]], 1.0); await session(r); }); } else { P.place(3.6 + (r.n % 2) * 0.8, y0, -0.5 + (r.n % 3) * 0.7, PI / 2); run(() => session(r)); } }).catch(() => { r.spawned = false; }); }
       else if (r.P && !up) drop(r); } }
@@ -113,14 +142,15 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
     tick(dt, p) { t += dt; pl.copy(p); eye.set(pl.x, pl.y + 1.55, pl.z); if (msg > 0) msg -= dt; scan -= dt; if (scan <= 0) { scan = 0.8; update(); }
       for (const name in who) { const r = who[name], P = r.P; if (!P) continue; P.belt = r.mill ? r.mill.v : 0; if (r.dumb) r.dumbTick(dt); P.tick(dt);
         if (brain.on && inGym() && !me) { const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d < 3.2) { world(P.pos.x, y0, P.pos.z); bar.offer(r.hear, d, _w.x, _w.z); } } }
-      meTick(dt); },
+      meTick(dt); trTick(dt); },
     hint() { if (me) return me.kind === 'mill' ? (me.off > 0 ? '' : 'Step off the treadmill') : me.st === 'hold' ? 'Put the dumbbells back' : ''; if (millNear()) return 'Step on the treadmill'; if (rackNear()) return 'Pick up the dumbbells'; return ''; },
     alts() { if (!me) return []; if (me.kind === 'mill') { if (me.off > 0) return []; const m = me.m, out = [{ key: 'Q', label: m.want > 0 ? 'Stop the treadmill' : 'Start the treadmill', run: () => { if (m.want > 0) m.want = 0; else { me.lvl = 0; m.want = SPEEDS[0][0]; } } }];
         if (m.want > 0) { const nx = (me.lvl + 1) % SPEEDS.length; out.push({ key: 'R', label: 'Speed: ' + SPEEDS[nx][1], run: () => { me.lvl = nx; m.want = SPEEDS[nx][0]; } }); } return out; }
-      if (me.st === 'hold') return [{ key: 'Q', label: me.lifting ? 'Stop lifting' : 'Lift', run: () => { me.lifting = !me.lifting; if (me.lifting) me.t = 0; } }]; return []; },
-    act() { if (me) { if (me.kind === 'mill') { if (me.off > 0) return true; stepOff(); return true; } if (me.st === 'hold') { me.lifting = false; me.st = 'put'; me.down = false; foot.pin = pinAt(GYM.lift[0][0], GYM.rack.z + 0.72, PI, y0, 0.7); } return true; }
+      if (me.st === 'hold') { const o = [{ key: 'Q', label: me.lifting ? (me.press ? 'Stop pressing' : 'Stop lifting') : me.press ? 'Press overhead' : 'Lift', run: () => { me.lifting = !me.lifting; if (me.lifting) me.t = 0; } }];
+        if (tr && tr.P && (tr.st === 'post' || me.spot)) o.push({ key: 'R', label: me.spot ? 'Tell ' + TR.name + ' that will do' : 'Ask ' + TR.name + ' to spot you', run: () => { if (me.spot) spotOff(); else spotOn(); } }); return o; } return []; },
+    act() { if (me) { if (me.kind === 'mill') { if (me.off > 0) return true; stepOff(); return true; } if (me.st === 'hold') { spotOff(); me.lifting = false; me.st = 'put'; me.down = false; foot.pin = pinAt(GYM.lift[0][0], GYM.rack.z + 0.72, PI, y0, 0.7); } return true; }
       const m = millNear(); if (m) { stepOn(m); return true; } if (rackNear()) { take(); return true; } return false; },
-    dbg: { who, get me() { return me; } },
-    dispose() { letGo(); for (const name in who) drop(who[name]); }
+    dbg: { who, get me() { return me; }, get tr() { return tr; } },
+    dispose() { letGo(); if (tr) { if (tr.P) tr.P.dispose(); tr = null; } for (const name in who) drop(who[name]); }
   };
 }
