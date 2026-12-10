@@ -196,8 +196,8 @@ export default async function ({ env, manager, M }, G) {
   for (const [x, z, l, r] of [[-3.2, 4.6, 2.4, 0], [4.4, 0.6, 2.2, Math.PI / 2], [-1.2, -5.2, 2.4, 0]]) { const a = r ? 0.6 : l, b = r ? l : 0.6; K.rbox('wall', a, 0.4, b, x, 0.28, z, 0.03); K.box('oak', a - 0.08, 0.04, b - 0.08, x, 0.5, z, r ? 'z' : 'x'); }
   bench(K, 6.6, 0.07, -5.4, 2, Math.PI / 2);
   bikeRack(K, -5.6, 0.07, 12.4, 3, 0);
-  for (let x = -7.5; x <= 7.6; x += 3) K.cyl('black', 0.07, 0.07, 0.95, x, 0.55, 13.6, 14);
-  K.cyl('black', 0.07, 0.07, 0.95, 20.2, 0.52, 11.4, 14);
+  for (let x = -7.5; x <= 7.6; x += 3) K.cyl('alu', 0.07, 0.07, 0.95, x, 0.55, 13.6, 14);
+  K.cyl('alu', 0.07, 0.07, 0.95, 20.2, 0.52, 11.4, 14);
   lamp(K, -7.4, 0.07, -1.2, 5.2, 0); lamp(K, 7.2, 0.07, 6.2, 5.2, Math.PI);
   tree(K, -7.0, 0.07, 4.2, 5, 21); tree(K, 6.6, 0.07, -1.6, 5.5, 23);
   /* planting along the foot of the bronze volume, and a bed at the limestone corner */
