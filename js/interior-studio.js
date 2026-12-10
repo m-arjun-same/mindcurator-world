@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js';
-import { furniture, carafe } from './inkit.js';
+import { furniture, carafe, rugPlane, floorLamp } from './inkit.js';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;
@@ -39,7 +39,7 @@ export async function buildInterior(env, manager, o) {
   const std = (q) => { const k = new THREE.MeshStandardMaterial(q); own.push(k); return k; };
   const M = {
     /* a dark hall, but a lit one: honed stone that takes the light of the ceiling lines, concrete and plate that show their surface */
-    floor: tint(M0.granite, 0x6c6e72, 0.5, { roughness: 0.34, roughnessMap: null }), wall: tint(M0.concreteD, 0xa3a4a6, 0.5), plate: tint(o.black, 0xffffff, 0.7, { metalness: 0.25, roughness: 0.55 }), ceil: std({ color: 0x17181b, roughness: 0.9 }),
+    floor: tint(M0.granite, 0x6c6e72, 0.5, { roughness: 0.34, roughnessMap: null }), wall: tint(M0.concreteD, 0xa3a4a6, 0.5), plate: tint(o.black, 0xffffff, 0.7, { metalness: 0.25, roughness: 0.55 }), ceil: std({ color: 0x3c3e43, roughness: 0.9 }) /* (was near black: the hall had no lid, only white lines in a void) */, raft: std({ color: 0x23252a, roughness: 0.95 }), rug: std({ color: 0x5d574e, roughness: 1 }), rugB: std({ color: 0x3b3833, roughness: 1 }), shade: std({ color: 0xd8cfbf, roughness: 0.9, emissive: 0xffd9a8, emissiveIntensity: 0.35 }), lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.8, 1.3) }),
     steel: tint(M0.black, 0x1b1c20, 0.4), oak: tint(M0.oak, 0xb39a7e, 0.5), cedar: tint(M0.cedar, 0xffffff, 0.45), brass: tint(M0.brass, 0xb8975a, 0.9), felt: std({ color: 0x5b5c61, roughness: 0.96 }), hide: std({ color: 0x6b5340, roughness: 0.7 }),
     glassClear: M0.glassClear, alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.75) }),
     paper: std({ color: 0xe6e2d8, roughness: 0.8 }), ink: std({ color: 0x15161a, roughness: 0.6 })
@@ -64,6 +64,8 @@ export async function buildInterior(env, manager, o) {
   /* lines of light in the ceiling, running from the door towards the work */
   for (let x = R.x0 + 2.5; x < R.x1 - 1; x += 3.6) K.box('light', 0.08, 0.02, wz - 2.4, x, CH - 0.011, cz);
   for (const z of [R.z0 + 0.4, R.z1 - 0.4]) K.box('light', wx - 1.2, 0.02, 0.06, cx, CH - 0.011, z);
+  /* between the lines of light the ceiling is hung with dark felt rafts, a hand below the slab: the lid of the hall has depth, and the lines sit in slots */
+  for (let x = R.x0 + 2.5 + 1.8; x < R.x1 - 1.6; x += 3.6) for (let z = EDGE0 + 0.4; z < R.z1 - 3; z += 4.3) KG.box('raft', 2.9, 0.09, 3.9, x, CH - 0.34, z + 1.95);
   /* what those lines leave on the open floor of the hall, and on the plate walls either side */
   for (let x = R.x0 + 2.5; x < 14; x += 3.6) pool(x, 0.045, (EDGE0 + R.z1) / 2, 4.6, R.z1 - EDGE0 + 1.5);
   pool(R.x0 + 0.012, 5.2, 4.5, 15, 9, Math.PI / 2); pool(cx, CH - 2.6, R.z0 + 0.012, wx - 2, 6, 0);
@@ -110,6 +112,13 @@ export async function buildInterior(env, manager, o) {
     const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [k, q] of g) { q.applyMatrix4(m); KB.add(k, q); }
     for (let i = 0; i < n; i++) { const t = -(l - 0.4) / 2 + (i + 0.5) * cw; seats.push([x + Math.cos(face) * t + Math.sin(face) * 0.02, y, z - Math.sin(face) * t + Math.cos(face) * 0.02, face]); } };
   const table = (x, y, z, w, d) => { KB.rbox('oak', w, 0.05, d, x, y + 0.36, z, 0.02); KB.box('steel', w - 0.3, 0.33, 0.05, x, y + 0.17, z); };
+  /* in the hall, west of the way in from the door: two sofas across a low table on a rug, a standing lamp at the corner. The floor between
+     the desk and the work was bare stone from wall to wall */
+  { const lx = -8.2, lz = 1.4, y = 0.02; sofa(lx, y, lz - 2.1, 3.0, 0); sofa(lx, y, lz + 2.1, 3.0, Math.PI); table(lx, y, lz, 1.8, 0.8);
+    rugPlane(KG, 'rugB', lx, y - 0.006, lz, 5.2, 6.6); rugPlane(KG, 'rug', lx, y - 0.003, lz, 4.8, 6.2); floorLamp(KB, lx + 2.2, y, lz - 2.3, 'steel'); pool(lx, 0.05, lz, 6.5, 7.5);
+    (seats.things || (seats.things = [])).push(['sofa', lx, y, lz - 2.1, 'the sofas in the hall']); }
+  /* a rug under the meeting table */
+  rugPlane(KG, 'rugB', 9.0, 0.014, 3.0, 5.6, 4.4); rugPlane(KG, 'rug', 9.0, 0.017, 3.0, 5.2, 4.0);
   /* the lounge at the window, and a second group on the deck looking down the hall */
   sofa(15.2, UP + 0.022, 8.2, 3.0, 0); sofa(12.3, UP + 0.022, 10.6, 2.2, Math.PI / 2); table(15.2, UP + 0.022, 10.5, 1.8, 0.8);
   sofa(2, UP + 0.022, -7.2, 3.0, 0); sofa(-3.4, UP + 0.022, -6.2, 2.2, Math.PI / 2); table(2, UP + 0.022, -5.2, 1.8, 0.8);

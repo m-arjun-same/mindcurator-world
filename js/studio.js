@@ -59,10 +59,10 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 5, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 5) }); black.color.set(0x6f7178);
+  const black = env.pbr('metal_plate_02', 5, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 5) }); black.color.set(0x6f7178); black.roughness = 0.68; black.envMapIntensity = 1.25;   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
-  env.panelize(black, 2.4, 1.2, { tone: 0.3, sheen: 0.34 });
+  env.panelize(black, 3.0, 1.5, { tone: 0.13, sheen: 0.3 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
 
   /* ---- plinth with three long steps ---- */
   const PL = 0.6, plinth = [];
@@ -76,7 +76,16 @@ export async function buildStudio(env, manager, mats) {
     /* west blade */  [[-15, 11, 12], [-15, 11, -12], [-29, 11, 1], [-15, 59, 11.6], [-15, 59, -11], [-35, 46, 0], [-13, 74, -1]],
     /* crown */       [[-15, 59, 11.6], [7, 59, 11.6], [-15, 59, -11], [7, 59, -11], [-13, 74, -1], [9, 65, -3]],
     /* east blade */  [[12.5, 11, 11], [12.5, 11, -12], [25, 11, -1], [32, 38, -3], [12.5, 60, 10], [12.5, 60, -11], [22, 68, -4]],
-    /* back spur */   [[-12, 11, -12], [10, 11, -12], [0, 11, -23], [-10, 56, -11.5], [9, 58, -11.5], [2, 66, -17]]
+    /* back spur */   [[-12, 11, -12], [10, 11, -12], [0, 11, -23], [-10, 56, -11.5], [9, 58, -11.5], [2, 66, -17]],
+    /* the concept is a burst of shards, not two blades and a lid: spikes thrown up and out from the crown and the shoulders, and one
+       from each flank of the podium (these start above head height: nothing new stands on the plinth) */
+    /* west horn */   [[-15, 55, 10], [-15, 55, -9], [-29, 48, 0.5], [-17, 66, 0], [-30, 66, 2]],
+    /* east horn */   [[12.5, 55, 9], [12.5, 55, -9], [25, 50, -2.5], [15, 66, -2], [27, 69, -1]],
+    /* peak */        [[-11, 60, 8], [4, 60, 8], [-11, 60, -8], [4, 60, -8], [-2, 76, 1]],
+    /* east shard */  [[14, 27, 9], [14, 27, -9], [26, 22, -2], [27, 40, -2.5], [14, 44, 0], [33, 33, 1]],
+    /* west shard */  [[-16, 24, 10], [-16, 24, -9], [-29, 19, 0.5], [-31, 36, 0], [-16, 42, 0], [-36, 28, 2]],
+    /* podium east */ [[23.2, 3.6, 13.5], [25, 3.6, -12], [20.4, 11, 10.5], [21, 11, -10], [33.5, 8.2, 2]],
+    /* podium west */ [[-23.2, 3.6, 13.5], [-25, 3.6, -12], [-20.4, 11, 10.5], [-21, 11, -10], [-34.5, 7.6, 3]]
   ];
   /* the podium is cut by hand, because its front face has the doorway in it: x -3.3..9.3, 4.2 m high */
   const DX0 = -3.3, DX1 = 9.3, DH = 4.2, WIN = { x0: 10.9, x1: 19.2, y0: 5.7, y1: 9.1 }, ROOM = { x0: -14, x1: 20, z0: -12, z1: 13.2, h: 10.3 };
