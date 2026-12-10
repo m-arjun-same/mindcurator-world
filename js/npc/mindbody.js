@@ -102,7 +102,7 @@ export function embody(o) {
       if (G.point && P.has(G.point)) P.once(G.point).catch(() => {});
       await stepIn(L, from);
       if (lead) {
-        P.look = eye; if (t - lastSaid > 4) voice('After you. In you come.', true);
+        P.look = eye; if (t - lastSaid > 4) voice('After you, sir.', true);
         const came = await P.until(() => lifts.riding === L && L.ph === 'pick', 40);
         if (!came) { await stepOut(L); L.release(); mode = 'stay'; trackOwn(); ev.push('You held the lift for the visitor but they did not step in; you have come back out of it.'); urgent = true; return false; }
         await P.wait(1.1); if (lifts.riding === L && L.ph === 'pick') { if (G.point && P.has(G.point)) P.once(G.point).catch(() => {}); L.pick(to); }
@@ -129,7 +129,7 @@ export function embody(o) {
       await P.until(() => lifts.riding !== L || L.carOpen > 0.9 || L.ph === 'close' || L.ph === 'travel', 14);
       const open = lifts.riding === L && L.at === bf && (L.ph === 'open' || L.ph === 'in' || L.ph === 'pick' || (L.ph === 'close' && L.carOpen > 0.55));
       if (open) { await stepIn(L, bf, true); await P.until(() => lifts.riding !== L || L.ph === 'out', 240); df = L.at; await P.wait(0.5); await stepOut(L); }
-      else if (lifts.riding === L) { const b = toL(L.beside(bf, 1)); inLift = true; await P.go([[b[0], a[1], b[2]]]); P.turn([a[0], a[2]]).catch(() => {}); if (t - lastSaid > 3) voice('I will take the next one.', true);
+      else if (lifts.riding === L) { const b = toL(L.beside(bf, 1)); inLift = true; await P.go([[b[0], a[1], b[2]]]); P.turn([a[0], a[2]]).catch(() => {}); if (t - lastSaid > 3) voice('I will take the next one, sir.', true);
         await P.until(() => lifts.riding !== L, 300); df = L.at; if (df !== bf) { for (let n = 0; n < 3; n++) { if (await L.send(bf)) break; await P.until(() => lifts.riding !== L, 120); } await stepIn(L, bf); await L.send(df); await stepOut(L); L.release(); } inLift = false;
         notes.push('The visitor took the lift before you could get in; you took the next one and caught up with them.'); }
       if (df !== bf) { let back = -1; for (let i = own.length - 1; i >= 0; i--) if (own[i][3] && own[i][3].L === L && own[i][3].from === df) { back = i; break; }
@@ -186,7 +186,7 @@ export function embody(o) {
       const keep = P._path ? P._path.map((p) => [p.x, p.y, p.z]) : null; if (!P._path && mode !== 'follow') trackOwn();
       P.nudge(x, z, Math.atan2(pl.x - x, pl.z - z)); yieldT = t + 1.0; if (o.ring) { o.ring.off = true; ringT = t + 1.6; }
       if (!keep && mode !== 'follow') { pushOwn([x, P.pos.y, z]); }
-      if (t - sorryT > 14 && Math.random() < 0.6 && !thinking && t - lastSaid > 3) { sorryT = t; const line = why === 'pass' ? ['Sorry, go ahead.', 'After you.', 'Oh, excuse me.'][Math.floor(Math.random() * 3)] : ['Oh, sorry.', 'Excuse me.'][Math.floor(Math.random() * 2)]; voice(line, true); }
+      if (t - sorryT > 14 && Math.random() < 0.6 && !thinking && t - lastSaid > 3) { sorryT = t; const line = why === 'pass' ? ['Sorry, sir, go ahead.', 'After you, sir.', 'Excuse me, sir.'][Math.floor(Math.random() * 3)] : ['Sorry, sir.', 'Excuse me, sir.'][Math.floor(Math.random() * 2)]; voice(line, true); }
       if (t - bumpT > 20) { bumpT = t; notes.push(why === 'pass' ? 'The visitor walked right up against you to get past; you stepped out of their way.' : 'You were standing in the way; you moved aside.'); }
       return true; }
     /* nowhere to step: at least stop being solid, as people squeeze past each other */
@@ -224,10 +224,18 @@ export function embody(o) {
     const h = him(), me = toW(P.pos.x, P.pos.y, P.pos.z, new V()), out = {}, seen = { seats: {}, things: {} }, folk = tags.all().filter((e) => e.name !== o.show);
     /* seats: those near him (or near them), on his floor */
     const ss = []; for (const s of allSeats()) { if (s === h.c || Math.abs(s.y - h.y) > 0.7) continue; const mx = s.x - Math.sin(s.th) * 0.55, mz = s.z - Math.cos(s.th) * 0.55, R = rel(h, mx, mz); if (R.d > 7 && Math.hypot(mx - me.x, mz - me.z) > 4) continue; ss.push({ s, mx, mz, R }); }
+    /* how well each seat answers "opposite him" and "beside him": a few considerations, each 0..1, multiplied (a nought rules it out), made up for their number */
+    const c01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x, lerp01 = (x, a, b) => c01((x - a) / (b - a)), comp = (pr, k) => pr + (1 - pr) * (1 - 1 / k) * pr;
+    let bo = null, bl = null, br = null;
+    for (const q of ss) { const R = q.R, d = Math.max(R.d, 0.01); q.face = (Math.sin(q.s.th) * (h.x - q.mx) + Math.cos(q.s.th) * (h.z - q.mz)) / d;
+      q.opp = R.f <= 0.4 ? 0 : comp(lerp01(R.f / d, 0.55, 0.95) * lerp01(d, 3.4, 1.6) * lerp01(q.face, 0.3, 0.85), 3);
+      q.side = Math.abs(R.r) < 0.35 ? 0 : comp(lerp01(Math.abs(R.r) / d, 0.6, 0.95) * lerp01(d, 2.0, 0.9), 2);
+      if (q.opp > 0.25 && (!bo || q.opp > bo.opp)) bo = q; if (q.side > 0.25) { if (R.r > 0) { if (!br || q.side > br.side) br = q; } else if (!bl || q.side > bl.side) bl = q; } }
     ss.sort((a, b) => a.R.d - b.R.d); const st = {}; let n = 0;
-    for (const { s, mx, mz, R } of ss.slice(0, 9)) { const id = 's' + (++n), facing = (Math.sin(s.th) * (h.x - mx) + Math.cos(s.th) * (h.z - mz)) / Math.max(R.d, 0.01);
-      let w; if (R.f > 0.5 && Math.abs(R.r) < 0.75 && R.d < 2.6 && facing > 0.6) w = 'opposite him' + (places && places.solid((h.x + mx) / 2, s.y + 0.7, (h.z + mz) / 2) ? ' across the table' : '') + ', face to face';
-      else if (Math.abs(R.f) < 0.5 && R.d < 1.5) w = 'beside him on his ' + (R.r > 0 ? 'right' : 'left') + (h.c && h.c.k === 'sofa' && s.k === 'sofa' ? ', same sofa' : '');
+    { const keep = ss.slice(0, 9); for (const q of [bo, bl, br]) if (q && !keep.includes(q)) keep[keep.length - 1] = q; ss.length = 0; for (const q of keep) ss.push(q); }
+    for (const q of ss) { const { s, mx, mz, R } = q, id = 's' + (++n), facing = q.face;
+      let w; if (q === bo || q.opp > 0.6) w = (q === bo ? 'directly ' : '') + 'opposite him' + (places && places.solid((h.x + mx) / 2, s.y + 0.7, (h.z + mz) / 2) ? ' across the table' : '') + ', face to face';
+      else if (q === bl || q === br || q.side > 0.6) w = (q === bl || q === br ? 'right ' : '') + 'beside him on his ' + (R.r > 0 ? 'right' : 'left') + (h.c && h.c.k === 'sofa' && s.k === 'sofa' ? ', same sofa' : '');
       else w = R.d.toFixed(1) + ' m ' + R.s + (facing > 0.6 ? ', facing him' : '');
       const by = folk.find((e) => e.o && e.o.sat && Math.hypot(e.x - mx, e.z - mz) < 0.45 && Math.abs(e.y - s.y) < 2);
       st[id] = (kindW[s.k] || 'seat') + ', ' + w + (by ? ', taken by ' + by.name : ''); seen.seats[id] = { s, by: by ? by.name : null }; }
@@ -251,17 +259,19 @@ export function embody(o) {
     const e = tags.find(k); if (e && e.name !== o.show) { const q = toL(_a.set(e.x, e.y, e.z)); return { x: q[0], y: P.pos.y, z: q[2], person: e, name: e.name }; }
     return null; }
   /* go and stand at (or by) what was meant; '' if on the way, or the plain reason why not */
-  function standAt(M) { const y = Math.abs(M.y - P.pos.y) < 1.2 ? M.y : P.pos.y; let best = null, bd = 1e9;
-    for (const r of (M.exact ? [0, 0.35, 0.7] : M.thing && M.thing.k === 'car' ? [2.2, 2.8] : [0.75, 1.05, 1.4, 1.9])) { for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * Math.PI / 4, x = M.x + Math.sin(a) * r, z = M.z + Math.cos(a) * r, g = yAt(x, z, y); if (g !== g || Math.abs(g - y) > 0.3 || !clear(x, z, g) || Math.hypot(x - pl.x, z - pl.z) < 0.6 || gap(x, z, g)) continue; const f = Math.hypot(x - P.pos.x, z - P.pos.z) < 0.3 ? [[x, g, z]] : find(P.pos.x, P.pos.y, P.pos.z, x, g, z, 4000); if (f && wayLen(f) < bd) { bd = wayLen(f); best = f; } } if (best) break; }
+  let tripW = null;
+  function standAt(M, then, md) { const y = Math.abs(M.y - P.pos.y) < 1.2 ? M.y : P.pos.y; let best = null, bd = 1e9;
+    for (const r of (M.exact ? [0, 0.35, 0.7] : M.thing && M.thing.k === 'car' ? [2.2, 2.8] : [0.75, 1.05, 1.4, 1.9])) { for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * Math.PI / 4, x = M.x + Math.sin(a) * r, z = M.z + Math.cos(a) * r, g = yAt(x, z, y); if (g !== g || Math.abs(g - y) > 0.3 || !clear(x, z, g) || Math.hypot(x - pl.x, z - pl.z) < 0.6 || gap(x, z, g)) continue; const f = Math.hypot(x - P.pos.x, z - P.pos.z) < 0.3 ? [[x, g, z]] : find(P.pos.x, P.pos.y, P.pos.z, x, g, z, M.max || 4000); if (f && wayLen(f) < bd) { bd = wayLen(f); best = f; } } if (best) break; }
     if (!best) return M.exact ? 'There is no room to stand ' + M.name + '.' : 'You cannot get to ' + M.name + ' from where you are.';
-    stop(); mode = 'goto'; target = M.name; trackOwn(); for (const q of best) pushOwn(q);
-    walk(best, P.pace, () => { mode = 'stay'; target = null; if (M.faceHim || M.him) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } else if (!M.exact) { P.look = null; P.turn([M.x, M.z]).catch(() => {}); } });
+    stop(); mode = md || 'goto'; target = M.name; trackOwn(); for (const q of best) pushOwn(q); if (goM !== M) goTry = 0; goM = M; goT = 0; goD = null;
+    walk(best, P.pace, () => { mode = 'stay'; target = null; if (then) then(); if (M.faceHim || M.him) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } else if (!M.exact) { P.look = null; P.turn([M.x, M.z]).catch(() => {}); } });
     return ''; }
   /* the body could not do what the mind chose: the mind hears of it next, and answers for it */
+  let goM = null, goT = 0, goD = 0, goTry = 0;
   const cannot = (why) => { ev.push('Your body could not do what you chose: ' + why); urgent = true; };
 
   /* ---- the mind ---- */
-  const doing = () => (P.seated ? 'sitting down' : aboard ? 'in the lift' : mode === 'sit' ? 'walking to a seat' : mode === 'follow' ? 'following the visitor' : mode === 'lead' ? 'leading the visitor to ' + target : mode === 'goto' ? 'walking to ' + target : mode === 'home' ? 'walking back to your usual place' : o.doing ? o.doing() : 'standing');
+  const doing = () => (P.seated ? 'sitting down' : aboard ? 'in the lift' : mode === 'sit' ? 'walking to a seat' : mode === 'follow' ? 'following the visitor' : mode === 'lead' ? 'leading the visitor to ' + target : mode === 'goto' ? 'walking to ' + target : mode === 'errand' ? 'on an errand for him (' + (o.errand ? o.errand() : '') + '), just now walking to ' + target : mode === 'home' ? 'walking back to your usual place' : o.doing ? o.doing() : 'standing');
   const whereAmI = () => (cur && !own.length ? 'at ' + cur : cur && own.length < 8 ? 'near ' + cur : o.where ? o.where() : 'away from your usual place');
   async function think() {
     if (thinking || !ev.length) return; thinking = true; urgent = false; lastCall = t; const what = (notes.length ? '(Before this: ' + notes.splice(0).slice(-3).join(' ') + ') ' : '') + ev.splice(0).join(' '), asked = /says to you/.test(what);
@@ -290,7 +300,7 @@ export function embody(o) {
     else if (a && canWalk && P.seated && a !== 'stay') { standUp().then(() => { if (alive) apply({ action: a, target: d.target, keep: true }); }); }
     else if (a && canWalk && (inLift || liftJob)) { /* in or at the lift: that is seen through first, then this */ if (a !== 'follow_visitor') later = { action: a, target: d.target, keep: true }; }
     else if (a && canWalk) {
-      if (a === 'stay') { stop(); if (mode === 'follow') trackOwn(); mode = 'stay'; }
+      if (a === 'stay') { if (mode !== 'errand') { stop(); if (mode === 'follow') trackOwn(); mode = 'stay'; } }
       else if (a === 'follow_visitor') { if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; if (!lineFree(P.pos.x, P.pos.z, pl.x, pl.z, P.pos.y) && Math.abs(P.pos.y - pl.y) < 0.5) { /* not in plain sight of each other: by the known ways as near as they go, then straight */ } } }
       else if (a === 'go_to' || a === 'lead_visitor') { if (!d.target) cannot('you did not say where to (give a target).');
         else if (spots[d.target]) { stop(); if (!goTo(d.target, a === 'lead_visitor')) cannot('you do not know the way to ' + d.target + ' from here.'); }
@@ -308,6 +318,9 @@ export function embody(o) {
   }
 
   const api = {
+    /* for whoever sends them somewhere (an errand): walk to a point of the world; resolves 'ok' there, 'cancel' if the mind chose otherwise meanwhile, or the plain reason there is no way */
+    to(w, opt = {}) { return new Promise((res) => { const q = toL(_a.set(w.x, w.y, w.z)), M = { x: q[0], y: q[1], z: q[2], name: opt.name || 'there', exact: !!opt.exact, faceHim: !!opt.faceHim, him: !!opt.faceHim, max: opt.max || 9000 }; const why = standAt(M, () => { tripW = null; res('ok'); }, 'errand'); if (why) res(why); else tripW = res; }); },
+    tell(text) { ev.push(text); urgent = true; }, cannot,
     get mode() { return mode; }, get cur() { return cur; }, get thinking() { return thinking; }, get minded() { return sessionOn; }, get failed() { return failed; }, ev, show: o.show, name: o.show,
     /* the visitor's words reach them */
     hear(text) { lastHeard = t; idleN = 0; if (!brain.on || brain.badKey) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } /* spoken to while his mind was quiet (a key just put right, a pause over): it wakes */ if (!sessionOn && brain.ready) api.begin(); urgent = true; if (o.onHear) o.onHear(text); ev.push('The visitor says to you: "' + String(text).replace(/"/g, "'") + '"'); },
@@ -320,10 +333,10 @@ export function embody(o) {
     follow() { if (P.seated) { standUp().then(() => { if (alive) api.follow(); }); return; } if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; } },
     sit() { if (!acts.sit || P.seated || mode === 'sit') return; sitDown().catch(() => {}); }, get awake() { return sessionOn && brain.on && !brain.badKey && !failed; }, around, stand() { return standUp(); },
     /* called by name: they turn to him and walk over, then stand with him (no thought spent) */
-    come() { lastHeard = t; P.look = eye; if (!canWalk) { return 'Yes?'; } if (P.seated) { standUp().then(() => { if (alive) api.come(); }); return 'Coming.'; } if (mode === 'follow') return 'Right here.';
-      if (dP() < 1.9 && sameFloor()) { if (still()) P.turn([pl.x, pl.z]).catch(() => {}); return 'Yes?'; }
-      const w = besideVisitor(); if (w && w.length) { stop(); mode = 'stay'; trackOwn(); for (const q of w) pushOwn(q); trail = []; P.go(w, P.pace * 1.2).then(() => { if (alive) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } }, () => {}); return 'Coming.'; }
-      coming = true; stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; return 'Coming.'; },
+    come() { lastHeard = t; P.look = eye; if (!canWalk) { return 'Yes, sir?'; } if (P.seated) { standUp().then(() => { if (alive) api.come(); }); return 'Coming, sir.'; } if (mode === 'follow') return 'Right here, sir.';
+      if (dP() < 1.9 && sameFloor()) { if (still()) P.turn([pl.x, pl.z]).catch(() => {}); return 'Yes, sir?'; }
+      const w = besideVisitor(); if (w && w.length) { stop(); mode = 'stay'; trackOwn(); for (const q of w) pushOwn(q); trail = []; P.go(w, P.pace * 1.2).then(() => { if (alive) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } }, () => {}); return 'Coming, sir.'; }
+      coming = true; stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; return 'Coming, sir.'; },
     tick(dt) {
       if (!alive) return; t += dt;
       if (coming && (mode !== 'follow' || (dP() < 3.4 && sameFloor() && still()))) { if (mode === 'follow') { stop(); trackOwn(); mode = 'stay'; P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } coming = false; }
@@ -343,7 +356,10 @@ export function embody(o) {
          off to the side that is free (o.others: those colleagues) */
       if (o.others && canWalk && !P.seated && !inLift && !aboard && !P._path && !P._nudge && t > yieldT) for (const Q of o.others()) { if (!Q || !Q.pos || Math.abs(Q.pos.y - P.pos.y) > 0.6) continue; const ax = P.pos.x - Q.pos.x, az = P.pos.z - Q.pos.z, dq = Math.hypot(ax, az); if (dq > 0.95) continue;
         const base = dq > 0.05 ? Math.atan2(ax, az) : P.th + Math.PI; let done = false; for (const far of [1.15, 1.5]) { for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) { const x = Q.pos.x + Math.sin(base + da) * far, z = Q.pos.z + Math.cos(base + da) * far; if (!free(x, z, P.pos.y) || !lineFree(P.pos.x, P.pos.z, x, z, P.pos.y) || (on && sf && Math.hypot(x - pl.x, z - pl.z) < 0.8)) continue; if (mode !== 'follow') { trackOwn(); pushOwn([x, P.pos.y, z]); } P.nudge(x, z, P.th); done = true; break; } if (done) break; } yieldT = t + 1.5; break; }
-      if (P._path && (P._stuck || 0) > 1.4 && t > passT && mode !== 'follow' && !inLift) { passT = t + 2.5; P._stuck = 0; if (o.ring) { o.ring.off = true; ringT = t + 2.6; } if (t - sorryT > 10 && !thinking && t - lastSaid > 3) { sorryT = t; voice('Excuse me.', true); } }
+      if (P._path && (P._stuck || 0) > 1.4 && t > passT && mode !== 'follow' && !inLift) { passT = t + 2.5; P._stuck = 0; if (o.ring) { o.ring.off = true; ringT = t + 2.6; } if (t - sorryT > 10 && !thinking && t - lastSaid > 3) { sorryT = t; voice('Excuse me, sir.', true); } }
+      if (tripW && mode !== 'errand') { const w = tripW; tripW = null; w('cancel'); }
+      /* on the way to a place they chose and making no headway: once more by another way, then the mind is told how things are */
+      if (mode === 'goto' && goM && P._path && !inLift && !aboard) { if (!goT) { goT = t; goD = [P.pos.x, P.pos.z]; } else if (t - goT > 3) { const dd = [P.pos.x, P.pos.z]; if (Math.hypot(dd[0] - goD[0], dd[1] - goD[1]) < 0.3) { const M = goM; if (++goTry > 1 || standAt(M)) { stop(); mode = 'stay'; target = null; goM = null; goTry = 0; cannot('something is in the way: you could not reach ' + M.name + '.'); } } else { goT = t; goD = dd; } } } else if (mode !== 'goto') goM = null;
       /* the visitor's footsteps, while going with them */
       if (mode === 'follow' && on && !liftJob && lifts.riding && (lifts.riding.ph === 'come' || lifts.riding.ph === 'open' || lifts.riding.ph === 'in' || lifts.riding.ph === 'pick') && d < 9 && sf) liftWith(lifts.riding).catch((e) => console.error(e));
       if (mode === 'follow' && on && !liftJob && player.mode !== 'lift') {

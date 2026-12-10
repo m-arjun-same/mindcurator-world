@@ -107,7 +107,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
   const api = {
     people, voice, player, get crowd() { return crowd; }, get commute() { return commute; }, get staff() { return staff; },
     /* whoever is out with him just now (js/npc/company.js) */
-    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch })); },
+    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch, scene: () => api.scene, carry: () => carry })); },
     update(dt) {
       tags.step();
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.chair = f.chair; player.car = ctx.drive ? ctx.drive.st : null; player.inside = !!f.inside; player.v = f.active ? f.st.v : 0; player.th = f.st.th;

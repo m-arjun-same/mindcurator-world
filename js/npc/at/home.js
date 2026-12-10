@@ -5,7 +5,7 @@
    the morning. Everything here is made in code. */
 import * as THREE from 'three';
 import { armTo } from '../people.js';
-import { sipper, muncher } from '../acts.js';
+import { HOLD, sipper, muncher } from '../acts.js';
 import { SPOT } from '../../in/home.js';
 import { H } from '../../home.js';
 import { menu as cards } from '../menu.js';
@@ -200,6 +200,13 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       if (job && !job.m.busy) { const j = job; job = null; j.done(); }
       for (let i = junk.length - 1; i >= 0; i--) { const j = junk[i]; j.t -= dt; if (j.t <= 0) { for (const o of j.objs) if (o.parent) o.parent.remove(o); junk.splice(i, 1); } }
       tickWater(dt); tickWardrobe(dt); tickTv(dt); tickBare(dt); if (sleep) tickSleep(dt); },
+    /* someone sent by him for a coffee or a burger: they make it themselves at his kitchen run */
+    errand(kind) { if (kind !== 'coffee' && kind !== 'burger') return null; const x = kind === 'coffee' ? SPOT.coffee[0] : SPOT.hob[0], w = (lx, lz) => host.localToWorld(new THREE.Vector3(lx, fy, lz));
+      return { where: kind === 'coffee' ? 'the coffee machine in his kitchen' : 'the griddle in his kitchen', self: true, at: w(x, -3.2), face: w(x, -4.0), busy: () => !!(job || ready),
+        start() { if (job || ready) return false; if (kind === 'burger') cookBurger(); else makeCoffee(); return true; }, gone: () => false,
+        ready() { return ready && !job ? { obj: ready.main.group, spec: ready.kind === 'coffee' ? HOLD.cup : HOLD.plate } : null; },
+        take() { const r = ready; ready = null; return r; },
+        hand(r) { const N = 5; if (r.fd) G.attach(r.fd.group); life.give({ src: r, kind: r.kind, main: r.main.group, food: r.fd ? r.fd.group : null, plateTop: r.fd ? r.main.top : 0, n: N, bite: (left) => { if (r.kind === 'coffee') r.main.setLevel(left / N); else { r.fd.setEaten(1 - left / N); if (left <= 0) r.fd.group.visible = false; } } }); } }; },
     hint() { if (bareMsg > 0) return 'Get dressed before you go out'; const w = what(); return w ? w[1] : ''; },
     /* the buttons beside the one key: the television from anywhere in the sitting corner (standing or sat), his clothes in the bathroom */
     alts() { const out = [], who = foot.who;

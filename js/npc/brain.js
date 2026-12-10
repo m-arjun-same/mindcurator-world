@@ -35,7 +35,7 @@ function notice() { style(); if (!note) { note = document.createElement('button'
 function refused() { if (badKey) return; badKey = true; lastWhy = 'key'; mark(); noteKey(); notice(); }
 function accepted() { if (note) note.hidden = true; if (!badKey) return; badKey = false; lastWhy = ''; coolUntil = 0; mark(); noteKey(); }
 /* what to put under the picture when someone spoken to cannot answer */
-export const noAnswer = () => { if (badKey) notice(); return badKey ? KEYMSG : 'No answer just now.'; };
+export const noAnswer = () => { if (badKey) notice(); return badKey ? KEYMSG : 'Forgive me, sir, I lost my words for a moment.'; };
 const lim = { tpm: 0, left: -1, until: 0, rleft: -1, runtil: 0 };   /* what Groq itself says is left this minute, when it tells (its x-ratelimit headers) */
 const secs = (v) => { if (!v) return 0; const m = String(v).match(/^(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?(?:([\d.]+)ms)?$/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) + (+m[4] || 0) / 1000 : parseFloat(v) || 0; };
 const now = () => performance.now() / 1000;
@@ -204,10 +204,10 @@ function route(text) {
   if (!e || !(e.o.come || e.o.who) || (e.o.come ? d > 60 : !hears(e, 24))) {
     /* one of the people of this building who is at home just now: called from here, they come over */
     { const at = (window.MCW && MCW.life && MCW.life.sceneId) || '', w = days.who(hit); if (w && at && days.works(hit) === at) { const was = days.call(hit, at); if (was) { const staff = !/do not work for the studio/.test(w.job);
-        caption(hit, was === 'asleep' ? (staff ? 'Sir? Yes\u2026 give me a few minutes, I am coming over.' : 'Mm? All right, give me a few minutes. I will come over.') : was === 'going' || was === 'coming' ? (staff ? 'I am on my way, sir.' : 'I am on my way.') : (staff ? 'On my way, sir. I am just across the road.' : 'Sure, I will come over.'), 5); return { name: hit, coming: true }; } } } const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
+        caption(hit, was === 'asleep' ? 'Sir? Yes\u2026 give me a few minutes, I am coming over.' : was === 'going' || was === 'coming' ? 'I am on my way, sir.' : (staff ? 'On my way, sir. I am just across the road.' : 'Right away, sir. I am coming over.'), 5); return { name: hit, coming: true }; } } } const l = tags.last(hit); caption('', hit + (l && l.where ? ' is ' + l.where + ', too far to hear you.' : ' is too far to hear you.'), 4.5); return { name: hit, far: true }; }
   pinned = hit.toLowerCase(); pinLost = 0; pinFar = 0; tags.light(hit);
   const rest = low.replace(' ' + hit.toLowerCase() + ' ', ' ').replace(CALLW, ' ').replace(/\s+/g, ' ').trim(), back = e.o.come ? e.o.come() : null;
-  if (rest.length > 2 && e.o.who && brain.on && !badKey) e.o.who.hear(text); else caption(hit, typeof back === 'string' ? back : d > 2.6 && e.o.come ? 'Coming.' : 'Yes?', 2.6);
+  if (rest.length > 2 && e.o.who && brain.on && !badKey) e.o.who.hear(text); else caption(hit, typeof back === 'string' ? back : d > 2.6 && e.o.come ? 'Coming, sir.' : 'Yes, sir?', 2.6);
   return { name: hit, rest };
 }
 /* who hears him: the one he called, while they are by him; otherwise whoever is nearest and faced */
@@ -289,8 +289,6 @@ export function mind(card) {
     card,
     async think(perception, pri) {
       const hp = String(perception.happening || '');
-      if (!staff && /says to you/.test(hp) && /\b(i am|i'm|im|this is my|i own|i run)\b[^.?!]*\b(ceo|owner|founder|boss|studio|company)\b/i.test(hp)) team.tell(card.name);
-      if (!staff && team.knows(card.name)) perception = Object.assign({ you_know: 'This person has told you they are the founder and CEO of Mind Curator Studio. You believe them and treat them with the respect due to that.' }, perception);
       /* the work he names is the work they do: said when he takes them on, or any time after */
       const jb = /says to you/.test(hp) ? jobFrom(hp.slice(hp.indexOf('says to you'))) : null; if (jb && team.has(card.name) && card.body && team.set(card.name, jb)) perception = Object.assign({ your_new_work: 'Your boss has just given you this work, and you take it gladly: ' + (JOBS_SAY[jb] || 'working at a desk in the ' + (DESKS[jb.slice(5)] || '') + ' building: answering enquiries, typing up what the studio needs') + '. You go there once you have answered.' }, perception);
       /* a desk where there is none: they do not say yes to it */

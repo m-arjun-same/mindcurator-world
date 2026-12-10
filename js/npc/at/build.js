@@ -108,11 +108,11 @@ export default async function ({ env, host, place, people, voice, food, player, 
   /* the two at the table are people too: guests, not staff. Spoken to, they answer (never first), and stay where they sit. */
   const guests = [{ P: A, name: 'Kabir', age: 33, has: 'a coffee', id: 'build.kabir', model: WHO.a, height: 1.76, at: [-2.35, -0.7, 0] }, B && { P: B, name: 'Mr Iyer', age: 68, has: 'a burger', id: 'build.iyer', model: WHO.b, height: 1.7, at: [-1.05, 0.8, PI] }].filter(Boolean);
   for (const g of guests) { const P = g.P; g.card = { body: { model: g.model, woman: false, height: g.height, tint: null, age: g.age }, name: g.name, age: g.age, job: 'a guest having ' + g.has + ' at the long table (you do not work for the studio)', place: 'the cafe on the ground floor of the Build building', nature: 'You are relaxed, friendly and in no hurry.',
-      facts: ['This cafe is on the ground floor of the Build building of Mind Curator Studio, a web studio in Hyderabad, India; each building in this small city is one step of how they make a website.', 'Meera behind the counter makes coffee, burgers and pizza to order; guests are not charged.', 'Vikram, the manager by the door, shows visitors round; for what a website costs, people go to the Contact building.', 'You are only a guest: you know the cafe, not the studio\'s business.'].concat(days.facts(g.name)), spots: {}, gestures: [], actions: { stay: 'carry on at the table', follow_visitor: 'get up and go along with this person, wherever they are going (when they invite you: to sit with them, for a walk, a drive, to their home, to see something)' }, rule: 'You stay in your seat unless this person invites you along; then you gladly get up and go with them.' };
+      facts: ['This cafe is on the ground floor of the Build building of Mind Curator Studio, a web studio in Hyderabad, India; each building in this small city is one step of how they make a website.', 'Meera behind the counter makes coffee, burgers and pizza to order; guests are not charged.', 'Vikram, the manager by the door, shows visitors round; for what a website costs, people go to the Contact building.', 'You are only a guest: you know the cafe, not the studio\'s business.'].concat(days.facts(g.name)), spots: {}, gestures: [], actions: { stay: 'carry on at the table', follow_visitor: 'get up and go along with this person, wherever they are going (when they invite you: to sit with them, for a walk, a drive, to their home, to see something)' }, rule: '' };
     g.who = { name: g.name, hear: (text) => { if (g.busy) return; g.busy = true; g.m = g.m || mind(g.card); P.look = eye; caption(g.name, '\u2026', 8);
-      g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'Someone ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ' says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; if (alive && d.action === 'follow_visitor') return comeAlong(g); }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
+      g.m.think({ time: day ? day.time : '', you_are: 'sitting at the long table with ' + g.has, happening: 'He, ' + (player.seated ? 'sitting at your table' : 'standing by your table') + ', says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line(g.name, d.say); P.talking = true; return aloud(g.name, d.say, false).then(() => { P.talking = false; if (alive && d.action === 'follow_visitor') return comeAlong(g); }); }).catch(() => {}).then(() => { g.busy = false; }); } }; }
   /* called by name: he gets up and comes over (and is his company from then on); if the visitor already has company, he answers from his seat */
-  for (const g of guests) g.come = () => { if (g.out || g.gone) return; g.P.look = eye; if (life.company.who || dist(g.P) < 2.2) return 'Yes?'; g.visit = { t: 0, n: bar.lines.length }; run(() => comeAlong(g)); return 'Coming.'; };
+  for (const g of guests) g.come = () => { if (g.out || g.gone) return; g.P.look = eye; if (life.company.who || dist(g.P) < 2.2) return 'Yes, sir?'; g.visit = { t: 0, n: bar.lines.length }; run(() => comeAlong(g)); return 'Coming, sir.'; };
   /* invited along: what he has is put down, he gets up from the table, and from there he is the visitor's company; his cup or plate stays where it is, and so does his seat, until he is back */
   /* a guest he took on earlier is at their post now, not at this table (one taken on just now finishes their coffee here first) */
   for (const g of guests) g.works = team.has(g.name);
@@ -236,7 +236,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const WB = { name: 'Meera', hear: (x) => { eyes(W); caption('Meera', '\u2026', 8); run(() => wAnswer(x)); } };
   /* called by name: if he is at the counter she turns to him; otherwise, when her hands are free, she comes round the counter to him, stays while they talk, and goes back */
   let called = false, visiting = false;
-  const wCome = () => { eyes(W); if (visiting) return 'Yes?'; if (atCounter() || Math.abs(pl.y - fy) > 0.7) return 'Yes? I am right here.'; called = true; return order ? 'One moment, I will be right with you.' : 'Coming.'; };
+  const wCome = () => { eyes(W); if (visiting) return 'Yes, sir?'; if (atCounter() || Math.abs(pl.y - fy) > 0.7) return 'Yes, sir? I am right here.'; called = true; return order ? 'One moment, sir, I will be right with you.' : 'Coming, sir.'; };
   async function visit() { called = false; const way = standBy(pl.x, pl.z, true, [1.25, 1.45, 1.05, 1.7]); if (!way) { caption('Meera', 'I can hear you from here.', 3); return; }
     visiting = true; try { await W.go(outFrom().concat(way)); if (!alive) return; await W.turn(Math.atan2(pl.x - W.pos.x, pl.z - W.pos.z)); W.look = eye;
       let far = 0; await W.until(() => { far = Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) > 4.5 || Math.abs(pl.y - fy) > 0.7 ? far + 1 : 0; return !!order || bringable() || far > 240 || bar.pinned !== 'meera'; }, 120); } finally { visiting = false; }
@@ -263,7 +263,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
     await W.turn(Math.atan2(p.x - W.pos.x, p.z - W.pos.z)); eyes(W); await setDown(r.main.group, p.x, p.y, p.z, spec);
     if (r.fd) G.attach(r.fd.group); hand(r); await wsay('ready', 'You have just carried the ' + r.kind + ' to the visitor\'s table and set it down in front of them.'); await W.wait(0.5); return true;
   }
-  const bringable = () => !!ready && !life.carry && satT > 1.2;
+  const bringable = () => !!ready && !ready.co && !life.carry && satT > 1.2;
   async function bring() { const r = ready, spec = r.kind === 'coffee' ? HOLD.cup : HOLD.plate; await W.go([[1.99, fy, r.z]]); await W.turn(-PI / 2); if (ready !== r) return; ready = null; await pickUp(r.main.group, spec);
     if (!(seatedHere() && await toTable(r, spec))) { await setDown(r.main.group, 1.43, TOP, r.z, spec); ready = r; satT = -20; return; } await backBehind(); }
   /* what is left: on a table (she goes out for it and wipes) or on the counter (she takes it from her side) */
@@ -327,7 +327,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
       if (!order && bringable()) { await bring(); continue; }
       if (!order && clearable()) { await clearUp(clearable()); continue; }
       if (!order) { hiSaid = true; eyes(W); await W.turn(-PI / 2); await wsay('hi', 'A visitor has just come up to the counter.'); continue; }
-      const z = order, kind = z.kind; eyes(W); if (!z.told) { W.loop = 'talk'; await wsay(kind, 'The visitor has ordered a ' + kind + ' at the counter. You are about to make it.'); W.loop = 'idle'; } z.told = false; W.look = null;
+      const z = order, kind = z.kind, forCo = !!z.forCo; z.forCo = false; eyes(W); if (!z.told) { W.loop = 'talk'; await wsay(kind, 'The visitor has ordered a ' + kind + ' at the counter. You are about to make it.'); W.loop = 'idle'; } z.told = false; W.look = null;
       await W.go([[AX, fy, z.mz]]); await W.turn(PI / 2);
       let main, fd = null, spec;
       if (kind === 'coffee') {
@@ -347,10 +347,10 @@ export default async function ({ env, host, place, people, voice, food, player, 
         await pickUp(plate.group, spec);
       }
       W.look = null; await W.turn(-PI / 2);
-      if (seatedHere() && await toTable({ kind, main, fd }, spec)) { order = null; await backBehind(); continue; }
+      if (!forCo && seatedHere() && await toTable({ kind, main, fd }, spec)) { order = null; await backBehind(); continue; }
       await W.go([[1.99, fy, z.pick]]); await W.turn(-PI / 2); eyes(W);
       await setDown(main.group, 1.43, TOP, z.pick, spec);
-      ready = { kind, main, fd, z: z.pick }; order = null; await wsay('ready', 'You have just set the finished ' + kind + ' on the counter for the visitor.');
+      ready = { kind, main, fd, z: z.pick, co: forCo }; order = null; if (!forCo) await wsay('ready', 'You have just set the finished ' + kind + ' on the counter for the visitor.');
       await W.wait(0.6); W.look = null; await W.go([[AX, fy, Math.max(-3.0, Math.min(-1.4, z.pick))]]); await W.turn(-PI / 2);
     }
   }
@@ -403,6 +403,12 @@ export default async function ({ env, host, place, people, voice, food, player, 
       guestTalk(); for (const g of guests) if (!g.gone && !g.out) tags.body(g.name, g.P, host, { role: 'Guest', who: g.who, come: g.come, where: 'in the cafe at Build' });
       if (mIn) tags.body('Meera', W, host, { role: 'Cafe', amid: true, who: WB, come: wCome, where: 'behind the counter in the cafe at Build' });
     },
+    /* someone sent by him for a coffee, a burger or a pizza: they order at the counter, Meera makes it and sets it there, they carry it off */
+    errand(kind) { const z = ZONES.find((x) => x.kind === kind); if (!z || !mIn || !alive) return null; const w = (x, zz) => host.localToWorld(new THREE.Vector3(x, fy, zz));
+      return { where: 'the counter of the cafe at Build', at: w(0.9, z.pick), face: w(1.8, z.pick), asks: 'One ' + kind + ' for the boss, please, Meera.', busy: () => !!(order || ready),
+        start() { if (order || ready || !alive) return false; order = z; z.told = true; z.forCo = true; lastKind = kind; return true; }, gone: () => !alive,
+        ready() { return ready && ready.co ? { obj: ready.main.group, spec: ready.kind === 'coffee' ? HOLD.cup : HOLD.plate } : null; },
+        take() { const r = ready; ready = null; return r; }, hand(r) { if (r.fd) G.attach(r.fd.group); hand(r); } }; },
     alts() { const c = life.carry; return c && player.seated && c.tab != null && inRoom() ? [{ key: 'Q', label: c.kind === 'coffee' ? 'Leave the cup on the table' : 'Leave the plate on the table', run: leaveOnTable }] : []; },
     hint() {
       const c = life.carry, z = zone();

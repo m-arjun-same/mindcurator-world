@@ -36,6 +36,38 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     const of = s._of; if (!of) return; s._of = null; const [p, k, it] = of; if ((k === 'seatsOut' || p.it === it) && p[k].indexOf(s) < 0) p[k].push(s); };
   const seen = (P) => { if (!P.root.visible) return false; P.rig.B.Head.getWorldPosition(_n); if (_n.distanceTo(env.camera.position) > 45) return false; _n.project(env.camera); return _n.z > -1 && _n.z < 1 && Math.abs(_n.x) < 1.1 && Math.abs(_n.y) < 1.2; };
 
+  /* ---- an errand: he has asked for a coffee (a burger, a pizza). They go to where it is to be had, make or order it, carry it back to
+     wherever he is by then and give it to him. Each step is the body's; what is said about it is the mind's, which is told how it went. ---- */
+  async function errand(c, what) {
+    const { P, E, host } = c, kind = /burger/i.test(what || '') ? 'burger' : /pizza/i.test(what || '') ? 'pizza' : /coffee|espresso|drink/i.test(what || 'coffee') ? 'coffee' : null;
+    if (c.job) return; if (!kind) { E.cannot('you do not know of anywhere to get "' + what + '"; what can be had is coffee, burger or pizza.'); return; }
+    const sc = ctx.scene && ctx.scene(), src = sc && sc.errand ? sc.errand(kind) : null;
+    if (!src) { E.cannot('there is nowhere to get a ' + kind + ' in the place he is in now. ' + (kind === 'pizza' ? 'Pizza is' : 'A ' + kind + ' is') + ' to be had at the cafe in the Build building' + (kind === 'pizza' ? '' : ' and in the kitchen of his home') + ', and you cannot yet go that far on your own and back.'); return; }
+    if (ctx.carry && ctx.carry()) { E.cannot('he already has something in his hand.'); return; }
+    const job = c.job = { kind, say: 'fetching him a ' + kind + ' from ' + src.where }, on = () => C === c && c.job === job && !src.gone(), inH = (v) => host.worldToLocal(_n.copy(v)), near = () => Math.hypot(P.pos.x - inH(pl).x, P.pos.z - _n.z) < 1.75 && Math.abs(P.pos.y - _n.y) < 0.9;
+    const fail = (why) => { if (c.job === job) c.job = null; if (C === c) E.cannot(why); };
+    try {
+      if (P.seated) await E.stand();
+      let r = await E.to(src.at, { name: src.where, exact: true }); if (!on()) return; if (r !== 'ok') return fail(r === 'cancel' ? 'you broke off the errand.' : r);
+      { const f = inH(src.face); await P.turn([f.x, f.z]); }
+      for (let n = 0; src.busy() && n < 40 && on(); n++) await P.wait(1);
+      if (!on()) return; if (!src.start()) return fail(src.where + ' is taken up with something else just now.');
+      if (src.asks) { bar.line(c.o.name, src.asks); aloud(c.o.name, src.asks, !!c.o.woman); }
+      if (src.self) { const f = inH(src.face); P.reach('R', f.x + (P.pos.x - f.x) * 0.35, P.pos.y + 1.0, f.z + (P.pos.z - f.z) * 0.35); await P.wait(1.4); P.drop('R'); }
+      await P.until(() => !on() || !!src.ready(), 90); if (!on()) return;
+      const it = src.ready(); if (!it) return fail('the ' + kind + ' never came.');
+      { it.obj.getWorldPosition(_n); const q = host.worldToLocal(_n); await P.turn([q.x, q.z]); P.reach('R', q.x, q.y + 0.04, q.z); await P.until(() => P.hand.R.near, 1.5); await P.wait(0.2); }
+      const got = src.take(); if (!got) return fail('someone else took the ' + kind + ' first.');
+      P.hold('R', it.obj, it.spec); P.carry('R', 0.2, 1.02, 0.3); job.have = got; job.say = 'carrying his ' + kind + ' to him'; await P.wait(0.7);
+      /* back to him, wherever he has got to */
+      for (let n = 0; n < 40 && on() && !near(); n++) { r = await E.to(pl, { name: 'him', faceHim: true }); if (r !== 'ok' && on() && !near()) await P.until(() => !on() || near(), r === 'cancel' ? 20 : 3); }
+      if (!on()) return; if (!near()) return fail('you could not get back to him with the ' + kind + '.');
+      { const q = inH(pl); await P.turn([q.x, q.z]); const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z) || 1; P.reach('R', P.pos.x + (q.x - P.pos.x) / d * Math.min(0.55, d - 0.3), P.pos.y + (player.seated ? 0.85 : 1.1), P.pos.z + (q.z - P.pos.z) / d * Math.min(0.55, d - 0.3)); await P.wait(0.8); }
+      if (ctx.carry && ctx.carry()) { /* his hands are full: it is held for him */ return fail('he has something in his hand already, so you are still holding his ' + kind + '.'); }
+      P.hold('R', null); P.drop('R'); job.have = null; src.hand(got); c.job = null;
+      E.tell('You have just brought him the ' + kind + ' he asked for, from ' + src.where + ', and given it to him.');
+    } catch (e) { if (c.job === job) c.job = null; }
+  }
   function make(o, P, host) {
     const ring = solids.circle(P.pos.x, P.pos.z, 0.28);
     const card = Object.assign({}, o.card, { rule: 'You have said yes to him and are out with him as his company, and you are enjoying it. You go back to where you were when he says you may go, or says goodbye.' });
@@ -44,7 +76,9 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, lift: () => lifts.riding || c.lastLift, seats, seatUse, here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
       where: () => 'out in the city with the visitor', doing: () => (c.car ? 'riding beside the visitor in their car' : c.watching ? 'sitting with the visitor, watching the television with them' : c.eat ? 'sitting with the visitor, having ' + (c.eat.what || 'a coffee') + ' with them' : P.seated ? 'sitting with the visitor' : 'standing with the visitor'),
       see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice' }),
-      extra: { go_home: { say: 'say goodbye and go back to where you were (only when they have told you that you may go, or have said goodbye)', run: () => { setTimeout(() => api.release(), 2500); } } } });
+      errand: () => (c.job ? c.job.say : ''),
+      extra: { fetch: { say: 'go and get him something to eat or drink and bring it to him, wherever he is by then: target is coffee, burger or pizza', run: (what) => { errand(c, what); } },
+        go_home: { say: 'say goodbye and go back to where you were (only when they have told you that you may go, or have said goodbye)', run: () => { setTimeout(() => api.release(), 2500); } } } });
     c.E.begin(); c.E.follow();
     return c;
   }
@@ -85,7 +119,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     async take(o) {
       if (busy || api.has(o.id)) return false; busy = o.id;
       try {
-        if (C) { const c = C; C = null; leave(c, 'I will leave you to it, then. See you.'); }
+        if (C) { const c = C; C = null; leave(c, 'I will leave you to it then, sir.'); }
         let P = o.P, host = o.host || G;
         if (!P) { P = await people.spawn({ model: o.model, host: G, height: o.height, tint: o.tint || null }); P.place(o.at.x, o.at.y, o.at.z, o.at.th); P.tick(0.001); }
         pl.copy(player.w); eye.set(pl.x, pl.y + 1.55, pl.z);
@@ -135,7 +169,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
         if (c.eat) { if (P.seated) c.eat.tick(dt); else unserve(c); }
         E.tick(dt); P.tick(dt); c.ring.x = P.pos.x; c.ring.z = P.pos.z;
       }
-      if (o.stay && c.t > o.stay && !c.warned && player.on && !E.thinking && !P.seated) { c.warned = true; api.release('I should be getting back to my post now. Thank you, that was good. Come and find me any time.'); }
+      if (o.stay && c.t > o.stay && !c.warned && player.on && !E.thinking && !P.seated) { c.warned = true; api.release('With your leave, sir, I should get back to my post. Thank you. Call me any time.'); }
     },
     dispose() { }
   };
