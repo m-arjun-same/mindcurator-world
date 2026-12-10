@@ -111,7 +111,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
       const it = src.ready(); if (!it) return fail('the ' + kind + ' never came.');
       { it.obj.getWorldPosition(_n); const q = host.worldToLocal(_n); await P.turn([q.x, q.z]); P.reach('R', q.x, q.y + 0.04, q.z); await P.until(() => P.hand.R.near, 1.5); await P.wait(0.2); }
       const got = src.take(); if (!got) return fail('someone else took the ' + kind + ' first.');
-      P.hold('R', it.obj, it.spec); P.carry('R', 0.2, 1.02, 0.3); job.have = got; c.item = { kind, src, got, obj: it.obj }; job.say = 'carrying his ' + kind + ' to him'; await P.wait(0.7);
+      P.hold('R', it.obj, it.spec); P.carry('R', 0.2, 1.02, 0.3); job.have = got; c.item = { kind, src, got, obj: it.obj, spec: it.spec }; job.say = 'carrying his ' + kind + ' to him'; await P.wait(0.7);
       /* back to him, wherever he has got to */
       if (!(await upTo(c, on))) { if (on()) fail('you could not get back to him with the ' + kind + ': you still have it in your hand.'); return; }
       for (let n = 0; n < 60 && on() && ctx.carry && ctx.carry(); n++) { if (n === 0) E.tell('You have his ' + kind + ', but he has something in his hand already: you are holding it for him until his hand is free.'); await P.wait(1); }
@@ -174,23 +174,33 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
   /* somewhere to put a cup or a plate down: the nearest flat top between knee and chest (a table, a counter, a desk, a sill) with room to
      stand beside it. Found by looking: where something stands on the floor near them, straight down onto it from above. */
   const ray = new THREE.Raycaster(), DOWN = new V(0, -1, 0), _nm = new V();
-  function surface(c) { const { P, E, host } = c, w = wp(P, host).clone(), cand = [];
-    for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) { const x = w.x + i * 0.25, z = w.z + j * 0.25, d = Math.hypot(i, j) * 0.25; if (d > 2.6 || d < 0.3) continue; if (!places.hit(x, z, w.y, 1)) continue; cand.push({ x, z, d }); }
+  function surface(c, at) { const { P, E, host } = c, me = wp(P, host).clone(), w = at ? new V(at.x, me.y, at.z) : me, cand = [];
+    for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) { const x = w.x + i * 0.25, z = w.z + j * 0.25, d = Math.hypot(i, j) * 0.25; if (d > 2.6 || (!at && d < 0.3)) continue; if (!places.hit(x, z, w.y, 1)) continue; cand.push({ x, z, d }); }
     cand.sort((a, b) => a.d - b.d); const roots = []; for (const p of places.list) if (p.it && p.it.group) roots.push(p.it.group); const sc = ctx.scene && ctx.scene(); if (sc && sc.group) roots.push(sc.group); if (!roots.length) return null;
     let n = 0; for (const q of cand) { if (++n > 60) break; ray.set(_c.set(q.x, w.y + 1.45, q.z), DOWN); ray.far = 1.1; let hit = null; for (const r of roots) { const hs = ray.intersectObject(r, true); for (const h of hs) { if (h.object.isSkinnedMesh || !h.face) continue; if (!hit || h.distance < hit.distance) hit = h; break; } }
       if (!hit) continue; _nm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); const top = hit.point.y - w.y; if (_nm.y < 0.92 || top < 0.42 || top > 1.15) continue;
       /* room on it for the thing (a hand's breadth all round is as flat), and a place to stand within reach */
       let flat = true; for (const [dx, dz] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) { ray.set(_c.set(q.x + dx, w.y + 1.45, q.z + dz), DOWN); let h2 = null; for (const r of roots) { const hs = ray.intersectObject(r, true).filter((h) => !h.object.isSkinnedMesh); if (hs.length && (!h2 || hs[0].distance < h2.distance)) h2 = hs[0]; } if (!h2 || Math.abs(h2.point.y - hit.point.y) > 0.015) { flat = false; break; } }
-      if (!flat) continue; let st = null, sd = 1e9; for (let a = 0; a < 16; a++) for (const r of [0.55, 0.75]) { const x = q.x + Math.sin(a * Math.PI / 8) * r, z = q.z + Math.cos(a * Math.PI / 8) * r; host.worldToLocal(_n.set(x, w.y, z)); if (!E.clear(_n.x, _n.z, _n.y)) continue; const d = Math.hypot(x - w.x, z - w.z); if (d < sd) { sd = d; st = { x, y: w.y, z }; } }
+      if (!flat) continue; let st = null, sd = 1e9; for (let a = 0; a < 16; a++) for (const r of [0.55, 0.75]) { const x = q.x + Math.sin(a * Math.PI / 8) * r, z = q.z + Math.cos(a * Math.PI / 8) * r; host.worldToLocal(_n.set(x, w.y, z)); if (!E.clear(_n.x, _n.z, _n.y)) continue; const d = Math.hypot(x - me.x, z - me.z); if (d < sd) { sd = d; st = { x, y: w.y, z }; } }
       if (st) return { x: q.x, y: hit.point.y, z: q.z, st }; }
     return null; }
   /* they set down what they carry on the nearest table or counter and leave it there, as anyone would */
-  async function putDown(c) { const { P, E, host } = c, it = c.item; if (!it) { E.cannot('you have nothing in your hand.'); return; }
-    const s = surface(c); if (!s) { E.cannot('there is no table or counter within a few steps to put the ' + it.kind + ' down on: you still have it in your hand.'); return; }
-    const r = await E.to(s.st, { name: 'the nearest table', exact: true }); if (c.item !== it) return; if (r !== 'ok') { E.cannot('you could not get to the nearest table to put the ' + it.kind + ' down: you still have it in your hand.'); return; }
+  const left = [];   /* what has been set down and left: it can be picked up again */
+  async function putDown(c, target) { const { P, E, host } = c, it = c.item; if (!it) { E.cannot('you have nothing in your hand.'); return; }
+    let at = null, nm = 'the nearest table'; if (target && !/^(nearest|here|it|table)$/i.test(String(target).trim())) { const M = E.mean(target); if (!M || M.person) { E.cannot('there is nothing called "' + target + '" here to put the ' + it.kind + ' on.'); return; } host.localToWorld(_n.set(M.x, M.y, M.z)); at = { x: _n.x, y: _n.y, z: _n.z }; nm = M.name || target;
+      if (Math.hypot(at.x - wp(P, host).x, at.z - _w.z) > 2.4) { const r0 = await E.to(at, { name: nm, max: 14000 }); if (c.item !== it) return; if (r0 !== 'ok') { if (r0 !== 'cancel') E.cannot('you could not get to ' + nm + ': the ' + it.kind + ' is still in your hand.'); return; } } }
+    const s = surface(c, at); if (!s) { if (at) { E.cannot('there is no flat top at ' + nm + ' to put the ' + it.kind + ' down on: you still have it in your hand.'); return; } E.cannot('there is no table or counter within a few steps to put the ' + it.kind + ' down on: you still have it in your hand.'); return; }
+    const r = await E.to(s.st, { name: nm, exact: true }); if (c.item !== it) return; if (r !== 'ok') { E.cannot('you could not get to ' + nm + ' to put the ' + it.kind + ' down: you still have it in your hand.'); return; }
     host.worldToLocal(_n.set(s.x, s.y, s.z)); const q = _n.clone(); await P.turn([q.x, q.z]); P.reach('R', q.x, q.y + 0.06, q.z); await P.wait(0.9); if (c.item !== it) return;
     P.hold('R', null); P.drop('R'); c.item = null; const obj = it.obj; if (obj.parent) { obj.parent.updateWorldMatrix(true, false); obj.position.copy(obj.parent.worldToLocal(_c.set(s.x, s.y + 0.002, s.z))); obj.rotation.set(0, obj.rotation.y, 0); obj.updateMatrixWorld(true); }
-    if (it.src && it.src.leave) it.src.leave(it.got); E.tell('You have put the ' + it.kind + ' down on the nearest table and left it there.'); E.follow(); }
+    if (it.src && it.src.leave) it.src.leave(it.got); left.push({ it, x: s.x, y: s.y, z: s.z, st: s.st, on: nm }); if (left.length > 6) left.shift(); E.tell('You have put the ' + it.kind + ' down on ' + nm + ' and left it there.'); E.follow(); }
+  /* what lies where it was put down, for whoever is with him to see: label -> what and where */
+  function lying(c) { const out = {}, w = wp(c.P, c.host), n = {}; c.lying = {}; for (const L of left) { if (!L.it.obj.parent || !L.it.obj.visible || (L.it.src && L.it.src.gone())) continue; const d = Math.hypot(L.x - w.x, L.z - w.z); if (d > 30 || Math.abs(L.y - w.y) > 2.5) continue; n[L.it.kind] = (n[L.it.kind] || 0) + 1; const id = L.it.kind + (n[L.it.kind] > 1 ? n[L.it.kind] : ''); out[id] = 'the ' + L.it.kind + ' left on ' + L.on + ', ' + d.toFixed(1) + ' m from you'; c.lying[id] = L; } return out; }
+  async function pickUp(c, target) { const { P, E, host } = c; if (c.item) { E.cannot('your hand is full with the ' + c.item.kind + ': give it or put it down first.'); return; } lying(c); const k = String(target || '').trim().toLowerCase(), L = c.lying[k] || Object.values(c.lying).find((q) => k.indexOf(q.it.kind) >= 0) || (/^(it|that|)$/.test(k) ? Object.values(c.lying)[0] : null);
+    if (!L) { E.cannot('there is nothing called "' + target + '" lying here for you to pick up.'); return; } if (P.seated) await E.stand();
+    const r = await E.to(L.st, { name: 'the ' + L.it.kind, exact: true, max: 14000 }); if (c.item || left.indexOf(L) < 0) return; if (r !== 'ok') { if (r !== 'cancel') E.cannot('you could not get to the ' + L.it.kind + '.'); return; }
+    host.worldToLocal(_n.set(L.x, L.y, L.z)); const q = _n.clone(); await P.turn([q.x, q.z]); P.reach('R', q.x, q.y + 0.06, q.z); await P.wait(0.9); if (c.item || left.indexOf(L) < 0) return;
+    left.splice(left.indexOf(L), 1); P.hold('R', L.it.obj, L.it.spec); P.carry('R', 0.2, 1.02, 0.3); c.item = L.it; await P.wait(0.5); E.tell('You have picked up the ' + L.it.kind + ' from ' + L.on + ': it is in your hand.'); E.follow(); }
   async function farErrand(c, kind) {
     const { P, E, host } = c; let best = null;
     for (const f of FAR) { if (f.has.indexOf(kind) < 0) continue; const p = places.list.find((q) => q.id === f.id); if (!p || !p.box) continue; const x = (p.box.x0 + p.box.x1) / 2, z = (p.box.z0 + p.box.z1) / 2, d = Math.hypot(x - pl.x, z - pl.z); if (!best || d < best.d) best = { f, x, z, d }; }
@@ -218,7 +228,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
       const fd = await ctx.food(); await P.until(() => !on() || t - job.t0 > job.T, job.T + 30); if (!on()) return;
       let main, food = null;
       if (kind === 'coffee') { main = fd.cup('coffee'); main.setLevel(1); } else { main = fd.plate(0.22); food = kind === 'burger' ? fd.burger() : fd.pizzaSlice(); main.group.add(food.group); food.group.position.set(0, main.top, 0); if (kind === 'pizza') food.group.rotation.y = Math.PI / 2; }
-      G.add(main.group); job.obj = main.group; c.item = { kind, main, food, obj: main.group };
+      G.add(main.group); job.obj = main.group; c.item = { kind, main, food, obj: main.group, spec: kind === 'coffee' ? HOLD.cup : HOLD.plate };
       /* back: on a pavement near him where he cannot see them appear (round a corner of his view or behind him), and in along the pavements.
          Only when no pavement is near (he is deep indoors or far out) at a clear spot behind him instead */
       { const q = inH(pl).clone(), indoors = !!(ctx.foot && ctx.foot.inside) || pl.y > 0.6; let at = null, way = null;
@@ -243,7 +253,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, lift: () => lifts.riding || c.lastLift, seats, seatUse, here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
       where: () => 'out in the city with the visitor', doing: () => (c.away ? 'away from him, ' + (c.job ? c.job.say : 'on an errand') : c.drv && c.car ? (c.car === 'wheel' ? (c.drv.done ? 'at the wheel of his car, parked at ' + c.drv.name + ', where you have just driven him' : c.drv.hold ? 'at the wheel of his car, stopped at the roadside on the way to ' + c.drv.name : ctx.foot.pass ? 'at the wheel of his car, driving him to ' + c.drv.name : 'at the wheel of his car, waiting for him to get into the seat beside you, to drive him to ' + c.drv.name) : c.car === 'dout' ? 'getting out of his car' : 'on your way to the driver\'s seat of his car, to drive him to ' + c.drv.name) : c.car ? 'riding beside the visitor in their car' : c.watching ? 'sitting with the visitor, watching the television with them' : c.eat ? 'sitting with the visitor, having ' + (c.eat.what || 'a coffee') + ' with them' : P.seated ? 'sitting with the visitor' : 'standing with the visitor'),
       errand: () => (c.job ? c.job.say : ''),
-      see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice', in_your_hand: c.item ? 'the ' + c.item.kind + ' you fetched for him' : 'nothing', his_car: Math.round(Math.hypot(P.pos.x - drive.st.x, P.pos.z - drive.st.z)) + ' m from you; you can drive it', places_to_drive_to: placeNames() }),
+      see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice', in_your_hand: c.item ? 'the ' + c.item.kind + ' you fetched for him' : 'nothing', lying_where_it_was_put_down: lying(c), things_you_can_work: (() => { const fx = ctx.fixtures ? ctx.fixtures() : {}, o = {}; for (const k in fx) o[k] = fx[k].what(); return o; })(), his_car: Math.round(Math.hypot(P.pos.x - drive.st.x, P.pos.z - drive.st.z)) + ' m from you; you can drive it', places_to_drive_to: placeNames() }),
       extra: { drive_to: { say: 'drive him in his car to the place named in target (one of places_to_drive_to): you take the wheel, he sits beside you', run: (where) => { chauffeur(c, where); } },
         stop_car: { say: 'at the wheel: pull up and stop the car where it is', run: () => { if (c.drv && c.car === 'wheel') { c.drv.hold = true; c.drv.told = false; if (!drive.auto) { drive.auto = { steer: 0, gas: 0, brake: 0 }; drive.park(false); } } else c.E.cannot('you are not driving.'); } },
         give_wheel: { say: 'at the wheel: stop, and get out of the driver\'s seat. target: "he drives" when he wants the wheel himself (you get out and he takes your seat), "nobody" when he does not want to go after all', run: (who) => { if (c.drv && (c.car === 'wheel' || c.car === 'dto' || c.car === 'din')) { c.drv.quit = true; c.drv.swap = !/nobody|no one|none/i.test(who || ''); } else c.E.cannot('you are not at the wheel.'); } },
@@ -257,7 +267,11 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
           { const q = c.host.worldToLocal(_n.set(e.x, e.y, e.z)); await c.P.turn([q.x, q.z]); if (c.P.has('Talk')) c.P.once('Talk').catch(() => {}); const line = e.name + ', sir is asking for you.'; bar.line(c.o.name, line); aloud(c.o.name, line, !!c.o.woman); await c.P.wait(1.8); }
           const a = e.o && e.o.come ? e.o.come() : null; if (!a) { c.E.cannot(e.name + ' cannot leave where they are.'); c.E.follow(); return; }
           bar.line(e.name, a); c.E.tell('You went over to ' + e.name + ' and told them he wants them: they are on their way to him. You are walking back to him.'); c.E.follow(); } },
-        put_down: { say: 'put what you are carrying down on the nearest table or counter and leave it there', run: () => { putDown(c).catch((e) => console.error(e)); } },
+        put_down: { say: 'put what you are carrying down and leave it there: with no target, on the nearest table or counter; with target one of things, you take it over to that and put it down on it', run: (on) => { putDown(c, on).catch((e) => console.error(e)); } },
+        use: { say: 'go to the thing named in target (one of things_you_can_work) and work it: switch it on or off', run: async (what) => { const fx = ctx.fixtures ? ctx.fixtures() : {}, k = String(what || '').trim().toLowerCase(), f = fx[k]; if (!f) { c.E.cannot('there is nothing called "' + what + '" here that you can work.'); return; } const M = c.E.mean(k); if (!M) { c.E.cannot('you cannot see the ' + k + ' from here.'); return; }
+          const j = c.using = {}, on = () => C === c && c.using === j; if (c.P.seated) await c.E.stand(); if (!on()) return; c.host.localToWorld(_n.set(M.x, M.y, M.z)); const w = _n.clone(), r = await c.E.to(w, { name: M.name, max: 14000 }); if (!on()) return; c.using = null; if (r !== 'ok') { if (r !== 'cancel') c.E.cannot('you could not get to ' + M.name + '.'); return; }
+          await c.P.turn([M.x, M.z]); c.P.reach('R', M.x, M.y + 1.25, M.z); await c.P.wait(0.8); c.P.drop('R'); if (!on() && c.using) return; c.E.tell('You worked it: ' + f.use() + '.'); c.E.follow(); } },
+        pick_up: { say: 'go and pick up the thing named in target (one of lying_where_it_was_put_down)', run: (what) => { pickUp(c, what).catch((e) => console.error(e)); } },
         go_home: { say: 'say goodbye and go back to where you were (only when they have told you that you may go, or have said goodbye)', run: () => { setTimeout(() => api.release(), 2500); } } } });
     c.E.begin(); c.E.follow();
     return c;
@@ -281,7 +295,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
   function done(g) { going.splice(going.indexOf(g), 1); if (g.held && g.held.parent) g.held.parent.remove(g.held);   /* what they were carrying went with them */ g.P.dispose(); if (g.o.onBack) g.o.onBack(); }
 
   const api = {
-    get away() { return !!(C && C.away); }, get job() { return C && C.job ? C.job.say || C.job.kind : null; }, get who() { return C ? C.o : null; }, get body() { return C ? C.P : null; }, get mind() { return C ? C.E : null; }, get busy() { return busy; },
+    get away() { return !!(C && C.away); }, get job() { return C && C.job ? C.job.say || C.job.kind : null; }, get who() { return C ? C.o : null; }, get item() { return C ? C.item : null; }, get body() { return C ? C.P : null; }, get mind() { return C ? C.E : null; }, get busy() { return busy; },
     /* is this one out with him (or still on the way home)? the place they belong to keeps their post empty meanwhile */
     has(id) { return !!(C && C.o.id === id) || going.some((g) => g.o.id === id) || busy === id; },
     /* the one beside him in the car just now */

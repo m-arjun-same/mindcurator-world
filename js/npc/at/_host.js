@@ -66,7 +66,8 @@ export async function hostScene({ env, host, place, people, voice, player, solid
      shown at each stop of the tour (the same list every building already had for its manager; now anyone's eyes have it) */
   { const has = new Set((place.things || []).map((q) => q.k)), add = (k, x, y, z, what) => { if (has.has(k)) return; has.add(k); host.localToWorld(_w.set(x, y, z)); place.things.push({ k, x: _w.x, y: _w.y, z: _w.z, what }); };
     if (!place.things) place.things = []; add('door', mc.door[0], fy, mc.door[1], 'the door out to the street'); add('reception', POST[0], fy, POST[2], 'where ' + NAME + ', who runs this building, stands by the door');
-    for (const k in SP) { const q = SP[k]; if (k === 'entrance' || q.lift != null || !q.at) continue; add(k, q.at[0], q.y == null ? fy : q.y, q.at[1], String(q.what || k).slice(0, 60)); } }
+    for (const k in SP) { const q = SP[k]; if (k === 'entrance' || q.lift != null || !q.at) continue; add(k, q.at[0], q.y == null ? fy : q.y, q.at[1], String(q.what || k).slice(0, 60)); }
+    (cfg.desks || []).forEach((d, i) => { const k = 'desk' + (i ? i + 1 : ''); has.delete(k); add(k, d.chair[0] + Math.sin(d.face) * 1.5, d.fy == null ? fy : d.fy, d.chair[1] + Math.cos(d.face) * 1.5, d.stand ? 'the counter where a colleague works' : 'the desk where a colleague works'); }); }
   const seatUse = (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); };
   const route = (from, to) => { const a = nodes.findIndex((n) => n.k === from), b = nodes.findIndex((n) => n.k === to), out = []; if (a < 0 || b < 0) return null;
     if (b > a) { for (let k = a + 1; k <= b; k++) for (const q of nodes[k].seg) out.push(q); } else for (let k = a; k > b; k--) { const sg = nodes[k].seg; for (let n = sg.length - 2; n >= 0; n--) out.push(sg[n]); out.push(nodes[k - 1].p); } return out; };

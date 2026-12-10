@@ -10,13 +10,16 @@ export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, A
 
 export function furniture(K, seats, keys = {}) {
   const k = Object.assign({ fabric: 'felt', base: 'black', wood: 'oak', leg: 'black', hide: 'felt' }, keys);
+  /* what stands here that he could mean (a sofa, a table), kept beside the seats for whoever is with him to choose from: [kind, x, y, z, what]
+     in the room's own metres, at the spot to stand by it */
+  const TH = seats.things || (seats.things = []), thing = (kind, x, y, z, what) => { if (TH.length < 40) TH.push([kind, x, y, z, what]); };
   const put = (list, x, y, z, face) => { const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [key, q] of list) { q.applyMatrix4(m); K.add(key, q); } };
   /* (an edge rounded by under 1.2 cm is a plain box: a chair leg was 588 triangles for a rounding nobody can see) */
   const rb = (w, h, d, px, py, pz, r) => { const rr = r ? Math.min(r, w / 2.01, h / 2.01, d / 2.01) : 0, m = metreUV(rr > 0.012 ? new RoundedBoxGeometry(w, h, d, roundSeg(rr), rr) : new THREE.BoxGeometry(w, h, d)); m.translate(px, py, pz); return m; };
   const at = (x, z, face, t, f = 0.02) => [x + Math.cos(face) * t + Math.sin(face) * f, z - Math.sin(face) * t + Math.cos(face) * f];
   return {
     /* an upholstered sofa l long; face: the way a sitter looks (0 = +z) */
-    sofa(x, y, z, l, face = 0) { const g = [];
+    sofa(x, y, z, l, face = 0) { const g = []; thing('sofa', x + Math.sin(face) * 1.0, y, z + Math.cos(face) * 1.0, l > 2.2 ? 'a long sofa' : 'a sofa');
       if (k.fine) {   /* a made sofa: a slim frame on short oak legs, square arms, loose seat and back cushions with a seam between, two scatter cushions */
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.push([k.wood, rb(0.05, 0.13, 0.05, sx * (l / 2 - 0.09), 0.065, -0.02 + sz * 0.37)]);
         g.push([k.fabric, rb(l, 0.13, 0.88, 0, 0.195, -0.02, 0.025)], [k.fabric, rb(l - 0.3, 0.52, 0.13, 0, 0.5, -0.395, 0.03)]);
@@ -53,8 +56,8 @@ export function furniture(K, seats, keys = {}) {
       for (const [h, yy, zz, w] of [[0.15, 0.8, -0.243, 0.4], [0.045, 0.62, -0.214, 0.34]]) { const r = rb(w, h, 0.024, 0, 0, 0, 0.01); r.rotateX(-0.15); r.translate(0, yy, zz); g.push([k.wood, r]); }
       put(g, x, y, z, face); seats.push([x, y, z, face, 0, 'chair']); },
     /* a low table, and a table at working height on blade legs */
-    low(x, y, z, w, d) { K.rbox(k.wood, w, 0.05, d, x, y + 0.36, z, 0.02); K.box(k.leg, Math.max(0.1, w - 0.3), 0.33, 0.05, x, y + 0.17, z); },
-    table(x, y, z, w, d, h = 0.74) { K.rbox(k.wood, w, 0.05, d, x, y + h - 0.025, z, 0.02); const ax = w >= d; for (const t of [-1, 1]) K.box(k.leg, ax ? 0.05 : w - 0.3, h - 0.05, ax ? d - 0.3 : 0.05, x + (ax ? t * (w / 2 - 0.3) : 0), y + (h - 0.05) / 2, z + (ax ? 0 : t * (d / 2 - 0.3))); },
+    low(x, y, z, w, d) { thing('low_table', x, y, z + d / 2 + 0.45, 'a low table'); K.rbox(k.wood, w, 0.05, d, x, y + 0.36, z, 0.02); K.box(k.leg, Math.max(0.1, w - 0.3), 0.33, 0.05, x, y + 0.17, z); },
+    table(x, y, z, w, d, h = 0.74) { thing(h > 0.95 ? 'counter' : 'table', x + (w >= d ? 0 : w / 2 + 0.5), y, z + (w >= d ? d / 2 + 0.5 : 0), h > 0.95 ? 'a standing-height counter' : w > 2 || d > 2 ? 'a long table' : 'a table'); K.rbox(k.wood, w, 0.05, d, x, y + h - 0.025, z, 0.02); const ax = w >= d; for (const t of [-1, 1]) K.box(k.leg, ax ? 0.05 : w - 0.3, h - 0.05, ax ? d - 0.3 : 0.05, x + (ax ? t * (w / 2 - 0.3) : 0), y + (h - 0.05) / 2, z + (ax ? 0 : t * (d / 2 - 0.3))); },
     /* a straight flight from a (foot, at the first riser) to b (the edge of the upper floor), w wide, running along x or z. Treads of
        `tread` on two steel strings; rail: -1, 0, 1 = a balustrade on the left, none, the right (seen going up), 2 = both */
     stair(a, b, w, o = {}) { const tr = o.tread || k.wood, sk = o.steel || k.leg, dy = b.y - a.y, n = Math.max(2, Math.ceil(dy / 0.175)), rise = dy / n, ax = Math.abs(b.x - a.x) > Math.abs(b.z - a.z), run = ax ? b.x - a.x : b.z - a.z, go = run / (n - 1), s = Math.sign(run);

@@ -244,7 +244,8 @@ export function embody(o) {
     const th = [], tw = {}; if (places) for (const p of places.list) if (p.want) for (const q of p.things || []) th.push(q);
     for (const L of lifts.list) { const i = L.floorAt(h.y), q = L.spot(i); if (q && Math.abs(q.y - h.y) < 0.9) th.push({ k: 'lift', x: q.x, y: q.y, z: q.z, what: 'the lift' }); }
     if (player.car) th.push({ k: 'car', x: player.car.x, y: h.y, z: player.car.z, what: 'his car', flat: true });
-    const cnt = {}; for (const q of th) { if (!q.flat && Math.abs(q.y - h.y) > 1.2) continue; const R = rel(h, q.x, q.z); if (R.d > (q.k === 'car' ? 40 : 14)) continue; cnt[q.k] = (cnt[q.k] || 0) + 1; const id = q.k + (cnt[q.k] > 1 ? cnt[q.k] : ''); tw[id] = q.what + ', ' + R.d.toFixed(1) + ' m ' + R.s; seen.things[id] = q; }
+    th.sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z));   /* the nearest first, and no more than a person takes in at a glance */
+    const cnt = {}; let nth = 0; for (const q of th) { if (!q.flat && Math.abs(q.y - h.y) > 1.2) continue; const R = rel(h, q.x, q.z); if (R.d > (q.k === 'car' ? 40 : 14)) continue; if (++nth > 16) break; cnt[q.k] = (cnt[q.k] || 0) + 1; const id = q.k + (cnt[q.k] > 1 ? cnt[q.k] : ''); tw[id] = q.what + ', ' + R.d.toFixed(1) + ' m ' + R.s; seen.things[id] = q; }
     if (Object.keys(tw).length) out.things = tw;
     const near = folk.filter((e) => Math.hypot(e.x - h.x, e.z - h.z) < 9 && Math.abs(e.y - h.y) < 3).map((e) => e.name + (e.o && e.o.sat ? ' (sitting)' : '')); if (near.length) out.people = near.slice(0, 6);
     { if (P.seated) { const b = toW(P.pos.x - Math.sin(P.th) * 0.55, P.pos.y, P.pos.z - Math.cos(P.th) * 0.55, new V()); me.copy(b); } const R = rel(h, me.x, me.z); out.you_are_at = (P.seated && R.f > 0.5 && Math.abs(R.r) < 0.75 && R.d < 2.6 ? 'opposite him, face to face' : P.seated && Math.abs(R.f) < 0.5 && R.d < 1.5 ? 'beside him on his ' + (R.r > 0 ? 'right' : 'left') : R.d.toFixed(1) + ' m ' + R.s) + (P.seated ? ', sitting' : ', standing'); }
@@ -320,7 +321,7 @@ export function embody(o) {
   const api = {
     /* for whoever sends them somewhere (an errand): walk to a point of the world; resolves 'ok' there, 'cancel' if the mind chose otherwise meanwhile, or the plain reason there is no way */
     to(w, opt = {}) { return new Promise((res) => { const q = toL(_a.set(w.x, w.y, w.z)), M = { x: q[0], y: q[1], z: q[2], name: opt.name || 'there', exact: !!opt.exact, faceHim: !!opt.faceHim, him: !!opt.faceHim, max: opt.max || 9000 }; const why = standAt(M, () => { tripW = null; res('ok'); }, 'errand'); if (why) res(why); else tripW = res; }); },
-    tell(text) { ev.push(text); urgent = true; }, cannot,
+    tell(text) { ev.push(text); urgent = true; }, cannot, mean,
     get mode() { return mode; }, get cur() { return cur; }, get thinking() { return thinking; }, get minded() { return sessionOn; }, get failed() { return failed; }, ev, show: o.show, name: o.show,
     /* the visitor's words reach them */
     hear(text) { lastHeard = t; idleN = 0; if (!brain.on || brain.badKey) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } /* spoken to while his mind was quiet (a key just put right, a pause over): it wakes */ if (!sessionOn && brain.ready) api.begin(); urgent = true; if (o.onHear) o.onHear(text); ev.push('The visitor says to you: "' + String(text).replace(/"/g, "'") + '"'); },

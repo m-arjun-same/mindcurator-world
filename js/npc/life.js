@@ -108,7 +108,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
   const api = {
     people, voice, player, get crowd() { return crowd; }, get commute() { return commute; }, get staff() { return staff; },
     /* whoever is out with him just now (js/npc/company.js) */
-    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch, scene: () => api.scene, carry: () => carry, food: () => (farFood || (farFood = getFood())), give: (it) => give(it) })); },
+    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch, fixtures: () => api.fixtures, scene: () => api.scene, carry: () => carry, food: () => (farFood || (farFood = getFood())), give: (it) => give(it) })); },
     update(dt) {
       tags.step();
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.chair = f.chair; player.car = ctx.drive ? ctx.drive.st : null; player.inside = !!f.inside; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
@@ -136,7 +136,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
       bar.here(player.w.x, player.w.z, f.active && player.on, player.w.y); bar.tick();
     },
-    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, get carry() { return carry; }, give, takeBack,
+    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, /* things in the room he is in that a person can work, by the label they have among things: { what(), use() } */ fixtures: {}, get carry() { return carry; }, give, takeBack,
     /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */
     table(kind) { const f = ctx.foot; if (!f.active || f.mode !== 'sat') return null; const tb = tableAhead(), th = f.st.th, b = player.w, fx = Math.sin(th), fz = Math.cos(th), rx = -Math.cos(th), rz = Math.sin(th);
       return kind === 'coffee' ? { tab: tb.tab, x: b.x + rx * 0.25 + fx * tb.fwd, z: b.z + rz * 0.25 + fz * tb.fwd } : { tab: tb.tab, x: b.x - fx * 0.06, z: b.z - fz * 0.06 }; },

@@ -131,6 +131,8 @@ export default async function ({ env, host, food, player, life, foot, day }) {
     { const im = new Image(); im.onload = () => { if (tv.v !== v || !tv.on || tv.tex) return; const st = new THREE.Texture(im); st.colorSpace = THREE.SRGBColorSpace; tvFit(st, im.width / im.height); st.needsUpdate = true; tv.still = st; m.material.emissiveMap = st; m.material.emissiveIntensity = 0.85; m.material.needsUpdate = true; }; im.src = 'assets/video/' + TVS[tv.ch] + '.jpg'; }
     v.addEventListener('playing', () => { if (tv.v !== v || !tv.on) return; if (!tv.tex) { const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace; tvFit(t, v.videoWidth / v.videoHeight); tv.tex = t; } m.material.emissiveMap = tv.tex; m.material.emissiveIntensity = 0.85; m.material.needsUpdate = true; });
     const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  /* the television is a thing anyone here can work: whoever is with him can be asked to turn it on or off (label 'tv' in things) */
+  life.fixtures.tv = { what: () => 'the television, now ' + (tv.on ? 'on' : 'off') + ': using it turns it ' + (tv.on ? 'off' : 'on'), use: () => { tvSet(!tv.on); return 'the television is now ' + (tv.on ? 'on' : 'off'); } };
   function tvSet(on) { if (on === tv.on) return; tv.on = on; if (on) tvShow(); else tvDrop(); const m = tvMesh(); life.watch = on && m ? m.getWorldPosition(new V()) : null; }
   const byTv = () => player.on && Math.abs(pl.y - fy) < 0.6 && pl.x > -5.0 && pl.x < -1.95 && pl.z > -0.75 && pl.z < 2.75, indoors = () => player.on && Math.abs(pl.y - fy) < 0.8 && pl.x > H.x0 && pl.x < H.x1 && pl.z > H.z0 && pl.z < H.z1;
   function tickTv(dt) { if (tv.on && !indoors()) tvSet(false); const n = tv.on && day ? Math.min(1, (day.night || 0) * 1.5) : 0; tvGlow.visible = n > 0.02; if (n > 0.02) tvGlowM.opacity = n * (0.2 + 0.03 * Math.sin(t * 7.3) + 0.025 * Math.sin(t * 2.1)); }
@@ -232,6 +234,6 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       else if (k === 'wear') chooseWear();
       else if (k === 'sleep') return goSleep();
       return true; },
-    dispose() { alive = false; cards.close(); tvSet(false); if (foot.who.bare) foot.who.dress(); if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
+    dispose() { alive = false; cards.close(); tvSet(false); delete life.fixtures.tv; if (foot.who.bare) foot.who.dress(); if (sleep) { foot.wake(); sleep = null; } veil.remove(); if (food) food.dispose(); for (const o of own) o.dispose(); host.remove(G); }
   };
 }
