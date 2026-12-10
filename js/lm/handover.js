@@ -26,7 +26,7 @@ export default async function ({ env, manager, M }, G) {
   lime.color.setRGB(1.5, 1.42, 1.27);
   const soff = M.white.clone(); soff.color.set(0xe4dccd);
   M = Object.assign({}, M, {
-    bzA: bzc(0x3d352e, 0.46), bzB: bzc(0x2f2925, 0.52), bzC: bzc(0x24201d, 0.58), bzD: std({ color: 0x141211, metalness: 0.9, roughness: 0.45 }),
+    bzA: bzc(0x5a4c3f, 0.4), bzB: bzc(0x463b32, 0.46), bzC: bzc(0x342d27, 0.54) /* (a third lighter and smoother: from the street the bronze was one flat dark brown, its tall panels and their three tones lost) */, bzD: std({ color: 0x141211, metalness: 0.9, roughness: 0.45 }),
     lime, soff, frame: std({ color: 0x4a4d50, metalness: 0.8, roughness: 0.4 }),
     gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
     oakR: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.35; return m; })(),
