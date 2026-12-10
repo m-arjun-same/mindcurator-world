@@ -79,7 +79,9 @@ function bodyGeometry() {
   door.setIndex(dPaint.concat(dGlass)); door.addGroup(0, dPaint.length, 0); door.addGroup(dPaint.length, dGlass.length, 1);
   const door2 = new THREE.BufferGeometry(); door2.setAttribute('position', g.attributes.position); door2.setAttribute('normal', g.attributes.normal);
   door2.setIndex(pPaint.concat(pGlass)); door2.addGroup(0, pPaint.length, 0); door2.addGroup(pPaint.length, pGlass.length, 1);
-  return { body: g, door, door2, all };
+  /* the lining of the cabin: the shell from inside, without its glass, so that whoever sits in the car is seen through the windows */
+  const tub = new THREE.BufferGeometry(); tub.setAttribute('position', g.attributes.position); tub.setAttribute('normal', g.attributes.normal); tub.setIndex(paint.concat(trim, dPaint, pPaint));
+  return { body: g, door, door2, all, tub };
 }
 
 /* a line drawn round the nose or tail at a given height, hugging the skin */
@@ -127,7 +129,7 @@ export function buildCar(env) {
     const di = new THREE.Mesh(geo.door2, [lining, lining]); di.position.copy(d.position); hinge2.add(di); }
   /* the cabin, seen only while the door is open: the inside of the shell, two seats, the wheel and the dash */
   const cabin = new THREE.Group(); cabin.visible = false; body.add(cabin);
-  { const tub = new THREE.Mesh(geo.all, lining); tub.scale.setScalar(0.985); tub.position.y = 0.011; cabin.add(tub);
+  { const tub = new THREE.Mesh(geo.tub, lining); tub.scale.setScalar(0.985); tub.position.y = 0.011; cabin.add(tub);
     const hide = new THREE.MeshStandardMaterial({ color: 0x2a2623, roughness: 0.62, metalness: 0 }), parts = [];
     for (const sx of [0.38, -0.38]) { const a = new RoundedBoxGeometry(0.5, 0.16, 0.52, 3, 0.05); a.translate(sx, 0.4, -0.12); parts.push(a);
       const b = new RoundedBoxGeometry(0.48, 0.66, 0.13, 3, 0.05); b.rotateX(-0.22); b.translate(sx, 0.76, -0.47); parts.push(b);
@@ -135,10 +137,13 @@ export function buildCar(env) {
     { const c = new RoundedBoxGeometry(0.2, 0.22, 1.0, 3, 0.04); c.translate(0, 0.36, 0.05); parts.push(c); const d = new RoundedBoxGeometry(1.7, 0.3, 0.34, 3, 0.08); d.translate(0, 0.82, 0.74); parts.push(d); }
     const sm = new THREE.Mesh(mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false), hide); cabin.add(sm);
     const wh = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.017, 10, 40), trim); wh.position.set(0.38, 0.9, 0.5); wh.rotation.x = -0.42; cabin.add(wh); }
-  let doorK = 0, door2K = 0;
-  function door2(k) { door2K = Math.max(0, Math.min(1, k)); const e = door2K * door2K * (3 - 2 * door2K); hinge2.rotation.y = DOOR.open * e; cabin.visible = doorK > 0.002 || door2K > 0.002; }
+  let doorK = 0, door2K = 0, seen = false;
+  /* someone sits in the car: the glass lets the eye through to them (still dark, as tinted glass is) and the cabin is drawn */
+  const seers = new Set();
+  function see(on, who = 'x') { if (on) seers.add(who); else seers.delete(who); on = seers.size > 0; if (on === seen) return; seen = on; glass.transparent = on; glass.opacity = on ? 0.5 : 1; glass.depthWrite = !on; glass.needsUpdate = true; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
+  function door2(k) { door2K = Math.max(0, Math.min(1, k)); const e = door2K * door2K * (3 - 2 * door2K); hinge2.rotation.y = DOOR.open * e; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
   /* 0 shut .. 1 wide open */
-  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); hinge.rotation.y = -DOOR.open * e; cabin.visible = doorK > 0.002 || door2K > 0.002; }
+  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); hinge.rotation.y = -DOOR.open * e; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
 
   /* what you would glimpse through the arches: a dark floor pan and the arch liners */
   const pan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 4.2), trim); pan.position.y = 0.34; body.add(pan);
@@ -198,5 +203,5 @@ export function buildCar(env) {
     for (const w of wheels) { if (w.front) w.steer.rotation.y = o.steer; w.spin.rotation.x = o.spin * w.dir; }
     body.rotation.x = o.pitch; body.rotation.z = o.roll; body.position.y = o.heave;
   }
-  return { group: car, pose, door, door2, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
+  return { group: car, pose, door, door2, see, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
 }

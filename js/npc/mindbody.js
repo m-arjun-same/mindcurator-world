@@ -337,6 +337,9 @@ export function embody(o) {
       if (dP() < 1.9 && sameFloor()) { if (still()) P.turn([pl.x, pl.z]).catch(() => {}); return 'Yes, sir?'; }
       const w = besideVisitor(); if (w && w.length) { stop(); mode = 'stay'; trackOwn(); for (const q of w) pushOwn(q); trail = []; P.go(w, P.pace * 1.2).then(() => { if (alive) { P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } }, () => {}); return 'Coming, sir.'; }
       coming = true; stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; return 'Coming, sir.'; },
+    /* the mind alone, while something else has the body (at the wheel of his car): it still hears, thinks and answers */
+    muse(dt) { if (!alive) return; t += dt; tags.body(o.show, P, o.host, { role: o.role != null ? o.role : '', who: api, come: api.come, where: o.whereTag });
+      if (ev.length && !thinking && brain.on && !failed && (urgent || t - lastCall > 12) && (brain.room(/says to you/.test(ev.join(' '))) || /says to you/.test(ev.join(' ')))) think().catch((e) => console.error(e)); },
     tick(dt) {
       if (!alive) return; t += dt;
       if (coming && (mode !== 'follow' || (dP() < 3.4 && sameFloor() && still()))) { if (mode === 'follow') { stop(); trackOwn(); mode = 'stay'; P.look = eye; P.turn([pl.x, pl.z]).catch(() => {}); } coming = false; }

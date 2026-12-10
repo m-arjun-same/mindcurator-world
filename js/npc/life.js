@@ -26,6 +26,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
   const getFood = () => import('../food/props.js?v=' + (window.MC && MC.V || 1)).then((m) => m.createFood(env));   /* a set of things per place, thrown away with it */
   const player = { on: false, w: new V(), th: 0, seated: false, v: 0, rig: null, mode: '' };
   let scene = null, carry = null, pr = null, prRoot = null;
+  let farFood = null;   /* the cups and plates of what is fetched for him from another building: they belong to no room, so they outlast any */
   const _lp = new V(), _t = new V(), _m = new V(), _r = new V(), _f = new V(), _g = new V(), _pole = new V();
 
   /* what the player holds. it: { kind: 'coffee' | 'burger' | 'pizza', main (cup or plate, an Object3D in the world), food? (what lies on the plate), n, bite(left), plateTop? } */
@@ -107,7 +108,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
   const api = {
     people, voice, player, get crowd() { return crowd; }, get commute() { return commute; }, get staff() { return staff; },
     /* whoever is out with him just now (js/npc/company.js) */
-    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch, scene: () => api.scene, carry: () => carry })); },
+    get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch, scene: () => api.scene, carry: () => carry, food: () => (farFood || (farFood = getFood())), give: (it) => give(it) })); },
     update(dt) {
       tags.step();
       const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.chair = f.chair; player.car = ctx.drive ? ctx.drive.st : null; player.inside = !!f.inside; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
@@ -117,7 +118,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (player.rig && f.active) { const full = !!carry; easeHand(player.rig, 'R', full ? 0 : 1); easeHand(player.rig, 'L', full ? 0 : 1); }
       /* the place whose inside stands: bring its life; any other: let it go */
       let want = null; for (const p of ctx.places.list) if (p.it && SCENES[p.id]) { want = p; break; }
-      if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); { const sb = document.getElementById('mcw-sub'); if (sb) sb.textContent = ''; }   /* and the words themselves go, so nothing of the last place can show in the next */ }
+      if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry && !carry.free) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); { const sb = document.getElementById('mcw-sub'); if (sb) sb.textContent = ''; }   /* and the words themselves go, so nothing of the last place can show in the next */ }
       if (want && !scene) {
         const s = scene = { place: want, it: want.it, id: want.id, live: null, dead: false };
         Promise.all([import('./at/' + (want.id === 'flats2' ? 'flats' : want.id) + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' || /^flats/.test(want.id) ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })

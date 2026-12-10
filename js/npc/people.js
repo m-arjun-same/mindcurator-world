@@ -54,6 +54,13 @@ const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _qt = new Q(), _qh =
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 function basis(m, fd, n) { _z.copy(fd).normalize(); _y.copy(n).addScaledVector(_z, -n.dot(_z)).normalize(); _x.crossVectors(_y, _z); return m.makeBasis(_x, _y, _z); }
 /* the hand as it is: which way the fingers point, which way the palm faces */
+/* the knee opened by k radians, whichever way round this skeleton's knee turns (found once: the way that lifts the foot) */
+const _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0), _lv = new THREE.Vector3();
+export function legsOut(leg, foot, k) {
+  if (!leg || !foot) return;
+  if (!leg._kneeSign) { const q0 = leg.quaternion.clone(); let best = 1, by = -1e9; for (const sg of [1, -1]) { leg.quaternion.copy(q0).multiply(_lq.setFromAxisAngle(_lx, sg * 0.8)); leg.updateWorldMatrix(true, true); const y = foot.getWorldPosition(_lv).y; if (y > by) { by = y; best = sg; } } leg.quaternion.copy(q0); leg._kneeSign = best; }
+  leg.quaternion.multiply(_lq.setFromAxisAngle(_lx, leg._kneeSign * k)); if (foot.quaternion) foot.quaternion.multiply(_lq.setFromAxisAngle(_lx, leg._kneeSign * k * -0.35));
+}
 function handAxes(rig, side, fd, n) { const a = rig[side], s = side === 'R' ? 'Right' : 'Left'; a[2].getWorldPosition(_a); a[3].getWorldPosition(_b); fd.subVectors(_b, _a).normalize(); rig.B[s + 'HandIndex1'].getWorldPosition(_c); rig.B[s + 'HandPinky1'].getWorldPosition(_d); _c.sub(_d); n.crossVectors(fd, _c).normalize(); if (side === 'R') n.negate(); }
 /* the palm of a hand as it is now (world): where it is, and a turn whose z runs along the fingers and y out of the palm */
 export function handFrame(rig, side, pos, quat) { handAxes(rig, side, _cfd, _cn); palmOf(rig, side, pos); quat.setFromRotationMatrix(basis(_m1, _cfd, _cn)); }
@@ -174,7 +181,7 @@ export function createPeople(env) {
     const rig = rigOf(body), mixer = new THREE.AnimationMixer(body), hipK = hip(body) / refHip, A = {};
     const action = (name) => { if (A[name]) return A[name]; const src = clips[name]; if (!src) return null; const c = src.clone(); for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= hipK; } A[name] = mixer.clipAction(c); if (name === 'Sit idle') A[name].timeScale = SIT_PACE; return A[name]; };
     const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 2; blob.userData.ghost = true; blob.scale.set(0.85, 1, 0.85); o.host.add(blob); o.host.add(root);
-    const HB = [rig.B.Spine2, rig.B.Neck, rig.B.Head, rig.B.Spine, rig.B.Spine1];
+    const HB = [rig.B.Spine2, rig.B.Neck, rig.B.Head, rig.B.Spine, rig.B.Spine1, rig.B.LeftLeg, rig.B.RightLeg];
     const LOOPS = { idle: 'Idle', walk: 'Walk', sit: 'Sit idle', talk: 'Talk', talk2: 'Talk with gestures', phone: 'Phone call', text: 'Texting' }, w = {}, seed = Math.random() * 100;
     for (const key in LOOPS) { const a = action(LOOPS[key]); w[key] = 0; if (a) { a.play(); a.setEffectiveWeight(0); a.time = Math.random() * a.getClip().duration; } }
     w.idle = 1; if (A.Idle) A.Idle.timeScale = 0.85 + Math.random() * 0.3;
@@ -247,6 +254,8 @@ export function createPeople(env) {
         if (P._hq) HB.forEach((b, i) => { if (b) b.quaternion.copy(P._hq[i]); });
         mixer.update(dt);
         if (!P._hq) P._hq = HB.map((b) => (b ? b.quaternion.clone() : null)); else HB.forEach((b, i) => { if (b) P._hq[i].copy(b.quaternion); });
+        /* in a car seat the shins go forward into the footwell, not straight down through the floor */
+        if (P.legs) { legsOut(rig.B.LeftLeg, rig.B.LeftFoot, P.legs); legsOut(rig.B.RightLeg, rig.B.RightFoot, P.legs); }
         /* by hand, over the clips: a slow sway so no two stand alike, the head to what he looks at, the arms to what they reach for */
         const tm = performance.now() / 1000 + seed; root.updateMatrixWorld(true);
         let yaw = 0, pitch = 0;

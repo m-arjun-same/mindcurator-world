@@ -19,6 +19,7 @@
 import { calm, SIT_PACE } from './still.js';
 import * as THREE from 'three';
 import { OUTFITS, BARE } from './outfits.js';
+import { legsOut } from './npc/people.js';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
@@ -119,6 +120,7 @@ function rigged(env, gltf, base) {
   /* how far sideways the car clips carry him, read from the clip itself */
   let side = 0; if (A.alight) { const tr = A.alight.getClip().tracks.find((t) => /Hips\.position$/.test(t.name)); if (tr) side = (tr.values[tr.values.length - 3] - tr.values[0]) * k; }
   const w = { idle: 1, walk: 0, run: 0, sitidle: 0 }; let once = null, onceT = 0, onceW = 0;
+  const fb = (re) => { let b = null; root.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; }, LG = [fb(/LeftLeg$/), fb(/RightLeg$/), fb(/LeftFoot$/), fb(/RightFoot$/)]; let LQ = null;
   function update(dt, s) {
     wetTick(dt);
     const want = s.seated && A.sitidle ? 'sitidle' : s.speed < 0.25 ? 'idle' : s.run && s.speed > 2.6 ? 'run' : 'walk', f = s.seated || w.sitidle > 0.5 ? 1 : Math.min(1, dt * 7);
@@ -127,7 +129,10 @@ function rigged(env, gltf, base) {
     for (const key in w) { w[key] += ((key === want ? 1 : 0) - w[key]) * f; if (A[key]) A[key].setEffectiveWeight(w[key] * (1 - onceW)); }
     if (once) once.setEffectiveWeight(onceW);
     if (A.walk) A.walk.timeScale = Math.max(0.6, Math.min(1.5, s.speed / PACE.walk)); if (A.run) A.run.timeScale = Math.max(0.7, Math.min(1.3, s.speed / PACE.run));
+    if (LQ) LG.forEach((b, i) => { if (b) b.quaternion.copy(LQ[i]); });
     mixer.update(dt);
+    if (!LQ) LQ = LG.map((b) => (b ? b.quaternion.clone() : null)); else LG.forEach((b, i) => { if (b) LQ[i].copy(b.quaternion); });
+    if (s.legs) { legsOut(LG[0], LG[2], s.legs); legsOut(LG[1], LG[3], s.legs); }   /* in the car: shins forward into the footwell */
   }
   function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
   update(0, { speed: 0, run: false });

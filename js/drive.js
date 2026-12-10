@@ -34,12 +34,14 @@ function routeTo(stop, x, z) {
 
 export function createDrive(env, car, city, looks) {
   const st = { x: S.START.x, z: S.START.z, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, brake: false, lights: false };
-  const input = { steer: 0, gas: 0, brake: 0 };
+  const inputHis = { steer: 0, gas: 0, brake: 0 }, input = inputHis;
   const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
   let leaving = false, target = 0, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
   /* parked: the engine is off and the car is held exactly where it is. locked: nobody is at the wheel, so nothing can start it. */
   let parked = false, locked = false;
+  /* someone other than him is at the wheel (company.js): auto = { steer, gas, brake } is then what drives the car, and what he presses is not */
+  let auto = null;
 
   /* ---- route line on the road: one strip, re-laid whenever the destination changes ---- */
   const NP = 420, rpos = new Float32Array(NP * 6), ruv = new Float32Array(NP * 4), ridx = [];
@@ -72,6 +74,7 @@ export function createDrive(env, car, city, looks) {
   const docked = () => at >= 0;
 
   function step(dt, driving) {
+    const input = auto || inputHis; if (auto) driving = true;
     if (parked) {
       /* it starts only when the driver, seated, first touches the throttle (or reverse) */
       if (!locked && driving && (input.gas > 0 || input.brake > 0)) { parked = false; st.lights = true; }
@@ -120,7 +123,7 @@ export function createDrive(env, car, city, looks) {
     }
 
     /* docking: stop in a bay and it opens. The Studio's turntable then turns the car to face the way out. */
-    if (!docked()) { dockT = inside >= 0 && Math.abs(st.v) < 0.5 && driving ? dockT + dt : Math.min(dockT, 0); if (dockT > 0.45) dock(inside); }
+    if (!docked()) { dockT = inside >= 0 && Math.abs(st.v) < 0.5 && driving && !auto ? dockT + dt : Math.min(dockT, 0); if (dockT > 0.45) dock(inside); }
     else {
       const b = stops[at]; st.x = damp(st.x, b.x, 3, dt); st.z = damp(st.z, b.z, 3, dt); st.v = 0;
       if (b.turn) { dockSpin = Math.min(1, dockSpin + dt / (leaving ? 2.4 : 5)); const e = dockSpin * dockSpin * (3 - 2 * dockSpin); st.th = baseTh + Math.PI * e; city.bays[at].group.rotation.y = b.th - Math.PI + Math.PI * e; }
@@ -188,6 +191,8 @@ export function createDrive(env, car, city, looks) {
     on(a, b) { onDock = a; onLeave = b; }, setLights(v) { st.lights = v; }, setMode(m) { cam.mode = m; cam.t = 0; },
     /* switch off and hold still; lock = no one at the wheel */
     park(lock) { parked = true; locked = !!lock; st.v = 0; st.lights = false; st.brake = false; }, get parked() { return parked; }, get locked() { return locked; },
-    setTarget(i) { target = i; layRoute(); }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); }
+    setTarget(i) { target = i; layRoute(); }, get auto() { return auto; }, set auto(v) { auto = v || null; }, routeTo,
+    /* the line laid on the road to the stop being driven to, as points, and how far along it the car is (0..1) */
+    get line() { return pts; }, get prog() { return prog; }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); }
   };
 }

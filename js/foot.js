@@ -44,6 +44,11 @@ export async function createFoot(env, drive, car) {
   const beside = () => local(SEAT.side + who.side, -SEAT.back);
   const atDoor = () => local(SEAT.side + who.side - 0.07, -SEAT.back - 0.57);
   const TURN = -0.35, CLIP = 1.5;
+  /* someone else has the wheel (chauf: company.js says so): then the door that is his is the passenger's. pass: he is sitting in that seat.
+     psit: 0..1, how far he is down in it during the move. The sitting pose has his hips SITB behind where he stands. */
+  let chauf = false, pass = false, psit = 0; const SITB = 0.47;
+  const seat2 = () => local(-SEAT.side, -SEAT.back + SITB), beside2 = () => local(-SEAT.side - 1.04, -SEAT.back), atDoor2 = () => local(-SEAT.side - 1.09, -SEAT.back - 0.57);
+  const sinkIn = () => Math.max(0, 0.59 * who.height / 1.78 - SEAT.h - 0.08);
   /* a short script of moves: each { t, on?(), run?(k) } is played in turn; the last one hands control back */
   let seq = null, si = 0;
   function runSeq(list) { seq = list; si = 0; T = D = list[0].t; if (list[0].on) list[0].on(); mode = 'seq'; st.v = 0; }
@@ -54,6 +59,7 @@ export async function createFoot(env, drive, car) {
   let waitBody = false;
   function exit() {
     if (!canExit()) return false;
+    if (pass) return exitPass();
     /* nobody gets out of a car before he is there to be seen: if his model is still on its way, the door waits for it */
     if (who.load && !who.here) { if (!waitBody) { waitBody = true; who.load().then(() => { waitBody = false; exit(); }); } return true; }
     drive.park(true); carBox.off = false; solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
@@ -67,10 +73,18 @@ export async function createFoot(env, drive, car) {
       { t: 0.8, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(1 - sm(k * 0.8 / 0.46)); } }]); }
     place(0); return true;
   }
-  function nearCar() { const a = beside(), b = atDoor(); return Math.abs(st.g - baseY(st.x, st.z)) < 0.3 && Math.min(Math.hypot(st.x - a.x, st.z - a.z), Math.hypot(st.x - b.x, st.z - b.z)) < 1.6; }
+  function nearCar() { const a = chauf ? beside2() : beside(), b = chauf ? atDoor2() : atDoor(); return Math.abs(st.g - baseY(st.x, st.z)) < 0.3 && Math.min(Math.hypot(st.x - a.x, st.z - a.z), Math.hypot(st.x - b.x, st.z - b.z)) < 1.6; }
   /* getting in: he steps to the door, pulls it open, sits in, pulls it shut; only then is the car his to drive */
   function enter() {
     if (!active || mode !== 'walk' || !nearCar()) return false;
+    if (chauf) { let run; psit = 0; runSeq([
+      { t: 0.4, on() { run = slide(atDoor2(), drive.st.th - TURN); }, run(k) { run(k); } },
+      { t: 0.95, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door2(sm((k * 0.95 - 0.38) / 0.5)); } },
+      { t: 0.5, on() { run = slide(beside2(), drive.st.th + Math.PI / 2); }, run(k) { run(k); } },
+      { t: 1.3, on() { st.pace = 0; run = slide(seat2(), drive.st.th); }, run(k) { run(Math.min(1, k * 1.15)); st.pace = 0; psit = sm(k * 1.6); } },
+      { t: 0.4, run(k) { car.door2(1 - k); }, on() {} },
+      { t: 0.01, on() { seatPass(); } }]);
+      return true; }
     if (!(who.side > 0.3)) { seatIn(); return true; }
     let run; runSeq([
       { t: 0.4, on() { run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
@@ -81,6 +95,18 @@ export async function createFoot(env, drive, car) {
       { t: 0.01, on() { seated = ''; seatIn(); } }]);
     return true;
   }
+  function seatPass() { active = false; mode = 'walk'; seq = null; pass = true; psit = 1; carBox.off = true; car.door2(0); drive.cam.ext = null; drive.cam.t = 0; who.group.visible = true; who.blob.visible = false; }
+  /* out of the passenger's seat: the same, the other way about */
+  function exitPass() { drive.park(true); carBox.off = false; solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th); const q = seat2(); pass = false; psit = 1;
+    st.x = q.x; st.z = q.z; st.g = st.y = baseY(q.x, q.z); st.th = drive.st.th; st.v = 0; look.yaw = drive.st.th + Math.PI + 0.5; look.pitch = 0.16; chair = null;
+    active = true; who.group.visible = true; who.blob.visible = true; ext.k = 2.2; drive.cam.ext = ext; let run;
+    const b = beside2(), ok = free(b); if (!ok) { const a = doorSide(1); solids.resolve(a, R); b.x = a.x; b.z = a.z; }
+    runSeq([
+      { t: 0.45, on() {}, run(k) { car.door2(sm(k)); } },
+      { t: 1.2, on() { st.g = st.y = baseY(b.x, b.z); run = slide(b, drive.st.th + Math.PI / 2); }, run(k) { run(k); st.pace = 0; psit = 1 - sm(k * 1.5); } },
+      { t: 0.5, on() { psit = 0; run = slide(ok ? atDoor2() : b, drive.st.th - TURN); }, run(k) { run(k); } },
+      { t: 0.7, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door2(1 - sm(k * 0.7 / 0.46)); } }]);
+    place(0); return true; }
   function seatIn() { active = false; mode = 'walk'; seq = null; who.group.visible = false; who.blob.visible = false; carBox.off = true; car.door(0); drive.cam.ext = null; drive.cam.t = 0; drive.park(false); }
   /* sitting: walk up to a seat; the same key sits him down and stands him up */
   function sit() { const s = places.seat(st.x, st.g, st.z); if (!s || mode !== 'walk') return false; chair = s; mode = 'tosit'; T = D = 0.4; from.x = st.x; from.z = st.z; from.th = st.th; from.yaw = look.yaw; from.pitch = look.pitch; st.v = 0; return true; }
@@ -119,8 +145,8 @@ export async function createFoot(env, drive, car) {
       const q = seat(), k = Math.max(0, Math.min(1, T / D)), s = seated === 'alight' ? k : 1 - k, sink = Math.max(0, 0.59 * who.height / 1.78 - SEAT.h) * s * s;
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
-    else { who.group.position.set(st.x, st.y, st.z); who.group.rotation.y = st.th; }
-    who.update(dt, { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' });
+    else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : 0), st.z); who.group.rotation.y = st.th; }
+    who.update(dt, { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35), legs: mode === 'seq' ? psit * 1.2 : 0 });
     /* seated: through his own eyes. The view sits where his eyes are and looks where he faces, a little down, so the table, the plate
        and his hands are what he sees; dragging looks round within what a neck allows. His head is behind the lens, never in it. */
     if (mode === 'sat' || mode === 'sit') {
@@ -150,7 +176,12 @@ export async function createFoot(env, drive, car) {
   }
   function update(dt) {
     places.update(dt, active ? st : { x: drive.st.x, y: 0, z: drive.st.z }, active);
-    if (!active) { hint = canExit() && drive.speed < 4 ? 'out' : ''; return; }
+    if (!active) { hint = canExit() && drive.speed < 4 ? 'out' : '';
+      /* in the car he is there to be seen through the glass: at the wheel, or beside whoever drives him */
+      const real = who.side > 0.3 && !!who.real; car.see(real, 'me');
+      if (real) { const q = pass ? seat2() : local(SEAT.side, -SEAT.back + SITB); who.group.visible = true; who.blob.visible = false; who.group.position.set(q.x, -sinkIn(), q.z); who.group.rotation.y = drive.st.th; st.x = q.x; st.z = q.z; st.th = drive.st.th; who.update(dt, { speed: 0, run: false, seated: true, legs: 1.2 }); }
+      return; }
+    car.see(false, 'me');
     lifts.update(dt);
     solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
     if (mode === 'lie') { st.v = 0; bed.k = Math.min(1, bed.k + dt * 1.4); }
@@ -175,7 +206,7 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    get active() { return active; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */
