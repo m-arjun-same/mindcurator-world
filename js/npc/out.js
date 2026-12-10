@@ -550,7 +550,7 @@ export function createOut(env, ctx) {       /* ctx: { life, people, player, plac
   { const c = cartSite(); if (c) sites.push(c); }
   /*GARDEN { const c = gardenSite(); if (c) sites.push(c); } */
   /*WASH { const c = washSite(); if (c) sites.push(c); } */
-  /*KIOSK { const c = kioskSite(); if (c) sites.push(c); } */
+  { const c = kioskSite(); if (c) sites.push(c); }
   sites.push(parkSite());
 
   let scanT = 0, cur = null;
