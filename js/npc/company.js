@@ -124,6 +124,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
      not played: the person walks off, is really gone for as long as the walk and the making take, and walks back in with it in hand. What
      they carry belongs to no room, so it outlasts the room he was in when he asked. ---- */
   const FAR = [{ id: 'build', where: 'the cafe at Build', has: ['coffee', 'burger', 'pizza'] }, { id: 'home', where: 'the kitchen of his home', has: ['coffee', 'burger'] }];
+  const _f = new THREE.Vector3();
   async function farErrand(c, kind) {
     const { P, E, host } = c; let best = null;
     for (const f of FAR) { if (f.has.indexOf(kind) < 0) continue; const p = places.list.find((q) => q.id === f.id); if (!p || !p.box) continue; const x = (p.box.x0 + p.box.x1) / 2, z = (p.box.z0 + p.box.z1) / 2, d = Math.hypot(x - pl.x, z - pl.z); if (!best || d < best.d) best = { f, x, z, d }; }
@@ -137,9 +138,10 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     try {
       if (P.seated) await E.stand(); if (!on()) return;
       /* off towards it: out by the door if a way is found, and on until he can no longer see them */
-      { const dx = best.x - P.pos.x, dz = best.z - P.pos.z, l = Math.hypot(dx, dz) || 1; let r = 'no';
-        for (const far of [45, 28, 16]) { const k = Math.min(far, l) / l, x = P.pos.x + dx * k, z = P.pos.z + dz * k; r = await E.to({ x, y: kerb(x, z), z }, { name: best.f.where, max: 16000 }); if (r === 'ok' || !on()) break; if (r === 'cancel') break; }
-        if (!on()) return; const t0 = t; await P.until(() => !on() || !seen(P) || t - t0 > 5, 8); if (!on()) return; }
+      { let far = 0; for (let leg = 0; leg < 5 && on(); leg++) { const dx = best.x - P.pos.x, dz = best.z - P.pos.z, l = Math.hypot(dx, dz) || 1; if (l < 12) break; let r = 'no';
+          for (const step of [16, 9]) { const k = Math.min(step, l) / l, x = P.pos.x + dx * k, z = P.pos.z + dz * k; r = await E.to({ x, y: kerb(x, z), z }, { name: best.f.where, max: 9000 }); if (r === 'ok' || r === 'cancel' || !on()) break; }
+          if (!on()) return; far = Math.hypot(P.pos.x - inH(pl).x, P.pos.z - _n.z); if (r !== 'ok' || (leg >= 1 && !seen(P)) || far > 55) break; }
+        if (!on()) return; const t0 = t; await P.until(() => !on() || !seen(P) || t - t0 > (far > 30 ? 1 : 6), 8); if (!on()) return; }
       c.gone = { x: P.pos.x, y: P.pos.y, z: P.pos.z }; c.away = true; P.show(false); c.ring.off = true; job.t0 = t; job.T = 2 * there + 35;
       const fd = await ctx.food(); await P.until(() => !on() || t - job.t0 > job.T, job.T + 30); if (!on()) return;
       /* back: at the spot they went out of sight at if he is still about there, otherwise at a clear spot some steps from where he is now */
@@ -150,12 +152,14 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
         if (!at) for (const r of [9, 7, 5, 3.5, 2.2]) { for (let i = 0; i < 12 && !at; i++) { const a = player.th + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (E.clear(x, z, q.y) && E.find(x, q.y, z, q.x, q.y, q.z, 3000)) at = [x, q.y, z]; } if (at) break; }
         if (!at) at = [q.x + 1.2, q.y, q.z]; P.place(at[0], at[1], at[2], Math.atan2(q.x - at[0], q.z - at[2])); }
       c.away = false; P.show(true); c.ring.off = false; P.hold('R', main.group, kind === 'coffee' ? HOLD.cup : HOLD.plate); P.carry('R', 0.2, 1.02, 0.3); job.have = true; job.say = 'back from ' + best.f.where + ', carrying his ' + kind + ' to him';
-      for (let n = 0; n < 40 && on() && !near(); n++) { const r = await E.to(pl, { name: 'him', faceHim: true }); if (r !== 'ok' && on() && !near()) await P.until(() => !on() || near(), r === 'cancel' ? 20 : 3); }
+      /* up to him from the front, where he can see what is brought, if there is room there */
+      for (let n = 0; n < 40 && on(); n++) { const fx = pl.x + Math.sin(player.th) * 1.15, fz = pl.z + Math.cos(player.th) * 1.15, front = E.clear(fx, fz, pl.y) && !solids.blocked(fx, fz, 0.3), tg = front ? _f.set(fx, pl.y, fz) : pl; if (near() && (!front || Math.hypot(P.pos.x - inH(tg).x, P.pos.z - _n.z) < 0.5)) break; const r = await E.to(tg, { name: 'him', faceHim: true }); if (r === 'ok' && near()) break; if (r !== 'ok' && on()) { if (near()) break; await P.until(() => !on() || near(), r === 'cancel' ? 20 : 3); } }
       if (!on()) return; if (!near()) return fail('you are back with the ' + kind + ' but could not get to where he is.');
       { const q = inH(pl); await P.turn([q.x, q.z]); const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z) || 1; P.reach('R', P.pos.x + (q.x - P.pos.x) / d * Math.min(0.55, d - 0.3), P.pos.y + (player.seated ? 0.85 : 1.1), P.pos.z + (q.z - P.pos.z) / d * Math.min(0.55, d - 0.3)); await P.wait(0.8); }
       for (let n = 0; n < 60 && on() && ctx.carry && ctx.carry(); n++) { if (n === 0) E.tell('You are back with his ' + kind + ', but he has something in his hand already: you are holding it for him until his hand is free.'); await P.wait(1); }
       if (!on()) return;
       P.hold('R', null); P.drop('R'); job.have = false; job.obj = null; c.job = null; const N = 5;
+      if (food) { main.group.remove(food.group); G.add(food.group); }   /* in his hands the food is its own thing on the plate, not part of it */
       ctx.give({ free: true, kind, main: main.group, food: food ? food.group : null, plateTop: food ? main.top : 0, n: N, bite: (left) => { if (kind === 'coffee') main.setLevel(left / N); else { food.setEaten(1 - left / N); if (left <= 0) food.group.visible = false; } } });
       E.tell('You have just brought him the ' + kind + ' he asked for, all the way from ' + best.f.where + ', and given it to him.'); E.follow(); backToPost(c);
     } catch (e) { if (c.job === job) { c.job = null; c.away = false; } }
@@ -173,6 +177,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
         stop_car: { say: 'at the wheel: pull up and stop the car where it is', run: () => { if (c.drv && c.car === 'wheel') { c.drv.hold = true; c.drv.told = false; if (!drive.auto) { drive.auto = { steer: 0, gas: 0, brake: 0 }; drive.park(false); } } else c.E.cannot('you are not driving.'); } },
         give_wheel: { say: 'at the wheel: stop, and get out of the driver\'s seat (he wants to drive himself, or not to go after all)', run: () => { if (c.drv && (c.car === 'wheel' || c.car === 'dto' || c.car === 'din')) c.drv.quit = true; else c.E.cannot('you are not at the wheel.'); } },
         fetch: { say: 'go and get him something to eat or drink and bring it to him, wherever he is by then: target is coffee, burger or pizza', run: (what) => { errand(c, what); } },
+        drop_errand: { say: 'give up the errand you are on and come back to him (only when he tells you to forget it)', run: () => { const j = c.job; if (!j) { c.E.cannot('you are not on an errand.'); return; } c.job = null; if (c.away) { c.away = false; c.P.show(true); c.ring.off = false; } if (j.obj) { c.P.hold('R', null); c.P.drop('R'); if (j.obj.parent) j.obj.parent.remove(j.obj); } c.E.follow(); } },
         go_home: { say: 'say goodbye and go back to where you were (only when they have told you that you may go, or have said goodbye)', run: () => { setTimeout(() => api.release(), 2500); } } } });
     c.E.begin(); c.E.follow();
     return c;

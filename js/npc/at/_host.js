@@ -62,6 +62,11 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   if (LIFT) LIFT.floors.forEach((f, i) => { const q = host.worldToLocal(LIFT.beside(i, -1).clone()); if (Math.abs(q.y - fy) < 0.8) return; SP['floor_' + String(f.label).toLowerCase()] = { p: [q.x, q.z], y: q.y, lift: i, what: (f.name || 'floor ' + f.label) + ' (by lift)' }; });
   (cfg.desks || []).forEach((d) => { if (d.far && d.fy != null && !SP.upstairs) SP.upstairs = { p: [d.chair[0] + Math.sin(d.face) * 1.6, d.chair[1] + Math.cos(d.face) * 1.6], y: d.fy, what: 'the upper floor, where a colleague works' }; });
   for (const r of cfg.rooms || []) SP[r.key] = { p: r.p, y: r.y == null ? fy : r.y, at: r.at, lookY: r.lookY, what: r.what };
+  /* what is in this building that he could mean, for whoever is with him to choose from: the way out, the desk by the door, and what is
+     shown at each stop of the tour (the same list every building already had for its manager; now anyone's eyes have it) */
+  { const has = new Set((place.things || []).map((q) => q.k)), add = (k, x, y, z, what) => { if (has.has(k)) return; has.add(k); host.localToWorld(_w.set(x, y, z)); place.things.push({ k, x: _w.x, y: _w.y, z: _w.z, what }); };
+    if (!place.things) place.things = []; add('door', mc.door[0], fy, mc.door[1], 'the door out to the street'); add('reception', POST[0], fy, POST[2], 'where ' + NAME + ', who runs this building, stands by the door');
+    for (const k in SP) { const q = SP[k]; if (k === 'entrance' || q.lift != null || !q.at) continue; add(k, q.at[0], q.y == null ? fy : q.y, q.at[1], String(q.what || k).slice(0, 60)); } }
   const seatUse = (s0, on) => { place.seats = place.seats.filter((x) => x !== s0); if (!on) place.seats.push(s0); };
   const route = (from, to) => { const a = nodes.findIndex((n) => n.k === from), b = nodes.findIndex((n) => n.k === to), out = []; if (a < 0 || b < 0) return null;
     if (b > a) { for (let k = a + 1; k <= b; k++) for (const q of nodes[k].seg) out.push(q); } else for (let k = a; k > b; k--) { const sg = nodes[k].seg; for (let n = sg.length - 2; n >= 0; n--) out.push(sg[n]); out.push(nodes[k - 1].p); } return out; };
