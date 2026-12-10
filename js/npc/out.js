@@ -243,12 +243,14 @@ export function createOut(env, ctx) {       /* ctx: { life, people, player, plac
     for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(60,50,30,' + (0.02 + Math.random() * 0.04) + ')'; g.fillRect(Math.random() * 512, Math.random() * 720, 1.5, 1.5); }
     t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso || 4; return t; }; })();
   const paper = { mode: 'none', folded: null, open: null, k: 0, mats: null, at: null };
-  function paperMake() { if (paper.folded) return; const tx = pageTex(), mP = std({ map: tx, roughness: 0.95, side: THREE.DoubleSide }), mE = std({ color: 0xdedacd, roughness: 0.95 }); paper.mats = [mP, mE];
+  function paperMake() { if (paper.folded) return; const tx = pageTex(), mP = std({ map: tx, roughness: 0.95 }), mB = std({ map: tx, roughness: 0.95, side: THREE.BackSide }), mE = std({ color: 0xdedacd, roughness: 0.95 }); paper.mats = [mP, mB, mE];
     /* folded in half and in half again: a slab with the front page on its faces */
     const fg = new THREE.BoxGeometry(0.3, 0.014, 0.215); { const uv = fg.attributes.uv; /* the top and bottom faces show the upper half of the page */ for (let i = 8; i < 16; i++) uv.setY(i, 0.5 + uv.getY(i) * 0.5); uv.needsUpdate = true; }
     paper.folded = new THREE.Mesh(fg, [mE, mE, mP, mP, mE, mE]); paper.folded.castShadow = true; paper.folded.visible = false; root.add(paper.folded);
     /* open: two leaves from the spine, each bowed a little */
-    const leaf = (sg) => { const g = new THREE.PlaneGeometry(0.3, 0.43, 6, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i) + 0.15; P.setX(i, sg * x * Math.cos(0.16)); P.setZ(i, x * Math.sin(0.16) + Math.sin(x / 0.3 * PI) * 0.012); } g.computeVertexNormals(); const m = new THREE.Mesh(g, mP); m.castShadow = true; return m; };
+    const leaf = (sg) => { const g = new THREE.PlaneGeometry(0.3, 0.43, 6, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i) + 0.15; P.setX(i, sg * x * Math.cos(0.16)); P.setZ(i, x * Math.sin(0.16) + Math.sin(x / 0.3 * PI) * 0.012); } g.computeVertexNormals(); const m = new THREE.Mesh(g, mP); m.castShadow = true;
+      /* the other face of the leaf is a page too, printed the right way round: not the first seen through from behind */
+      const gb = g.clone(), ub = gb.attributes.uv; for (let i = 0; i < ub.count; i++) ub.setX(i, 1 - ub.getX(i)); m.add(new THREE.Mesh(gb, mB)); return m; };
     paper.open = new THREE.Group(); paper.open.add(leaf(1), leaf(-1)); paper.open.visible = false; root.add(paper.open); }
   function paperEnd() { paper.mode = 'none'; paper.k = 0; if (paper.folded) paper.folded.visible = false; if (paper.open) paper.open.visible = false; }
   function paperTick(dt) {
@@ -509,8 +511,8 @@ export function createOut(env, ctx) {       /* ctx: { life, people, player, plac
         run(async () => { try { P.look = null;
             if (C.state !== 'his') { /* to the can, and up with it */ const l = G.worldToLocal(_t.copy(C.pos)); await P.go([[l.x - 0.4, 0, l.z + 0.1]], 1.0); if (!ok()) return; await P.turn([l.x, l.z]); P.bend = 0.75; P.reach('R', l.x, 0.4, l.z); await P.wait(0.9); if (!ok() || C.state === 'mine') return; C.state = 'his'; P.hold('R', null, { grip: 'wrap', r: 0.012, mid: 0, tilt: 0, curl: 1 }); P.bend = 0; P.carry('R', 0.27, 0.86, 0.1); await P.wait(0.4); }
             await P.go([[q.via[0], 0, q.via[1]], [q.at[0], 0, q.at[1]]], 0.95); if (!ok()) return; await P.turn([q.tg[0], q.tg[2]]); if (!ok()) return;
-            P.bend = 0.18; const d = Math.hypot(q.tg[0] - q.at[0], q.tg[2] - q.at[1]), ux = (q.tg[0] - q.at[0]) / d, uz = (q.tg[2] - q.at[1]) / d; P.reach('R', q.at[0] + ux * 0.4, 1.0 + q.tg[1] * 0.4, q.at[1] + uz * 0.4); await P.wait(0.8); C.to = q;
-            for (let t = 0; t < 5.5 && ok(); t += 0.25) await P.wait(0.25); C.to = null; await P.wait(0.5); P.carry('R', 0.27, 0.86, 0.1); P.bend = 0; await P.wait(0.4);
+            P.bend = 0.18; const d = Math.hypot(q.tg[0] - q.at[0], q.tg[2] - q.at[1]), ux = (q.tg[0] - q.at[0]) / d, uz = (q.tg[2] - q.at[1]) / d; P.look = new V(q.tg[0], q.tg[1] + 0.05, q.tg[2]); /* his eyes on what he waters */ P.reach('R', q.at[0] + ux * 0.4, 1.0 + q.tg[1] * 0.4, q.at[1] + uz * 0.4); await P.wait(0.8); C.to = q;
+            for (let t = 0; t < 5.5 && ok(); t += 0.25) await P.wait(0.25); C.to = null; P.look = null; await P.wait(0.5); P.carry('R', 0.27, 0.86, 0.1); P.bend = 0; await P.wait(0.4);
             if (ok()) await P.go([[q.via[0], 0, q.via[1]]], 0.95);
           } finally { C.to = null; const P2 = KP.P; job = null; restT = 5 + Math.random() * 5; if (P2 && !KP.dead) { P2.bend = 0;
               if (gave && C.state === 'his') { gave = false; P2.bend = 0.7; P2.reach('R', P2.pos.x + Math.sin(P2.th) * 0.45, 0.42, P2.pos.z + Math.cos(P2.th) * 0.45); await P2.wait(0.9).catch(() => {}); toW(P2.pos.x + Math.sin(P2.th) * 0.5, 0, P2.pos.z + Math.cos(P2.th) * 0.5, C.pos); C.th = yaw + P2.th + 0.5; C.state = 'down'; C.keep = 40; P2.hold('R', null); P2.drop('R'); P2.bend = 0; P2.look = KP.eye; KP.say('It is yours, sir. The pits first, they are thirstiest.');

@@ -101,4 +101,7 @@ export function buildStreet(env, M) {
    slow light and dark patches every scanned surface gets, so a lawn is not one even carpet. Fetched after the start. */
 let _lawn = null;
 function lawnMat(env) { if (_lawn) return _lawn;
-  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0xb2cb94, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 })); return _lawn; }
+  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0xb2cb94, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }));
+  /* a lawn is never one green: lusher and drier patches metres across, finer mottling within them, and the faint bands a mower leaves */
+  { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.1, 1.03, 0.78 ), vec3( 0.8, 0.95, 0.88 ), smoothstep( 0.25, 0.75, lq ) ) * ( 0.9 + 0.2 * lp ) * ( 0.965 + 0.07 * band ); }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
+  return _lawn; }
