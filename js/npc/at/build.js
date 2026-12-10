@@ -289,7 +289,8 @@ export default async function ({ env, host, place, people, voice, food, player, 
   function leaveOnBar() { const it = life.takeBack(), z = Math.max(-3.3, Math.min(-0.2, pl.z)), m = it.main; m.position.set(1.34, TOP, z); m.rotation.set(0, 0, 0); if (it.food) { it.food.position.set(1.34, TOP + (it.plateTop || 0.012), z); it.food.rotation.set(0, 0, 0); m.attach(it.food); } left.push({ main: m, food: it.food, kind: it.kind, bar: true, t: 0 }); }
   const CARDS = [{ key: 'coffee', name: 'Coffee', line: 'Made to order at the machine' }, { key: 'burger', name: 'Burger', line: 'Seared on the grill' }, { key: 'pizza', name: 'Pizza', line: 'Baked in the stone oven' }];
   const atBar = () => player.on && Math.abs(pl.y - fy) < 0.7 && pl.x > 0.1 && pl.x < 1.25 && pl.z > -3.9 && pl.z < -0.6;
-  function openMenu() { cards.open({ title: 'Today at the counter', note: 'Choose one and Meera makes it. Take a seat and she brings it to your table.', items: CARDS, pick(k) { if (!alive || order || ready || life.carry) return; order = ZONES.find((z) => z.kind === k); lastKind = k; } }); }
+  let myCards = false;
+  function openMenu() { myCards = true; cards.open({ closed() { myCards = false; }, title: 'Today at the counter', note: 'Choose one and Meera makes it. Take a seat and she brings it to your table.', items: CARDS, pick(k) { if (!alive || order || ready || life.carry) return; order = ZONES.find((z) => z.kind === k); lastKind = k; } }); }
   let lastKind = 'coffee';
   /* whoever has come in with the visitor and sat down at a table is a guest too: she makes them a coffee and carries it over, and they drink it as they like */
   const guestWants = () => { const g = life.company.guest; if (!g) return null; const q = host.worldToLocal(_w.set(g.x, g.y, g.z)).clone(); return q.x > -5.5 && q.x < 1.3 && q.z > -4.2 && q.z < 3.3 && Math.abs(q.y - fy - 0.74) < 0.3 ? { g, q } : null; };
@@ -398,7 +399,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
       satT = seatedHere() || satT < 0 ? satT + dt : 0; for (const x of left) x.t += dt;
       /* getting up from a finished plate or an empty cup, he leaves it on the table */
       if (wasSat && !player.seated && life.carry && life.carry.tab != null && life.carry.eat.left <= 0) leaveOnTable(); wasSat = player.seated;
-      if (cards.isOpen && !atBar()) cards.close();
+      if (myCards && cards.isOpen && !atBar()) cards.close();
       if (mIn && (brain.ready || brain.badKey) && ((atCounter() && !player.seated) || visiting)) { host.localToWorld(_gw.set(W.pos.x, fy, W.pos.z)); bar.offer(WB, Math.hypot(W.pos.x - pl.x, W.pos.z - pl.z) - 0.8, _gw.x, _gw.z); }
       guestTalk(); for (const g of guests) if (!g.gone && !g.out) tags.body(g.name, g.P, host, { role: 'Guest', who: g.who, come: g.come, where: 'in the cafe at Build' });
       if (mIn) tags.body('Meera', W, host, { role: 'Cafe', amid: true, who: WB, come: wCome, where: 'behind the counter in the cafe at Build' });

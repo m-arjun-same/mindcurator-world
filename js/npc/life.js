@@ -104,9 +104,9 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
   }
 
-  let crowd = null, company = null, staff = null, staffT = 0, commute = null;
+  let crowd = null, company = null, staff = null, staffT = 0, commute = null, out = null, outP = null, moved = false;
   const api = {
-    people, voice, player, get crowd() { return crowd; }, get commute() { return commute; }, get staff() { return staff; },
+    people, voice, player, get out() { return out; }, get crowd() { return crowd; }, get commute() { return commute; }, get staff() { return staff; },
     /* whoever is out with him just now (js/npc/company.js) */
     get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch, fixtures: () => api.fixtures, scene: () => api.scene, carry: () => carry, food: () => (farFood || (farFood = getFood())), give: (it) => give(it) })); },
     update(dt) {
@@ -130,6 +130,8 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (FULL) { if (!staff) { staff = createStaff(env, { life: api, people, player, places: ctx.places, solids: ctx.solids, day: ctx.day }); team.where = (m) => staff.where(m); } staff.update(dt); staffT += dt; if (staffT > 2) { staffT = 0; team.redraw(); } }
       /* whoever is walking between home and work just now (js/npc/commute.js) */
       if (FULL && !ctx.places.building) { if (!commute) commute = createCommute(env, { people, player, places: ctx.places, solids: ctx.solids, life: api }); commute.update(dt); }
+      /* what stands out on the pavements (js/npc/out.js): fetched once he has set off, never before the start */
+      if (FULL && !ctx.places.building) { if (!moved && (f.active || (ctx.drive && Math.abs(ctx.drive.st.v || 0) > 0.5))) moved = true; if (moved && !out && !outP) outP = import('./out.js?v=' + (window.MC && MC.V || 1)).then((m) => { out = m.createOut(env, { life: api, people, player, places: ctx.places, solids: ctx.solids, foot: f, drive: ctx.drive, car: ctx.car, day: ctx.day }); }).catch((e) => { console.error(e); (window.MCW && MCW.errors || []).push('out: ' + (e && e.message || e)); }); if (out) out.update(dt); }
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
       if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }
@@ -144,11 +146,12 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     alts() { const f = ctx.foot, out = []; if (!f.active) return out;
       if (carry && carry.eat.left > 0 && !carry.eat.busy && player.v < 0.15 && (f.mode === 'sat' || (f.mode === 'walk' && carry.kind === 'coffee'))) out.push({ key: 'E', label: carry.kind === 'coffee' ? 'Take a sip' : 'Take a bite' });
       if (scene && scene.live && scene.live.alts) for (const a of scene.live.alts() || []) out.push(a);
+      if (api.out) for (const a of api.out.alts()) out.push(a);
       return out; },
     alt(key) { const a = api.alts().find((x) => x.key === key); if (!a) return false; if (a.run) { a.run(); return true; } if (key === 'E' && carry) { carry.eat.now(); return true; } return false; },
     /* what the one key would do here, in words, or '' */
-    hint() { const f = ctx.foot; if (!f.active || f.mode !== 'walk' || !scene || !scene.live) return ''; return scene.live.hint() || ''; },
-    act() { const f = ctx.foot; if (!f.active || f.mode !== 'walk' || !scene || !scene.live || !scene.live.hint()) return false; return !!scene.live.act(); }
+    hint() { const f = ctx.foot; if (!f.active || f.mode !== 'walk') return ''; return (scene && scene.live && scene.live.hint()) || (out ? out.hint() : '') || ''; },
+    act() { const f = ctx.foot; if (!f.active || f.mode !== 'walk') return false; if (scene && scene.live && scene.live.hint()) return !!scene.live.act(); return out && out.hint() ? !!out.act() : false; }
   };
   return api;
 }
