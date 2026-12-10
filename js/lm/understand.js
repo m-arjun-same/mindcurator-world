@@ -57,7 +57,7 @@ export default async function ({ env, M }, G) {
     cedar: (() => { const m = env.pbr('japanese_cedar_planks', 1.7, { metalness: 0 }); m.color.set(0xd9d2c8); return env.grade(m, 0.5); })(),
     clad: (() => { const m = env.pbr('japanese_cedar_planks', 1.0, { metalness: 0 }); m.color.set(0xd2cbc0); return env.grade(m, 0.5); })(),                                   /* narrow upright cedar boards */
     glu: (() => { const m = env.pbr('japanese_cedar_planks', 2.6, { metalness: 0 }); m.color.set(0xdcd5ca); return env.grade(m, 0.55); })(), /* big glulam members: wide, calm grain */
-    step: (() => { const m = env.pbr('oak_wood_planks', 1.8, { metalness: 0 }); for (const k of ['map', 'normalMap', 'aoMap']) if (m[k]) m[k].rotation = Math.PI / 2; m.color.set(0xc79a70); return m; })(),
+    step: (() => { const m = env.pbr('oak_wood_planks', 1.8, { metalness: 0 }); for (const k of ['map', 'normalMap', 'aoMap']) if (m[k]) m[k].rotation = Math.PI / 2; m.color.set(0xa89684); return env.grade(m, 0.45); })(),   /* (the steps were the one ungraded timber: a bright orange-red flight under a brown house; now weathered boards like the cladding) */
     winUp: new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 1, roughness: 0.05, envMapIntensity: 1.25, emissive: 0xffffff, emissiveMap: room, emissiveIntensity: 0.6 }),
     win: new THREE.MeshStandardMaterial({ color: 0xd6c9b4, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),   /* clear glass: the room behind it is real */
     winLow: new THREE.MeshStandardMaterial({ color: 0x101214, metalness: 1, roughness: 0.05, envMapIntensity: 1.3, emissive: 0xffffff, emissiveMap: room, emissiveIntensity: 0.4 })
