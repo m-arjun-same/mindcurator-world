@@ -20,7 +20,9 @@ export const inside = { yMax: 22, tick(dt, who, onFoot) { for (const d of doors)
 export default async function ({ env, manager, M }, G) {
   doors.length = 0; let holed = null;
   const std = (o) => new THREE.MeshStandardMaterial(o);
-  const tint = (r, g, b) => { const m = env.pbr('rusty_metal_04', 6.5, { metalness: 0.35 }); m.color.setRGB(r, g, b); return m; };
+  /* weathering steel is a deep brown with darker sheets among it, not a bright orange speckle: tones pulled down, the scan drawn larger,
+     and each plate (2.4 m by 1.6 m) a shade of its own with an open joint */
+  const tint = (r, g, b) => { const m = env.pbr('rusty_metal_04', 9, { metalness: 0.35 }); m.color.setRGB(r * 0.68, g * 0.66, b * 0.7); env.grade(m, 0.8); env.panelize(m, 2.4, 1.6, { tone: 0.26, sheen: 0.2, joint: 0.014 }); return m; };
   const big = (c) => { const m = env.pbr('rock_wall_08', 4.6, { metalness: 0 }); m.color.set(c); return m; };
   M = Object.assign({}, M, {
     cA: tint(1.25, 0.78, 0.5), cB: tint(0.95, 0.58, 0.38), cC: tint(0.58, 0.38, 0.28), cJ: tint(0.2, 0.14, 0.12),
