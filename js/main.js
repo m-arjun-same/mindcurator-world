@@ -27,6 +27,8 @@ import { lod } from './lod.js';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+/* the next picture, or a twentieth of a second if none is being drawn (a tab in the background, a browser with no screen) */
+const beat = () => new Promise((r) => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 50); });
 const W = window.MCW = { state: 'loading', errors: [], t: [] }, T0 = performance.now();
 
 async function boot() {
@@ -113,9 +115,20 @@ async function boot() {
   await ui.reveal();
   W.state = 'start';
   /* the landmarks further out go up now, behind the start screen, nearest to where he is (or was, last visit) first */
-  W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await frame(); await frame(); }, sees);
+  W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await beat(); await beat(); }, sees);
   /* the start holds a beat (a few seconds at most) while a landmark that would be seen from the driving seat is still going up */
-  ui.gate = () => { reach = 0.62; const ok = !lms.inView; reach = 1; return ok; };
+  /* everything heavy that the first seconds of the drive would otherwise pay for is done here, behind the start screen: every landmark
+     stands, the inside of the place he starts beside is made and its solids read, his own body is fetched, and one picture is drawn so
+     the new shaders and textures are already on the card. The start holds for it ("One moment") instead of stuttering after it. */
+  let warm = false; const startAt = () => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], y: sv.me[1] || 0, z: sv.me[2], on: true } : { x: sv.car[0], y: 0, z: sv.car[1], on: false }) : foot.active ? { x: foot.st.x, y: foot.st.y, z: foot.st.z, on: true } : { x: drive.st.x, y: 0, z: drive.st.z, on: false }; };
+  W.warmed = (async () => { try { await W.built; await beat();
+    if (foot.who.load) { await foot.who.load(); await beat(); }
+    const at = startAt(); for (let i = 0; i < 600 && W.state === 'start'; i++) { places.update(1 / 30, at, at.on); const p = places.list.find((q) => q.want); if (!p || (!p.loading && (!p.vox || p.vox.ready))) break; await beat(); }
+    if (W.state === 'start') { await beat(); if (env.renderer.compileAsync && env.renderer.extensions.has('KHR_parallel_shader_compile')) await env.renderer.compileAsync(env.scene, env.camera); else env.renderer.compile(env.scene, env.camera); await beat(); }
+    /* and one picture of everything, in view or not: each shader is used once and each texture and mesh goes up to the card now, not the first time he turns to look at it */
+    if (W.state === 'start') { const un = []; env.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.frustumCulled) { o.frustumCulled = false; un.push(o); } }); try { env.render(); } finally { for (const o of un) o.frustumCulled = true; } await beat(); }
+  } catch (e) { console.error(e); } warm = true; W.__warm = true; })();
+  ui.gate = () => warm;
   mountBrains(); mic.mount(); chat.mount();
   const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
