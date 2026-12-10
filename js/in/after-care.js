@@ -60,6 +60,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.box('pine', 2.0, 0.06, 0.9, mx + 0.6, y + 0.86, 0.3, 'x'); for (const sx of [-0.9, 0.9]) for (const sz of [-0.36, 0.36]) K.box('dk', 0.07, 0.83, 0.07, mx + 0.6 + sx, y + 0.415, 0.3 + sz);
     K.box('zinc', 0.9, 0.08, 0.5, mx + 0.4, y + 0.93, 0.3); for (let i = 0; i < 0; i++) { K.cyl('terra', 0.07, 0.055, 0.12, mx + 0.1 + (i % 3) * 0.3, y + 1.0, 0.18 + Math.floor(i / 3) * 0.24, 10); K.add('green', new THREE.SphereGeometry(0.07, 8, 6).translate(mx + 0.1 + (i % 3) * 0.3, y + 1.1, 0.18 + Math.floor(i / 3) * 0.24)); }
     K.cyl('zinc', 0.13, 0.13, 0.26, mx + 1.3, y + 1.02, 0.3, 14); K.bar('zinc', V(mx + 1.4, y + 1.0, 0.3), V(mx + 1.72, y + 1.2, 0.3), 0.035);
+    /* a plain pine desk in the front corner, past the shelves: where the care plans are written up, for whoever he gives a desk here */
+    F.table(14.03, y, 2.85, 0.7, 1.25); F.seat(13.35, y, 2.85, PI / 2); L.books(14.12, y + 0.743, 3.3, 3, 5);
     for (const x of [mx - 1.6, mx + 1.6]) L.pendant(x, y + S.hb + 0.1, -0.6, 1.0, 0.2);
     L.pool(mx, y + 0.02, -1.0, 6.0, 4.0);
   }

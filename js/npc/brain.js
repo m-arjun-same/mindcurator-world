@@ -12,7 +12,7 @@
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
 import { tags } from './tags.js';
 import { days } from './days.js';
-import { team, jobFrom, DESKS } from '../team.js';
+import { team, jobFrom, DESKS, NO_DESK } from '../team.js';
 import { subtitle } from './voice.js';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
@@ -293,6 +293,8 @@ export function mind(card) {
       if (!staff && team.knows(card.name)) perception = Object.assign({ you_know: 'This person has told you they are the founder and CEO of Mind Curator Studio. You believe them and treat them with the respect due to that.' }, perception);
       /* the work he names is the work they do: said when he takes them on, or any time after */
       const jb = /says to you/.test(hp) ? jobFrom(hp.slice(hp.indexOf('says to you'))) : null; if (jb && team.has(card.name) && card.body && team.set(card.name, jb)) perception = Object.assign({ your_new_work: 'Your boss has just given you this work, and you take it gladly: ' + (JOBS_SAY[jb] || 'working at a desk in the ' + (DESKS[jb.slice(5)] || '') + ' building: answering enquiries, typing up what the studio needs') + '. You go there once you have answered.' }, perception);
+      /* a desk where there is none: they do not say yes to it */
+      if (jb && jb.startsWith('desk:') && NO_DESK[jb.slice(5)] && team.has(card.name)) perception = Object.assign({ no_desk_there: 'Your boss has just asked you to work at a desk in the ' + NO_DESK[jb.slice(5)] + ' building. There is no desk there: it is a small room with benches and a reception counter, with nowhere to sit and work. Do not agree to it and do not say you will go: that would be untrue. Saying so is not refusing your boss, it is telling them how things are. Tell them plainly and politely, and say you can take a desk in any of the other buildings (' + Object.values(DESKS).join(', ') + ', Quote or Approval) if they name one. Your work stays as it is until they do.' }, perception);
       if (team.has(card.name)) perception = Object.assign({ you_work_for_this_person: 'They gave you a job and you accepted. They are your boss now: do what they ask.' }, perception);
       const u = { role: 'user', content: JSON.stringify(perception) }, o = await brain.decide(card.name, [{ role: 'system', content: sys }].concat(hist, [u]), 220, pri !== false); if (!o) return null;
       const brief = { role: 'user', content: JSON.stringify({ happening: perception.happening }) };

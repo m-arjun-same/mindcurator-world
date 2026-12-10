@@ -102,8 +102,12 @@ export async function buildInterior(env, manager, o) {
   sofa(2, UP + 0.022, -7.2, 3.0, 0); sofa(-3.4, UP + 0.022, -6.2, 2.2, Math.PI / 2); table(2, UP + 0.022, -5.2, 1.8, 0.8);
   /* a long work table with stools on the deck, by the oak wall */
   { KB.rbox('oak', 5.2, 0.07, 1.1, 11, UP + 0.72, -9.6, 0.02); for (const sx of [-2.2, 2.2]) KB.box('steel', 0.06, 0.68, 0.9, 11 + sx, UP + 0.36, -9.6);
-    for (const sx of [-1.5, 0, 1.5]) { KB.cyl('hide', 0.2, 0.2, 0.06, 11 + sx, UP + 0.45, -8.3, 24); KB.cyl('steel', 0.03, 0.03, 0.42, 11 + sx, UP + 0.23, -8.3, 10); KB.cyl('steel', 0.17, 0.17, 0.02, 11 + sx, UP + 0.032, -8.3, 20); seats.push([11 + sx, UP + 0.022, -8.3, Math.PI]); } }
+    for (const sx of [-1.5, 0]) { KB.cyl('hide', 0.2, 0.2, 0.06, 11 + sx, UP + 0.45, -8.3, 24); KB.cyl('steel', 0.03, 0.03, 0.42, 11 + sx, UP + 0.23, -8.3, 10); KB.cyl('steel', 0.17, 0.17, 0.02, 11 + sx, UP + 0.032, -8.3, 20); seats.push([11 + sx, UP + 0.022, -8.3, Math.PI]); } }
 
+  /* and at its east end a chair drawn up to the table, where the third stool stood: for whoever he gives a desk here */
+  { const x = 12.5, y = UP + 0.022, z = -8.72; KB.rbox('oak', 0.42, 0.05, 0.42, x, y + 0.405, z, 0.012); KB.rbox('hide', 0.45, 0.05, 0.45, x, y + 0.455, z - 0.005, 0.02);
+    for (const sx of [-1, 1]) { KB.box('steel', 0.036, 0.4, 0.036, x + sx * 0.185, y + 0.2, z - 0.185); KB.box('steel', 0.036, 0.9, 0.036, x + sx * 0.185, y + 0.45, z + 0.2); }
+    KB.rbox('oak', 0.4, 0.16, 0.024, x, y + 0.8, z + 0.215, 0.01); KB.rbox('oak', 0.34, 0.045, 0.022, x, y + 0.62, z + 0.205, 0.008); seats.push([x, y, z, Math.PI]); }
   /* ---- the walls speak: the studio's own words and work ---- */
   const hang = (m, x, y, z, ry, k = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(k); G.add(m); own.push(m.material); return m; };
   const board = (id, x, y, z, ry, k) => { const d = DRAW[id]; return hang(screen(env, d[0], d[1], d[2], d[3]), x, y, z, ry, k); };

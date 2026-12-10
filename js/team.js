@@ -5,8 +5,11 @@ const LS = 'mcw.team.v1', MAX = 6;
 /* the work he can give them: keeping a door, keeping his house, helping in the cafe (what each does is in js/npc/staff.js) */
 export const JOBS = { home: 'Keep the door at your home', house: 'Keep house in your home', build: 'Keep the door at the Build building', cafe: 'Help in the cafe at Build', desk: 'Work at a desk in the Quote office', deskA: 'Work at a desk in the Approval office' };
 /* a desk in any of the other buildings that has an office: a free chair at a table there is found when its inside stands (js/npc/staff.js) */
-export const DESKS = { understand: 'Understand', 'go-live': 'Go-Live', showroom: 'Showroom', packages: 'Packages', papers: 'Papers' };
-/* (not Free Sample, Handover, After-Care, Contact or the Studio: each was loaded and looked at (v104) and has no free chair at a table: sofas, benches, low tables and counter stools. A desk there needs furniture first; until then the job is not given, rather than given and nobody appearing) */
+export const DESKS = { understand: 'Understand', 'go-live': 'Go-Live', showroom: 'Showroom', packages: 'Packages', papers: 'Papers', 'free-sample': 'Free Sample', handover: 'Handover', 'after-care': 'After-Care', studio: 'Studio' };
+/* (Free Sample, Handover, After-Care and the Studio had no free chair at a table (v104); each has been given one (v105): a desk at the east glass upstairs,
+   one against the front wall of the limestone lobby, one in the corner of the shed, a chair at the long table on the deck. Contact has none and gets none:
+   the vault is a bench down each side and a counter, with no room for a desk clear of the way in. Whoever is sent there is told so and says so.) */
+export const NO_DESK = { contact: 'Contact' };
 for (const k in DESKS) JOBS['desk:' + k] = 'Work at a desk in the ' + DESKS[k] + ' building';
 const DESK_RE = [[/under ?stand/, 'understand'], [/free[ -]?sample|sample/, 'free-sample'], [/go[ -]?live|launch/, 'go-live'], [/hand[ -]?over/, 'handover'], [/after[ -]?care/, 'after-care'], [/show ?room/, 'showroom'], [/package/, 'packages'], [/papers?\b|paperwork|documents?/, 'papers'], [/contact/, 'contact'], [/studio|head ?office|headquarters/, 'studio']];
 /* which of them he means, from what he says: 'be my housekeeper', 'help Meera in the cafe', 'guard the door at Build' */
