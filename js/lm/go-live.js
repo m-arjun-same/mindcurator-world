@@ -34,7 +34,14 @@ export default async function ({ env, manager, M }, G) {
   /* cast in lifts: a fine horizontal day joint every 1.6 m up the white, each lift a shade apart, and the slow staining every outdoor surface has */
   env.weather(wh); env.panelize(wh, 0, 1.6, { tone: 0.07, sheen: 0.12, joint: 0.01 });
   /* glazing with a warm lit interior behind it */
-  const gw = M.glassC.clone(); gw.color.set(0x5c6168); gw.emissive = new THREE.Color(0xffb26a); gw.emissiveIntensity = 0.5;
+  const gw = M.glassC.clone(); gw.color.set(0x5c6168); gw.emissive = new THREE.Color(0xffb26a); gw.emissiveIntensity = 0.62;
+  /* the glow is a room seen through glass, not a sheet of orange: bright under the ceiling, falling away to the floor, bay by bay a
+     little different, with the dark of furniture and people's backs low down (the glass was one flat tan band round every floor) */
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'), R = rnd(4417); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 16; i++) { const x = i * 32, k = 0.45 + R() * 0.55, gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, `rgba(255,255,255,${0.2 * k})`); gr.addColorStop(0.1, `rgba(255,255,255,${0.95 * k})`); gr.addColorStop(0.42, `rgba(255,255,255,${0.42 * k})`); gr.addColorStop(1, `rgba(255,255,255,${0.1 * k})`);
+      g.fillStyle = gr; g.fillRect(x, 0, 32, 128); g.fillStyle = 'rgba(0,0,0,0.55)'; for (let j = 0; j < 2; j++) if (R() < 0.75) { const w = 5 + R() * 14, h = 22 + R() * 34; g.fillRect(x + R() * (32 - w), 128 - h, w, h); }
+      if (R() < 0.3) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x + R() * 26, 0, 3 + R() * 3, 128); } }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); gw.emissiveMap = t; }
   const std = (o) => new THREE.MeshStandardMaterial(o);
   { const o = M.oak.clone(); o.color = new THREE.Color(0x9aa2a2); M = Object.assign({}, M, { oakN: o }); }                 /* natural oak, not orange */
   M = Object.assign({}, M, { wh, gw,
