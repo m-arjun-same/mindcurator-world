@@ -16,6 +16,8 @@ import { embody } from './mindbody.js';
 import { lifts } from '../lift.js';
 import { speak as aloud, bar } from './brain.js';
 import { HOLD } from './acts.js';
+import { roadSD } from '../city.js';
+import { tags } from './tags.js';
 
 const V = THREE.Vector3;
 
@@ -94,7 +96,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     if (c.job) return; if (!kind) { E.cannot('you do not know of anywhere to get "' + what + '"; what can be had is coffee, burger or pizza.'); return; }
     const sc = ctx.scene && ctx.scene(), src = sc && sc.errand ? sc.errand(kind) : null;
     if (!src) return farErrand(c, kind);
-    if (ctx.carry && ctx.carry()) { E.cannot('he already has something in his hand.'); return; }
+    if (c.item) { E.cannot('you already have a ' + c.item.kind + ' in your hand: give it to him or put it down first.'); return; }
     const job = c.job = { kind, say: 'fetching him a ' + kind + ' from ' + src.where }, on = () => C === c && c.job === job && !src.gone(), inH = (v) => host.worldToLocal(_n.copy(v)), near = () => Math.hypot(P.pos.x - inH(pl).x, P.pos.z - _n.z) < 1.75 && Math.abs(P.pos.y - _n.y) < 0.9;
     const fail = (why) => { if (c.job === job) c.job = null; if (C === c) E.cannot(why); };
     try {
@@ -109,13 +111,12 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
       const it = src.ready(); if (!it) return fail('the ' + kind + ' never came.');
       { it.obj.getWorldPosition(_n); const q = host.worldToLocal(_n); await P.turn([q.x, q.z]); P.reach('R', q.x, q.y + 0.04, q.z); await P.until(() => P.hand.R.near, 1.5); await P.wait(0.2); }
       const got = src.take(); if (!got) return fail('someone else took the ' + kind + ' first.');
-      P.hold('R', it.obj, it.spec); P.carry('R', 0.2, 1.02, 0.3); job.have = got; job.say = 'carrying his ' + kind + ' to him'; await P.wait(0.7);
+      P.hold('R', it.obj, it.spec); P.carry('R', 0.2, 1.02, 0.3); job.have = got; c.item = { kind, src, got, obj: it.obj }; job.say = 'carrying his ' + kind + ' to him'; await P.wait(0.7);
       /* back to him, wherever he has got to */
-      for (let n = 0; n < 40 && on() && !near(); n++) { r = await E.to(pl, { name: 'him', faceHim: true }); if (r !== 'ok' && on() && !near()) await P.until(() => !on() || near(), r === 'cancel' ? 20 : 3); }
-      if (!on()) return; if (!near()) return fail('you could not get back to him with the ' + kind + '.');
-      { const q = inH(pl); await P.turn([q.x, q.z]); const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z) || 1; P.reach('R', P.pos.x + (q.x - P.pos.x) / d * Math.min(0.55, d - 0.3), P.pos.y + (player.seated ? 0.85 : 1.1), P.pos.z + (q.z - P.pos.z) / d * Math.min(0.55, d - 0.3)); await P.wait(0.8); }
-      if (ctx.carry && ctx.carry()) { /* his hands are full: it is held for him */ return fail('he has something in his hand already, so you are still holding his ' + kind + '.'); }
-      P.hold('R', null); P.drop('R'); job.have = null; src.hand(got); c.job = null;
+      if (!(await upTo(c, on))) { if (on()) fail('you could not get back to him with the ' + kind + ': you still have it in your hand.'); return; }
+      for (let n = 0; n < 60 && on() && ctx.carry && ctx.carry(); n++) { if (n === 0) E.tell('You have his ' + kind + ', but he has something in his hand already: you are holding it for him until his hand is free.'); await P.wait(1); }
+      if (!on()) return; if (!handOver(c)) return fail('his hand is still full: you are holding his ' + kind + ' for him.');
+      job.have = null; c.job = null;
       E.tell('You have just brought him the ' + kind + ' he asked for, from ' + src.where + ', and given it to him.'); backToPost(c);
     } catch (e) { if (c.job === job) c.job = null; }
   }
@@ -124,43 +125,113 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
      not played: the person walks off, is really gone for as long as the walk and the making take, and walks back in with it in hand. What
      they carry belongs to no room, so it outlasts the room he was in when he asked. ---- */
   const FAR = [{ id: 'build', where: 'the cafe at Build', has: ['coffee', 'burger', 'pizza'] }, { id: 'home', where: 'the kitchen of his home', has: ['coffee', 'burger'] }];
-  const _f = new THREE.Vector3();
+  const _f = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3();
+  /* ---- the pavements, as a net of points a walker keeps to: down both sides of the three streets (a point every 2.5 m, clear of lamps,
+     trees and walls), round the corners of the blocks where two streets meet, and straight over the road here and there, which costs more
+     than keeping to the pavement. Someone sent across the city walks this, so they are never in the carriageway but to cross it. ---- */
+  let NET = null;
+  function net() { if (NET) return NET; const N = [], rows = [], ARMS = [[-1, 0], [1, 0], [0, 1]];
+    const ok = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.5); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (roadSD(x, z) < 0.4 || solids.blocked(x, z, 0.3)) return false; } return true; };
+    const link = (a, b, k) => { const d = Math.hypot(a.x - b.x, a.z - b.z) * (k || 1); a.e.push([b, d]); b.e.push([a, d]); };
+    for (let ai = 0; ai < 3; ai++) for (const side of [-1, 1]) { const u = ARMS[ai], l = [u[1], -u[0]], row = []; let last = null;
+      for (let a = 30.5; a <= 322; a += 2.5) { let q = null; for (const lat of [10.7, 10.1, 11.3, 9.4, 12.2, 8.6]) { const x = u[0] * a + l[0] * lat * side, z = u[1] * a + l[1] * lat * side; if (roadSD(x, z) > 1.2 && !solids.blocked(x, z, 0.8)) { q = { x, z, e: [], ai, side, i: row.length }; break; } }
+        row.push(q); if (q) { N.push(q); if (last && q.i - last.i <= 3 && ok(last, q)) link(last, q); last = q; } }
+      rows.push(row); }
+    /* round the corner of a block, from the end of one street's pavement to the end of the next */
+    for (let r = 0; r < rows.length; r++) for (let q = r + 1; q < rows.length; q++) { const a = rows[r].find(Boolean), b = rows[q].find(Boolean); if (a && b && a.ai !== b.ai && Math.hypot(a.x - b.x, a.z - b.z) < 40 && ok({ x: a.x, z: a.z }, b) === true) link(a, b); }
+    /* over the road, every twenty metres or so */
+    for (let r = 0; r < rows.length; r += 2) for (let i = 2; i < rows[r].length; i += 8) { const a = rows[r][i], b = rows[r + 1][i]; if (a && b) link(a, b, 2.5); }
+    return (NET = N); }
+  const nodeAt = (x, z, max = 1e9, pass) => { let best = null, bd = max; for (const n of net()) { const d = Math.hypot(n.x - x, n.z - z); if (d < bd && (!pass || pass(n, d))) { bd = d; best = n; } } return best; };
+  /* the way along the net from one point of it to the one nearest a spot in the city (as near as the pavements go) */
+  function along(from, x, z) { const N = net(), D = new Map([[from, 0]]), prev = new Map(), open = [from], done = new Set();
+    while (open.length) { let k = 0; for (let i = 1; i < open.length; i++) if (D.get(open[i]) < D.get(open[k])) k = i; const n = open.splice(k, 1)[0]; if (done.has(n)) continue; done.add(n); for (const [m, d] of n.e) { const g = D.get(n) + d; if (!D.has(m) || g < D.get(m)) { D.set(m, g); prev.set(m, n); open.push(m); } } }
+    let goal = from, bd = Math.hypot(from.x - x, from.z - z); for (const n of done) { const d = Math.hypot(n.x - x, n.z - z); if (d < bd - 0.01) { bd = d; goal = n; } }
+    const way = []; for (let n = goal; n && n !== from; n = prev.get(n)) way.unshift(n); return way; }
+  /* could he see someone standing at this spot of the world (as far as the camera goes: walls are not counted, so this errs towards "yes")? */
+  const inView = (x, y, z) => { _c.set(x, y + 1.5, z); if (_c.distanceTo(env.camera.position) > 45) return false; _c.project(env.camera); return _c.z > -1 && _c.z < 1 && Math.abs(_c.x) < 1.15 && Math.abs(_c.y) < 1.25; };
+  const wp = (P, host) => host.localToWorld(_w.copy(P.pos));
+  /* along the pavements, a stretch at a time; stop(n) is asked at each point reached. 'ok' at the end, 'stop' when stop() said so, else why not */
+  async function walkNet(c, way, on, stop, name) { const { P, E } = c; let k = 0;
+    const lane = (n) => n.ai * 2 + (n.side > 0 ? 1 : 0);
+    while (k < way.length && on()) { let j = k; if (!k || lane(way[k - 1]) === lane(way[k])) { j = Math.min(way.length - 1, k + 4); while (j > k && lane(way[j]) !== lane(way[k])) j--; }
+      const n = way[j]; let r = await E.to({ x: n.x, y: 0.15, z: n.z }, { name, exact: true, max: 12000 }); if (!on()) return 'cancel';
+      if (r !== 'ok') { if (r === 'cancel') { await P.wait(0.5); if (!on()) return 'cancel'; r = await E.to({ x: n.x, y: 0.15, z: n.z }, { name, exact: true, max: 12000 }); if (!on()) return 'cancel'; } if (r !== 'ok') return r; }
+      k = j + 1; if (stop && stop(n)) return 'stop'; }
+    return on() ? 'ok' : 'cancel'; }
+  /* up to him with what they carry, from the front where he can see it if there is room there, to an easy arm's reach (about 1.2 m); then the hand goes out */
+  async function upTo(c, on) { const { P, E, host } = c, inH = (v) => host.worldToLocal(_n.copy(v)), near = () => Math.hypot(P.pos.x - inH(pl).x, P.pos.z - _n.z) < 1.75 && Math.abs(P.pos.y - _n.y) < 0.9;
+    for (let n = 0; n < 40 && on(); n++) { const fx = pl.x + Math.sin(player.th) * 1.2, fz = pl.z + Math.cos(player.th) * 1.2, front = E.clear(inH(_f.set(fx, pl.y, fz)).x, _n.z, _n.y) && !solids.blocked(fx, fz, 0.3), tg = front ? _f.set(fx, pl.y, fz) : pl; if (near() && (!front || Math.hypot(P.pos.x - inH(tg).x, P.pos.z - _n.z) < 0.5)) break;
+      const r = await E.to(tg, { name: 'him', faceHim: true, exact: front, max: 12000 }); if (r === 'ok' && near()) break; if (r !== 'ok' && on()) { if (near()) break; await P.until(() => !on() || near(), r === 'cancel' ? 20 : 3); } }
+    if (!on()) return false; if (!near()) return false;
+    { const q = inH(pl); await P.turn([q.x, q.z]); const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z) || 1; P.reach('R', P.pos.x + (q.x - P.pos.x) / d * Math.min(0.55, d - 0.3), P.pos.y + (player.seated ? 0.85 : 1.1), P.pos.z + (q.z - P.pos.z) / d * Math.min(0.55, d - 0.3)); await P.wait(0.8); }
+    return on(); }
+  /* what they carry passes into his hand */
+  function handOver(c) { const it = c.item, P = c.P; if (!it) return false; if (it.src && it.src.gone()) { c.item = null; P.hold('R', null); P.drop('R'); return false; } if (ctx.carry && ctx.carry()) return false; P.hold('R', null); P.drop('R'); c.item = null;
+    if (it.src) { it.src.hand(it.got); return true; }
+    const { kind, main, food } = it, N = 5; if (food && food.group.parent === main.group) { main.group.remove(food.group); G.add(food.group); }   /* in his hands the food is its own thing on the plate, not part of it */
+    ctx.give({ free: true, kind, main: main.group, food: food ? food.group : null, plateTop: food ? main.top : 0, n: N, bite: (left) => { if (kind === 'coffee') main.setLevel(left / N); else { food.setEaten(1 - left / N); if (left <= 0) food.group.visible = false; } } }); return true; }
+  /* somewhere to put a cup or a plate down: the nearest flat top between knee and chest (a table, a counter, a desk, a sill) with room to
+     stand beside it. Found by looking: where something stands on the floor near them, straight down onto it from above. */
+  const ray = new THREE.Raycaster(), DOWN = new V(0, -1, 0), _nm = new V();
+  function surface(c) { const { P, E, host } = c, w = wp(P, host).clone(), cand = [];
+    for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) { const x = w.x + i * 0.25, z = w.z + j * 0.25, d = Math.hypot(i, j) * 0.25; if (d > 2.6 || d < 0.3) continue; if (!places.hit(x, z, w.y, 1)) continue; cand.push({ x, z, d }); }
+    cand.sort((a, b) => a.d - b.d); const roots = []; for (const p of places.list) if (p.it && p.it.group) roots.push(p.it.group); const sc = ctx.scene && ctx.scene(); if (sc && sc.group) roots.push(sc.group); if (!roots.length) return null;
+    let n = 0; for (const q of cand) { if (++n > 60) break; ray.set(_c.set(q.x, w.y + 1.45, q.z), DOWN); ray.far = 1.1; let hit = null; for (const r of roots) { const hs = ray.intersectObject(r, true); for (const h of hs) { if (h.object.isSkinnedMesh || !h.face) continue; if (!hit || h.distance < hit.distance) hit = h; break; } }
+      if (!hit) continue; _nm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); const top = hit.point.y - w.y; if (_nm.y < 0.92 || top < 0.42 || top > 1.15) continue;
+      /* room on it for the thing (a hand's breadth all round is as flat), and a place to stand within reach */
+      let flat = true; for (const [dx, dz] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) { ray.set(_c.set(q.x + dx, w.y + 1.45, q.z + dz), DOWN); let h2 = null; for (const r of roots) { const hs = ray.intersectObject(r, true).filter((h) => !h.object.isSkinnedMesh); if (hs.length && (!h2 || hs[0].distance < h2.distance)) h2 = hs[0]; } if (!h2 || Math.abs(h2.point.y - hit.point.y) > 0.015) { flat = false; break; } }
+      if (!flat) continue; let st = null, sd = 1e9; for (let a = 0; a < 16; a++) for (const r of [0.55, 0.75]) { const x = q.x + Math.sin(a * Math.PI / 8) * r, z = q.z + Math.cos(a * Math.PI / 8) * r; host.worldToLocal(_n.set(x, w.y, z)); if (!E.clear(_n.x, _n.z, _n.y)) continue; const d = Math.hypot(x - w.x, z - w.z); if (d < sd) { sd = d; st = { x, y: w.y, z }; } }
+      if (st) return { x: q.x, y: hit.point.y, z: q.z, st }; }
+    return null; }
+  /* they set down what they carry on the nearest table or counter and leave it there, as anyone would */
+  async function putDown(c) { const { P, E, host } = c, it = c.item; if (!it) { E.cannot('you have nothing in your hand.'); return; }
+    const s = surface(c); if (!s) { E.cannot('there is no table or counter within a few steps to put the ' + it.kind + ' down on: you still have it in your hand.'); return; }
+    const r = await E.to(s.st, { name: 'the nearest table', exact: true }); if (c.item !== it) return; if (r !== 'ok') { E.cannot('you could not get to the nearest table to put the ' + it.kind + ' down: you still have it in your hand.'); return; }
+    host.worldToLocal(_n.set(s.x, s.y, s.z)); const q = _n.clone(); await P.turn([q.x, q.z]); P.reach('R', q.x, q.y + 0.06, q.z); await P.wait(0.9); if (c.item !== it) return;
+    P.hold('R', null); P.drop('R'); c.item = null; const obj = it.obj; if (obj.parent) { obj.parent.updateWorldMatrix(true, false); obj.position.copy(obj.parent.worldToLocal(_c.set(s.x, s.y + 0.002, s.z))); obj.rotation.set(0, obj.rotation.y, 0); obj.updateMatrixWorld(true); }
+    if (it.src && it.src.leave) it.src.leave(it.got); E.tell('You have put the ' + it.kind + ' down on the nearest table and left it there.'); E.follow(); }
   async function farErrand(c, kind) {
     const { P, E, host } = c; let best = null;
     for (const f of FAR) { if (f.has.indexOf(kind) < 0) continue; const p = places.list.find((q) => q.id === f.id); if (!p || !p.box) continue; const x = (p.box.x0 + p.box.x1) / 2, z = (p.box.z0 + p.box.z1) / 2, d = Math.hypot(x - pl.x, z - pl.z); if (!best || d < best.d) best = { f, x, z, d }; }
     if (!best || !ctx.food || !ctx.give) { E.cannot('you know of nowhere to get a ' + kind + '.'); return; }
-    if (ctx.carry && ctx.carry()) { E.cannot('he already has something in his hand.'); return; }
+    if (c.item) { E.cannot('you already have a ' + c.item.kind + ' in your hand: give it to him or put it down first.'); return; }
     const BRISK = 2.2, there = Math.max(25, best.d) / BRISK, mins = Math.max(1, Math.round((2 * there + 35) / 60));
     const job = c.job = { kind, far: true, say: 'gone on foot to ' + best.f.where + ' (' + Math.round(best.d) + ' m off) to get him a ' + kind + ': about ' + mins + ' minute' + (mins > 1 ? 's' : '') + ' there and back' }, on = () => C === c && c.job === job;
-    const inH = (v) => host.worldToLocal(_n.copy(v)), near = () => Math.hypot(P.pos.x - inH(pl).x, P.pos.z - _n.z) < 1.75 && Math.abs(P.pos.y - _n.y) < 0.9;
+    const inH = (v) => host.worldToLocal(_n.copy(v));
     const fail = (why) => { if (c.job === job) c.job = null; c.away = false; P.show(true); c.ring.off = false; if (C === c) { E.cannot(why); E.follow(); } };
+    const paved = () => { const w = wp(P, host); return w.y < 0.6 && roadSD(w.x, w.z) > 0.6; }, unseen = () => !seen(P) && Math.hypot(wp(P, host).x - pl.x, _w.z - pl.z) > 25;
     E.tell('You are setting off on foot to ' + best.f.where + ', ' + Math.round(best.d) + ' m away, for his ' + kind + '. It will take you about ' + mins + ' minute' + (mins > 1 ? 's' : '') + ' there and back.');
     try {
       if (P.seated) await E.stand(); if (!on()) return;
-      /* off towards it: out by the door if a way is found, and on until he can no longer see them */
-      { let far = 0; for (let leg = 0; leg < 5 && on(); leg++) { const dx = best.x - P.pos.x, dz = best.z - P.pos.z, l = Math.hypot(dx, dz) || 1; if (l < 12) break; let r = 'no';
-          for (const step of [16, 9]) { const k = Math.min(step, l) / l, x = P.pos.x + dx * k, z = P.pos.z + dz * k; r = await E.to({ x, y: kerb(x, z), z }, { name: best.f.where, max: 9000 }); if (r === 'ok' || r === 'cancel' || !on()) break; }
-          if (!on()) return; far = Math.hypot(P.pos.x - inH(pl).x, P.pos.z - _n.z); if (r !== 'ok' || (leg >= 1 && !seen(P)) || far > 55) break; }
-        if (!on()) return; const t0 = t; await P.until(() => !on() || !seen(P) || t - t0 > (far > 30 ? 1 : 6), 8); if (!on()) return; }
-      c.gone = { x: P.pos.x, y: P.pos.y, z: P.pos.z }; c.away = true; P.show(false); c.ring.off = true; job.t0 = t; job.T = 2 * there + 35;
+      /* out to the pavement (by the door, if they are indoors), then along the pavements towards it, in his sight for as long as he can
+         see them: they are let go of only on a pavement, and only once he cannot see them */
+      const t0 = t; let w = wp(P, host).clone(), n0 = nodeAt(w.x, w.z, 60), r = 'no';
+      for (let k = 0; k < 4 && n0 && on(); k++) { r = await E.to({ x: n0.x, y: 0.15, z: n0.z }, { name: best.f.where, exact: true, max: 16000 }); if (r === 'ok' || !on()) break; if (r === 'cancel') { await P.wait(0.4); continue; } const bad = n0; n0 = nodeAt(w.x, w.z, 60, (n) => n !== bad && Math.hypot(n.x - bad.x, n.z - bad.z) > 4); }
+      if (!on()) return;
+      if (r === 'ok') { const way = along(n0, best.x, best.z); if (!unseen()) r = await walkNet(c, way, on, () => unseen() && paved(), best.f.where); if (!on()) return; }
+      else { /* no way out to a pavement was found from here: a few steps towards it, as far as the ground is clear */ for (const step of [9, 5]) { const dx = best.x - w.x, dz = best.z - w.z, l = Math.hypot(dx, dz) || 1, x = w.x + dx / l * step, z = w.z + dz / l * step; if (roadSD(x, z) < 0.6 && w.y < 0.6) continue; r = await E.to({ x, y: w.y, z }, { name: best.f.where, max: 9000 }); if (r === 'ok' || !on()) break; } if (!on()) return; }
+      /* at the end of the way and still in his sight: they wait there on the pavement (at the place itself: they have arrived) until he looks away */
+      await P.until(() => !on() || (unseen() || !seen(P)), 45); if (!on()) return;
+      if (!paved() && wp(P, host).y < 0.6) { const n = nodeAt(_w.x, _w.z, 30); if (n) { await E.to({ x: n.x, y: 0.15, z: n.z }, { name: best.f.where, exact: true }); if (!on()) return; } }
+      c.gone = wp(P, host).clone(); c.away = true; P.show(false); c.ring.off = true; job.t0 = t; job.T = Math.max(20, 2 * there + 35 - (t - t0));
       const fd = await ctx.food(); await P.until(() => !on() || t - job.t0 > job.T, job.T + 30); if (!on()) return;
-      /* back: at the spot they went out of sight at if he is still about there, otherwise at a clear spot some steps from where he is now */
       let main, food = null;
       if (kind === 'coffee') { main = fd.cup('coffee'); main.setLevel(1); } else { main = fd.plate(0.22); food = kind === 'burger' ? fd.burger() : fd.pizzaSlice(); main.group.add(food.group); food.group.position.set(0, main.top, 0); if (kind === 'pizza') food.group.rotation.y = Math.PI / 2; }
-      G.add(main.group); job.obj = main.group;
-      { const g0 = c.gone, q = inH(pl).clone(); let at = Math.hypot(g0.x - q.x, g0.z - q.z) < 60 && Math.abs(g0.y - q.y) < 0.9 ? [g0.x, g0.y, g0.z] : null;
-        if (!at) for (const r of [9, 7, 5, 3.5, 2.2]) { for (let i = 0; i < 12 && !at; i++) { const a = player.th + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (E.clear(x, z, q.y) && E.find(x, q.y, z, q.x, q.y, q.z, 3000)) at = [x, q.y, z]; } if (at) break; }
-        if (!at) at = [q.x + 1.2, q.y, q.z]; P.place(at[0], at[1], at[2], Math.atan2(q.x - at[0], q.z - at[2])); }
-      c.away = false; P.show(true); c.ring.off = false; P.hold('R', main.group, kind === 'coffee' ? HOLD.cup : HOLD.plate); P.carry('R', 0.2, 1.02, 0.3); job.have = true; job.say = 'back from ' + best.f.where + ', carrying his ' + kind + ' to him';
-      /* up to him from the front, where he can see what is brought, if there is room there */
-      for (let n = 0; n < 40 && on(); n++) { const fx = pl.x + Math.sin(player.th) * 1.15, fz = pl.z + Math.cos(player.th) * 1.15, front = E.clear(fx, fz, pl.y) && !solids.blocked(fx, fz, 0.3), tg = front ? _f.set(fx, pl.y, fz) : pl; if (near() && (!front || Math.hypot(P.pos.x - inH(tg).x, P.pos.z - _n.z) < 0.5)) break; const r = await E.to(tg, { name: 'him', faceHim: true }); if (r === 'ok' && near()) break; if (r !== 'ok' && on()) { if (near()) break; await P.until(() => !on() || near(), r === 'cancel' ? 20 : 3); } }
-      if (!on()) return; if (!near()) return fail('you are back with the ' + kind + ' but could not get to where he is.');
-      { const q = inH(pl); await P.turn([q.x, q.z]); const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z) || 1; P.reach('R', P.pos.x + (q.x - P.pos.x) / d * Math.min(0.55, d - 0.3), P.pos.y + (player.seated ? 0.85 : 1.1), P.pos.z + (q.z - P.pos.z) / d * Math.min(0.55, d - 0.3)); await P.wait(0.8); }
+      G.add(main.group); job.obj = main.group; c.item = { kind, main, food, obj: main.group };
+      /* back: on a pavement near him where he cannot see them appear (round a corner of his view or behind him), and in along the pavements.
+         Only when no pavement is near (he is deep indoors or far out) at a clear spot behind him instead */
+      { const q = inH(pl).clone(), indoors = !!(ctx.foot && ctx.foot.inside) || pl.y > 0.6; let at = null, way = null;
+        const n1 = nodeAt(pl.x, pl.z, 90, (n, d) => d > 16 && !inView(n.x, 0.15, n.z) && !solids.blocked(n.x, n.z, 0.4));
+        if (n1) { const hq = host.worldToLocal(_n.set(n1.x, 0.15, n1.z)).clone(); at = [hq.x, hq.y, hq.z]; way = along(n1, pl.x, pl.z); }
+        if (!at) for (const r of [9, 7, 5, 3.5, 2.2]) { for (let i = 0; i < 12 && !at; i++) { const a = player.th + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; host.localToWorld(_c.set(x, q.y, z)); if (!indoors && roadSD(_c.x, _c.z) < 0.6) continue; if (E.clear(x, z, q.y) && E.find(x, q.y, z, q.x, q.y, q.z, 3000)) at = [x, q.y, z]; } if (at) break; }
+        if (!at) at = [q.x + 1.2, q.y, q.z]; P.place(at[0], at[1], at[2], Math.atan2(q.x - at[0], q.z - at[2]));
+        c.away = false; P.show(true); c.ring.off = false; P.hold('R', main.group, kind === 'coffee' ? HOLD.cup : HOLD.plate); P.carry('R', 0.2, 1.02, 0.3); job.have = true; job.say = 'back from ' + best.f.where + ', carrying his ' + kind + ' to him';
+        if (way && way.length) { await walkNet(c, way, on, () => Math.hypot(wp(P, host).x - pl.x, _w.z - pl.z) < 9, 'him'); if (!on()) return; } }
+      if (!(await upTo(c, on))) { if (on()) fail('you are back with the ' + kind + ' but could not get to where he is: you still have it in your hand.'); return; }
       for (let n = 0; n < 60 && on() && ctx.carry && ctx.carry(); n++) { if (n === 0) E.tell('You are back with his ' + kind + ', but he has something in his hand already: you are holding it for him until his hand is free.'); await P.wait(1); }
-      if (!on()) return;
-      P.hold('R', null); P.drop('R'); job.have = false; job.obj = null; c.job = null; const N = 5;
-      if (food) { main.group.remove(food.group); G.add(food.group); }   /* in his hands the food is its own thing on the plate, not part of it */
-      ctx.give({ free: true, kind, main: main.group, food: food ? food.group : null, plateTop: food ? main.top : 0, n: N, bite: (left) => { if (kind === 'coffee') main.setLevel(left / N); else { food.setEaten(1 - left / N); if (left <= 0) food.group.visible = false; } } });
+      if (!on()) return; if (!handOver(c)) return fail('his hand is still full: you are holding his ' + kind + ' for him.');
+      job.have = false; job.obj = null; c.job = null;
       E.tell('You have just brought him the ' + kind + ' he asked for, all the way from ' + best.f.where + ', and given it to him.'); E.follow(); backToPost(c);
     } catch (e) { if (c.job === job) { c.job = null; c.away = false; } }
   }
@@ -172,12 +243,21 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, lift: () => lifts.riding || c.lastLift, seats, seatUse, here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
       where: () => 'out in the city with the visitor', doing: () => (c.away ? 'away from him, ' + (c.job ? c.job.say : 'on an errand') : c.drv && c.car ? (c.car === 'wheel' ? (c.drv.done ? 'at the wheel of his car, parked at ' + c.drv.name + ', where you have just driven him' : c.drv.hold ? 'at the wheel of his car, stopped at the roadside on the way to ' + c.drv.name : ctx.foot.pass ? 'at the wheel of his car, driving him to ' + c.drv.name : 'at the wheel of his car, waiting for him to get into the seat beside you, to drive him to ' + c.drv.name) : c.car === 'dout' ? 'getting out of his car' : 'on your way to the driver\'s seat of his car, to drive him to ' + c.drv.name) : c.car ? 'riding beside the visitor in their car' : c.watching ? 'sitting with the visitor, watching the television with them' : c.eat ? 'sitting with the visitor, having ' + (c.eat.what || 'a coffee') + ' with them' : P.seated ? 'sitting with the visitor' : 'standing with the visitor'),
       errand: () => (c.job ? c.job.say : ''),
-      see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice', his_car: Math.round(Math.hypot(P.pos.x - drive.st.x, P.pos.z - drive.st.z)) + ' m from you; you can drive it', places_to_drive_to: placeNames() }),
+      see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice', in_your_hand: c.item ? 'the ' + c.item.kind + ' you fetched for him' : 'nothing', his_car: Math.round(Math.hypot(P.pos.x - drive.st.x, P.pos.z - drive.st.z)) + ' m from you; you can drive it', places_to_drive_to: placeNames() }),
       extra: { drive_to: { say: 'drive him in his car to the place named in target (one of places_to_drive_to): you take the wheel, he sits beside you', run: (where) => { chauffeur(c, where); } },
         stop_car: { say: 'at the wheel: pull up and stop the car where it is', run: () => { if (c.drv && c.car === 'wheel') { c.drv.hold = true; c.drv.told = false; if (!drive.auto) { drive.auto = { steer: 0, gas: 0, brake: 0 }; drive.park(false); } } else c.E.cannot('you are not driving.'); } },
-        give_wheel: { say: 'at the wheel: stop, and get out of the driver\'s seat (he wants to drive himself, or not to go after all)', run: () => { if (c.drv && (c.car === 'wheel' || c.car === 'dto' || c.car === 'din')) c.drv.quit = true; else c.E.cannot('you are not at the wheel.'); } },
+        give_wheel: { say: 'at the wheel: stop, and get out of the driver\'s seat. target: "he drives" when he wants the wheel himself (you get out and he takes your seat), "nobody" when he does not want to go after all', run: (who) => { if (c.drv && (c.car === 'wheel' || c.car === 'dto' || c.car === 'din')) { c.drv.quit = true; c.drv.swap = !/nobody|no one|none/i.test(who || ''); } else c.E.cannot('you are not at the wheel.'); } },
         fetch: { say: 'go and get him something to eat or drink and bring it to him, wherever he is by then: target is coffee, burger or pizza', run: (what) => { errand(c, what); } },
-        drop_errand: { say: 'give up the errand you are on and come back to him (only when he tells you to forget it)', run: () => { const j = c.job; if (!j) { c.E.cannot('you are not on an errand.'); return; } c.job = null; if (c.away) { c.away = false; c.P.show(true); c.ring.off = false; } if (j.obj) { c.P.hold('R', null); c.P.drop('R'); if (j.obj.parent) j.obj.parent.remove(j.obj); } c.E.follow(); } },
+        drop_errand: { say: 'give up the errand you are on and come back to him (only when he tells you to forget it)', run: () => { const j = c.job; if (!j) { c.E.cannot('you are not on an errand.'); return; } c.job = null; if (c.away) { c.away = false; c.P.show(true); c.ring.off = false; }
+          if (c.item) c.E.tell('You have given up the errand, but the ' + c.item.kind + ' is still in your hand. It is yours to choose: hand it to him if he wants it after all (give), put it down on a table or counter near by (put_down), or keep hold of it.'); c.E.follow(); } },
+        give: { say: 'hand him what you are carrying', run: async () => { const it = c.item; if (!it) { c.E.cannot('you have nothing in your hand to give him.'); return; } const on = () => C === c && c.item === it && !c.job; if (!(await upTo(c, on))) { if (on()) c.E.cannot('you could not get to him.'); return; } if (handOver(c)) { c.E.tell('You have handed him the ' + it.kind + '.'); c.E.follow(); } else c.E.cannot('his hand is full: you still have the ' + it.kind + '.'); } },
+        call_person: { say: 'go over to the person named in target (one of people), tell them he wants them, and come back to him: they will come to him', run: async (name) => { const e = tags.find(name); if (!e || e.name === c.o.name) { c.E.cannot('there is nobody called "' + name + '" near enough for you to see.'); return; }
+          const j = c.call = {}, on = () => C === c && c.call === j; if (c.P.seated) await c.E.stand(); if (!on()) return; let r = 'ok'; if (Math.hypot(e.x - wp(c.P, c.host).x, e.z - _w.z) > 2.2) r = await c.E.to({ x: e.x, y: e.y - (e.o && e.o.sat ? 1.36 : 1.79), z: e.z }, { name: e.name, max: 12000 }); if (!on()) return; c.call = null;
+          if (r !== 'ok' && r !== 'cancel') { c.E.cannot('you could not get over to ' + e.name + '.'); c.E.follow(); return; } if (r === 'cancel') return;
+          { const q = c.host.worldToLocal(_n.set(e.x, e.y, e.z)); await c.P.turn([q.x, q.z]); if (c.P.has('Talk')) c.P.once('Talk').catch(() => {}); const line = e.name + ', sir is asking for you.'; bar.line(c.o.name, line); aloud(c.o.name, line, !!c.o.woman); await c.P.wait(1.8); }
+          const a = e.o && e.o.come ? e.o.come() : null; if (!a) { c.E.cannot(e.name + ' cannot leave where they are.'); c.E.follow(); return; }
+          bar.line(e.name, a); c.E.tell('You went over to ' + e.name + ' and told them he wants them: they are on their way to him. You are walking back to him.'); c.E.follow(); } },
+        put_down: { say: 'put what you are carrying down on the nearest table or counter and leave it there', run: () => { putDown(c).catch((e) => console.error(e)); } },
         go_home: { say: 'say goodbye and go back to where you were (only when they have told you that you may go, or have said goodbye)', run: () => { setTimeout(() => api.release(), 2500); } } } });
     c.E.begin(); c.E.follow();
     return c;
@@ -273,7 +353,10 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
           if (k < 0.5) car.door(sm(k / 0.45));
           else if (k < 1.9) { if (!c.up) { c.up = true; P.seated = false; P.once('Stand up').catch(() => {}); } const a = local(SEATD[0], SEATD[1] + SITF), e = sm((k - 0.5) / 1.1); P.place(a.x + (b.x - a.x) * e, -SINK + (y + SINK) * e, a.z + (b.z - a.z) * e, th - Math.PI / 2 * sm((k - 0.5) / 0.7)); }
           else if (k < 2.6) { const a = local(BESIDED[0] + 0.05, BESIDED[1] - 0.55), e = sm((k - 1.9) / 0.4); P.place(b.x + (a.x - b.x) * e, y, b.z + (a.z - b.z) * e, th - Math.PI / 2 + (Math.PI / 2 - 0.35) * e); car.door(1 - sm((k - 2.1) / 0.45)); }
-          else { car.door(0); c.up = false; c.car = null; c.drv = null; ctx.foot.chauf = false; car.see(false, 'npc'); c.ring.off = false; P.loop = 'idle'; E.follow(); return; }
+          else { car.door(0); c.up = false; c.car = null; const swap = d.swap && ctx.foot.pass; c.drv = null; ctx.foot.chauf = false; car.see(false, 'npc'); c.ring.off = false; P.loop = 'idle';
+            /* he is taking the wheel: he comes round the back of the car to this door, so they go round the front to the kerb and out of his way */
+            if (swap && ctx.foot.takeWheel()) { const w = [local(BESIDED[0] + 0.25, 1.4), local(BESIDED[0] + 0.2, 3.1), local(-1.7, 3.1), local(-2.3, 1.2)].map((q) => [q.x, kerb(q.x, q.z), q.z]); E.stop(); P.go(w, P.pace * 1.15).then(() => { if (C === c) { E.tell('You have got out, and he has come round to the driver\'s seat: the car is his to drive.'); E.follow(); } }, () => { if (C === c) E.follow(); }); return; }
+            E.follow(); return; }
           P.tick(dt); return; }
       }
       if (!c.car && inCar && !P.seated && !E.inLift && Math.hypot(P.pos.x - drive.st.x, P.pos.z - drive.st.z) < 30 && Math.abs(P.pos.y - kerb(P.pos.x, P.pos.z)) < 0.6) {

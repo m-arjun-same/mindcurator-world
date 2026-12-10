@@ -86,18 +86,28 @@ export async function createFoot(env, drive, car) {
       { t: 0.01, on() { seatPass(); } }]);
       return true; }
     if (!(who.side > 0.3)) { seatIn(); return true; }
-    let run; runSeq([
+    runSeq(boardSteps());
+    return true;
+  }
+  function boardSteps() { let run; return [
       { t: 0.4, on() { run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
       { t: 0.95, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(sm((k * 0.95 - 0.38) / 0.5)); } },
       { t: 0.4, on() { run = slide(beside(), drive.st.th); }, run(k) { run(k); } },
       { t: who.dur('board', CLIP), on() { st.pace = 0; who.play('board', CLIP); seated = 'board'; } },
       { t: 0.36, run(k) { car.door(1 - k); }, on() {} },
-      { t: 0.01, on() { seated = ''; seatIn(); } }]);
-    return true;
-  }
+      { t: 0.01, on() { seated = ''; seatIn(); } }]; }
+  /* whoever was driving him has got out so that he can drive: he gets out of the passenger's door, walks round the back of the car and gets in
+     at the wheel, of his own accord (he said he would drive: he is not made to walk it step by step) */
+  function takeWheel() { if (!pass || mode === 'seq' || Math.abs(drive.st.v) > 0.3) return false; chauf = false;
+    if (!(who.side > 0.3)) { pass = false; psit = 0; seatIn(); return true; }
+    let run; const f = () => drive.st.th, a = () => local(-SEAT.side - 1.15, -2.95), b = () => local(SEAT.side + who.side + 0.1, -2.95), sp = 1.45, d0 = atDoor2(), len = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+    return exitPass([
+      { t: Math.max(0.4, len(d0, a()) / sp), on() { run = slide(a(), f() + Math.PI); }, run(k) { run(k); } },
+      { t: Math.max(0.4, len(a(), b()) / sp), on() { run = slide(b(), f() + Math.PI / 2); }, run(k) { run(k); } },
+      { t: Math.max(0.4, (len(b(), atDoor()) - 0.5) / sp), on() { const q = atDoor(), c = local(SEAT.side + who.side + 0.1, -SEAT.back - 1.1); run = slide(c, f()); }, run(k) { run(k); } }].concat(boardSteps())); }
   function seatPass() { active = false; mode = 'walk'; seq = null; pass = true; psit = 1; carBox.off = true; car.door2(0); drive.cam.ext = null; drive.cam.t = 0; who.group.visible = true; who.blob.visible = false; }
   /* out of the passenger's seat: the same, the other way about */
-  function exitPass() { drive.park(true); carBox.off = false; solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th); const q = seat2(); pass = false; psit = 1;
+  function exitPass(more) { drive.park(true); carBox.off = false; solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th); const q = seat2(); pass = false; psit = 1;
     st.x = q.x; st.z = q.z; st.g = st.y = baseY(q.x, q.z); st.th = drive.st.th; st.v = 0; look.yaw = drive.st.th + Math.PI + 0.5; look.pitch = 0.16; chair = null;
     active = true; who.group.visible = true; who.blob.visible = true; ext.k = 2.2; drive.cam.ext = ext; let run;
     const b = beside2(), ok = free(b); if (!ok) { const a = doorSide(1); solids.resolve(a, R); b.x = a.x; b.z = a.z; }
@@ -105,7 +115,7 @@ export async function createFoot(env, drive, car) {
       { t: 0.45, on() {}, run(k) { car.door2(sm(k)); } },
       { t: 1.2, on() { st.g = st.y = baseY(b.x, b.z); run = slide(b, drive.st.th + Math.PI / 2); }, run(k) { run(k); st.pace = 0; psit = 1 - sm(k * 1.5); } },
       { t: 0.5, on() { psit = 0; run = slide(ok ? atDoor2() : b, drive.st.th - TURN); }, run(k) { run(k); } },
-      { t: 0.7, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door2(1 - sm(k * 0.7 / 0.46)); } }]);
+      { t: 0.7, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door2(1 - sm(k * 0.7 / 0.46)); } }].concat(more || []));
     place(0); return true; }
   function seatIn() { active = false; mode = 'walk'; seq = null; who.group.visible = false; who.blob.visible = false; carBox.off = true; car.door(0); drive.cam.ext = null; drive.cam.t = 0; drive.park(false); }
   /* sitting: walk up to a seat; the same key sits him down and stands him up */
@@ -206,7 +216,7 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    takeWheel, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */
