@@ -80,11 +80,11 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
   }
 
   const seats = () => { const out = []; /* indoors with him, a seat indoors; out on a terrace with him, one out there: never the nearest chair through a pane of glass */
-    const inn = !!ctx.foot.inside; for (const p of places.list) if (p.want) for (const s of (inn ? p.seats : p.seatsOut)) out.push(s); return out; };
+    const inn = !!ctx.foot.inside; for (const p of places.list) if (p.want) for (const s of (inn ? p.seats : p.seatsOut)) out.push(s); if (!inn) for (const s of places.extra) out.push(s); return out; };
   /* a seat taken is no longer one he can sit on, and is given back when they get up (if the room it stood in is still there) */
   const seatUse = (s, on) => {
-    if (on) { for (const p of places.list) for (const k of ['seats', 'seatsOut']) if (p[k].indexOf(s) >= 0) { p[k] = p[k].filter((x) => x !== s); s._of = [p, k, p.it]; return; } return; }
-    const of = s._of; if (!of) return; s._of = null; const [p, k, it] = of; if ((k === 'seatsOut' || p.it === it) && p[k].indexOf(s) < 0) p[k].push(s); };
+    if (on) { for (const p of places.list) for (const k of ['seats', 'seatsOut']) if (p[k].indexOf(s) >= 0) { p[k] = p[k].filter((x) => x !== s); s._of = [p, k, p.it]; return; } { const i = places.extra.indexOf(s); if (i >= 0) { places.extra.splice(i, 1); s._of = 'x'; } } return; }
+    const of = s._of; if (!of) return; s._of = null; if (of === 'x') { if (s.live !== false && places.extra.indexOf(s) < 0) places.extra.push(s); return; } const [p, k, it] = of; if ((k === 'seatsOut' || p.it === it) && p[k].indexOf(s) < 0) p[k].push(s); };
   const seen = (P) => { if (!P.root.visible) return false; P.rig.B.Head.getWorldPosition(_n); if (_n.distanceTo(env.camera.position) > 45) return false; _n.project(env.camera); return _n.z > -1 && _n.z < 1 && Math.abs(_n.x) < 1.1 && Math.abs(_n.y) < 1.2; };
 
   /* ---- an errand: he has asked for a coffee (a burger, a pizza). They go to where it is to be had, make or order it, carry it back to
@@ -252,7 +252,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     const card = Object.assign({}, o.card, { rule: 'You have said yes to him and are out with him as his company, and you are enjoying it. You go back to where you were when he says you may go, or says goodbye.' });
     const c = { o, P, host, ring, E: null, t: 0, satT: 0, upT: 0, warned: false, car: null, ct: 0, lastLift: null };
     P.blocked = (x, z) => player.on && Math.hypot(x - pl.x, z - pl.z) < 0.55;
-    c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, lift: () => lifts.riding || c.lastLift, seats, seatUse, here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
+    c.E = embody({ id: o.id, show: o.name, woman: !!o.woman, card, P, host, pl, eye, player, ring, beside: (x, z) => !ctx.foot.inside && !c.car && (x == null ? roadSD(pl.x, pl.z) > 0.6 : roadSD(x, z) > 0.5 && !solids.blocked(x, z, 0.3)), lift: () => lifts.riding || c.lastLift, seats, seatUse, here: () => true, time: () => (ctx.day ? ctx.day.time : ''),
       where: () => 'out in the city with the visitor', doing: () => (c.away ? 'away from him, ' + (c.job ? c.job.say : 'on an errand') : c.drv && c.car ? (c.car === 'wheel' ? (c.drv.done ? 'at the wheel of his car, parked at ' + c.drv.name + ', where you have just driven him' : c.drv.hold ? 'at the wheel of his car, stopped at the roadside on the way to ' + c.drv.name : ctx.foot.pass ? 'at the wheel of his car, driving him to ' + c.drv.name : 'at the wheel of his car, waiting for him to get into the seat beside you, to drive him to ' + c.drv.name) : c.car === 'dout' ? 'getting out of his car' : 'on your way to the driver\'s seat of his car, to drive him to ' + c.drv.name) : c.car ? 'riding beside the visitor in their car' : c.watching ? 'sitting with the visitor, watching the television with them' : c.eat ? 'sitting with the visitor, having ' + (c.eat.what || 'a coffee') + ' with them' : P.seated ? 'sitting with the visitor' : 'standing with the visitor'),
       errand: () => (c.job ? c.job.say : ''),
       see: () => ({ you_are_out_with_this_person: 'as their company, by your own choice', in_your_hand: c.item ? 'the ' + c.item.kind + ' you fetched for him' : 'nothing', lying_where_it_was_put_down: lying(c), things_you_can_work: (() => { const fx = ctx.fixtures ? ctx.fixtures() : {}, o = {}; for (const k in fx) o[k] = fx[k].what(); return o; })(), his_car: Math.round(Math.hypot(P.pos.x - drive.st.x, P.pos.z - drive.st.z)) + ' m from you; you can drive it', places_to_drive_to: placeNames() }),

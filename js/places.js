@@ -8,7 +8,7 @@ import { createVox } from './vox.js';
 import { fuse } from './env.js';
 
 const STEP = 0.36, DROP = 0.7, TALL = 1.72, NEAR = 30, FAR = 64;
-const list = [];
+const list = [], extra = [];
 const base = (x, z) => (roadSD(x, z) > 0 ? 0.15 : 0);
 const out = (p, x, z) => Math.hypot(Math.max(p.box.x0 - x, 0, x - p.box.x1), Math.max(p.box.z0 - z, 0, z - p.box.z1));
 const at = (x, z) => { for (const p of list) if (x >= p.box.x0 && x < p.box.x1 && z >= p.box.z0 && z < p.box.z1) return p; return null; };
@@ -46,8 +46,10 @@ export const places = {
   roof(x, z, y) { const p = at(x, z); return p && p.vox && p.vox.ready ? p.vox.roof(x, z, y + 1.95, 40) : 0; },
   solid(x, y, z) { const p = at(x, z); return !!(p && p.vox && p.vox.solid(x, y, z)); },
   ready(x, z) { const p = at(x, z); return !p || !!(p.vox && p.vox.ready); },
+  /* seats that belong to no building (a park bench): out.js puts them here while they stand */
+  extra,
   /* the nearest seat: { x, y, z, th } is where he stands in front of it, facing away from it, feet at y */
-  seat(x, y, z, r = 1.25) { let best = null, bd = r; for (const p of list) { if (!p.want) continue; for (const s of p.seats.concat(p.seatsOut)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd && Math.abs(s.y - y) < 0.5) { bd = d; best = s; } } } return best; },
+  seat(x, y, z, r = 1.25) { let best = null, bd = r; for (const p of [{ want: true, seats: [], seatsOut: extra }].concat(list)) { if (!p.want) continue; for (const s of p.seats.concat(p.seatsOut)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd && Math.abs(s.y - y) < 0.5) { bd = d; best = s; } } } return best; },
   /* finish reading whatever is being prepared, at once (used by the checks) */
   get building() { return list.some((p) => p.unbuilt); },
   finish() { for (const p of list) if (p.want && !p.loading && !p.unbuilt) { if (!p.vox) p.vox = createVox(p.roots, p.box, -0.5, p.yMax || 40); p.vox.build(1e6); } },

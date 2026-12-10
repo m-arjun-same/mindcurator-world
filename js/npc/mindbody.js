@@ -155,10 +155,10 @@ export function embody(o) {
   function goTo(key, led) { const w = wayTo(key) || pathTo(key); if (!w) return false; mode = led ? 'lead' : 'goto'; target = key; lagT = 0; walk(w, led ? P.pace * 1.05 : P.pace, () => arrive(key, led)); return true; }
   function goHome() { if (!o.home) { mode = 'stay'; return; } if (cur === o.home && !own.length && still()) { mode = 'stay'; if (o.onHome) o.onHome(); return; } if (P.seated) { standUp().then(() => { if (alive) goHome(); }); return; } const w = wayTo(o.home) || pathTo(o.home); if (!w) { mode = 'stay'; return; } mode = 'home'; target = '#home'; walk(w, P.pace, () => arrive(o.home, false)); }
   /* ---- seats ---- every seat of the places that are awake, in the world's metres (o.seats may narrow them) */
-  const allSeats = () => { if (o.seats) return o.seats(); const out = []; if (places) for (const p of places.list) if (p.want) { for (const s of p.seats) out.push(s); for (const s of p.seatsOut) out.push(s); } return out; };
+  const allSeats = () => { if (o.seats) return o.seats(); const out = []; if (places) for (const p of places.list) if (p.want) { for (const s of p.seats) out.push(s); for (const s of p.seatsOut) out.push(s); } if (places) for (const s of places.extra) out.push(s); return out; };
   const seatUse = (s, on) => { if (o.seatUse) return o.seatUse(s, on);
-    if (on) { for (const p of places.list) for (const k of ['seats', 'seatsOut']) if (p[k].indexOf(s) >= 0) { p[k] = p[k].filter((x) => x !== s); s._of = [p, k, p.it]; return; } return; }
-    const of = s._of; if (!of) return; s._of = null; const [p, k, it] = of; if ((k === 'seatsOut' || p.it === it) && p[k].indexOf(s) < 0) p[k].push(s); };
+    if (on) { for (const p of places.list) for (const k of ['seats', 'seatsOut']) if (p[k].indexOf(s) >= 0) { p[k] = p[k].filter((x) => x !== s); s._of = [p, k, p.it]; return; } { const i = places.extra.indexOf(s); if (i >= 0) { places.extra.splice(i, 1); s._of = 'x'; } } return; }
+    const of = s._of; if (!of) return; s._of = null; if (of === 'x') { if (s.live !== false && places.extra.indexOf(s) < 0) places.extra.push(s); return; } const [p, k, it] = of; if ((k === 'seatsOut' || p.it === it) && p[k].indexOf(s) < 0) p[k].push(s); };
   const seatL = (s) => { const q = toL(_a.set(s.x, s.y, s.z)), f = toL(_a.set(s.x + Math.sin(s.th), s.y, s.z + Math.cos(s.th))); return { s, x: q[0], y: q[1], z: q[2], th: Math.atan2(f[0] - q[0], f[2] - q[2]) }; };
   /* walk to this seat, turn, sit. Resolves '' once seated, or the plain reason why not */
   async function sitOn(s) { const c = seatL(s); if (Math.abs(c.y - P.pos.y) > 0.9) return 'That seat is on another floor.';
@@ -330,6 +330,10 @@ export function embody(o) {
     begin(first) { urgent = true; sessionOn = true; failed = false; said = false; spoke = false; idleN = 0; idleT = 45 + Math.random() * 25; wasHere = true; goneT = 0; ev.length = 0; if (first) ev.push(first); },
     end() { if (!sessionOn) return; sessionOn = false; const l = bar.lines.filter((x) => x.me || x.name.toLowerCase() === o.show.toLowerCase()).slice(-6).map((x) => (x.me ? 'Visitor: ' : 'You: ') + x.text).join(' | '); if (l && said) REMEMBER.set(o.id, l.slice(0, 700)); if (m) m.forget(); ev.length = 0; },
     goHome, giveWay, stop() { stop(); if (mode !== 'sit') mode = 'stay'; },
+    /* walked to a place they know with the visitor in tow, with no thought spent (the walk round the building): true if there is a way */
+    /* sent to a seat somebody else chose for them (a meeting called to a table): '' once on the way, or the plain reason not */
+    sitAt(s) { if (!acts.sit || P.seated) return Promise.resolve('cannot sit'); return sitOn(s); },
+    lead(key) { if (P.seated || inLift || liftJob || !spots[key]) return false; stop(); return goTo(key, true); }, get inLift() { return !!(inLift || liftJob || aboard); },
     /* of their own accord, with no thought spent: go with the visitor; take the seat nearest them; get up */
     follow() { if (P.seated) { standUp().then(() => { if (alive) api.follow(); }); return; } if (mode !== 'follow') { stop(); mode = 'follow'; trail = [[pl.x, pl.y, pl.z]]; } },
     sit() { if (!acts.sit || P.seated || mode === 'sit') return; sitDown().catch(() => {}); }, get awake() { return sessionOn && brain.on && !brain.badKey && !failed; }, around, stand() { return standUp(); },
@@ -369,7 +373,11 @@ export function embody(o) {
       if (mode === 'follow' && on && !liftJob && player.mode !== 'lift') {
         /* out of sight and no footsteps to go by (they went on ahead, or he came by the next lift): a way to them is found */
         if (!P._path && !trail.length || (!P._path && trail.length < 2 && d > 2.6 && t > catchT)) { catchT = t + 2; if (d > 2.6 || !sf) { const w = find(P.pos.x, P.pos.y, P.pos.z, pl.x, pl.y, pl.z, 9000); if (w && w.length > 1) { w.pop(); for (const q of w) pushOwn(q); P._path = w.map((q) => new V(q[0], q[1], q[2])); P._speed = 2.0; P._keep = false; } else if (!w) { catchT = t + 6; if (Math.abs(pl.y - P.pos.y) > 1.2) { const L = myLift(); if (L && lifts.riding !== L) chase(L).catch((e) => console.error(e)); } } } trail = [[pl.x, pl.y, pl.z]]; }
-        const l = trail[trail.length - 1]; if (!l || Math.hypot(l[0] - pl.x, l[2] - pl.z) > 0.4 || Math.abs(l[1] - pl.y) > 0.3) { trail.push([pl.x, pl.y, pl.z]); }
+        const l = trail[trail.length - 1]; if (!l || Math.hypot((l.px != null ? l.px : l[0]) - pl.x, (l.pz != null ? l.pz : l[2]) - pl.z) > 0.4 || Math.abs(l[1] - pl.y) > 0.3) { let q = [pl.x, pl.y, pl.z];
+          /* out of doors with room to spare they walk at his side, not on his heels: each footstep is set a pace ahead and to the side they are already on */
+          if (o.beside && player.v > 0.5 && o.beside()) { const hx = Math.sin(player.th || 0), hz = Math.cos(player.th || 0), rx = P.pos.x - pl.x, rz = P.pos.z - pl.z, s0 = rx * hz - rz * hx >= 0 ? 1 : -1;
+            for (const sd of [s0, -s0]) { const x = pl.x + hz * sd * 0.85 + hx * 1.3, z = pl.z - hx * sd * 0.85 + hz * 1.3; if (o.beside(x, z) && lineFree(pl.x, pl.z, x, z, pl.y)) { q = [x, pl.y, z]; q.px = pl.x; q.pz = pl.z; break; } } }
+          trail.push(q); }
         /* hand over each footstep once the visitor is more than an arm's length past it */
         while (trail.length && (Math.hypot(trail[0][0] - pl.x, trail[0][2] - pl.z) > 1.35 || Math.abs(trail[0][1] - pl.y) > 0.8 || trail.length > 4)) { const p = trail.shift(); if (!P._path) { P._path = []; P._speed = P.pace; P._keep = false; if (P._res) { const r = P._res; P._res = null; r[1](new Error('x')); } } P._path.push(new V(p[0], p[1], p[2])); pushOwn(p); }
         if (P._path) { let left = 0, q = P.pos; for (const p of P._path) { left += Math.hypot(p.x - q.x, p.z - q.z); q = p; } P._speed = Math.max(P.pace * 0.9, Math.min(2.5, Math.max(player.v, left > 3 ? 2.2 : 0) + (left > 2 ? 0.5 : 0.1))); if (P._path.length > 80) { /* left far behind: the middle of the way is let go of */ P._path.splice(0, P._path.length - 80); } }
