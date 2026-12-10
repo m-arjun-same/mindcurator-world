@@ -66,13 +66,13 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
   function letGo() { spotOff(true); const g = gym(); if (me && me.kind === 'mill') { me.m.want = 0; me.m.user = null; } if (me && me.kind === 'lift' && g) { for (const d of g.pairs[0]) d.home(); g.pairs[0].busy = null; } me = null; foot.pin = null; }
 
   /* ---------------- the man who keeps the gym: he spots whoever asks him ---------------- */
-  const TR = { name: 'Arjun', model: 'office-staff-man-30', height: 1.78, age: 29 }, POST = [5.9, -1.2], NUM = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+  const TR = { name: 'Arjun', model: 'street-man-33', height: 1.78, age: 29 }, POST = [5.9, -1.2], NUM = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
   let tr = null, trBusy = false, trM = null;
   const trOpen = () => { const h = day && day.hour != null ? day.hour : 12; return h >= 6 && h < 21.5; };
   const trSay = async (text) => { const P = tr && tr.P; if (!P) return; bar.line(TR.name, text); P.loop = 'talk'; try { await aloud(TR.name, text, false); } finally { if (tr && tr.P === P && P.loop === 'talk') P.loop = 'idle'; } };
   function onRep(n) { if (!tr || tr.st !== 'spot') return; if (n % 8 === 0) trSay('That is ' + n + ', sir. Strong. Rest when you like.'); else caption(TR.name, NUM[(n - 1) % 12] + '.', 1.5); }
   function spotOn() { const L = me, P = tr && tr.P; if (!P || !L || L.kind !== 'lift') return false; L.spot = true; L.press = true; L.lifting = false; L.reps = 0; tr.st = 'come';
-    run(async () => { P.halt(); P.look = null; trSay('Of course, sir. I am right behind you.'); await P.go([[GYM.lift[0][0] + 0.95, y0, GYM.lift[0][1] + 1.0], [GYM.lift[0][0], y0, GYM.lift[0][1] + 0.64]], 1.1); await P.turn(PI); if (tr && tr.P === P && me && me.spot) tr.st = 'spot'; }); return true; }
+    run(async () => { P.halt(); P.look = null; trSay('Of course, sir. I am right behind you.'); await P.go([[GYM.lift[0][0] + 0.95, y0, GYM.lift[0][1] + 1.0], [GYM.lift[0][0], y0, GYM.lift[0][1] + 0.58]], 1.1); await P.turn(PI); if (tr && tr.P === P && me && me.spot) tr.st = 'spot'; }); return true; }
   function spotOff(quiet) { if (me && me.kind === 'lift') { me.spot = false; me.press = false; me.lifting = false; } const P = tr && tr.P; if (!P || tr.st === 'post' || tr.st === 'back') return; tr.st = 'back';
     run(async () => { P.halt(); P.drop('R'); P.drop('L'); P.hand.R.rate = P.hand.L.rate = 0; if (!quiet) trSay('Good work, sir.'); await P.go([[POST[0], y0, POST[1]]], 1.0); await P.turn(-PI / 2); if (tr && tr.P === P) tr.st = 'post'; }); }
   const trHear = { name: TR.name, hear: (text) => { const P = tr && tr.P; if (trBusy || !P) return; trBusy = true; trM = trM || mind({ body: { model: TR.model, woman: false, height: TR.height, age: TR.age }, name: TR.name, age: TR.age, job: 'you look after the gym on the roof of the Residences: you keep it in order, and you spot people when they lift', place: 'the gym on the roof of the Residences', nature: 'Fit, patient, encouraging without shouting.',
@@ -81,10 +81,15 @@ export function gymLife({ host, G, place, people, player, life, day, foot, cardO
     if (tr.st === 'post') P.look = eye; caption(TR.name, '\u2026', 8);
     trM.think({ time: day ? day.time : '', you_are: tr.st === 'spot' ? 'standing right behind him, spotting him' : 'standing in the gym, keeping an eye on things', he_is: me && me.kind === 'lift' ? 'holding a pair of dumbbells in front of the mirror' : me && me.kind === 'mill' ? 'on a treadmill' : 'standing in the gym, his hands empty', happening: 'He says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive() || !tr || tr.P !== P) return; if (!d) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; }
       if (d.action === 'spot_him' && me && me.kind === 'lift' && me.st === 'hold' && !me.spot) spotOn(); else if (d.action === 'stand_back' && me && me.spot) spotOff(true); if (d.say) return trSay(d.say); }).catch(() => {}).then(() => { trBusy = false; if (tr && tr.P === P && tr.st === 'post') P.look = null; }); } };
-  function trUpdate(up, g) { if (up && g && trOpen() && !tr) { const t0 = tr = { P: null, st: 'post' }; people.spawn({ model: TR.model, host: G, height: TR.height, tint: new THREE.Color(0x7f8a99) }).then((P) => { if (!alive() || tr !== t0) { P.dispose(); return; } t0.P = P; P.place(POST[0], y0, POST[1], -PI / 2); }).catch(() => { if (tr === t0) tr = null; }); }
+  /* what a trainer wears, painted over the street clothes this body came in: a blue track top where the jacket was, a plain pale
+     tee where the striped shirt was, dark track trousers with a pale stripe down the side where the jeans were */
+  /* a track suit on the same body: the whole outfit taken to one deep blue, its folds and seams kept (the lights and darks of the cloth), so he no longer stands in the gym in a jacket */
+  function kit(d) { for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, k = 0.35 + l * 1.5; d[i] = Math.min(255, 30 * k); d[i + 1] = Math.min(255, 66 * k); d[i + 2] = Math.min(255, 112 * k); } }
+  function trUpdate(up, g) { if (up && g && trOpen() && !tr) { const t0 = tr = { P: null, st: 'post' }; people.spawn({ model: TR.model, host: G, height: TR.height, dress: kit, dressMat: { roughness: 0.62 } }).then((P) => { if (!alive() || tr !== t0) { P.dispose(); return; } t0.P = P; P.place(POST[0], y0, POST[1], -PI / 2); }).catch(() => { if (tr === t0) tr = null; }); }
     else if (tr && (!up || !trOpen()) && !(me && me.spot)) { if (tr.P) tr.P.dispose(); tr = null; } }
   function trTick(dt) { const P = tr && tr.P; if (!P) return;
-    if (tr.st === 'spot' && me && me.spot) { const c = me.c || 0; P.hand.R.rate = P.hand.L.rate = 14; P.carry('R', 0.31 - 0.1 * c, 1.27 + 0.47 * c, 0.5); P.carry('L', -0.31 + 0.1 * c, 1.27 + 0.47 * c, 0.5); }
+    if (tr.st === 'spot' && me && me.spot) { const c = me.c || 0; P.hand.R.rate = P.hand.L.rate = 14; if (player.rig) { for (const side of ['R', 'L']) { player.rig[side][1].getWorldPosition(_a); _a.y -= 0.05; G.worldToLocal(_a); P.reach(side, _a.x, _a.y, _a.z); } }   /* a hand cupped under each of his elbows, following them up and down */
+      else { P.carry('R', 0.31 - 0.1 * c, 1.27 + 0.47 * c, 0.5); P.carry('L', -0.31 + 0.1 * c, 1.27 + 0.47 * c, 0.5); } }
     else if (tr.st === 'spot') spotOff(true);
     P.tick(dt); tags.body(TR.name, P, G, { role: 'Trainer', who: trHear, where: 'in the gym on the roof of the Residences' });
     if (brain.on && inGym()) { const d = Math.hypot(P.pos.x - pl.x, P.pos.z - pl.z); if (d < 3.4) { world(P.pos.x, y0, P.pos.z); bar.offer(trHear, d, _w.x, _w.z); } } }
