@@ -46,11 +46,17 @@ export function buildStreet(env, M) {
   }
   /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and
      its lane a lawn with a stone edge and a few trees. Thin, flat, a handful of boxes per stop. ---------- */
-  { const K = kit(Object.assign({}, M, { lawn: lawnMat(env), line: new THREE.MeshStandardMaterial({ color: 0xb2b3ae, roughness: 0.7 }) })), R = rnd(909), lowTier = env.q && env.q.tier === 0;
+  { const LM = Object.assign({}, M, { lawn: lawnMat(env), tuft: tuftMat(env), edging: new THREE.MeshStandardMaterial({ color: 0x3b3229, roughness: 1, metalness: 0, envMapIntensity: 0.3 }), line: new THREE.MeshStandardMaterial({ color: 0xb2b3ae, roughness: 0.7 }) });
+    const K = kit(LM), R = rnd(909), lowTier = env.q && env.q.tier === 0;
+    /* a lawn does not end in a ruled line: the turf stops a hand's width short of its kerb, a strip of bare soil shows there, and
+       tufts of longer grass the mower missed lean out over it */
+    let lawnN = 0; const lawnBox = (KK, w, h, d, x, yc, z, far) => { const e = 0.11; KK.box('edging', w, Math.max(0.012, h - 0.024), d, x, yc - 0.012, z); KK.box('lawn', w - 2 * e, h, d - 2 * e, x, yc, z);
+      if (!(far && lowTier)) KK.add('tuft', tufts(x, yc + h / 2, z, w - 2 * e, d - 2 * e, ++lawnN * 37, far ? 0.8 : 0.45)); };
+    const noCast = (out) => { for (const m of out) if (m.userData.k === 'tuft') m.castShadow = false; };
     const L0 = 54, L1 = 65, PK = 59, y = Y + 0.012;
     const foot = (x, z, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
     /* a box given in a street's own terms: along it from a0 to a1, across it from c0 to c1 */
-    const strip = (f, k, a0, a1, c0, c1, h, yy) => { const p = f((a0 + a1) / 2, (c0 + c1) / 2), al = Math.abs(a1 - a0), ac = Math.abs(c1 - c0); K.box(k, p[2] ? ac : al, h, p[2] ? al : ac, p[0], yy + h / 2, p[1]); };
+    const strip = (f, k, a0, a1, c0, c1, h, yy) => { const p = f((a0 + a1) / 2, (c0 + c1) / 2), al = Math.abs(a1 - a0), ac = Math.abs(c1 - c0); if (k === 'lawn') lawnBox(K, p[2] ? ac : al, h, p[2] ? al : ac, p[0], yy + h / 2, p[1]); else K.box(k, p[2] ? ac : al, h, p[2] ? al : ac, p[0], yy + h / 2, p[1]); };
     for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) {
       const c = (v) => sd * v; let a = L0;
       while (a < 334) { const b = Math.min(334, a + 14), pm = f((a + b) / 2, c((L0 + L1) / 2));
@@ -66,7 +72,7 @@ export function buildStreet(env, M) {
       for (let i = 0; i < 400 && parks.length < (lowTier ? 16 : 34); i++) { const x = (Q() * 2 - 1) * 380, z = (Q() * 2 - 1) * 380, w = 22 + Q() * 22, d = 22 + Q() * 22;
         if (Math.abs(x) - w / 2 < 74 || Math.abs(z) - d / 2 < 74) continue;
         if (cityLots.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 9 && Math.abs(k.z - z) < (k.d + d) / 2 + 9) || parks.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 8 && Math.abs(k.z - z) < (k.d + d) / 2 + 8)) continue;
-        parks.push({ x, z, w, d }); K.box('granite', w + 0.5, 0.14, d + 0.5, x, yy + 0.07, z); K.box('paving', w, 0.16, d, x, yy + 0.08, z); K.box('lawn', w - 4, 0.19, d - 4, x, yy + 0.095, z);
+        parks.push({ x, z, w, d }); K.box('granite', w + 0.5, 0.14, d + 0.5, x, yy + 0.07, z); K.box('paving', w, 0.16, d, x, yy + 0.08, z); lawnBox(K, w - 4, 0.19, d - 4, x, yy + 0.095, z, 1);
         if (!lowTier && Math.hypot(x, z) < 240) for (let j = 0; j < 2; j++) { const tx = x + (Q() - 0.5) * (w - 9), tz = z + (Q() - 0.5) * (d - 9); tree(treeKit(tx, tz), tx, yy + 0.19, tz, 7 + Q() * 4, Math.round(Q() * 9999), 1); solids.circle(tx, tz, 0.22); } } }
     /* along the streets, wherever neither a block nor a landmark stands, the open paving becomes a small park: a kerbed lawn
        with a stone path across it and trees, so no stop looks out over an empty square */
@@ -81,24 +87,45 @@ export function buildStreet(env, M) {
           const n = Math.round((a1 - a0) * (lowTier ? 0.06 : 0.14)); for (let i = 0; i < n; i++) { const ta = a0 + 2 + Q() * (a1 - a0 - 4); let tc = C0 + 2 + Q() * (C1 - C0 - 4); if (Math.abs(tc - cm) < 2.6) tc = cm + 3; if (a1 - a0 > 26 && Math.abs(ta - (a0 + a1) / 2) < 2.6) continue; const p = f(ta, sd * tc); tree(treeKit(p[0], p[1]), p[0], yy + 0.14, p[1], 6.5 + Q() * 4.5, Math.round(Q() * 9999), tc > 24 || lowTier ? 1 : 0); solids.circle(p[0], p[1], 0.22); } } } }
     /* either side of the Studio's approach, between the roundabout and its terrace: two lawns with trees */
     { const Q = rnd(8181); for (const sx of [-1, 1]) { const x0 = 12, x1 = 46, z0 = -50, z1 = -31, cx = sx * (x0 + x1) / 2, cz = (z0 + z1) / 2;
-        K.box('granite', x1 - x0 + 0.4, 0.11, z1 - z0 + 0.4, cx, Y + 0.055, cz); K.box('lawn', x1 - x0, 0.14, z1 - z0, cx, Y + 0.07, cz); K.box('paving', x1 - x0 + 0.4, 0.155, 2.2, cx, Y + 0.0775, cz + 4);
+        K.box('granite', x1 - x0 + 0.4, 0.11, z1 - z0 + 0.4, cx, Y + 0.055, cz); lawnBox(K, x1 - x0, 0.14, z1 - z0, cx, Y + 0.07, cz); K.box('paving', x1 - x0 + 0.4, 0.155, 2.2, cx, Y + 0.0775, cz + 4);
         for (let i = 0; i < (lowTier ? 3 : 6); i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; tree(treeKit(tx, tz), tx, Y + 0.14, tz, 7 + Q() * 4, Math.round(Q() * 9999), lowTier ? 1 : 0); solids.circle(tx, tz, 0.22); } } }
-    K.done(root); for (const t of TK.values()) t.done(root);
-    for (const s of S.STOPS) { if (!s.fore || s.gate) continue; const K2 = kit(K.M || Object.assign({}, M, { lawn: lawnMat(env) })), w = s.w, d = s.d, zb = -d / 2 - 0.8, zl = -(L0 - 0.3 - (S.A + 5 + d / 2)) + 0.8;
+    noCast(K.done(root)); for (const t of TK.values()) t.done(root);
+    for (const s of S.STOPS) { if (!s.fore || s.gate) continue; const K2 = kit(LM), w = s.w, d = s.d, zb = -d / 2 - 0.8, zl = -(L0 - 0.3 - (S.A + 5 + d / 2)) + 0.8;
       if (zb - zl < 3) continue; const x0 = -w / 2 - 4.5, x1 = w / 2 + 4.5, zc = (zb + zl) / 2, dz = zb - zl;
-      K2.box('lawn', x1 - x0, 0.05, dz, 0, 0.025, zc);
+      lawnBox(K2, x1 - x0, 0.05, dz, 0, 0.025, zc);
       for (const [bw, bd, bx, bz] of [[x1 - x0 + 0.3, 0.15, 0, zb + 0.075], [x1 - x0 + 0.3, 0.15, 0, zl - 0.075], [0.15, dz, x0 - 0.075, zc], [0.15, dz, x1 + 0.075, zc]]) K2.box('granite', bw, 0.12, bd, bx, 0.06, bz);
       const n = lowTier ? 2 : Math.max(3, Math.round((x1 - x0) / 9));
       for (let i = 0; i < n; i++) { const x = x0 + 2 + (i + 0.5 + (R() - 0.5) * 0.5) * (x1 - x0 - 4) / n, z = zl + 1.6 + R() * Math.max(0.1, dz - 3.2); tree(K2, x, 0.04, z, 6.5 + R() * 4, Math.round(R() * 9999), 1);
         const wx = s.lm.x + Math.cos(s.lm.rot) * x + Math.sin(s.lm.rot) * z, wz = s.lm.z - Math.sin(s.lm.rot) * x + Math.cos(s.lm.rot) * z; solids.circle(wx, wz, 0.22); }
       if (env.q && env.q.tier === 2) shrubs(K2, x0 + 0.6, zb - 1.4, x1 - 0.6, zb - 0.3, 0.04, Math.round(R() * 99) + 11, 0.8);
-      K2.done(s.fore); }
+      noCast(K2.done(s.fore)); }
   }
   return root;
 }
 
 /* grass: a scan of real turf (Poly Haven "Leafy Grass", its fallen leaves recoloured to thatch), 2.2 m to a tile, with the
    slow light and dark patches every scanned surface gets, so a lawn is not one even carpet. Fetched after the start. */
+/* the fringe of a lawn: upright cards of long grass blades, cut out, set along its four edges and leaning outward */
+let _tuft = null;
+function tuftMat(env) { if (_tuft) return _tuft;
+  const W = 256, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(41);
+  for (let i = 0; i < 170; i++) { const x = R() * W, h = H * (0.3 + R() * R() * 0.68), lean = (R() - 0.5) * 16, w = 2.2 + R() * 2.6; g.fillStyle = 'hsl(' + (76 + R() * 22) + ',' + (34 + R() * 14) + '%,' + (22 + R() * 14) + '%)';
+    for (const dx of [0, W, -W]) { g.beginPath(); g.moveTo(x + dx - w / 2, H); g.quadraticCurveTo(x + dx - w * 0.2 + lean * 0.35, H - h * 0.6, x + dx + lean, H - h); g.quadraticCurveTo(x + dx + w * 0.3 + lean * 0.35, H - h * 0.6, x + dx + w / 2, H); g.fill(); } }
+  const im = g.getImageData(0, 0, W, H), px = im.data; for (let i = 0; i < px.length; i += 4) if (px[i + 3] < 10) { px[i] = 74; px[i + 1] = 98; px[i + 2] = 44; }
+  const t = new THREE.DataTexture(new Uint8Array(px.buffer), W, H, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = env.aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  _tuft = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.3 });
+  /* lit like the turf it stands in (its normals point up) on both faces */
+  _tuft.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n\tnormal *= faceDirection;\n#endif'); };
+  return _tuft; }
+function tufts(cx, y, cz, w, d, seed, gap) {
+  const R = rnd(seed), pos = [], nor = [], uv = [];
+  for (const [ox, oz, dx, dz, len] of [[-w / 2, -d / 2, 1, 0, w], [w / 2, -d / 2, 0, 1, d], [w / 2, d / 2, -1, 0, w], [-w / 2, d / 2, 0, -1, d]]) {
+    const nx = dz, nz = -dx;   /* outward */
+    for (let t = R() * gap; t < len; t += gap * (0.6 + R() * 0.8)) { const cw = 0.26 + R() * 0.3, h = 0.07 + R() * 0.1, inn = -0.01 - R() * 0.05, out = 0.02 + R() * 0.07, yaw = (R() - 0.5) * 0.7, u0 = R(), u1 = u0 + cw / 0.9;
+      const ax = dx * Math.cos(yaw) + nx * Math.sin(yaw), az = dz * Math.cos(yaw) + nz * Math.sin(yaw), bx = cx + ox + dx * t + nx * inn, bz = cz + oz + dz * t + nz * inn;
+      const P = [[bx - ax * cw / 2, y - 0.01, bz - az * cw / 2, u0, 1], [bx + ax * cw / 2, y - 0.01, bz + az * cw / 2, u1, 1], [bx + ax * cw / 2 + nx * out, y + h, bz + az * cw / 2 + nz * out, u1, 0], [bx - ax * cw / 2 + nx * out, y + h, bz - az * cw / 2 + nz * out, u0, 0]];
+      for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(P[i][0], P[i][1], P[i][2]); nor.push(0, 1, 0); uv.push(P[i][3], P[i][4]); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
 let _lawn = null;
 function lawnMat(env) { if (_lawn) return _lawn;
   _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0xb2cb94, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }));
