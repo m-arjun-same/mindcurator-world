@@ -168,10 +168,24 @@ export async function createEnv(canvas, q, manager) {
   /* a photo-scanned surface: colour, normal and the packed occlusion/roughness/metal map. size = metres one tile covers */
   function pbr(name, size, o) {
     const arm = tex(name + '_arm.jpg', false, size);
-    return new THREE.MeshStandardMaterial(Object.assign({
+    return weather(new THREE.MeshStandardMaterial(Object.assign({
       map: tex(name + '_diff.jpg', true, size), normalMap: tex(name + '_nor.jpg', false, size),
       aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1
-    }, o || {}));
+    }, o || {})));
+  }
+  /* a scanned tile laid over a whole street or wall repeats, and nothing built is one even tone. Every scanned surface is given what
+     weather gives it: slow patches a little lighter and darker, a little duller and shinier, metres across and placed by where it
+     stands in the world (so the repeat of the tile no longer shows), and a band of dirt where a wall meets the ground. */
+  function weather(m) {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMcwW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n\t{ vec4 mcwP = vec4( transformed, 1.0 );\n#ifdef USE_BATCHING\n\tmcwP = batchingMatrix * mcwP;\n#endif\n#ifdef USE_INSTANCING\n\tmcwP = instanceMatrix * mcwP;\n#endif\n\tvMcwW = ( modelMatrix * mcwP ).xyz; }');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMcwW;\nfloat mcwN = 0.5, mcwG = 0.0;\nfloat mcwH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }\nfloat mcwV( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mcwH( i ), mcwH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( mcwH( i + vec2( 0.0, 1.0 ) ), mcwH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n\t{ vec2 mp = vMcwW.xz + vMcwW.y * vec2( 0.37, 0.61 ); mcwN = mcwV( mp * 0.16 ) * 0.5 + mcwV( mp * 0.047 + 7.3 ) * 0.35 + mcwV( mp * 0.61 + 3.1 ) * 0.15;\n\tvec3 gn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float wallness = 1.0 - smoothstep( 0.3, 0.7, abs( gn.y ) );\n\tmcwG = ( 1.0 - smoothstep( 0.12, 0.42 + 0.5 * mcwV( vMcwW.xz * 0.8 + vMcwW.y * 0.5 ), vMcwW.y ) ) * wallness;\n\tdiffuseColor.rgb *= ( 0.89 + 0.22 * mcwN ) * ( 1.0 - 0.24 * mcwG ); }')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor + ( mcwN - 0.5 ) * 0.14 + mcwG * 0.12, 0.04, 1.0 );');
+    };
+    m.customProgramCacheKey = () => 'mcw-weather';
+    return m;
   }
   function canvasTex(cv, srgb, rx, ry) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
