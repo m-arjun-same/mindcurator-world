@@ -60,6 +60,9 @@ export async function buildStudio(env, manager, mats) {
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
   const black = env.pbr('metal_plate_02', 5, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 5) }); black.color.set(0x6f7178);
+  /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
+     so the big planes catch the sky unevenly instead of standing as one flat black shape */
+  env.panelize(black, 2.4, 1.2, { tone: 0.3, sheen: 0.34 });
 
   /* ---- plinth with three long steps ---- */
   const PL = 0.6, plinth = [];

@@ -26,16 +26,22 @@ export function buildStreet(env, M) {
     /* bollards along the kerb, left open where the bay is */
     for (let x = -w / 2 - 4; x <= w / 2 + 4.01; x += 2.4) if (Math.abs(x) > 5.2) bollard(K, x, 0, zk - 0.7, 0.85);
     /* planted beds down both sides of the plot */
-    for (const sx of [-1, 1]) { const x = sx * (w / 2 + 2.2); K.box('dark', 1.7, 0.4, d - 1, x, 0.2, 0); K.box('soil', 1.5, 0.03, d - 1.2, x, 0.405, 0); shrubs(K, x - 0.7, -d / 2 + 0.6, x + 0.7, d / 2 - 0.6, 0.4, Math.round(R() * 99) + 3, 0.7); }
+    for (const sx of [-1, 1]) { const x = sx * (w / 2 + 2.2); K.rbox('planter', 1.7, 0.4, d - 1, x, 0.2, 0, 0.035); K.box('soil', 1.5, 0.03, d - 1.2, x, 0.405, 0); shrubs(K, x - 0.7, -d / 2 + 0.6, x + 0.7, d / 2 - 0.6, 0.4, Math.round(R() * 99) + 3, 0.7); }
     K.done(G);
   }
   /* street trees along both pavements, between the lamps, wherever no landmark fronts the street */
-  { const K = kit(M), R = rnd(77), busy = (x, z) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 9, ed = (sw ? t.w : t.d) / 2 + 9; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
+  { const K = kit(M), R = rnd(77), busyF = (x, z) => S.ALL.some(t => { if (!t.lm || t.gate) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + (sw ? 5.2 : 5), ed = (sw ? t.w : t.d) / 2 + (sw ? 5 : 5.2); return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; }), busy = (x, z) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 9, ed = (sw ? t.w : t.d) / 2 + 9; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
     const lowTier = env.q && env.q.tier === 0, gap = lowTier ? 34 : 17;
     for (let a = S.R_OUT + 16 + 8.5; a < 330; a += gap) for (const sd of [-1, 1]) for (const f of [(a, c) => [c, a], (a, c) => [a, c], (a, c) => [-a, c]]) {
       const p = f(a, sd * (S.A + 2.4)); if (busy(p[0], p[1])) continue;
       K.box('soil', 1.5, 0.04, 1.5, p[0], Y + 0.005, p[1]); for (const [bw, bd, bx, bz] of [[1.8, 0.14, 0, 0.82], [1.8, 0.14, 0, -0.82], [0.14, 1.5, 0.82, 0], [0.14, 1.5, -0.82, 0]]) K.box('granite', bw, 0.1, bd, p[0] + bx, Y + 0.05, p[1] + bz);
       tree(treeKit(p[0], p[1]), p[0], Y, p[1], 6 + R() * 3, Math.round(R() * 9999)); solids.circle(p[0], p[1], 0.2); }
+    /* the strip of pavement next to the kerb, where the lamps and the trees stand, is laid in stone slabs with a granite band
+       between it and the footway, as in front of every landmark: the open pavement is no longer one even field of pavers */
+    for (const sd of [-1, 1]) for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) { let a = S.R_OUT + 12;
+      while (a < 332) { const b = Math.min(332, a + 6), pm = f((a + b) / 2, sd * (S.A + 2)); if (!busyF(pm[0], pm[1])) { const al = b - a;
+          const p1 = f((a + b) / 2, sd * (S.A + 1.95)), p2 = f((a + b) / 2, sd * (S.A + 3.8)); K.box('paving', p1[2] ? 3.3 : al, 0.022, p1[2] ? al : 3.3, p1[0], Y + 0.011, p1[1]); K.box('granite', p2[2] ? 0.4 : al, 0.026, p2[2] ? al : 0.4, p2[0], Y + 0.013, p2[1]); }
+        a = b; } }
     K.done(root);
   }
   /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and
@@ -91,12 +97,8 @@ export function buildStreet(env, M) {
   return root;
 }
 
-/* mown grass, made here: fine blades and mowing stripes; one tile = 6 m */
+/* grass: a scan of real turf (Poly Haven "Leafy Grass", its fallen leaves recoloured to thatch), 2.2 m to a tile, with the
+   slow light and dark patches every scanned surface gets, so a lawn is not one even carpet. Fetched after the start. */
 let _lawn = null;
 function lawnMat(env) { if (_lawn) return _lawn;
-  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rnd(4242);
-  g.fillStyle = '#5c7a3a'; g.fillRect(0, 0, N, N);
-  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(120,150,70,0.16)' : 'rgba(40,62,24,0.14)'; g.fillRect(i * N / 8, 0, N / 8, N); }
-  for (let i = 0; i < 26000; i++) { const x = R() * N, y = R() * N, l = 2 + R() * 5, t = R(); g.strokeStyle = t < 0.4 ? 'rgba(150,176,88,0.35)' : t < 0.8 ? 'rgba(46,70,28,0.35)' : 'rgba(176,170,96,0.22)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 2.5, y - l); g.stroke(); }
-  for (let i = 0; i < 40; i++) { const x = R() * N, y = R() * N, r = 20 + R() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < 0.5 ? 'rgba(160,160,90,0.12)' : 'rgba(30,50,20,0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  _lawn = new THREE.MeshStandardMaterial({ map: env.canvasTex(c, true, 1 / 6), roughness: 0.96, metalness: 0, envMapIntensity: 0.25 }); return _lawn; }
+  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0xb2cb94, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 })); return _lawn; }

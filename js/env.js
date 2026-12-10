@@ -188,11 +188,23 @@ export async function createEnv(canvas, q, manager) {
     m.customProgramCacheKey = () => 'mcw-weather';
     return m;
   }
+  /* cladding is hung in panels: a fine open joint every w metres along a face and every h up it, and no two panels quite the same
+     tone or sheen. Drawn in the surface's own shader from where it stands in the world, on whichever plane the face lies nearest
+     (so it needs no UVs and follows any cut of a faceted body). m must be a weather()ed material. */
+  function panelize(m, w, h, o = {}) {
+    const base = m.onBeforeCompile, tone = (o.tone == null ? 0.16 : o.tone).toFixed(3), sheen = (o.sheen == null ? 0.2 : o.sheen).toFixed(3), jw = (o.joint || 0.012).toFixed(4);
+    m.onBeforeCompile = (sh, r) => { base(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('float mcwN = 0.5, mcwG = 0.0;', 'float mcwN = 0.5, mcwG = 0.0, mcwJ = 0.0, mcwP = 0.5;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor + ( mcwP - 0.5 ) * ' + sheen + ' + mcwJ * 0.5, 0.04, 1.0 );')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n\t{ vec3 pn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ), an = abs( pn ); vec2 pc = an.y > 0.75 ? vMcwW.xz : ( an.x > an.z ? vec2( vMcwW.z, vMcwW.y / max( 0.35, sqrt( 1.0 - pn.y * pn.y ) ) ) : vec2( vMcwW.x, vMcwW.y / max( 0.35, sqrt( 1.0 - pn.y * pn.y ) ) ) );\n\tvec2 pq = pc / vec2( ' + (w > 0 ? w : 1e4).toFixed(3) + ', ' + h.toFixed(3) + ' ); ' + (w > 0 ? 'pq.x += floor( pq.y ) * 0.5;' : '') + ' vec2 pf = abs( fract( pq ) - 0.5 ), pw = fwidth( pq ) * 0.75 + vec2( ' + jw + ' ) / vec2( ' + (w > 0 ? w : 1e4).toFixed(3) + ', ' + h.toFixed(3) + ' );\n\tvec2 pj = smoothstep( 0.5 - pw * 2.0, 0.5 - pw * 0.5, pf ); float fade = 1.0 / ( 1.0 + 60.0 * max( fwidth( pq.x ), fwidth( pq.y ) ) ); mcwJ = max( pj.x * ' + (w > 0 ? '1.0' : '0.0') + ', pj.y ) * fade;\n\tmcwP = mcwH( floor( pq ) + 17.0 ); diffuseColor.rgb *= ( 1.0 + ( mcwP - 0.5 ) * ' + tone + ' ) * ( 1.0 - 0.72 * mcwJ ); }'); };
+    m.customProgramCacheKey = () => 'mcw-panel-' + w + '-' + h + '-' + tone + '-' + sheen + '-' + jw;
+    return m;
+  }
   function canvasTex(cv, srgb, rx, ry) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, pending, canvasTex, aniso, q, HAZE };
+  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, weather, panelize, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

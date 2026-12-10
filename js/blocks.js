@@ -18,7 +18,20 @@ export let resLot = null, resLot2 = null;   /* the second: the nearest lot to th
 
 export function buildBlocks(env, g, mats, KERB) {
   const S = SITE;
-  const M = mats;
+  /* the glass of the blocks is not one even sheet: behind it tenants have drawn blinds to different heights, some floors are
+     tinted a little differently, some panes are darker where a room stands empty. One small picture per glass, eight panes by
+     eight storeys, which sets the tint of each pane and makes the blinds pale and matt behind the glass; the block's own copy of
+     the material, so the landmarks' glass stays as it is. */
+  const facade = (m, bay, fl, seed) => { const NP = 8, PW = 32, PH = 64, mk = () => { const c = document.createElement('canvas'); c.width = NP * PW; c.height = NP * PH; return c; }, ca = mk(), cm = mk(), ga = ca.getContext('2d'), gm = cm.getContext('2d'), Q = rnd(seed);
+    gm.fillStyle = '#fff'; gm.fillRect(0, 0, cm.width, cm.height);
+    for (let f = 0; f < NP; f++) { const fb = 0.04 + Math.pow(Q(), 2) * 0.5, ft = 214 + Math.round(Q() * 41), hue = Q();
+      for (let b = 0; b < NP; b++) { const x = b * PW, y = f * PH, t = Math.max(150, ft - Math.round(Q() * 26) - (Q() < 0.12 ? 46 : 0));
+        ga.fillStyle = 'rgb(' + Math.round(t * (hue < 0.3 ? 0.95 : 1)) + ',' + t + ',' + Math.round(t * (hue > 0.7 ? 0.94 : 1)) + ')'; ga.fillRect(x, y, PW, PH);
+        if (Q() < fb) { const h = Math.round(PH * (0.25 + Q() * 0.7)), w = 196 + Math.round(Q() * 40); ga.fillStyle = 'rgb(' + w + ',' + (w - 4) + ',' + (w - 14) + ')'; ga.fillRect(x + 1, y, PW - 2, h);
+          ga.fillStyle = 'rgba(70,66,58,0.28)'; for (let k = 3; k < h; k += 4) ga.fillRect(x + 1, y + k, PW - 2, 1); gm.fillStyle = '#000030'; gm.fillRect(x + 1, y, PW - 2, h); } } }
+    const k = m.clone(), ta = env.canvasTex(ca, true, 1 / (NP * bay), 1 / (NP * fl)), tm = env.canvasTex(cm, false, 1 / (NP * bay), 1 / (NP * fl));
+    k.map = ta; k.metalnessMap = tm; k.userData = Object.assign({}, m.userData); return k; };
+  const M = Object.assign({}, mats, { glassA: facade(mats.glassA, 1.5, 3.9, 11), glassB: facade(mats.glassB, 1.8, 3.6, 12), glassC: facade(mats.glassC, 1.35, 4.1, 13), glassD: facade(mats.glassD, 3, 3.6, 14) });
   const P = {}; let skip = false; const box = (k, w, h, d, x, y, z) => { if (skip) return; const b = boxM(w, h, d); b.translate(x, y, z); (P[k] || (P[k] = [])).push(b); };
   /* walk the outline of a w x d rectangle; cb(dx, dz, alongX) */
   const perim = (w, d, step, cb) => {
@@ -113,5 +126,5 @@ export function buildBlocks(env, g, mats, KERB) {
   skip = false; billboard();
 
   for (const k in P) { if (!P[k].length) continue; const m = new THREE.Mesh(merge(P[k]), M[k]); m.castShadow = k !== 'lobby'; m.receiveShadow = true; g.add(m); }
-  return M;
+  return mats;
 }

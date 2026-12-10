@@ -149,7 +149,7 @@ export default async function ({ env, M }, G) {
     const s = plaque(env, 'Understand', 2.0, 0.66, { bg: '#e2bf8c', fg: '#2a1d12', edge: 0x2a1d12, size: 0.5, glow: 0.12, rough: 0.7, metal: 0 }); s.position.set(bx, Y + 1.12, bz + 0.76 + 0.06); G.add(s); }
 
   /* ---- the ground around it ---- */
-  planter(K, -13.6, Y, 10.9, 4.2, 1.6, 0.5, 3, 'dark'); planter(K, 13.6, Y, 3.4, 5.6, 2.6, 0.75, 8, 'dark'); planter(K, 14.6, Y, 9.6, 3.2, 1.6, 0.5, 12, 'dark');
+  planter(K, -13.6, Y, 10.9, 4.2, 1.6, 0.5, 3, 'planter'); planter(K, 13.6, Y, 3.4, 5.6, 2.6, 0.75, 8, 'planter'); planter(K, 14.6, Y, 9.6, 3.2, 1.6, 0.5, 12, 'planter');
   bikeRack(K, -11.4, Y, 5.0, 5, 0); bench(K, 10.2, Y, 11.2, 2.2, 0, 'oak'); lamp(K, -15.6, Y, 6.4, 5.2, 0); tree(K, -14.8, Y, -9.5, 7.5, 4); tree(K, 15.2, Y, -8.5, 6.5, 9);
   K.box('granite', plot.w, 0.02, 0.5, 0, Y + 0.011, plot.d / 2 - 0.25);
   bench(K, -11.35, FL, -4.9, 2.2, Math.PI / 2, 'oak');

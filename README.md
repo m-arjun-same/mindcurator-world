@@ -60,6 +60,7 @@ Everything else in this repository is written for this project.
 | Rock Wall 08 | `assets/rock_wall_08_*.jpg` | https://polyhaven.com/a/rock_wall_08 | CC0 |
 | Stone Tile Wall | `assets/stone_tile_wall_*.jpg` | https://polyhaven.com/a/stone_tile_wall | CC0 |
 | Rectangular Paving | `assets/rectangular_paving_*.jpg` | https://polyhaven.com/a/rectangular_paving | CC0 |
+| Leafy Grass | `assets/leafy_grass_diff.jpg`, `assets/leafy_grass_nor.jpg` (the lawns; colour map recoloured: the fallen leaves in the scan turned to green thatch) | https://polyhaven.com/a/leafy_grass | CC0 |
 | The driver (rigged human with idle, walk, run, door and car clips) | `assets/char/driver.glb` | Ara 3D Gen character generator, https://ara3dgen.com (built on MakeHuman assets) | CC0 |
 | The people in the buildings and on the street (managers, office staff, cafe worker, street walkers; rigged humans, textures reduced to 1024 px WebP and meshes quantised for this project) | `assets/npc/*.glb` (except `motions.glb` and `motions-street.glb`) | Ara 3D Gen character generator, https://ara3dgen.com (built on MakeHuman assets) | CC0 |
 | Their shared motions (idle, walk, talk, wave, point, sit, carry, phone call) | `assets/npc/motions.glb`, `assets/npc/motions-street.glb` | Ara 3D Gen, retargeted from the CMU Graphics Lab Motion Capture Database | CC0 / CMU (see below) |
