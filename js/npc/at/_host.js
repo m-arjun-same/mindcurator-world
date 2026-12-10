@@ -75,12 +75,14 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   /* asked along, and gone further than the building reaches (or the visitor has got into the car): from here on he is the visitor's
      company (js/npc/company.js), in the world's own metres, and his post stands empty until he is back */
   const CID = ID + '.manager', hostYaw = (() => { host.updateWorldMatrix(true, false); return new THREE.Euler().setFromQuaternion(host.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; })(), postW = host.localToWorld(new V(POST[0], POST[1], POST[2]));
-  let wasOut = false;
-  function handOver() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z)), th = M.th + hostYaw; E.stop(); E.end(); awayT = 0;
+  let wasOut = false, outT = 0;
+  function handOver() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z)), th = M.th + hostYaw; E.stop(); E.end(); awayT = 0; outT = 0;
     life.company.take({ id: CID, name: NAME, woman: WOMAN, model: mc.model, height: mc.height || 1.76, card: CARD, at: { x: w.x, y: w.y, z: w.z, th }, back: () => postW, stay: 900 }); }
   function managerTick(dt) {
     if (E.minded) { const h = player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 48; awayT = inRoom() || (h && (E.mode === 'follow' || E.mode === 'lead' || E.inLift || (Math.abs(M.pos.y - pl.y) < 1.2 && dM() < 9))) ? 0 : awayT + dt;
-      if (E.mode === 'follow' && !h && !E.inLift) { handOver(); return; }
+      /* asked along, and he has walked out of the door with him following: from the street on he is his company (he need not be 48 m off first) */
+      outT = E.mode === 'follow' && player.on && !player.inside && !E.inLift && Math.abs(pl.y - fy) < 1.2 && !inRoom() ? outT + dt : 0;
+      if (E.mode === 'follow' && !E.inLift && (!h || outT > 1.5)) { handOver(); return; }
       if (E.failed || !brain.on || brain.badKey || awayT > 20) { after = (E.failed || !brain.on) && !brain.badKey;   /* (a refused key: he never got a word out, so the recorded welcome is still owed) */ E.end(); E.goHome(); } return; }
     if (scripted) return;
     if (after) { if (!inRoom()) after = false; return; }

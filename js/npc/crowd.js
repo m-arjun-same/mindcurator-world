@@ -20,7 +20,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Ma
 
 export function createCrowd(env, { life, people, player, solids, places, drive, foot, q }) {
   const N = q.tier === 0 ? 3 : q.tier === 1 ? 6 : 9, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;
-  const G = new THREE.Group(); G.userData.ghost = true; env.scene.add(G);
+  const G = new THREE.Group(); G.userData.ghost = true; env.scene.add(G); let resting = false;
   const cap = () => { const d = window.MCW && MCW.day; return d && d.night > 0.6 ? Math.ceil(N / 3) : N; };
   const list = [], lanes = [], benches = [], doors = []; let state = 0, clock = 0, t = 0, serial = 0;
   const _v = new THREE.Vector3();
@@ -197,7 +197,7 @@ export function createCrowd(env, { life, people, player, solids, places, drive, 
         Promise.all([people.loadMotions(), people.loadMore('motions-street')]).then(() => { lay(); for (let k = 0; k < N; k++) list.push({ k, P: null, idle: true }); state = 2; }).catch((e) => { console.error(e); state = 3; }); return; }
       if (state !== 2) return;
       /* a phone holds one room of people at a time: indoors on the low tier the street rests */
-      const rest = q.tier === 0 && foot.inside; G.visible = !rest; if (rest) return;
+      const rest = q.tier === 0 && foot.inside; if (rest !== resting) { resting = rest; /* (each of them is put out of sight, not the group they stand in: whoever has left the street as his company is in it too, and is beside him in that room) */ for (const W of list) { if (W.P) W.P.show(!rest); if (W.phone && rest) W.phone.visible = false; } } if (rest) return;
       clock -= dt; if (clock <= 0) { clock = 0.5; const px = player.w.x, pz = player.w.z;
         for (const W of list) { if (W.busy) continue;
           /* after dark the streets thin out: one in three stays */

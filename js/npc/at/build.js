@@ -189,14 +189,16 @@ export default async function ({ env, host, place, people, voice, food, player, 
     } finally { scripted = false; greeted = false; touring = false; tourAsk = false; }
   }
   /* which of the two he is, moment to moment */
-  const postW = host.localToWorld(new V(POST[0], POST[1], POST[2])); let wasOut = false;
-  function handOver() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z)); E.stop(); E.end(); awayT = 0;
+  const postW = host.localToWorld(new V(POST[0], POST[1], POST[2])); let wasOut = false, outT = 0;
+  function handOver() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z)); E.stop(); E.end(); awayT = 0; outT = 0;
     life.company.take({ id: 'build.manager', name: 'Vikram', model: WHO.manager, height: 1.78, card: CARD, at: { x: w.x, y: w.y, z: w.z, th: M.th + hostYaw }, back: () => postW, stay: 900 }); }
   function managerTick(dt) {
     { const o = life.company.has('build.manager'); if (o !== wasOut) { wasOut = o; M.show(!o); if (!o) { M.look = null; M.loop = 'idle'; M.place(POST[0], fy, POST[2], Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); after = true; } } if (o) return; }
     if (E.minded) {
       const h = (player.on && Math.hypot(pl.x - POST[0], pl.z - POST[2]) < 16) || false; awayT = h ? 0 : awayT + dt;
-      if (E.mode === 'follow' && (!player.on || Math.hypot(pl.x - POST[0], pl.z - POST[2]) > 34)) { handOver(); return; }
+      /* asked along, and he has walked out of the door with him following: from the street on he is his company */
+      outT = E.mode === 'follow' && player.on && !player.inside && Math.abs(pl.y - fy) < 1.2 && !inRoom() ? outT + dt : 0;
+      if (E.mode === 'follow' && (!player.on || outT > 1.5 || Math.hypot(pl.x - POST[0], pl.z - POST[2]) > 34)) { handOver(); return; }
       if (E.failed || !brain.on || brain.badKey || awayT > 20) { after = (E.failed || !brain.on) && !brain.badKey;   /* (a refused key: he never got a word out, so the recorded welcome is still owed) */ E.end(); E.goHome(); }
       return; }
     if (scripted) return;

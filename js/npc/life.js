@@ -110,7 +110,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     get company() { return company || (company = createCompany(env, { people, player, places: ctx.places, solids: ctx.solids, foot: ctx.foot, drive: ctx.drive, car: ctx.car, day: ctx.day, watch: () => api.watch })); },
     update(dt) {
       tags.step();
-      const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
+      const f = ctx.foot; player.on = f.active; player.mode = f.mode; player.seated = f.mode === 'sat'; player.inside = !!f.inside; player.v = f.active ? f.st.v : 0; player.th = f.st.th;
       if (f.active) player.w.set(f.st.x, f.st.y, f.st.z); else player.w.set(ctx.drive.st.x, 0, ctx.drive.st.z);
       if (f.who.real && prRoot !== f.who.group.children[0]) { prRoot = f.who.group.children[0]; pr = rigOf(prRoot); } player.rig = f.who.real ? pr : null;
       /* his empty hands hang eased, not flat and spread (a hand that holds something is shaped by what it holds) */
