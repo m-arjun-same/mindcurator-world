@@ -59,10 +59,18 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 5, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 5) }); black.color.set(0x6f7178); black.roughness = 0.68; black.envMapIntensity = 1.25;   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 5, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 5) }); black.color.set(0x74767d); black.roughness = 0.5; black.metalness = 0.5; black.envMapIntensity = 1.35;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
   env.panelize(black, 3.0, 1.5, { tone: 0.13, sheen: 0.3 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
+  /* (48th) no facet is ever pure black: each plane also carries the sky it is turned to, its own share by the way it faces, a little
+     different from its neighbour, and fading with the daylight. It is added on top of the panel's own tone, so the joints show in shade too. */
+  const skyK = { value: 1 };
+  { const base = black.onBeforeCompile, key = black.customProgramCacheKey();
+    black.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.uSkyK = skyK;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyK;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.30, 0.31, 0.34 ), vec3( 0.62, 0.72, 0.9 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.55 + 0.9 * fh ) * uSkyK; }'); };
+    black.customProgramCacheKey = () => key + '-sky'; }
 
   /* ---- plinth with three long steps ---- */
   const PL = 0.6, plinth = [];
@@ -102,7 +110,21 @@ export async function buildStudio(env, manager, mats) {
     quad(fr(-ex(WIN.y1), WIN.y1), fr(ex(WIN.y1), WIN.y1), F, E);
     quad(Bq, C, Gq, F); quad(C, D, H, Gq); quad(D, A, E, H); quad(E, F, Gq, H);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return planarUV(g, 1); })();
-  const cm = new THREE.Mesh(mergeGeometries(parts.map(crystal).concat([podium]), false), black); cm.castShadow = true; cm.receiveShadow = true; B.add(cm);
+  const solids = parts.map(crystal).concat([podium]);
+  const cm = new THREE.Mesh(mergeGeometries(solids, false), black); cm.castShadow = true; cm.receiveShadow = true; B.add(cm); cm.onBeforeRender = () => { skyK.value = Math.min(1.2, env.scene.environmentIntensity / 0.85); };
+  /* every fold between two facets carries a slim bright arris, as folded plate does: it catches the light, so the form reads as cut
+     planes with crisp edges even where both faces are in shade */
+  const trimM = new THREE.MeshStandardMaterial({ color: 0xa9adb5, metalness: 0.75, roughness: 0.3, envMapIntensity: 1.5 });
+  { const bars = [], a = V(), b = V(), c = V(), n = V(), e1 = V(), e2 = V();
+    for (const sg of solids) { const p = sg.attributes.position, E = new Map(), key = (v) => Math.round(v.x * 20) + ',' + Math.round(v.y * 20) + ',' + Math.round(v.z * 20);
+      for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
+        for (const [u, w] of [[a, b], [b, c], [c, a]]) { const ku = key(u), kw = key(w), k = ku < kw ? ku + '|' + kw : kw + '|' + ku; let r = E.get(k); if (!r) E.set(k, r = { u: u.clone(), w: w.clone(), ns: [] }); r.ns.push(n.clone()); } }
+      for (const r of E.values()) { if (r.ns.length !== 2 || r.ns[0].dot(r.ns[1]) > 0.985) continue; const len = r.u.distanceTo(r.w); if (len < 1.5 || (r.u.y < 0.05 && r.w.y < 0.05)) continue;
+        const q = new THREE.BoxGeometry(0.16, len, 0.16); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
+    /* a plinth trim where the black meets the granite, either side of the doorway and round the other three sides */
+    const foot = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), q = new THREE.BoxGeometry(len, 0.22, 0.14); q.rotateY(-Math.atan2(z1 - z0, x1 - x0)); q.translate((x0 + x1) / 2, 0.11, (z0 + z1) / 2); bars.push(q); };
+    foot(-24, 18.05, DX0 - 0.7, 18.05); foot(DX1 + 0.7, 18.05, 24, 18.05); foot(24.05, 18, 26.05, -17); foot(26, -17.05, -26, -17.05); foot(-26.05, -17, -24.05, 18);
+    const tm = new THREE.Mesh(mergeGeometries(bars, false), trimM); tm.castShadow = false; tm.userData.ghost = true; B.add(tm); }
 
   /* ---- glass core seen in the slot between the screen and the east blade ---- */
   {
@@ -118,6 +140,12 @@ export async function buildStudio(env, manager, mats) {
   const screenMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.8, roughness: 0.16, metalness: 0, envMapIntensity: 0.6 });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(21, 45, 1.4), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.3, metalness: 0.9 })); bezel.position.set(-4, 36, 10.7); bezel.castShadow = true; B.add(bezel);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(20, 44), screenMat); screen.position.set(-4, 36, 11.42); B.add(screen);
+  /* the screen sits in a deep frame: four black returns standing 0.9 m proud of the glass with a bright arris on their outer edge */
+  { const fr = [], ed = [], bx = (arr, w, h, d, x, y, z) => { const q = boxM(w, h, d); q.translate(x, y, z); arr.push(q); };
+    bx(fr, 0.55, 46.1, 1.6, -4 - 10.28, 36, 11.55); bx(fr, 0.55, 46.1, 1.6, -4 + 10.28, 36, 11.55); bx(fr, 21.1, 0.55, 1.6, -4, 36 + 22.78, 11.55); bx(fr, 21.1, 0.55, 1.6, -4, 36 - 22.78, 11.55);
+    bx(ed, 0.1, 46.3, 0.1, -4 - 10.56, 36, 12.36); bx(ed, 0.1, 46.3, 0.1, -4 + 10.56, 36, 12.36); bx(ed, 21.3, 0.1, 0.1, -4, 36 + 23.06, 12.36); bx(ed, 21.3, 0.1, 0.1, -4, 36 - 23.06, 12.36);
+    const fm = new THREE.Mesh(mergeGeometries(fr, false), new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.32, metalness: 0.85, envMapIntensity: 1.3 })); fm.castShadow = true; B.add(fm);
+    B.add(new THREE.Mesh(mergeGeometries(ed, false), trimM)); }
 
   /* the LED wall set in the screen face: a film of a live site, played only while someone is in front of it */
   { const led = ledScreen(env, { name: 'studio', w: 19.2, h: 10.8, src: 'assets/video/whisk-and-wren.mp4', range: 80, bezel: 0.22 }); led.position.set(-4, 21.5, 11.52); B.add(led); }
@@ -130,6 +158,8 @@ export async function buildStudio(env, manager, mats) {
     sb(0.7, DH, 6, DX0 - 0.35, DH / 2, 16.5); sb(0.7, DH, 6, DX1 + 0.35, DH / 2, 16.5); sb(14, 0.7, 6, 3, DH + 0.35, 16.5);
     const portal = new THREE.Mesh(mergeGeometries(shell, false), black); portal.castShadow = true; portal.receiveShadow = true; B.add(portal);
     const strips = []; for (const x of [0.2, 5.8]) { const q = boxM(0.12, 0.02, 5.2); q.translate(x, DH - 0.012, 16.6); strips.push(q); }
+    /* (48th) the recess glows: a line of light up each cheek and across the head, just inside the mouth */
+    for (const x of [DX0 + 0.012, DX1 - 0.012]) { const q = boxM(0.02, DH - 0.3, 0.1); q.translate(x, DH / 2, 19.1); strips.push(q); } { const q = boxM(DX1 - DX0 - 0.2, 0.02, 0.1); q.translate(3, DH - 0.012, 19.1); strips.push(q); }
     B.add(new THREE.Mesh(mergeGeometries(strips, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.5) })));
     const N = 1024, cc = document.createElement('canvas'); cc.width = N; cc.height = 320; const c = cc.getContext('2d');
     const gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#ffe2b8'); gr.addColorStop(0.55, '#c98f52'); gr.addColorStop(1, '#3a2613'); c.fillStyle = gr; c.fillRect(0, 0, N, 320);
