@@ -181,7 +181,8 @@ export function materials(env) {
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
     planter: tinted('concrete_wall_008', 2.1, 0x8a8b8c),   /* planter walls and beds: cast concrete, mid grey (they were near-black steel slabs) */
     /* wood: grain along V */
-    cedar: wood('japanese_cedar_planks', 1.7, false), deck: wood('wood_floor_deck', 1.8, true, 0xd8c2a8), oak: wood('oak_wood_planks', 1.6, true, 0xf0d9b6), timber: wood('brown_planks_09', 2.2, true),
+    /* (the wood scans are far more orange than wood is by daylight: each is pulled part of the way to grey) */
+    cedar: env.grade(wood('japanese_cedar_planks', 1.7, false), 0.6), deck: env.grade(wood('wood_floor_deck', 1.8, true, 0xe2d6c6), 0.55), oak: env.grade(wood('oak_wood_planks', 1.6, true, 0xe6ddd0), 0.6), timber: wood('brown_planks_09', 2.2, true),
     /* the rest */
     soil: std({ color: 0x2a2520, roughness: 1 }), cream: std({ color: 0xd9b98a, roughness: 0.7 }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
     water: new THREE.MeshPhysicalMaterial({ color: 0x0d1a1e, roughness: 0.03, metalness: 0.6, envMapIntensity: 1.3 }),

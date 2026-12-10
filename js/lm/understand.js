@@ -53,8 +53,10 @@ function roomTexture(env) {
 export default async function ({ env, M }, G) {
   const room = roomTexture(env);
   M = Object.assign({}, M, {
-    clad: (() => { const m = env.pbr('japanese_cedar_planks', 1.0, { metalness: 0 }); m.color.set(0xcdbfa6); return m; })(),                                   /* narrow upright cedar boards */
-    glu: (() => { const m = env.pbr('japanese_cedar_planks', 2.6, { metalness: 0 }); m.color.set(0xd6c8ae); return m; })(), /* big glulam members: wide, calm grain */
+    /* (the cedar was a saturated orange all over: it is silvered a little, as cedar is after a season outdoors) */
+    cedar: (() => { const m = env.pbr('japanese_cedar_planks', 1.7, { metalness: 0 }); m.color.set(0xd9d2c8); return env.grade(m, 0.5); })(),
+    clad: (() => { const m = env.pbr('japanese_cedar_planks', 1.0, { metalness: 0 }); m.color.set(0xd2cbc0); return env.grade(m, 0.5); })(),                                   /* narrow upright cedar boards */
+    glu: (() => { const m = env.pbr('japanese_cedar_planks', 2.6, { metalness: 0 }); m.color.set(0xdcd5ca); return env.grade(m, 0.55); })(), /* big glulam members: wide, calm grain */
     step: (() => { const m = env.pbr('oak_wood_planks', 1.8, { metalness: 0 }); for (const k of ['map', 'normalMap', 'aoMap']) if (m[k]) m[k].rotation = Math.PI / 2; m.color.set(0xc79a70); return m; })(),
     winUp: new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 1, roughness: 0.05, envMapIntensity: 1.25, emissive: 0xffffff, emissiveMap: room, emissiveIntensity: 0.6 }),
     win: new THREE.MeshStandardMaterial({ color: 0xd6c9b4, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),   /* clear glass: the room behind it is real */

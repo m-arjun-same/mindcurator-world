@@ -31,6 +31,8 @@ export const RM = { LA: 5.08 /* the bearing the lift's doors face */, LC: 1.25 /
 export default async function ({ env, manager, M }, G) {
   /* smooth white concrete: the plaster's fine grain without its blotchy occlusion map */
   const wh = M.white.clone(); wh.aoMap = null; wh.color.set(0xdedcd6); wh.normalScale = new THREE.Vector2(0.25, 0.25); wh.side = THREE.DoubleSide; wh.envMapIntensity = 0.7;
+  /* cast in lifts: a fine horizontal day joint every 1.6 m up the white, each lift a shade apart, and the slow staining every outdoor surface has */
+  env.weather(wh); env.panelize(wh, 0, 1.6, { tone: 0.07, sheen: 0.12, joint: 0.01 });
   /* glazing with a warm lit interior behind it */
   const gw = M.glassC.clone(); gw.color.set(0x5c6168); gw.emissive = new THREE.Color(0xffb26a); gw.emissiveIntensity = 0.5;
   const std = (o) => new THREE.MeshStandardMaterial(o);

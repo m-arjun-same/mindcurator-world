@@ -223,6 +223,8 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
       else { /* no way out to a pavement was found from here: a few steps towards it, as far as the ground is clear */ for (const step of [9, 5]) { const dx = best.x - w.x, dz = best.z - w.z, l = Math.hypot(dx, dz) || 1, x = w.x + dx / l * step, z = w.z + dz / l * step; if (roadSD(x, z) < 0.6 && w.y < 0.6) continue; r = await E.to({ x, y: w.y, z }, { name: best.f.where, max: 9000 }); if (r === 'ok' || !on()) break; } if (!on()) return; }
       /* at the end of the way and still in his sight: they wait there on the pavement (at the place itself: they have arrived) until he looks away */
       await P.until(() => !on() || (unseen() || !seen(P)), 45); if (!on()) return;
+      /* still in his sight after that: they walk on along the pavement rather than vanish before his eyes, twice more at most */
+      for (let k = 0; k < 2 && on() && seen(P) && !unseen(); k++) { const w2 = wp(P, host).clone(), n2 = nodeAt(w2.x, w2.z, 60, (n) => Math.hypot(n.x - pl.x, n.z - pl.z) > Math.hypot(w2.x - pl.x, w2.z - pl.z) + 8); if (!n2) break; await E.to({ x: n2.x, y: 0.15, z: n2.z }, { name: best.f.where, exact: true, max: 9000 }); if (!on()) return; await P.until(() => !on() || (unseen() || !seen(P)), 20); if (!on()) return; }
       if (!paved() && wp(P, host).y < 0.6) { const n = nodeAt(_w.x, _w.z, 30); if (n) { await E.to({ x: n.x, y: 0.15, z: n.z }, { name: best.f.where, exact: true }); if (!on()) return; } }
       c.gone = wp(P, host).clone(); c.away = true; P.show(false); c.ring.off = true; job.t0 = t; job.T = Math.max(20, 2 * there + 35 - (t - t0));
       const fd = await ctx.food(); await P.until(() => !on() || t - job.t0 > job.T, job.T + 30); if (!on()) return;
@@ -289,7 +291,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
       if (to && Math.hypot(to.x - P.pos.x, to.z - P.pos.z) < 45) way = E.find(P.pos.x, P.pos.y, P.pos.z, to.x, to.y, to.z, 16000);
       if (!way) { /* away from him, as far as the ground is clear */ const a = Math.atan2(P.pos.x - pl.x, P.pos.z - pl.z); way = []; for (let k = 1; k <= 30; k++) { const x = P.pos.x + Math.sin(a) * k * 0.5, z = P.pos.z + Math.cos(a) * k * 0.5; if (!E.clear(x, z, P.pos.y) || solids.blocked(x, z, 0.3)) break; way.push([x, P.pos.y, z]); } }
       E.dispose(); solids.remove([c.ring]); P.look = null; P.loop = 'idle';
-      const g = { P, o, t: 0, there: false, held }; going.push(g); if (way.length) P.go(way, P.pace).then(() => { g.there = true; }, () => { g.there = true; }); else g.there = true; };
+      const clr = E.clear.bind(E), g = { P, o, t: 0, there: false, held, E0: (x, z, y) => { try { return clr(x, z, y); } catch (e) { return false; } } }; going.push(g); if (way.length) P.go(way, P.pace).then(() => { g.there = true; }, () => { g.there = true; }); else g.there = true; };
     if (P.seated) { P.seated = false; P.once('Stand up').then(start, start); } else { E.stop(); start(); }
   }
   function done(g) { going.splice(going.indexOf(g), 1); if (g.held && g.held.parent) g.held.parent.remove(g.held);   /* what they were carrying went with them */ g.P.dispose(); if (g.o.onBack) g.o.onBack(); }
@@ -334,7 +336,12 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
     release(say) { if (!C) return false; const c = C; C = null; leave(c, say); return true; },
     update(dt) {
       t += dt; pl.copy(player.w); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
-      for (const g of going.slice()) { g.t += dt; g.P.tick(dt); if ((g.there && (!seen(g.P) || g.t > 40)) || (g.t > 6 && !seen(g.P)) || g.t > 120) done(g); }
+      for (const g of going.slice()) { g.t += dt; g.P.tick(dt);
+        /* at the end of their way and he is still looking: they are not taken out of the world in front of him. They walk on, away from
+           him, as far as the ground is clear, and go only once he cannot see them (or, at the very last, after four minutes) */
+        if (g.there && seen(g.P) && g.t < 240) { const P = g.P, a = Math.atan2(P.pos.x - pl.x, P.pos.z - pl.z) + (g.n = (g.n || 0) + 1) % 3 * 0.7 - 0.7, way = []; for (let k = 1; k <= 30; k++) { const x = P.pos.x + Math.sin(a) * k * 0.5, z = P.pos.z + Math.cos(a) * k * 0.5; if (!g.E0(x, z, P.pos.y) || solids.blocked(x, z, 0.3)) break; way.push([x, P.pos.y, z]); }
+          if (way.length > 3) { g.there = false; P.go(way, P.pace).then(() => { g.there = true; }, () => { g.there = true; }); } else if (g.t > 40 && !g.w) { g.w = 1; } }
+        if ((g.there && !seen(g.P)) || (g.t > 6 && !seen(g.P)) || g.t > 240) done(g); }
       const c = C; if (!c) return; const { P, E, o } = c; c.t += dt; if (lifts.riding) c.lastLift = lifts.riding;
       /* away on an errand in another building: out of sight; only the clock runs */
       if (c.away) { P.tick(dt); return; }

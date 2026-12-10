@@ -212,7 +212,7 @@ export default async function ({ env, manager, M }, G) {
   /* ---------- street furniture ---------- */
   for (const z of [5.2, 6.6, 8.0]) bollard(K, 7.45, 0.04, z, 1.0);
   for (const z of [-5.2, -6.6, -8.0]) bollard(K, 7.45, 0.04, z, 1.0);
-  for (const z of [4.7, 5.9, 7.6]) K.cyl('black', 0.065, 0.065, 1.0, -7.45, 0.54, z, 14);
+  for (const z of [4.7, 5.9, 7.6]) K.cyl('alu', 0.065, 0.065, 1.0, -7.45, 0.54, z, 14);
   /* the parking meter */
   { const x = -9.3, z = 5.6; K.rbox('dark', 0.42, 1.7, 0.34, x, 0.89, z, 0.04); K.rbox('black', 0.46, 0.1, 0.38, x, 1.78, z, 0.03);
     K.box('screenG', 0.26, 0.2, 0.02, x, 1.42, z + 0.175); K.box('alu', 0.26, 0.3, 0.02, x, 1.0, z + 0.175); K.cyl('green', 0.06, 0.06, 0.02, x, 1.84, z, 12); }
@@ -223,7 +223,7 @@ export default async function ({ env, manager, M }, G) {
     const rear = V(-0.52, 0.36, 0), front = V(0.52, 0.36, 0), bb = V(-0.08, 0.34, 0), seat = V(-0.2, 0.86, 0), head = V(0.36, 0.84, 0);
     b(rear, bb); b(bb, seat); b(rear, seat, 0.02); b(seat, head); b(bb, head); b(head, front); b(seat, V(-0.23, 0.98, 0)); b(head, V(0.34, 1.0, 0));
     put('black', boxM(0.24, 0.04, 0.12).translate(-0.25, 1.0, 0)); put('black', boxM(0.03, 0.03, 0.46).translate(0.36, 1.0, 0));
-    K.cyl('black', 0.05, 0.05, 1.0, bx + 0.1, 0.54, bz - 0.22, 12); }
+    K.cyl('alu', 0.05, 0.05, 1.0, bx + 0.1, 0.54, bz - 0.22, 12); }
   /* planting beds in low basalt walls, and cycle hoops, on the open side */
   for (const [x, z, w, d, sd] of [[-15.6, 2.6, 4.6, 2.0, 3], [-16.6, -3.4, 3.4, 2.2, 5], [-14.2, 6.6, 2.6, 1.6, 8]]) {
     K.box('basaltD', w, 0.6, d, x, 0.33, z); K.box('soil', w - 0.3, 0.04, d - 0.3, x, 0.64, z); shrubs(K, x - w / 2 + 0.2, z - d / 2 + 0.2, x + w / 2 - 0.2, z + d / 2 - 0.2, 0.64, sd, 0.75); }

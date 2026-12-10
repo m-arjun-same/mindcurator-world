@@ -200,11 +200,19 @@ export async function createEnv(canvas, q, manager) {
     m.customProgramCacheKey = () => 'mcw-panel-' + w + '-' + h + '-' + tone + '-' + sheen + '-' + jw;
     return m;
   }
+  /* a scan's colour pulled towards grey by (1 - sat): for the woods whose scans are far more orange than timber outdoors ever is.
+     Works on any material, weathered or not. */
+  function grade(m, sat) {
+    const base = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = (sh, r) => { if (base) base(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, ' + sat.toFixed(3) + ' );'); };
+    m.customProgramCacheKey = () => key + '-grade' + sat; return m;
+  }
   function canvasTex(cv, srgb, rx, ry) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, weather, panelize, pending, canvasTex, aniso, q, HAZE };
+  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half
