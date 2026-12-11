@@ -20,7 +20,7 @@ import { calm, SIT_PACE } from './still.js';
 import * as THREE from 'three';
 import { OUTFITS, BARE } from './outfits.js';
 import { legsOut } from './npc/people.js';
-import { who as WHO } from './who.js?v=171';
+import { who as WHO } from './who.js?v=172';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */

@@ -83,7 +83,7 @@ export function createResume({ drive, foot, day, life, places, lifts }) {
   }
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   /* the start screen says so when there is somewhere to go back to; the plan carries "Start again" too */
-  function again(b) { if (b.dataset.sure) { clear(); location.replace(location.pathname + location.search.replace(/([?&])fresh\b=?[^&]*/, '$1').replace(/[?&]$/, '')); return; } b.dataset.sure = '1'; b.textContent = 'Start again from the beginning? Tap once more'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start again'; }, 4000); }
+  function again(b) { if (b.dataset.sure) { clear(); location.replace(location.pathname + location.search.replace(/([?&])fresh\b=?[^&]*/, '$1').replace(/[?&]$/, '')); return; } b.dataset.sure = '1'; b.textContent = 'Start again from the beginning? Tap once more'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start again'; }, 20000); }   /* (20 s to tap again: it was 4, too short where the page is slow to answer) */
   function mount() {
     const go = document.querySelector('#start .st-go'), ig = document.querySelector('#ignite span');
     if (saved && go && ig) { ig.textContent = 'Hold to continue'; document.getElementById('ignite').setAttribute('aria-label', 'Hold to continue where you left off');

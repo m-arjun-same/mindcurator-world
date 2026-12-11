@@ -40,9 +40,13 @@ export function createPad(foot, WHO) {
   let restored = false;
   const keep = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} };
   const walking = () => foot.active && foot.mode === 'walk';
-  const toggle = () => { if (!foot.canBoard) return; foot.board = !foot.board; keep(foot.board); restored = true; draw(); };
+  const toggle = () => { if (!foot.canBoard) { note('board refused here'); return; } foot.board = !foot.board; keep(foot.board); restored = true; note(foot.board ? 'board on' : 'board off'); draw(); };
   /* asked: what was last asked for and whether it could be begun, for the ?dbg line */
-  const asked = { n: '', ok: false, at: -1e9 }, ask = (n, ok) => { asked.n = n; asked.ok = !!ok; asked.at = performance.now(); draw(); return ok; };
+  /* (?dbg) the last three things asked for, each with the time it was asked and whether it began: they stay on the line until pushed off it, so a look taken
+     any time later still finds them (to v171 the name was gone 3 s after the move ended, and a check that reads the screen late never saw it) */
+  const hist = [], clock = () => { try { const d = new Date(), z = (n) => (n < 10 ? '0' : '') + n; return z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); } catch (e) { return ''; } };
+  const note = (t) => { hist.push(clock() + ' ' + t); while (hist.length > 3) hist.shift(); };
+  const asked = { n: '', ok: false, at: -1e9 }, ask = (n, ok) => { asked.n = n; asked.ok = !!ok; asked.at = performance.now(); note(n + (ok ? ' begun' : ' refused (' + (!foot.active ? 'in the car' : foot.mode !== 'walk' ? foot.mode : 'not on the board') + ')')); draw(); return ok; };
   const jump = () => { const ok = walking(); if (ok) foot.input.jump = true; ask(foot.board ? 'ollie' : 'jump', ok); };
   const trick = (n) => { const ok = walking() && foot.board; if (ok) foot.input.trick = n; ask(n === 'kick' ? 'kickflip' : 'shove-it', ok); };
   const hand = (n) => { const ok = walking() && !!(foot.who && foot.who.play); if (ok) foot.who.play(n); ask(n === 'shake' ? 'handshake' : n, ok); };
@@ -59,6 +63,8 @@ export function createPad(foot, WHO) {
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing() || !foot.active) return;
     if (e.code === 'KeyJ') { hold(true); return; }
+    /* F is the page's own key (js/ui.js, which has answered it by now): here only what came of it is written down */
+    if (e.code === 'KeyF' && !e.repeat) { let g = 0; try { g = foot.carGap; } catch (x) {} note('F: ' + (foot.mode === 'seq' ? 'to the car' : foot.mode === 'tosit' || foot.mode === 'sit' ? 'to a seat' : foot.mode === 'rise' ? 'up from a seat' : foot.mode === 'lift' ? 'a lift' : 'nothing here (car ' + g.toFixed(1) + ' m off)')); draw(); return; }
     if (e.repeat) return;
     if (e.code === 'KeyB') toggle(); else if (e.code === 'Space') jump(); else if (e.code === 'KeyK') trick('kick'); else if (e.code === 'KeyL') trick('shuv'); else if (e.code === 'KeyG') hand('wave'); else if (e.code === 'KeyH') hand('shake');
   });
@@ -77,7 +83,7 @@ export function createPad(foot, WHO) {
     if (!restored && foot.active && can) { restored = true; if (saved && !on) { foot.board = true; } }
     /* got off by the stairs, a lift, a seat or the car: he stays off until asked again */
     /* ?dbg: one line of how he is, for a check made by eye with no console to read */
-    if (dbgEl) { let t = ''; try { const w = foot.who, q = w.status ? w.status() : null; t = 'v' + (window.MC && MC.V) + ' \u00b7 ' + foot.mode + ' \u00b7 ' + (q ? q.state + ' \u00b7 ' + q.how + (q.said ? ' (' + q.said.slice(0, 60) + ')' : '') + ' \u00b7 ' + (q.drawn ? 'drawn' : 'plain look') : 'no client') + ' \u00b7 ' + (w.group.visible ? 'shown' : 'hidden: view through his eyes') + ' \u00b7 board ' + (on ? 'on' : 'off') + doing(q); } catch (e) { t = 'dbg: ' + (e && e.message || e); } if (dbgEl.textContent !== t) dbgEl.textContent = t; }
+    if (dbgEl) { let t = ''; try { const w = foot.who, q = w.status ? w.status() : null; t = 'v' + (window.MC && MC.V) + ' \u00b7 ' + foot.mode + ' \u00b7 ' + (q ? q.state + ' \u00b7 ' + q.how + (q.said ? ' (' + q.said.slice(0, 60) + ')' : '') + ' \u00b7 ' + (q.drawn ? 'drawn' : 'plain look') : 'no client') + ' \u00b7 ' + (w.group.visible ? 'shown' : 'hidden: view through his eyes') + ' \u00b7 board ' + (on ? 'on' : 'off') + doing(q) + ' \u00b7 car ' + foot.carGap.toFixed(1) + ' m' + (foot.hint === 'in' ? ' (F gets in)' : '') + (hist.length ? ' \u00b7 last: ' + hist.join(', ') : ''); } catch (e) { t = 'dbg: ' + (e && e.message || e); } if (dbgEl.textContent !== t) dbgEl.textContent = t; }
     if (key === was) return; was = key;
     bB.classList.toggle('on', on); bB.disabled = !can && !on; bB.lastChild.textContent = on ? 'Skateboard: on' : 'Skateboard';
     bS.lastChild.textContent = on ? 'Ollie' : 'Jump';

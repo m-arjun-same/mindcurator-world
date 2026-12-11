@@ -8,7 +8,7 @@ import { lifts } from './lift.js';
 import { solids } from './solids.js';
 import { places } from './places.js';
 import { roadSD } from './city.js';
-import { createCharacter } from './character.js?v=171';
+import { createCharacter } from './character.js?v=172';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -74,7 +74,19 @@ export async function createFoot(env, drive, car) {
       { t: 0.8, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(1 - sm(k * 0.8 / 0.46)); } }]); }
     place(0); return true;
   }
-  function nearCar() { const a = chauf ? beside2() : beside(), b = chauf ? atDoor2() : atDoor(); return Math.abs(st.g - baseY(st.x, st.z)) < 0.3 && Math.min(Math.hypot(st.x - a.x, st.z - a.z), Math.hypot(st.x - b.x, st.z - b.z)) < 1.6; }
+  function nearDoor() { const a = chauf ? beside2() : beside(), b = chauf ? atDoor2() : atDoor(); return Math.abs(st.g - baseY(st.x, st.z)) < 0.3 && Math.min(Math.hypot(st.x - a.x, st.z - a.z), Math.hypot(st.x - b.x, st.z - b.z)) < 1.6; }
+  /* F gets him in from anywhere beside the car, not only from the driver's door. As it was (to v171) the key answered within 1.6 m of the spot by that door and
+     nowhere else: beside the front wheel, at either bumper and all along the passenger's side it did nothing and showed nothing (qa: c61/car.mjs). Now it
+     answers within a metre and a half of the car's body all round, and he walks round the nearer end of it to his door. */
+  const CARW = 1.02, CARL = 2.45, REACH = 1.5;
+  const carLocal = () => { const f = drive.st.th, dx = st.x - drive.st.x, dz = st.z - drive.st.z; return { x: dx * Math.cos(f) - dz * Math.sin(f), z: dx * Math.sin(f) + dz * Math.cos(f) }; };
+  const carGap = () => { const c = carLocal(); return Math.hypot(Math.max(0, Math.abs(c.x) - CARW), Math.max(0, Math.abs(c.z) - CARL)); };
+  /* the corners to walk by on the way to the driver's door: none from his own side, one from either end, two from the far side; null if one of them is not clear ground */
+  function wayRound() { const c = carLocal(), X = SEAT.side + who.side + 0.25, Z = CARL + 0.6, pts = [];
+    if (c.x < 0.9 || Math.abs(c.z) > CARL + 0.15) { const e = c.z > 0.6 ? 1 : -1; if (c.x < -CARW && Math.abs(c.z) < CARL + R) pts.push(local(Math.min(c.x, -CARW - 0.45), e * Z)); if (c.x < X - 0.1) pts.push(local(X, e * Z)); }
+    for (const q of pts) if (!free(q)) return null; return pts; }
+  function nearCar() { if (nearDoor()) return true; if (chauf || !active || Math.abs(st.g - baseY(st.x, st.z)) >= 0.3 || carGap() > REACH) return false; return !!wayRound(); }
+  const walkTo = (pts) => { let run; return pts.map((q) => ({ t: 0.3, on() { const d = Math.hypot(q.x - st.x, q.z - st.z); T = D = Math.max(0.3, d / 1.9); run = slide(q, Math.atan2(q.x - st.x, q.z - st.z)); }, run(k) { run(k); } })); };
   /* getting in: he steps to the door, pulls it open, sits in, pulls it shut; only then is the car his to drive */
   function enter() {
     if (!active || mode !== 'walk' || !nearCar()) return false;
@@ -87,7 +99,7 @@ export async function createFoot(env, drive, car) {
       { t: 0.01, on() { seatPass(); } }]);
       return true; }
     if (!(who.side > 0.3)) { seatIn(); return true; }
-    runSeq(boardSteps());
+    runSeq(walkTo(wayRound() || []).concat(boardSteps()));
     return true;
   }
   function boardSteps() { let run; return [
@@ -194,7 +206,7 @@ export async function createFoot(env, drive, car) {
       ws.skate = !off && bd; ws.now = off; ws.stick = off ? 0 : skM; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0;
       ws.seat = carK != null ? (carK > 0.45 ? 'drive' : '') : ws.seated ? 'sit' : ''; ws.car = carK;
       ws.jump = jp.ph && jp.kind === 'foot' ? (jp.ph === 1 ? 0.33 * jp.t / who.motion.JUMPS.foot.pre : jp.ph === 2 ? 0.33 + 0.42 * Math.min(1, jp.t / jp.T) : 0.75 + 0.25 * Math.min(1, jp.t / who.motion.JUMPS.foot.post)) : null;
-      ws.trick = skTrick; skTrick = ''; ws.air = jp.ph === 2; ws.jy = jp.ph === 2 ? jp.y : 0; ws.manual = !!input.manual; }
+      ws.trick = skTrick; skTrick = ''; ws.air = jp.ph === 2; ws.jy = jp.ph === 2 ? jp.y : 0; ws.manual = !!input.manual; ws.more = moreNow; }
     else if (who.skate) { ws.skate = mode === 'walk' && !pin && skOn; ws.stick = mode === 'walk' && !pin ? skM : 0; ws.push = skM > 0.05; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0; }
     who.update(dt, ws);
     /* seated: through his own eyes. The view sits where his eyes are and looks where he faces, a little down, so the table, the plate
@@ -227,7 +239,11 @@ export async function createFoot(env, drive, car) {
     ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6 - (cl ? 0.35 : 0), hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
     ext.k = damp(ext.k, 16, 1.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
   }
-  function update(dt) {
+  /* (the client) more: this is time made up within the same picture (js/main.js). A jump or a trick is given no more than SHOW seconds (a tenth) of itself to a picture, so that
+     where pictures come one a second it is still seen: as it was (v171) the whole of a jump went by between two pictures (qa: c61/acts.mjs) */
+  let spent = 0, moreNow = false; const SHOW = 0.1;
+  function update(dt, more) {
+    if (!more) spent = 0; else if (jp.ph && spent >= SHOW - 1e-6) return; spent += dt; moreNow = !!more;
     places.update(dt, active ? st : { x: drive.st.x, y: 0, z: drive.st.z }, active);
     if (!active) { hint = canExit() && drive.speed < 4 ? 'out' : '';
       /* in the car he is there to be seen through the glass: at the wheel, or beside whoever drives him */
@@ -262,7 +278,7 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, /* what he is in the middle of, by name (the ?dbg line) */ get doing() { return jp.ph ? (jp.kind === 'foot' ? 'jump' : jp.kind) : mode === 'seq' ? 'car' : ''; }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, /* what he is in the middle of, by name (the ?dbg line) */ get doing() { return jp.ph ? (jp.kind === 'foot' ? 'jump' : jp.kind === 'kick' ? 'kickflip' : jp.kind === 'shuv' ? 'shove-it' : jp.kind) : mode === 'seq' ? 'car' : ''; }, /* how far he is from the car's body, in metres */ get carGap() { return carGap(); }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */

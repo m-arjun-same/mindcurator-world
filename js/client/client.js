@@ -21,10 +21,10 @@
    No clip moves the root, so nothing in them travels: the controller moves him.
    Which clip plays, how far through and how much of each is js/client/motion.js; here they are only laid onto the joints. */
 import * as THREE from 'three';
-import { Character } from './rig.js?v=171';
-import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=171';
-import { shapeOf, reachLimb } from './shape.js?v=171';
-import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=171';
+import { Character } from './rig.js?v=172';
+import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=172';
+import { shapeOf, reachLimb } from './shape.js?v=172';
+import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=172';
 
 const DIR = 'assets/client/';
 const HEIGHT = 1.77;      /* what the controller is told he measures (seats, camera) */
@@ -117,7 +117,7 @@ export async function createClient(env) {
       for (const n of ['Hand_IK' + sd + '.p', 'Arm_Upper' + sd + '.q', 'Arm_Lower' + sd + '.q']) { const x = K.get(n); if (x) x.done(); } }
   }
   /* small things done with the right arm, timed here: a wave, a handshake, a hand to the car door */
-  let act1 = '', actT = 0, actD = 1;
+  let act1 = '', actT = 0, actD = 1, gB = 0.2;
   const DUR = { sit: 0.6, stand: 0.5, board: 1.15, alight: 1.15, wave: over.wave ? over.wave.secs : 2.4, shake: over.shake ? over.shake.secs : 1.8 };
   function gesture(dt) {
     if (!act1) return; actT += dt; const x = actT / actD; if (x >= 1) { act1 = ''; return; }
@@ -166,7 +166,10 @@ export async function createClient(env) {
     let r = 0; if (lastTh != null && dt > 0) { let d = (s.th || 0) - lastTh; d = Math.atan2(Math.sin(d), Math.cos(d)); r = d / dt; } lastTh = s.th || 0;
     rate += (r - rate) * Math.min(1, dt * 6);
     const o = mo.step(dt, { speed: s.speed || 0, stick: s.stick || 0, top: s.top || 4.4, board: !!s.skate, now: !!s.now, brake: !!s.brake, hit: !!s.hit, k, turn: rate, seat: s.seat || '', jump: s.jump == null ? null : s.jump, trick: s.trick || '', air: !!s.air, manual: !!s.manual });
-    lay(o); layOver(over[act1] ? act1 : '', actT + (over[act1] ? dt : 0));
+    /* a wave or a handshake is given no more than a fifth of a second of itself to a picture (s.more: time made up within the same picture, js/foot.js), so that
+       where pictures come one a second it is still seen from start to end: as it was a 2.4 s wave was three pictures, a handshake two */
+    if (!s.more) gB = 0.2; const gdt = over[act1] ? Math.min(dt, Math.max(0, gB)) : dt; if (over[act1]) gB -= gdt;
+    lay(o); layOver(over[act1] ? act1 : '', actT + (over[act1] ? gdt : 0));
     /* the board: on the ground under him or beside him as their clips have it, in his hand when he is on foot; put away only when he sits */
     boardM.visible = o.board; if (boardH) boardH.h.visible = o.board && drawn;
     /* stood beside the board he is brought back over the middle; getting into the car's seat he is carried across to it */
@@ -182,7 +185,7 @@ export async function createClient(env) {
       ch.update(0); keptBP.read(); keptBQ.read();
       if (s.wheel && (o.w.drive || 0) > 0.55) { reach('L', s.wheel[0], 1); reach('R', s.wheel[1], 1); }
       if (s.hand) reach('R', s.hand, s.handW == null ? 1 : s.handW);
-      if (!bare) { gesture(dt); arms(dt); } else if (act1) { actT += dt; if (actT >= actD) act1 = ''; }
+      if (!bare) { gesture(gdt); arms(dt); } else if (act1) { actT += dt; if (actT >= actD) act1 = ''; }
       /* the board in his hand */
       const cw = bare ? 0 : sm(o.carry);
       if (cw > 0.001) { handLB.updateWorldMatrix(true, false); handLB.getWorldPosition(_a).add(CARRY); rootB.updateWorldMatrix(true, false); rootB.worldToLocal(_a); rootB.getWorldQuaternion(_q).invert().multiply(CARRY_Q); boardB.position.lerp(_a, cw); boardB.quaternion.slerp(_q, cw); }
