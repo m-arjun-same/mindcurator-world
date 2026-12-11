@@ -28,9 +28,9 @@ function bronzeCanvas() {
 /* pale spruce: straight grain along V, a few small knots */
 function timberCanvas() {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rnd(555);
-  g.fillStyle = '#c8a67e'; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#d3b58c'; g.fillRect(0, 0, N, N);   /* pale spruce, as the concept's small cube: it read as tan against the bronze */
   for (let x = 0; x < N; x++) { const a = (R() - 0.5) * 0.2; g.fillStyle = a > 0 ? 'rgba(246,232,208,' + a + ')' : 'rgba(150,112,72,' + (-a) + ')'; g.fillRect(x, 0, 1, N); }
-  for (let i = 0; i < 70; i++) { const x = R() * N, w = 2 + R() * 9; g.fillStyle = 'rgba(176,128,72,' + (0.05 + R() * 0.12) + ')'; g.fillRect(x, 0, w, N); }
+  for (let i = 0; i < 70; i++) { const x = R() * N, w = 2 + R() * 9; g.fillStyle = 'rgba(190,150,104,' + (0.05 + R() * 0.1) + ')'; g.fillRect(x, 0, w, N); }
   for (let i = 0; i < 5; i++) { const x = R() * N, y = R() * N; g.fillStyle = 'rgba(120,78,40,0.5)'; g.beginPath(); g.ellipse(x, y, 4, 7, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(150,104,56,0.3)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8, 16, 0, 0, TAU); g.stroke(); }
   return c;
 }
@@ -41,7 +41,7 @@ export default async function ({ env, manager, M: M0 }, G) {
     pBronze: new THREE.MeshStandardMaterial({ map: env.canvasTex(bronzeCanvas(), true, 1 / 3.7), color: 0xe4d4b8, metalness: 0.78, roughness: 0.5, envMapIntensity: 1.0 }),
     pGlass: new THREE.MeshStandardMaterial({ color: 0x585a5c, metalness: 1, roughness: 0.04, envMapIntensity: 1.25, normalMap: paneN, normalScale: new THREE.Vector2(0.3, 0.3) }),
     pGranD: (() => { const m = M0.granite.clone(); m.color.set(0x9a9ca2); return m; })(),
-    pTimber: new THREE.MeshStandardMaterial({ map: env.canvasTex(timberCanvas(), true, 1 / 1.3, 1 / 2.6), color: 0xf4e2c8, roughness: 0.74, metalness: 0 }),
+    pTimber: new THREE.MeshStandardMaterial({ map: env.canvasTex(timberCanvas(), true, 1 / 1.3, 1 / 2.6), color: 0xf6ead8, roughness: 0.74, metalness: 0 }),
     pGranL: (() => { const m = M0.granite.clone(); m.color.setRGB(1.25, 1.26, 1.3); return m; })(),
     pTimberD: new THREE.MeshStandardMaterial({ map: env.canvasTex(timberCanvas(), true, 1 / 1.3, 1 / 2.6), color: 0x7d6548, roughness: 0.85, metalness: 0 }),
     pCore: new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 0.9, metalness: 0 }),
@@ -94,20 +94,20 @@ export default async function ({ env, manager, M: M0 }, G) {
   };
 
   /* ---------- 1. the glass cube: 14 m, dark curtain wall in a fine bronze grid ---------- */
-  { const s = 14, C = cube(8.5, -7.2, s, 0), bay = 1.75, fl = 3.5;
+  { const s = 14, H = 17.5 /* (49th) the tallest of the three by a clear storey and a half, as the concept has it: the room inside keeps its ceiling, the glass runs on above it */, C = cube(8.5, -7.2, s, 0), bay = 1.75, fl = 3.5;
     /* the panes: mirror-dark from the street, a tint to look out through from the room. The portal is left open in face 1 */
     const pu = 3.3, pw = 2.9, ph = 3.5, pd = 0.5, hin = RM.G.c - Y;
     const pane = (f, u0, u1, y0, y1) => { const g = metreUV(new THREE.PlaneGeometry(u1 - u0, y1 - y0)); g.translate((u0 + u1) / 2, (y0 + y1) / 2, s / 2); C.put('pGlass', g, f);
       if (y0 < hin) { const q = new THREE.PlaneGeometry(u1 - u0, Math.min(y1, hin) - y0); q.rotateY(Math.PI); q.translate((u0 + u1) / 2, (y0 + Math.min(y1, hin)) / 2, s / 2 - 0.02); C.put('pTint', q, f); } };
-    for (const f of [0, 2, 3]) pane(f, -s / 2, s / 2, 0, s);
-    pane(1, -s / 2, pu - pw / 2, 0, s); pane(1, pu + pw / 2, s / 2, 0, s); pane(1, pu - pw / 2, pu + pw / 2, ph, s);
-    { const g = metreUV(new THREE.PlaneGeometry(s, s)); g.rotateX(-Math.PI / 2); g.translate(0, s, 0); C.put('pGlass', g); }
+    for (const f of [0, 2, 3]) pane(f, -s / 2, s / 2, 0, H);
+    pane(1, -s / 2, pu - pw / 2, 0, H); pane(1, pu + pw / 2, s / 2, 0, H); pane(1, pu - pw / 2, pu + pw / 2, ph, H);
+    { const g = metreUV(new THREE.PlaneGeometry(s, s)); g.rotateX(-Math.PI / 2); g.translate(0, H, 0); C.put('pGlass', g); }
     for (let f = 0; f < 4; f++) {
-      for (let i = 0; i <= 8; i++) { const u = -s / 2 + i * bay, edge = i === 0 || i === 8; if (edge) continue; const y0 = f === 1 && i === 6 ? 3.5 : 0; C.fb(f, 'bronze', i === 4 ? 0.075 : 0.055, s - y0, 0.07, u, (s + y0) / 2, 0.035); }   /* the one in the doorway stops over the portal */
-      for (let j = 0; j <= 4; j++) C.fb(f, 'bronze', s, j % 4 ? 0.06 : 0.12, 0.08, 0, j === 0 ? 0.06 : j === 4 ? s - 0.06 : j * fl, 0.04);
+      for (let i = 0; i <= 8; i++) { const u = -s / 2 + i * bay, edge = i === 0 || i === 8; if (edge) continue; const y0 = f === 1 && i === 6 ? 3.5 : 0; C.fb(f, 'bronze', i === 4 ? 0.075 : 0.055, H - y0, 0.07, u, (H + y0) / 2, 0.035); }   /* the one in the doorway stops over the portal */
+      for (let j = 0; j <= 5; j++) C.fb(f, 'bronze', s, j % 5 ? 0.06 : 0.12, 0.08, 0, j === 0 ? 0.06 : j === 5 ? H - 0.06 : j * fl, 0.04);
     }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.bx('bronze', 0.1, s, 0.1, sx * (s / 2 + 0.02), s / 2, sz * (s / 2 + 0.02));
-    C.bx('bronze', s + 0.2, 0.1, s + 0.2, 0, s + 0.05, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.bx('bronze', 0.1, H, 0.1, sx * (s / 2 + 0.02), H / 2, sz * (s / 2 + 0.02));
+    C.bx('bronze', s + 0.2, 0.1, s + 0.2, 0, H + 0.05, 0);
     /* the bronze entrance portal on the right-hand face, towards the back: a pair of tall bronze-framed doors between fixed bronze cheeks */
     const dw = 1.8, dh = 2.7, ck = (pw - 0.16 - dw) / 2;
     C.fb(1, 'pBronze', 0.16, ph, pd, pu - pw / 2, ph / 2, pd / 2 - 0.1); C.fb(1, 'pBronze', 0.16, ph, pd, pu + pw / 2, ph / 2, pd / 2 - 0.1);
