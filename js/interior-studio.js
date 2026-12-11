@@ -40,7 +40,14 @@ export async function buildInterior(env, manager, o) {
   const M = {
     /* a dark hall, but a lit one: honed stone that takes the light of the ceiling lines, concrete and plate that show their surface */
     floor: tint(M0.granite, 0x6c6e72, 0.5, { roughness: 0.34, roughnessMap: null }), wall: tint(M0.concreteD, 0xa3a4a6, 0.5), plate: tint(o.black, 0xffffff, 0.7, { metalness: 0.25, roughness: 0.55 }), ceil: std({ color: 0x3c3e43, roughness: 0.9 }) /* (was near black: the hall had no lid, only white lines in a void) */, raft: std({ color: 0x23252a, roughness: 0.95 }), rug: std({ color: 0x5d574e, roughness: 1 }), rugB: std({ color: 0x3b3833, roughness: 1 }), shade: std({ color: 0xd8cfbf, roughness: 0.9, emissive: 0xffd9a8, emissiveIntensity: 0.35 }), lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.8, 1.3) }),
-    steel: tint(M0.black, 0x1b1c20, 0.4), oak: tint(M0.oak, 0xb39a7e, 0.5), cedar: tint(M0.cedar, 0xffffff, 0.45), brass: tint(M0.brass, 0xb8975a, 0.9), felt: std({ color: 0x5b5c61, roughness: 0.96 }), hide: std({ color: 0x6b5340, roughness: 0.7 }),
+    steel: tint(M0.black, 0x1b1c20, 0.4), oak: tint(M0.oak, 0xb39a7e, 0.5), cedar: tint(M0.cedar, 0xffffff, 0.45), brass: tint(M0.brass, 0xb8975a, 0.9), felt: std({ color: 0x5b5c61, roughness: 0.96 }),
+    /* (49th) the hall sofas are upholstered in a woven wool, drawn here: warp and weft in two tones, a fleck through it. They read as grey plastic before */
+    weave: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#8f8778'; g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 4) for (let x = 0; x < 256; x += 4) { const o = ((x + y) / 4) & 1, n = ((x * 73 + y * 151) % 17) / 17; g.fillStyle = o ? 'rgba(255,248,232,' + (0.1 + n * 0.12) + ')' : 'rgba(40,32,24,' + (0.1 + n * 0.14) + ')'; g.fillRect(x, y, o ? 4 : 3, o ? 3 : 4); }
+      for (let i = 0; i < 900; i++) { g.fillStyle = i % 3 ? 'rgba(250,240,220,0.16)' : 'rgba(30,24,18,0.2)'; g.fillRect((i * 197) % 256, (i * 89) % 256, 2, 1); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); t.anisotropy = env.aniso || 4;
+      return std({ map: t, color: 0xd9d2c4, roughness: 1 }); })(),
+    weaveD: std({ color: 0x8a5a3c, roughness: 0.98 }), hide: std({ color: 0x6b5340, roughness: 0.7 }),
     glassClear: M0.glassClear, alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.75) }),
     paper: std({ color: 0xe6e2d8, roughness: 0.8 }), ink: std({ color: 0x15161a, roughness: 0.6 })
   };
@@ -106,9 +113,12 @@ export async function buildInterior(env, manager, o) {
   benchAt(-4.4, 0.02, -7.0, 4.4, Math.PI); benchAt(6.6, 0.02, -7.0, 4.4, Math.PI); benchAt(1.5, 0.02, 3.2, 3.4, 0);
   /* a sofa: upholstered seat and back on a black plinth. face: the way a sitter looks */
   const sofa = (x, y, z, l, face) => { const g = [], b = (k, w, h, d, px, py, pz, r) => { const m = r ? metreUV(new RoundedBoxGeometry(w, h, d, 3, r)) : metreUV(new THREE.BoxGeometry(w, h, d)); m.translate(px, py, pz); g.push([k, m]); };
-    b('steel', l - 0.1, 0.1, 0.8, 0, 0.05, -0.02); b('felt', l, 0.2, 0.9, 0, 0.2, -0.02, 0.05); for (const sx of [-1, 1]) b('felt', 0.2, 0.36, 0.9, sx * (l / 2 - 0.1), 0.46, -0.02, 0.07);
+    /* (49th) a made sofa: short oak legs, a slim frame, low rounded arms, deep loose cushions that overhang a little, a scatter cushion at each end */
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b('oak', 0.05, 0.13, 0.05, sx * (l / 2 - 0.1), 0.065, -0.02 + sz * 0.36);
+    b('weave', l, 0.14, 0.9, 0, 0.2, -0.02, 0.05); b('weave', l - 0.3, 0.5, 0.14, 0, 0.5, -0.4, 0.06); for (const sx of [-1, 1]) b('weave', 0.2, 0.34, 0.9, sx * (l / 2 - 0.1), 0.42, -0.02, 0.09);
     const n = Math.max(1, Math.round((l - 0.4) / 0.85)), cw = (l - 0.4) / n;
-    for (let i = 0; i < n; i++) { const cx0 = -(l - 0.4) / 2 + (i + 0.5) * cw; b('felt', cw - 0.02, 0.16, 0.66, cx0, 0.36, 0.08, 0.06); const bk = metreUV(new RoundedBoxGeometry(cw - 0.02, 0.5, 0.2, 3, 0.08)); bk.rotateX(-0.16); bk.translate(cx0, 0.66, -0.36); g.push(['felt', bk]); }
+    for (let i = 0; i < n; i++) { const cx0 = -(l - 0.4) / 2 + (i + 0.5) * cw; b('weave', cw - 0.014, 0.17, 0.7, cx0, 0.35, 0.09, 0.075); const bk = metreUV(new RoundedBoxGeometry(cw - 0.03, 0.44, 0.2, 4, 0.09)); bk.rotateX(-0.2); bk.translate(cx0, 0.64, -0.27); g.push(['weave', bk]); }
+    for (const sx of [-1, 1]) { const cu = metreUV(new RoundedBoxGeometry(0.42, 0.42, 0.13, 4, 0.06)); cu.rotateX(-0.3); cu.rotateY(sx * 0.5); cu.rotateZ(sx * 0.12); cu.translate(sx * (l / 2 - 0.4), 0.62, -0.12); g.push(['weaveD', cu]); }
     const m = new THREE.Matrix4().makeRotationY(face).setPosition(x, y, z); for (const [k, q] of g) { q.applyMatrix4(m); KB.add(k, q); }
     for (let i = 0; i < n; i++) { const t = -(l - 0.4) / 2 + (i + 0.5) * cw; seats.push([x + Math.cos(face) * t + Math.sin(face) * 0.02, y, z - Math.sin(face) * t + Math.cos(face) * 0.02, face]); } };
   const table = (x, y, z, w, d) => { KB.rbox('oak', w, 0.05, d, x, y + 0.36, z, 0.02); KB.box('steel', w - 0.3, 0.33, 0.05, x, y + 0.17, z); };
