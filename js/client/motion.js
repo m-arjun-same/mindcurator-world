@@ -51,7 +51,7 @@ export function createMotion(dur) {
   const feet = has('idle') && has('walk');           /* without our own clips he is the v163 skater: on the board wherever he can be */
   const w = {}, t = {}, tg = {}; for (const n of names) { w[n] = 0; t[n] = 0; tg[n] = 0; }
   let state = feet ? 'gait' : 'stand', fade = 0.25, ph = 0, sT = 0; if (feet) w.idle = 1; else w.stand = 1;
-  const out = { w, t, state, ride: false, hold: false, drive: 0, stop: false, board: true, off: feet ? 0 : 1, carry: feet ? 1 : 0, onfoot: feet ? 1 : 0, busy: false, phase: 0 };
+  const out = { w, t, state, ride: false, hold: false, drive: 0, kick: 0, stop: false, board: true, off: feet ? 0 : 1, carry: feet ? 1 : 0, onfoot: feet ? 1 : 0, busy: false, phase: 0 };
   /* to another clip: over f seconds; from `at` if it is not still showing (a clip that is, carries on from where it is) */
   const go = (s, f, at) => { state = s; sT = 0; fade = Math.max(0.03, f); if (at != null && has(s) && w[s] < 0.02) t[s] = at; };
   const done = (n) => t[n] >= dur[n] - 1e-4;
@@ -82,7 +82,8 @@ export function createMotion(dur) {
         else if (state === 'manual') { if (!inp.manual || v < 0.6) go('ride', 0.25, 0); }
         else if (inp.manual && has('manual') && v > 0.8) go('manual', 0.2, null);
         else if (state === 'ride') { if (held && v < after * 0.85) go('push', 0.25, 0); else if (!feet && !held && v < STOP_AT) go('foot', 0.2, 0); }
-        else if (!held && t.push < 0.42) go('ride', 0.3, null);                    /* let go before the wind-up: no kick */
+        /* (a push once begun is carried through: a short tap of the key is one whole kick, and he rolls on from it. Before v169 a key let go
+           in the first 0.42 s gave no kick at all, and the foot only reaches the ground at 0.58 s: taps did nothing; qa: client-taps-test-v169.mjs) */
         else if (done('push')) { if (held && v < after * 0.97) t.push = 0; else go('ride', 0.25, 0); }   /* its end is its start: kick again, or roll */
         break;
       case 'slow':
@@ -129,6 +130,7 @@ export function createMotion(dur) {
     out.ride = !!RIDES[state];
     out.hold = state === 'stand' && feet;
     out.drive = state === 'push' ? (t.push >= PUSH_DOWN && t.push <= PUSH_UP ? 1 : 0) : state === 'mount' ? (t.mount >= MOUNT_FROM && t.mount <= MOUNT_TO ? 1 : 0) : 0;
+    out.kick = state === 'push' ? (inp.top || 4.4) : 0;   /* the speed a kick may take him to when the stick has been let go */
     out.stop = state === 'foot' || state === 'off' || (state === 'stand' && (feet || !held));
     out.busy = !!TRICK[state] || state === 'land';
     let own = 0; for (const n of OWN) if (has(n)) own += w[n];
@@ -148,6 +150,7 @@ export function roll(v, dt, sp, m, held, brake) {
   if (brake) return Math.max(0, v - 5 * dt);                                            /* foot dragging: hard */
   if (m && m.stop) return v * Math.exp(-5 * dt);                                        /* foot down: to a stand */
   if (m && m.drive > 0 && held && v < sp) return Math.min(sp, v + KICK * m.drive * dt); /* the kick */
+  if (m && m.drive > 0 && !held && m.kick > 0 && v < m.kick) return Math.min(m.kick, v + KICK * m.drive * dt);   /* the kick of a tap: the key is up again before the foot is down */
   const drag = held && v <= sp + 0.3 ? 0.2 + 0.04 * v : 0.45 + 0.1 * v;                 /* rolling on; let go, or going faster than asked, it dies sooner */
   return Math.max(0, v - drag * dt);
 }
