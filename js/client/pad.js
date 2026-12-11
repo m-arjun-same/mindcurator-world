@@ -21,7 +21,7 @@ const CSS = '#cpad{position:fixed;right:32px;bottom:26px;z-index:35;display:none
   + '@media (max-width:700px){#cpad{right:12px;bottom:max(86px,calc(env(safe-area-inset-bottom) + 74px));gap:6px}#cpad .row{flex-direction:column;align-items:flex-end;gap:6px}#cpad button{height:40px}#cpad .sm button{height:32px}#cpad .hint{display:none}}'
   + '.touch #cpad button kbd{display:none}.touch #cpad button{padding:0 12px}';
 
-export function createPad(foot) {
+export function createPad(foot, WHO) {
   if (document.getElementById('cpad')) return null;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'cpad';
@@ -41,10 +41,15 @@ export function createPad(foot) {
   const keep = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} };
   const walking = () => foot.active && foot.mode === 'walk';
   const toggle = () => { if (!foot.canBoard) return; foot.board = !foot.board; keep(foot.board); restored = true; draw(); };
-  const jump = () => { if (walking()) foot.input.jump = true; };
-  const trick = (n) => { if (walking() && foot.board) foot.input.trick = n; };
-  const hand = (n) => { if (walking() && foot.who && foot.who.play) foot.who.play(n); };
-  const tap = (b, fn) => b.addEventListener('click', (e) => { e.preventDefault(); fn(); b.blur(); });
+  /* asked: what was last asked for and whether it could be begun, for the ?dbg line */
+  const asked = { n: '', ok: false, at: -1e9 }, ask = (n, ok) => { asked.n = n; asked.ok = !!ok; asked.at = performance.now(); draw(); return ok; };
+  const jump = () => { const ok = walking(); if (ok) foot.input.jump = true; ask(foot.board ? 'ollie' : 'jump', ok); };
+  const trick = (n) => { const ok = walking() && foot.board; if (ok) foot.input.trick = n; ask(n === 'kick' ? 'kickflip' : 'shove-it', ok); };
+  const hand = (n) => { const ok = walking() && !!(foot.who && foot.who.play); if (ok) foot.who.play(n); ask(n === 'shake' ? 'handshake' : n, ok); };
+  /* a button answers a plain click, and a press of the pointer too (some drivers of a page send one and not the other): once for the two */
+  const tap = (b, fn) => { let pd = -1e9; const go = () => { if (b.disabled) return; fn(); if (b.blur) b.blur(); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); pd = performance.now(); go(); });
+    b.addEventListener('click', (e) => { e.preventDefault(); const t = performance.now(), mine = t - pd < 1500; pd = -1e9; if (!mine) go(); }); };
   tap(bB, toggle); tap(bS, jump); tap(bK, () => trick('kick')); tap(bL, () => trick('shuv')); tap(bG, () => hand('wave')); tap(bH, () => hand('shake'));
   const hold = (on) => { foot.input.manual = !!on && walking() && foot.board; bJ.classList.toggle('on', !!foot.input.manual); };
   bJ.addEventListener('pointerdown', (e) => { e.preventDefault(); hold(true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) bJ.addEventListener(ev, () => hold(false));
@@ -60,14 +65,19 @@ export function createPad(foot) {
   addEventListener('keyup', (e) => { if (e.code === 'KeyJ') hold(false); });
   addEventListener('blur', () => hold(false));
 
-  let was = '', dbgEl = null; try { if (/[?&]dbg\b/.test(location.search)) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:61;padding:5px 8px;border-radius:6px;background:rgba(11,12,16,.8);color:#e9e5dc;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;max-width:92vw'; document.body.appendChild(dbgEl); } } catch (e) {}
+  /* ?dbg: the line js/who.js made before any of this was fetched */
+  let was = '', dbgEl = null; try { dbgEl = WHO && WHO.dbg ? WHO.dbg() : null; } catch (e) {}
+  /* what he is doing over his walk or his ride (a wave, a handshake, a jump, a trick): named while it lasts and for 3 s after, so that a look taken late still finds it */
+  const seen = { n: '', at: -1e9 };
+  const doing = (q) => { const now = performance.now(), n = (q && q.act) || foot.doing || ''; if (n && n !== 'door') { seen.n = n; seen.at = now; return ' \u00b7 ' + n; }
+    if (now - seen.at < 3000) return ' \u00b7 ' + seen.n + ' (done)'; if (now - asked.at < 3000 && !asked.ok) return ' \u00b7 ' + asked.n + ' refused here'; return ''; };
   function draw() {
     const on = !!foot.board, can = !!foot.canBoard, key = (on ? 1 : 0) + '' + (can ? 1 : 0) + (foot.active ? 1 : 0);
     /* what he chose before the reload is his again, the first time the ground allows it */
     if (!restored && foot.active && can) { restored = true; if (saved && !on) { foot.board = true; } }
     /* got off by the stairs, a lift, a seat or the car: he stays off until asked again */
     /* ?dbg: one line of how he is, for a check made by eye with no console to read */
-    if (dbgEl) { let t = ''; try { const w = foot.who, q = w.status ? w.status() : null; t = 'v' + (window.MC && MC.V) + ' \u00b7 ' + foot.mode + ' \u00b7 ' + (q ? q.state + ' \u00b7 ' + q.how + (q.said ? ' (' + q.said.slice(0, 60) + ')' : '') + ' \u00b7 ' + (q.drawn ? 'drawn' : 'plain look') : 'no client') + ' \u00b7 ' + (w.group.visible ? 'shown' : 'hidden: view through his eyes') + ' \u00b7 board ' + (on ? 'on' : 'off'); } catch (e) { t = 'dbg: ' + (e && e.message || e); } if (dbgEl.textContent !== t) dbgEl.textContent = t; }
+    if (dbgEl) { let t = ''; try { const w = foot.who, q = w.status ? w.status() : null; t = 'v' + (window.MC && MC.V) + ' \u00b7 ' + foot.mode + ' \u00b7 ' + (q ? q.state + ' \u00b7 ' + q.how + (q.said ? ' (' + q.said.slice(0, 60) + ')' : '') + ' \u00b7 ' + (q.drawn ? 'drawn' : 'plain look') : 'no client') + ' \u00b7 ' + (w.group.visible ? 'shown' : 'hidden: view through his eyes') + ' \u00b7 board ' + (on ? 'on' : 'off') + doing(q); } catch (e) { t = 'dbg: ' + (e && e.message || e); } if (dbgEl.textContent !== t) dbgEl.textContent = t; }
     if (key === was) return; was = key;
     bB.classList.toggle('on', on); bB.disabled = !can && !on; bB.lastChild.textContent = on ? 'Skateboard: on' : 'Skateboard';
     bS.lastChild.textContent = on ? 'Ollie' : 'Jump';

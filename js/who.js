@@ -8,7 +8,17 @@
 const KEY = 'mcw.who.v1';
 let qs; try { qs = new URLSearchParams(location.search); } catch (e) { qs = new URLSearchParams(''); }
 const kept = () => { try { return localStorage.getItem(KEY) === 'client' ? 'client' : 'ceo'; } catch (e) { return 'ceo'; } };
+/* said on the screen (and, with ?dbg, a standing line of how he is): made here, in a file that is always loaded, so that neither depends on the client's own files having come */
+let noteEl = null, noteT = 0, dbgEl = null;
+const V = () => 'v' + ((typeof window !== 'undefined' && window.MC && window.MC.V) || '?');
 export const who = {
+  get dbgOn() { return qs.has('dbg'); }, ver: V,
+  /* a line across the top; secs: how long it stays (0: until it is changed) */
+  note(t, secs) { try { if (!noteEl) { noteEl = document.createElement('div'); noteEl.id = 'whonote'; noteEl.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:86vw;padding:9px 14px;border-radius:8px;background:rgba(11,12,16,.82);color:#e9e5dc;font:400 13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(noteEl); }
+    noteEl.textContent = t || ''; noteEl.hidden = !t; clearTimeout(noteT); if (t && secs) noteT = setTimeout(() => { if (noteEl.textContent === t) noteEl.hidden = true; }, secs * 1000); } catch (e) {} },
+  /* ?dbg: one line, top left, for a check made by eye with no console to read. Returns the element (null without ?dbg) */
+  dbg(t) { try { if (!qs.has('dbg')) return null; if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.id = 'whodbg'; dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:61;padding:5px 8px;border-radius:6px;background:rgba(11,12,16,.8);color:#e9e5dc;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;max-width:92vw'; document.body.appendChild(dbgEl); }
+    if (t != null && dbgEl.textContent !== t) dbgEl.textContent = t; return dbgEl; } catch (e) { return null; } },
   get choose() { return qs.has('choose'); },
   get kind() { return qs.has('client') ? 'client' : qs.has('ceo') ? 'ceo' : qs.has('choose') ? kept() : 'ceo'; },
   keep(k) { try { localStorage.setItem(KEY, k === 'client' ? 'client' : 'ceo'); } catch (e) {} },
@@ -30,3 +40,5 @@ export const who = {
     } catch (e) { console.info('who: no chooser (' + (e && e.message || e) + ')'); }
   }
 };
+/* the status line is there from the first moment, whoever he turns out to be */
+try { const say = () => who.dbg(V() + ' \u00b7 asked for the ' + who.kind + ' \u00b7 the world is loading'); if (typeof document !== 'undefined' && qs.has('dbg')) { if (document.body) say(); else addEventListener('DOMContentLoaded', say); } } catch (e) {}

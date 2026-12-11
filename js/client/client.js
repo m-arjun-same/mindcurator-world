@@ -21,10 +21,10 @@
    No clip moves the root, so nothing in them travels: the controller moves him.
    Which clip plays, how far through and how much of each is js/client/motion.js; here they are only laid onto the joints. */
 import * as THREE from 'three';
-import { Character } from './rig.js';
-import { makeLook, makeHull, setEyes, aimEyes } from './look.js';
-import { shapeOf, reachLimb } from './shape.js';
-import { createMotion, roll, turnRate, G, JUMPS } from './motion.js';
+import { Character } from './rig.js?v=171';
+import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=171';
+import { shapeOf, reachLimb } from './shape.js?v=171';
+import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=171';
 
 const DIR = 'assets/client/';
 const HEIGHT = 1.77;      /* what the controller is told he measures (seats, camera) */
@@ -206,7 +206,7 @@ export async function createClient(env) {
     /* a hand to a point in the world this frame (js/npc/life.js: what he holds) */
     hold(p, w) { reach('R', p, w); },
     /* how he is: 'full', or 'plain' / 'bare' after trouble (and what the trouble was) */
-    status: () => ({ how, said, state: mo.out.state, drawn }),
+    status: () => ({ how, said, state: mo.out.state, drawn, act: act1 === 'shake' ? 'handshake' : act1 }),
     eye(v) { group.updateWorldMatrix(true, true); return headB.getWorldPosition(v); },
     dispose() { if (dbg) dbg.onShaderError = was; ch.dispose(); for (const x of hulls) { x.h.removeFromParent(); } hullM.dispose(); plain.dispose(); if (logos) logos.dispose(); if (scratch) scratch.dispose(); }
   };

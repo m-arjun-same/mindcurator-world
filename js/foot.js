@@ -8,7 +8,7 @@ import { lifts } from './lift.js';
 import { solids } from './solids.js';
 import { places } from './places.js';
 import { roadSD } from './city.js';
-import { createCharacter } from './character.js';
+import { createCharacter } from './character.js?v=171';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -150,14 +150,20 @@ export async function createFoot(env, drive, car) {
       if (jp.y <= 0 && jp.v <= 0) { jp.y = 0; jp.v = 0; jp.t = 0; jp.ph = jp.kind === 'foot' ? 3 : 0; } }
     else { jp.t += dt; if (jp.t >= J.foot.post) jp.ph = 0; }
   }
+  /* (the client) the stick as he is to follow it. A tap of the key is a step: let go in under TAP seconds, what it asked for is his for the rest of them.
+     As it was, a tap of a tenth of a second moved him 6 cm, which is nothing to the eye (v170; qa: client-real-foot-test-v171.mjs). The CEO's is the stick as it is. */
+  let ix = 0, iy = 0; const tp = { on: false, t: 0, mx: 0, my: 0, left: 0 }, TAP = 0.45;
+  function stick(dt) { ix = input.mx; iy = input.my; if (!legs()) return;
+    if (Math.hypot(ix, iy) > 0.05) { if (!tp.on) { tp.on = true; tp.t = 0; } tp.t += dt; tp.mx = ix; tp.my = iy; tp.left = Math.max(0, TAP - tp.t); }
+    else { tp.on = false; if (tp.left > 0) { tp.left -= dt; ix = tp.mx; iy = tp.my; } } }
   function step(dt) {
     /* the way to go: the stick is read against where the camera is looking */
-    const mo = who.skate && who.motion ? who.motion : null, lg = !!mo && !!who.afoot, sk = !!mo && (lg ? !!mo.out.ride : stair < 0.5), held0 = lg && (mo.out.hold || jp.ph === 1 || jp.ph === 3); skOn = lg ? bd && stair < 0.5 : sk; skM = held0 ? 0 : Math.min(1, Math.hypot(input.mx, input.my));   /* the client walks, and rides when he has asked to and the ground is level; putting the board down or picking it up he stands where he is */
+    const mo = who.skate && who.motion ? who.motion : null, lg = !!mo && !!who.afoot, sk = !!mo && (lg ? !!mo.out.ride : stair < 0.5), held0 = lg && (mo.out.hold || jp.ph === 1 || jp.ph === 3); skOn = lg ? bd && stair < 0.5 : sk; skM = held0 ? 0 : Math.min(1, Math.hypot(ix, iy));   /* the client walks, and rides when he has asked to and the ground is level; putting the board down or picking it up he stands where he is */
     if (lg) jumpStep(dt, mo, sk);
-    const m = held0 ? 0 : Math.min(1, Math.hypot(input.mx, input.my)), run = input.run && m > 0.5 && stair < 0.5 && !sk, sp = sk ? (skTop = roofY ? SKATE_IN : SKATE) * m : (run ? RUN : WALK) * m * (1 - 0.3 * stair);
+    const m = held0 ? 0 : Math.min(1, Math.hypot(ix, iy)), run = input.run && m > 0.5 && stair < 0.5 && !sk, sp = sk ? (skTop = roofY ? SKATE_IN : SKATE) * m : (run ? RUN : WALK) * m * (1 - 0.3 * stair);
     const fx = -Math.sin(look.yaw), fz = -Math.cos(look.yaw), rx = -fz, rz = fx;      /* forward = away from the camera */
     let dx = 0, dz = 0; const wasB = skBrake; skBrake = false;
-    if (m > 0.05) { dx = (fx * input.my + rx * input.mx) / m; dz = (fz * input.my + rz * input.mx) / m; let d = Math.atan2(dx, dz) - st.th; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (m > 0.05) { dx = (fx * iy + rx * ix) / m; dz = (fz * iy + rz * ix) / m; let d = Math.atan2(dx, dz) - st.th; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (!sk) st.th += d * Math.min(1, dt * 11);
       else if (wasB ? Math.abs(d) > 1.5 && st.v > 0.5 : Math.abs(d) > 2.1 && st.v > 1.5) skBrake = true;                       /* the stick pulled back against the way he rolls: he brakes, and turns once he is slow */
       else { const w = mo.turnRate(st.v) * dt; st.th += Math.max(-w, Math.min(w, d * Math.min(1, dt * 8))); } }   /* a board turns in an arc: tight when slow, wide when fast */
@@ -236,7 +242,7 @@ export async function createFoot(env, drive, car) {
     solids.setBox(carBox, drive.st.x, drive.st.z, drive.st.th);
     if (mode === 'lie') { st.v = 0; bed.k = Math.min(1, bed.k + dt * 1.4); }
     else if (mode === 'walk' && pin) { const k = Math.min(1, dt * 6); st.v = 0; st.run = false; st.x += (pin.x - st.x) * k; st.z += (pin.z - st.z) * k; let d = pin.th - st.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.th += d * k; if (pin.y != null) { st.g = pin.y; st.y = damp(st.y, st.g, 13, dt); } }
-    else if (mode === 'walk') { const n = Math.max(1, Math.round(dt / (1 / 120))); for (let i = 0; i < n; i++) step(dt / n); }
+    else if (mode === 'walk') { stick(dt); const n = Math.max(1, Math.round(dt / (1 / 120))); for (let i = 0; i < n; i++) step(dt / n); }
     else if (mode === 'lift') { if (ride.step(dt) === 'done') { mode = 'walk'; ride = null; look.cap = 0; st.pace = 0; } }
     else if (mode === 'seq') { T -= dt; st.v = 0; const c = seq[si]; if (c.run) c.run(1 - Math.max(0, T / D));
       if (T <= 0) { if (seated) { const b = beside(); st.x = b.x; st.z = b.z; st.th = drive.st.th; if (seated === 'alight') seated = ''; } si++; if (!seq) return; if (si >= seq.length) { seq = null; mode = 'walk'; st.pace = 0; } else { T = D = seq[si].t; if (seq[si].on) seq[si].on(); if (!active) return; } } }
@@ -256,7 +262,7 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, /* what he is in the middle of, by name (the ?dbg line) */ get doing() { return jp.ph ? (jp.kind === 'foot' ? 'jump' : jp.kind) : mode === 'seq' ? 'car' : ''; }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */

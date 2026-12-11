@@ -20,7 +20,7 @@ import { calm, SIT_PACE } from './still.js';
 import * as THREE from 'three';
 import { OUTFITS, BARE } from './outfits.js';
 import { legsOut } from './npc/people.js';
-import { who as WHO } from './who.js';
+import { who as WHO } from './who.js?v=171';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
@@ -40,17 +40,18 @@ export async function createCharacter(env) {
   /* the client (js/who.js): the skater instead of the man. Its files are asked for only here; if any of them cannot be had, he is the man after all */
   const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = c.side || 0; api.afoot = !!c.afoot; api.hold = c.hold || null; api.real = false; api.here = true; api.skate = true; api.motion = c.motion || null; api.client = true; api.status = c.status || null; api.bareFile = null; return true; };
   /* (the client only) While his files are on their way nobody is drawn, as with the man; so that an empty view is never left unexplained,
-     a line says so after a few seconds, and if they have not come in 30 s, or cannot be had (tried twice), it is said aloud
-     (console.warn 'client:') and on the screen, and he comes in as the CEO. */
-  let line = null; const say = (t, secs) => { try { if (!line) { line = document.createElement('div'); line.id = 'whonote'; line.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:86vw;padding:9px 14px;border-radius:8px;background:rgba(11,12,16,.82);color:#e9e5dc;font:400 13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(line); } line.textContent = t; line.hidden = !t; if (t && secs) setTimeout(() => { if (line && line.textContent === t) line.hidden = true; }, secs * 1000); } catch (e) {} };
+     a line says so after a few seconds, and if they have not come in 150 s, or cannot be had (tried twice), it is said aloud
+     (console.warn 'client:'), on the screen for as long as the visit lasts and on the ?dbg line, and he comes in as the CEO.
+     (Until v171 the wait was 30 s: on a slow first visit, where the world itself takes minutes, that was the CEO with the note gone after 12 s.) */
+  const say = (t, secs) => WHO.note(t, secs), dbgSay = (t) => WHO.dbg(WHO.ver() + ' \u00b7 ' + t);
   const fetchClient = (again) => import('./client/client.js?v=' + (window.MC && MC.V || 1) + (again ? '&again=1' : '')).then((m) => m.createClient(env));
-  const asClient = () => { let over = false; const slow = setTimeout(() => { if (!over) say('Loading the client\u2026'); }, 4000);
-    const late = new Promise((res, rej) => setTimeout(() => rej(new Error('his files had not arrived after 30 s')), 30000));
+  const asClient = () => { let over = false; dbgSay('client asked for \u00b7 his files are on their way'); const slow = setTimeout(() => { if (!over) say('Loading the client\u2026'); }, 4000);
+    const late = new Promise((res, rej) => setTimeout(() => rej(new Error('his files had not arrived after 150 s')), 150000));
     const got = fetchClient(false).catch((e) => { console.warn('client:', String(e && e.message || e), '(trying once more)'); return fetchClient(true); });
     got.then((c) => { if (over && c && c.dispose) c.dispose(); }, () => {});
-    return Promise.race([got, late]).then((c) => { clearTimeout(slow); const ok = putClient(c); over = false; say(''); return ok; }, (e) => { over = true; clearTimeout(slow); throw e; }); };
+    return Promise.race([got, late]).then((c) => { clearTimeout(slow); const ok = putClient(c); over = false; say(''); dbgSay('client \u00b7 here'); return ok; }, (e) => { over = true; clearTimeout(slow); throw e; }); };
   const isClient = () => { try { return WHO.kind === 'client'; } catch (e) { return false; } };
-  api.load = () => api.loaded || (api.loaded = isClient() ? asClient().catch((e) => { console.warn('client:', String(e && e.message || e), '(coming in as the CEO)'); say('The client could not be loaded, so you are the CEO for now. Reload to try again.', 12); return asMan(); }) : asMan());
+  api.load = () => api.loaded || (api.loaded = isClient() ? asClient().catch((e) => { console.warn('client:', String(e && e.message || e), '(coming in as the CEO)'); say('The client could not be loaded, so you are the CEO for now. Reload to try again.', 0); dbgSay('CEO in place of the client: ' + String(e && e.message || e).slice(0, 90)); return asMan(); }) : asMan());
   const asMan = () => (fetchBody(FILE).then((gltf) => { const r = rigged(env, gltf); base = { clips: gltf.animations, k: r.k }; put(r); if (cur.tint) cur.tint(look()); return true; })
     .catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); cur.group.visible = true; api.here = true; return false; }));
   /* ---- what he has on (js/outfits.js). wear(key) changes it; undress() and dress() take it off and put it back on ---- */

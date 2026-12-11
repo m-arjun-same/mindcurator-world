@@ -16,7 +16,8 @@ export function createResume({ drive, foot, day, life, places, lifts }) {
       if (c && life.scene && c.eat) o.carry = { kind: c.kind, left: c.eat.left, place: life.sceneId }; }
     return o;
   }
-  function save() { if (!on || hold) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
+  let wait = false;   /* (the client) he is still to be put where he was: what is kept is not written over meanwhile */
+  function save() { if (!on || hold || wait) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
   function clear() { on = false; saved = null; try { localStorage.removeItem(KEY); } catch (e) {} }
   /* can he walk away from (x, z) on the floor at y? Steps of a quarter metre over ground he can stand on must get him a metre and a half off:
      a spot shut in by a screen, a fixture or a wall does not count as somewhere to be put */
@@ -43,7 +44,18 @@ export function createResume({ drive, foot, day, life, places, lifts }) {
       if (s.target >= 0 && s.target < drive.stops.length && drive.setTarget) drive.setTarget(s.target);
       if (typeof s.hour === 'number' && day.set) day.set(s.hour);
       if (s.wear && foot.who && foot.who.wear) { const w = foot.who; (w.loaded || (w.load ? w.load() : Promise.resolve())).then(() => w.wear(s.wear)); }   /* what he had on */
-      if (s.foot && s.me && foot.exit()) {
+      /* (the client) his body may still be on its way when the drive begins. Asked to get out then, the door waits for him (js/foot.js) and he was
+         put where he had stood before he was out of the car at all: held there, and then got out beside the car in the middle of it (v170).
+         Now it waits for him to be there, and is done only if the car has not been driven off meanwhile. */
+      const w = foot.who, late = !!(s.foot && s.me && w && w.load && !w.here);
+      if (late) { wait = true; setTimeout(() => { wait = false; }, 160000); } if (late) Promise.resolve(w.load()).then(() => { wait = false; try { if (!foot.active && !foot.pass && Math.hypot(drive.st.x - s.car[0], drive.st.z - s.car[1]) < 0.5) afoot(s); } catch (e) { console.error(e); } }, () => { wait = false; });
+      else if (s.foot && s.me) afoot(s);
+    } catch (e) { console.error(e); (window.MCW && MCW.errors || []).push('resume: ' + (e && e.message || e)); }
+    return true;
+  }
+  function afoot(s) {
+    try {
+      if (foot.exit()) {
         for (let i = 0; i < 900 && foot.mode !== 'walk'; i++) foot.update(1 / 30);
         const car = [foot.st.x, foot.st.z]; put(); if (s.carry) life.pending = s.carry;
         /* the place he was in is fetched as he arrives: he is held where he stood, behind a veil, until its floor is there */

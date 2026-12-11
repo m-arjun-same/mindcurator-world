@@ -10,8 +10,8 @@ import { buildLandmarks } from './landmarks.js';
 import { buildStreet } from './street.js';
 import { createDrive } from './drive.js';
 import { createUI } from './ui.js';
-import { createFoot } from './foot.js';
-import { who as WHO } from './who.js';
+import { createFoot } from './foot.js?v=171';
+import { who as WHO } from './who.js?v=171';
 import { places } from './places.js';
 import { solids } from './solids.js';
 import { createLife } from './npc/life.js';
@@ -83,11 +83,18 @@ async function boot() {
   }
   function loop(now) {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const el = Math.min(0.5, (now - last) / 1000), dt = Math.min(0.05, el); last = now;
     if (ui.pageOpen()) return;
-    if (foot.active) { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 0; foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run; }
+    if (foot.active) { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 0; foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run;
+      /* (the client) a key pressed and let go between two pictures is still a press: what it asked for is his for this one */
+      if (foot.who.client && ui.walk.lat && !ui.walk.mx && !ui.walk.my) { foot.input.mx = ui.walk.lx || 0; foot.input.my = ui.walk.ly || 0; } }
+    if (ui.walk) ui.walk.lat = 0;
     if (drive.docked && drive.input.gas > 0 && (W.state === 'docked' || W.state === 'parked')) leave();
-    if (driving) { foot.update(dt); life.update(dt); day.update(dt); resume.tick(dt); }
+    if (driving) { foot.update(dt); life.update(dt); day.update(dt); resume.tick(dt);
+      /* (the client, on foot) where pictures come slower than twenty a second the world's clock gives each only a twentieth of a second, so everything
+         went in slow motion: at one picture a second a kick on the board took a minute to carry him three metres (seen as "he pushes and does not move",
+         v170). His own steps now make up the time that passed, half a second of it at most, a twentieth at a time; qa: client-real-foot-test-v171.mjs */
+      if (foot.who.client) for (let more = el - dt, i = 0; more > 0.004 && i < 9 && foot.active; i++) { const d = Math.min(0.05, more); more -= d; foot.update(d); } }
     drive.update(dt, driving); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st, foot.inside);
     mic.tick(driving && foot.active); chat.tick(driving && foot.active);
@@ -132,7 +139,7 @@ async function boot() {
   } catch (e) { console.error(e); } warm = true; W.__warm = true; })();
   ui.gate = () => warm;
   mountBrains(); mic.mount(); chat.mount();
-  const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the client's own buttons (Skateboard, Jump): fetched only with him */ if (foot.who.client && foot.who.afoot && !W.pad) import('./client/pad.js?v=' + (window.MC && MC.V || 1)).then((m) => { W.pad = m.createPad(foot); }).catch((e) => console.info('client: no pad (' + (e && e.message || e) + ')')); }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
+  const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the client's own buttons (Skateboard, Jump): fetched only with him */ if (WHO.kind === 'client' && !foot.who.client) { console.warn('client:', 'asked for, and he is the CEO'); WHO.dbg(WHO.ver() + ' \u00b7 CEO in place of the client (see the note)'); } if (foot.who.client && foot.who.afoot && !W.pad) import('./client/pad.js?v=' + (window.MC && MC.V || 1)).then((m) => { W.pad = m.createPad(foot, WHO); }).catch((e) => { console.warn('client:', 'his buttons could not be loaded (' + (e && e.message || e) + ')'); WHO.note('The client\u2019s buttons could not be loaded. Reload to try again.', 20); WHO.dbg('v' + (window.MC && MC.V) + ' \u00b7 client \u00b7 no buttons: ' + (e && e.message || e)); }); }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
   ui.start(go, () => ui.page(true));
   if (WHO.choose) WHO.mount();
