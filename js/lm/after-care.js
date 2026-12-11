@@ -144,7 +144,7 @@ export default async function ({ env, manager, M }, G) {
     if (k === 0) fern(potted(p, 0.26, 0.4, 'terra'), 0.75);
     else if (k === 1) agave(potted(p, 0.3, 0.36, 'potW'), 0.7);
     else if (k === 2) fern(V(p.x, p.y + 0.08, p.z), 1.0, 13, 'frond');
-    else { const q = potted(p, 0.34, 0.5, 'potG'); K.add('leaf', leafBlob(q.x, q.y + 0.4, q.z, 0.42, 0.42, 0.42, 26, 900 + i, 0.2)); } }
+    else fern(potted(p, 0.34, 0.5, 'potG'), 0.85, 12, 'frondD'); }   /* (51st: these pots held a round ball of leaves each, which read as painted blobs through the glass; a fern like its neighbours) */
   for (let i = 0; i < 22; i++) { const p = inside(190 + R() * 160, 0.35 + R() * 0.55); if (free(p)) continue; if (i % 2) fern(p, 0.9, 12, i % 4 === 1 ? 'frond' : 'frondD'); else agave(potted(p, 0.3, 0.38, 'terra'), 0.75); }
   /* low beds of soil with mixed shrubs */
   for (const [d, s, w] of [[118, 0.72, 2.4], [60, 0.7, 2.2], [160, 0.6, 2.6], [25, 0.72, 2]]) { const p = inside(d, s); if (free(p, w / 2 + 0.2)) continue; K.cyl('soil', w / 2, w / 2 + 0.05, 0.1, p.x, FY + 0.05, p.z, 18); shrubs(K, p.x - w / 2, p.z - w / 2, p.x + w / 2, p.z + w / 2, FY + 0.08, d, 0.8); }
