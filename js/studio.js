@@ -22,6 +22,22 @@ function planarUV(g, size) {
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
+/* (50th) the great flat planes are folded again: every facet larger than a room wall gets a point raised (or sunk) off its middle and
+   becomes three, the largest of those three again, so a blade is a field of small planes each turned its own way to the sky. Faces
+   turned to the core, downward faces and whatever `keep` names are left alone. */
+function facet(g, seed, keep, inw = 0.3) { let s = seed * 9301 + 49297; const R = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const a = V(), b = V(), c = V(), n = V(), e1 = V(), e2 = V(), m = V();
+  let tri = []; { const p = g.attributes.position; for (let i = 0; i < p.count; i += 3) tri.push([V().fromBufferAttribute(p, i), V().fromBufferAttribute(p, i + 1), V().fromBufferAttribute(p, i + 2), 0]); }
+  for (let pass = 0; pass < 2; pass++) { const out = [];
+    for (const t of tri) { a.copy(t[0]); b.copy(t[1]); c.copy(t[2]); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)); const ar = n.length() / 2; n.normalize();
+      m.copy(a).add(b).add(c).multiplyScalar(1 / 3); const toCore = n.x * (m.x + 1.25) + n.z * m.z;
+      if (ar < (pass ? 150 : 90) || n.y < -0.45 || toCore < 0.15 * Math.hypot(m.x + 1.25, m.z) || (keep && keep(n, m))) { out.push(t); continue; }
+      const wa = 0.22 + R() * 0.3, wb = 0.22 + R() * 0.3, amp = Math.min(1.5, Math.sqrt(ar) * 0.075) * (pass ? 0.6 : 1);
+      const p = V().copy(a).multiplyScalar(wa).addScaledVector(b, wb).addScaledVector(c, 1 - wa - wb).addScaledVector(n, (R() * (1 + inw) - inw) * amp);
+      out.push([t[0], t[1], p, 1], [t[1], t[2], p.clone(), 1], [t[2], t[0], p.clone(), 1]); }
+    tri = out; }
+  const pos = []; for (const t of tri) for (let k = 0; k < 3; k++) pos.push(t[k].x, t[k].y, t[k].z);
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.computeVertexNormals(); return planarUV(q, 1); }
 function crystal(pts) { const g = new ConvexGeometry(pts.map(p => V(p[0], p[1], p[2]))); return planarUV(g, 1); }
 
 function loadImg(src, manager) { return new Promise(res => { const im = new Image(); manager.itemStart(src); im.onload = () => { manager.itemEnd(src); res(im); }; im.onerror = () => { manager.itemEnd(src); res(null); }; im.src = src; }); }
@@ -59,7 +75,7 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x74767d); black.roughness = 0.5; black.metalness = 0.5; black.envMapIntensity = 1.35;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x74767d); black.roughness = 0.36; black.metalness = 0.62; black.envMapIntensity = 1.5;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
   env.panelize(black, 3.0, 1.5, { tone: 0.07, sheen: 0.18 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
@@ -69,8 +85,8 @@ export async function buildStudio(env, manager, mats) {
   { const base = black.onBeforeCompile, key = black.customProgramCacheKey();
     black.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.uSkyK = skyK;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyK;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.40, 0.42, 0.46 ), vec3( 0.62, 0.72, 0.9 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.55 + 0.9 * fh ) * uSkyK; }'); };
-    black.customProgramCacheKey = () => key + '-sky'; }
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.40, 0.42, 0.46 ), vec3( 0.62, 0.72, 0.9 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.55 + 0.9 * fh ) * uSkyK;\n\t/* after dark the body is washed from the plinth: strongest low down, each facet taking its own share */\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.34, 0.38, 0.5 ) * ( 0.3 + 0.9 * fh ) * ( 0.25 + 0.75 * smoothstep( 62.0, 4.0, vMcwW.y ) ) * smoothstep( 0.62, 0.3, uSkyK ); }'); };
+    black.customProgramCacheKey = () => key + '-sky2'; }
 
   /* ---- plinth with three long steps ---- */
   const PL = 0.6, plinth = [];
@@ -121,17 +137,18 @@ export async function buildStudio(env, manager, mats) {
     quad(fr(-ex(WIN.y1), WIN.y1), fr(ex(WIN.y1), WIN.y1), F, E);
     quad(Bq, C, Gq, F); quad(C, D, H, Gq); quad(D, A, E, H); quad(E, F, Gq, H);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return planarUV(g, 1); })();
-  const solids = parts.map(crystal).concat([podium]);
+  /* the podium's flanks and back are folded too (not its front, which carries the doorway, the window and the name) */
+  const solids = parts.map((p, i) => facet(crystal(p), i + 1)).concat([facet(podium, 77, (n) => n.z > 0.3 || n.y > 0.9, 0)]);
   const cm = new THREE.Mesh(mergeGeometries(solids, false), black); cm.castShadow = true; cm.receiveShadow = true; B.add(cm); cm.onBeforeRender = () => { skyK.value = Math.min(1.2, env.scene.environmentIntensity / 0.85); };
   /* every fold between two facets carries a slim bright arris, as folded plate does: it catches the light, so the form reads as cut
      planes with crisp edges even where both faces are in shade */
-  const trimM = new THREE.MeshStandardMaterial({ color: 0xa9adb5, metalness: 0.75, roughness: 0.3, envMapIntensity: 1.5 });
+  const trimM = new THREE.MeshStandardMaterial({ color: 0x4a4d55, metalness: 0.95, roughness: 0.16, envMapIntensity: 2.2 });   /* (50th) a polished dark edge that takes a thin highlight; it was a pale bar that read as a line drawn round every facet */
   { const bars = [], a = V(), b = V(), c = V(), n = V(), e1 = V(), e2 = V();
     for (const sg of solids) { const p = sg.attributes.position, E = new Map(), key = (v) => Math.round(v.x * 20) + ',' + Math.round(v.y * 20) + ',' + Math.round(v.z * 20);
       for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
         for (const [u, w] of [[a, b], [b, c], [c, a]]) { const ku = key(u), kw = key(w), k = ku < kw ? ku + '|' + kw : kw + '|' + ku; let r = E.get(k); if (!r) E.set(k, r = { u: u.clone(), w: w.clone(), ns: [] }); r.ns.push(n.clone()); } }
       for (const r of E.values()) { if (r.ns.length !== 2 || r.ns[0].dot(r.ns[1]) > 0.985) continue; const len = r.u.distanceTo(r.w); if (len < 1.5 || (r.u.y < 0.05 && r.w.y < 0.05)) continue;
-        const q = new THREE.BoxGeometry(0.16, len, 0.16); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
+        const q = new THREE.BoxGeometry(0.075, len, 0.075); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
     /* a plinth trim where the black meets the granite, either side of the doorway and round the other three sides */
     const foot = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), q = new THREE.BoxGeometry(len, 0.22, 0.14); q.rotateY(-Math.atan2(z1 - z0, x1 - x0)); q.translate((x0 + x1) / 2, 0.11, (z0 + z1) / 2); bars.push(q); };
     foot(-24, 18.05, DX0 - 0.7, 18.05); foot(DX1 + 0.7, 18.05, 24, 18.05); foot(24.05, 18, 26.05, -17); foot(26, -17.05, -26, -17.05); foot(-26.05, -17, -24.05, 18);
