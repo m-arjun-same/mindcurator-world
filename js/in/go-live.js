@@ -12,7 +12,7 @@ import { RM } from '../lm/go-live.js';
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'go-live') || {}, si = (MC.STEPS || []).indexOf(ST);
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakD: tint(M0.oak, 0x6f6a62, 0.3), stoneB: tint(M0.granite, 0x3b3c40, 0.55, { roughness: 0.42 }) /* (51st: honed dark stone in slabs; it was the rubble garden-wall rock, which read as a rough black lump indoors) */, stoneW: std({ color: 0xd6d3cc, roughness: 0.55 }), leather: std({ color: 0x4a3a2e, roughness: 0.62 }),
+    oakD: tint(M0.oak, 0x6f6a62, 0.3), stoneB: tint(M0.granite, 0x3b3c40, 0.55, { roughness: 0.42 }) /* (51st: honed dark stone in slabs; it was the rubble garden-wall rock, which read as a rough black lump indoors) */, stoneW: std({ color: 0xd6d3cc, roughness: 0.55 }), ribW: std({ color: 0xdcd9d2, roughness: 0.8 }), leather: std({ color: 0x4a3a2e, roughness: 0.62 }),
     oakC: (() => { const m = tint(M0.oak, 0xa3927c, 0.25); m.emissive = new THREE.Color(0xffe8cc); m.emissiveMap = m.map; m.emissiveIntensity = 0.22; return m; })(), oakR: tint(M0.oak, 0x6f6a62, 0.3),
     wool: cloth(std({ color: 0xbdb9ae, roughness: 0.98 })), woolD: std({ color: 0x55585c, roughness: 0.98 }), brassI: tint(M0.brass, 0xb8975a, 0.9) }));
   const K = kit(M), L = fittings(env, K, G, mk);
@@ -46,6 +46,15 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* light: two rings hung under the vault */
     for (const [r, drop] of [[11, 1.7], [20.2, 1.0]]) { const yy = RM.ceil(r) - drop; K.add('lamp', new THREE.TorusGeometry(r, 0.05, 8, 160).rotateX(PI / 2).translate(0, yy, 0)); K.add('steel', new THREE.TorusGeometry(r, 0.03, 6, 160).rotateX(PI / 2).translate(0, yy + 0.07, 0));
       for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; K.cyl('steel', 0.008, 0.008, drop, Math.sin(a) * r, yy + drop / 2, Math.cos(a) * r, 6); } }
+    /* the vault is not a bare lid (54th): plaster ribs fan out under it from the stair's opening to the glass, and the two rings wash it with warm light */
+    { const P3 = (b, r, y) => new THREE.Vector3(Math.sin(b) * r, y, Math.cos(b) * r), RS = [9.3, 11.5, 14, 16.5, 19, 21.5, 24, 26.0];
+      for (let q = 0; q < 32; q++) { const b = (q + 0.5) / 32 * PI * 2; for (let i = 1; i < RS.length; i++) K.bar('ribW', P3(b, RS[i - 1], RM.ceil(RS[i - 1]) - 0.2), P3(b, RS[i], RM.ceil(RS[i]) - 0.2), 0.2, 0.44); }
+      { const g = new THREE.TorusGeometry(9.3, 0.16, 8, 96).rotateX(PI / 2).translate(0, RM.ceil(9.3) - 0.17, 0); K.add('ribW', g); }
+      const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x2 = c.getContext('2d'), gr = x2.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,205,150,0)'); gr.addColorStop(0.5, 'rgba(255,214,170,1)'); gr.addColorStop(1, 'rgba(255,205,150,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 4, 64);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const vm = mk(new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42, toneMapped: false, side: THREE.DoubleSide }));
+      for (const [ra, rb] of [[9.3, 14.2], [17.2, 23.6]]) { const pts = []; for (let i = 0; i <= 10; i++) { const r = ra + (rb - ra) * i / 10; pts.push(new THREE.Vector2(r, RM.ceil(r) - 0.03)); }
+        const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), vm); m.userData.ghost = true; m.renderOrder = 2; m.castShadow = m.receiveShadow = false; G.add(m); } }
     /* the reception: a long stone desk in front of the step, facing the door; three stools behind it; a bench on either side of the door */
     { const z = 17.6, w = 7.2; K.box('stoneB', w, 1.02, 0.85, 0, fy + 0.51, z); K.rbox('oakD', w + 0.16, 0.06, 1.0, 0, fy + 1.05, z, 0.012); K.box('brassI', w, 0.1, 0.87, 0, fy + 0.05, z); K.box('lamp', w - 0.4, 0.025, 0.02, 0, fy + 0.94, z + 0.44);
       K.box('oakD', w - 0.6, 0.04, 0.5, 0, fy + 0.74, z - 0.35);
@@ -158,6 +167,6 @@ export default async function ({ env, manager, M: M0 }, host) {
       L.pool(0, fy + 0.02, 0, Math.min(16, v.rs * 1.4), Math.min(16, v.rs * 1.4)); }
   }
 
-  settle(K, G, /^(lamp|rug|rugL|shade|weave|oakR|oakC)$/);   /* the boards let into the floor and the fins under the ceiling are not in anyone's way */
+  settle(K, G, /^(lamp|rug|rugL|shade|weave|oakR|oakC|ribW)$/);   /* the boards let into the floor and the fins under the ceiling are not in anyone's way */
   return room(G, seats, own, L);
 }
