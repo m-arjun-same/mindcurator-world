@@ -38,10 +38,19 @@ export async function createCharacter(env) {
   const put = (real) => { cast(real.group); const was = cur; g.remove(cur.group); cur = real; g.add(real.group); if (was.wet && real.soak) real.soak(was.wet * 2.2); was.dispose(); api.height = real.height; api.side = real.side || api.side; api.real = true; api.here = true; };
   let body = FILE, busy = null, base = null;   /* base: the dressed body's clips and size, which every other body of his is driven by and made to */   /* which file he is made of now; one change of body at a time */
   /* the client (js/who.js): the skater instead of the man. Its files are asked for only here; if any of them cannot be had, he is the man after all */
-  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = c.side || 0; api.afoot = !!c.afoot; api.hold = c.hold || null; api.real = false; api.here = true; api.skate = true; api.motion = c.motion || null; api.client = true; api.bareFile = null; return true; };
-  const asClient = () => import('./client/client.js?v=' + (window.MC && MC.V || 1)).then((m) => m.createClient(env)).then(putClient);
+  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = c.side || 0; api.afoot = !!c.afoot; api.hold = c.hold || null; api.real = false; api.here = true; api.skate = true; api.motion = c.motion || null; api.client = true; api.status = c.status || null; api.bareFile = null; return true; };
+  /* (the client only) While his files are on their way nobody is drawn, as with the man; so that an empty view is never left unexplained,
+     a line says so after a few seconds, and if they have not come in 30 s, or cannot be had (tried twice), it is said aloud
+     (console.warn 'client:') and on the screen, and he comes in as the CEO. */
+  let line = null; const say = (t, secs) => { try { if (!line) { line = document.createElement('div'); line.id = 'whonote'; line.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:86vw;padding:9px 14px;border-radius:8px;background:rgba(11,12,16,.82);color:#e9e5dc;font:400 13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(line); } line.textContent = t; line.hidden = !t; if (t && secs) setTimeout(() => { if (line && line.textContent === t) line.hidden = true; }, secs * 1000); } catch (e) {} };
+  const fetchClient = (again) => import('./client/client.js?v=' + (window.MC && MC.V || 1) + (again ? '&again=1' : '')).then((m) => m.createClient(env));
+  const asClient = () => { let over = false; const slow = setTimeout(() => { if (!over) say('Loading the client\u2026'); }, 4000);
+    const late = new Promise((res, rej) => setTimeout(() => rej(new Error('his files had not arrived after 30 s')), 30000));
+    const got = fetchClient(false).catch((e) => { console.warn('client:', String(e && e.message || e), '(trying once more)'); return fetchClient(true); });
+    got.then((c) => { if (over && c && c.dispose) c.dispose(); }, () => {});
+    return Promise.race([got, late]).then((c) => { clearTimeout(slow); const ok = putClient(c); over = false; say(''); return ok; }, (e) => { over = true; clearTimeout(slow); throw e; }); };
   const isClient = () => { try { return WHO.kind === 'client'; } catch (e) { return false; } };
-  api.load = () => api.loaded || (api.loaded = isClient() ? asClient().catch((e) => { console.info('client: coming in as the CEO (' + (e && e.message || e) + ')'); return asMan(); }) : asMan());
+  api.load = () => api.loaded || (api.loaded = isClient() ? asClient().catch((e) => { console.warn('client:', String(e && e.message || e), '(coming in as the CEO)'); say('The client could not be loaded, so you are the CEO for now. Reload to try again.', 12); return asMan(); }) : asMan());
   const asMan = () => (fetchBody(FILE).then((gltf) => { const r = rigged(env, gltf); base = { clips: gltf.animations, k: r.k }; put(r); if (cur.tint) cur.tint(look()); return true; })
     .catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); cur.group.visible = true; api.here = true; return false; }));
   /* ---- what he has on (js/outfits.js). wear(key) changes it; undress() and dress() take it off and put it back on ---- */

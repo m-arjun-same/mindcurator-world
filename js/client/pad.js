@@ -60,12 +60,14 @@ export function createPad(foot) {
   addEventListener('keyup', (e) => { if (e.code === 'KeyJ') hold(false); });
   addEventListener('blur', () => hold(false));
 
-  let was = '';
+  let was = '', dbgEl = null; try { if (/[?&]dbg\b/.test(location.search)) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:61;padding:5px 8px;border-radius:6px;background:rgba(11,12,16,.8);color:#e9e5dc;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;max-width:92vw'; document.body.appendChild(dbgEl); } } catch (e) {}
   function draw() {
     const on = !!foot.board, can = !!foot.canBoard, key = (on ? 1 : 0) + '' + (can ? 1 : 0) + (foot.active ? 1 : 0);
     /* what he chose before the reload is his again, the first time the ground allows it */
     if (!restored && foot.active && can) { restored = true; if (saved && !on) { foot.board = true; } }
     /* got off by the stairs, a lift, a seat or the car: he stays off until asked again */
+    /* ?dbg: one line of how he is, for a check made by eye with no console to read */
+    if (dbgEl) { let t = ''; try { const w = foot.who, q = w.status ? w.status() : null; t = 'v' + (window.MC && MC.V) + ' \u00b7 ' + foot.mode + ' \u00b7 ' + (q ? q.state + ' \u00b7 ' + q.how + (q.said ? ' (' + q.said.slice(0, 60) + ')' : '') + ' \u00b7 ' + (q.drawn ? 'drawn' : 'plain look') : 'no client') + ' \u00b7 ' + (w.group.visible ? 'shown' : 'hidden: view through his eyes') + ' \u00b7 board ' + (on ? 'on' : 'off'); } catch (e) { t = 'dbg: ' + (e && e.message || e); } if (dbgEl.textContent !== t) dbgEl.textContent = t; }
     if (key === was) return; was = key;
     bB.classList.toggle('on', on); bB.disabled = !can && !on; bB.lastChild.textContent = on ? 'Skateboard: on' : 'Skateboard';
     bS.lastChild.textContent = on ? 'Ollie' : 'Jump';

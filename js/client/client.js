@@ -98,10 +98,11 @@ export async function createClient(env) {
 
   const J = (n) => ch.bones.get(n), headB = J('Head'), boardB = J('Board'), rootB = J('Root'), handLB = J('HandL');
   const keptBP = new Kept(boardB.position), keptBQ = new Kept(boardB.quaternion);
+  const rest = new Map(); for (const b of ch.bones.values()) rest.set(b, { p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() });
   const V = THREE.Vector3, _a = new V(), _b = new V(), _c = new V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _inv = new THREE.Matrix4();
   /* ---- a hand put somewhere: asked for each frame it is wanted (world, or the rig's own space), eased in and out ---- */
   const arm = { L: { p: new V(), w: 0, to: 0, rig: false }, R: { p: new V(), w: 0, to: 0, rig: false } };
-  function reach(sd, p, w, rig) { const a = arm[sd]; if (!a || !p) return; a.p.copy(p); a.to = w == null ? 1 : w; a.rig = !!rig; }
+  function reach(sd, p, w, rig) { const a = arm[sd]; if (!a || !p || !(p.x + p.y + p.z === p.x + p.y + p.z) || Math.abs(p.x + p.y + p.z) === Infinity) return; a.p.copy(p); a.to = w == null ? 1 : w; a.rig = !!rig; }
   function arms(dt) {
     let any = false; for (const sd of ['L', 'R']) { const a = arm[sd]; a.w += Math.max(-dt * 5, Math.min(dt * 5, a.to - a.w)); a.to = 0; if (a.w > 0.003) any = true; }
     if (!any) return;
@@ -117,17 +118,49 @@ export async function createClient(env) {
   }
   /* small things done with the right arm, timed here: a wave, a handshake, a hand to the car door */
   let act1 = '', actT = 0, actD = 1;
-  const DUR = { sit: 0.6, stand: 0.5, board: 1.15, alight: 1.15, wave: over.wave ? over.wave.secs : 0, shake: over.shake ? over.shake.secs : 0 };
+  const DUR = { sit: 0.6, stand: 0.5, board: 1.15, alight: 1.15, wave: over.wave ? over.wave.secs : 2.4, shake: over.shake ? over.shake.secs : 1.8 };
   function gesture(dt) {
     if (!act1) return; actT += dt; const x = actT / actD; if (x >= 1) { act1 = ''; return; }
     if (over[act1]) return;                                  /* a wave, a handshake: a clip of its own, laid on in move() */
     const sh = J('Arm_UpperR'); ch.root.updateMatrixWorld(true); sh.getWorldPosition(_a); const env1 = sm(x / 0.18) * sm((1 - x) / 0.22);
-    _a.add(_b.set(0.36, -0.2, 0.06));
+    /* (the plain way, as v164 had it, when the clips above are not there or have been put aside) */
+    if (act1 === 'wave') _a.add(_b.set(0.13 + 0.05 * Math.sin(actT * 13), 0.27, 0.2 + 0.085 * Math.sin(actT * 13)));
+    else if (act1 === 'shake') _a.add(_b.set(0.4, -0.2 + 0.035 * Math.sin(actT * 15) * sm((x - 0.25) / 0.1) * sm((0.8 - x) / 0.1), -0.07));
+    else _a.add(_b.set(0.36, -0.2, 0.06));
     reach('R', _a, env1, true);
   }
 
-  let time = 0, lastTh = null, rate = 0, dead = false;
-  function update(dt, s) { if (dead) return; try { move(dt, s); } catch (e) { dead = true; mo.out.drive = 0; mo.out.stop = true; mo.out.ride = false; mo.out.hold = false; console.info('client: stopped moving (' + (e && e.message || e) + ')'); if (ch.root.parent !== shift) shift.add(ch.root); } }
+  let time = 0, lastTh = null, rate = 0;
+  /* ---- when something goes wrong he is not left frozen or unseen. It is said once, aloud (console.warn 'client:'), and he goes on the
+     plain way: 'plain' = the clips alone as v164 had them (no laid-over arm and trunk clips); 'bare' = the clips and nothing of ours on
+     top (no hand put anywhere, no board in the hand). What comes in from the controller is made safe first: a number that is not one
+     (a NaN heading or frame time) is not let near his joints, since one such value stays in every frame after it. ---- */
+  let how = 'full', said = '', bare = false; const CHECK = ['Root', 'Hip', 'Head', 'Board', 'HandL', 'HandR'].map(J).filter(Boolean);
+  const num = (x, d) => (typeof x === 'number' && x === x && x !== Infinity && x !== -Infinity ? x : d);
+  const okM = (m) => { const e = m.elements; for (let i = 0; i < 16; i++) { const x = e[i]; if (!(x === x) || x === Infinity || x === -Infinity) return false; } return true; };
+  const sound = () => { if (!okM(group.matrixWorld)) return ''; /* (where the controller has put him is not ours to mend) */ ch.root.updateMatrixWorld(true); for (const b of CHECK) if (!okM(b.matrixWorld)) return 'joint ' + b.name + ' is not a number'; return ''; };
+  const safe = { speed: 0 };
+  const clean = (s) => { s = s || {}; for (const n in safe) delete safe[n]; Object.assign(safe, s);
+    safe.speed = Math.max(0, Math.min(30, num(s.speed, 0))); safe.th = num(s.th, lastTh || 0); safe.stick = Math.max(0, Math.min(1, num(s.stick, 0))); safe.top = Math.max(0.5, num(s.top, 4.4)); safe.jy = num(s.jy, 0);
+    safe.car = s.car == null ? null : num(s.car, 1); safe.jump = s.jump == null ? null : num(s.jump, 0); return safe; };
+  function reset() {   /* everything of ours that carries over from one frame to the next, back to nothing */
+    rate = 0; lastTh = null; lean.rotation.set(0, 0, 0); lean.position.set(0, 0, 0); shift.position.set(0, 0, 0); for (const sd of ['L', 'R']) { arm[sd].w = 0; arm[sd].to = 0; }
+    if (!(time === time)) time = 0; if (ch.root.parent !== shift) shift.add(ch.root);
+    for (const b of ch.bones.values()) { const r = rest.get(b); if (!r) continue; b.position.copy(r.p); b.quaternion.copy(r.q); b.scale.copy(r.s); }
+    keptBP.raw.copy(boardB.position); keptBP.mine.copy(boardB.position); keptBQ.raw.copy(boardB.quaternion); keptBQ.mine.copy(boardB.quaternion);
+    try { ch.mixer.stopAllAction(); for (const n in act) { const a = act[n]; a.reset(); a.timeScale = 0; a.setEffectiveWeight(0); a.play(); } } catch (e) {}
+  }
+  function trouble(e) { const msg = String(e && e.message || e); if (!said) { said = msg; console.warn('client:', msg, '(he carries on with ' + (how === 'full' ? 'the plain clips' : 'the clips alone') + ')'); }
+    if (how === 'full') { how = 'plain'; for (const n in over) { try { over[n].arm.stop(); over[n].body.stop(); ch.mixer.uncacheAction(over[n].arm.getClip()); ch.mixer.uncacheAction(over[n].body.getClip()); } catch (x) {} delete over[n]; } }
+    else { how = 'bare'; bare = true; }
+    reset(); }
+  function update(dt, s) {
+    dt = Math.max(0, Math.min(0.1, num(dt, 0))); try { s = clean(s); } catch (e) { s = clean(null); }
+    for (let i = 0; i < 3; i++) {
+      try { move(dt, s); const bad = sound(); if (!bad) return; throw new Error(bad); }
+      catch (e) { if (how === 'bare' && i) { if (!said) { said = String(e && e.message || e); console.warn('client:', said); } reset(); return; } trouble(e); dt = 0; }
+    }
+  }
   function move(dt, s) {
     time += dt;
     let r = 0; if (lastTh != null && dt > 0) { let d = (s.th || 0) - lastTh; d = Math.atan2(Math.sin(d), Math.cos(d)); r = d / dt; } lastTh = s.th || 0;
@@ -149,9 +182,9 @@ export async function createClient(env) {
       ch.update(0); keptBP.read(); keptBQ.read();
       if (s.wheel && (o.w.drive || 0) > 0.55) { reach('L', s.wheel[0], 1); reach('R', s.wheel[1], 1); }
       if (s.hand) reach('R', s.hand, s.handW == null ? 1 : s.handW);
-      gesture(dt); arms(dt);
+      if (!bare) { gesture(dt); arms(dt); } else if (act1) { actT += dt; if (actT >= actD) act1 = ''; }
       /* the board in his hand */
-      const cw = sm(o.carry);
+      const cw = bare ? 0 : sm(o.carry);
       if (cw > 0.001) { handLB.updateWorldMatrix(true, false); handLB.getWorldPosition(_a).add(CARRY); rootB.updateWorldMatrix(true, false); rootB.worldToLocal(_a); rootB.getWorldQuaternion(_q).invert().multiply(CARRY_Q); boardB.position.lerp(_a, cw); boardB.quaternion.slerp(_q, cw); }
       /* a trick turns the board about its own middle; the height is the walker's. Nothing of it may dip under the ground */
       let lift = 0; if (o.onfoot < 0.5 && o.board) { boardB.updateWorldMatrix(true, false); let low = 1; for (const p of DECK) { _a.set(p[0], p[1], p[2]).applyMatrix4(boardB.matrixWorld); if (_a.y < low) low = _a.y; } lift = Math.max(0, -low - (s.jy || 0) / k); }
@@ -168,10 +201,12 @@ export async function createClient(env) {
   return {
     group, height: HEIGHT, side: afoot ? SIDE : 0, k, afoot, update, motion: { out: mo.out, roll, turnRate, G, JUMPS },
     /* the walker's named moves: here they only say how long he takes; the pose comes from update's s (seat, car) */
-    play(name, d) { if (name === 'door' || over[name]) { act1 = name; actT = 0; actD = name === 'door' ? Math.max(0.5, (d || 2) * 0.5) : DUR[name]; } return DUR[name] || 0; },
+    play(name, d) { if (name === 'door' || name === 'wave' || name === 'shake') { act1 = name; actT = 0; actD = name === 'door' ? Math.max(0.5, (d || 2) * 0.5) : (DUR[name] = over[name] ? over[name].secs : name === 'wave' ? 2.4 : 1.8); } return DUR[name] || 0; },
     dur: (name) => DUR[name] || 0,
     /* a hand to a point in the world this frame (js/npc/life.js: what he holds) */
     hold(p, w) { reach('R', p, w); },
+    /* how he is: 'full', or 'plain' / 'bare' after trouble (and what the trouble was) */
+    status: () => ({ how, said, state: mo.out.state, drawn }),
     eye(v) { group.updateWorldMatrix(true, true); return headB.getWorldPosition(v); },
     dispose() { if (dbg) dbg.onShaderError = was; ch.dispose(); for (const x of hulls) { x.h.removeFromParent(); } hullM.dispose(); plain.dispose(); if (logos) logos.dispose(); if (scratch) scratch.dispose(); }
   };
