@@ -23,15 +23,16 @@ function travertine() {
   const b = document.createElement('canvas'); b.width = W / 2; b.height = H / 2; const gb = b.getContext('2d'); gb.fillStyle = '#fff'; gb.fillRect(0, 0, W / 2, H / 2);
   g.fillStyle = '#efe3cd'; g.fillRect(0, 0, W, H);
   /* broad beds */
-  for (let y = 0; y < H;) { const h = 10 + R() * 46, l = (R() - 0.5) * 0.17, gr = g.createLinearGradient(0, y, 0, y + h), cl = l > 0 ? '244,234,216,' : '150,120,88,'; gr.addColorStop(0, 'rgba(' + cl + '0)'); gr.addColorStop(0.5, 'rgba(' + cl + Math.abs(l) + ')'); gr.addColorStop(1, 'rgba(' + cl + '0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); y += h * 0.7; }   /* soft-edged, so they never read as planks */
+  for (let y = 0; y < H;) { const h = 12 + R() * R() * 230, l = (R() - 0.5) * (h > 90 ? 0.13 : 0.24), gr = g.createLinearGradient(0, y, 0, y + h), cl = l > 0 ? '244,234,216,' : '150,120,88,'; gr.addColorStop(0, 'rgba(' + cl + '0)'); gr.addColorStop(0.5, 'rgba(' + cl + Math.abs(l) + ')'); gr.addColorStop(1, 'rgba(' + cl + '0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); y += h * 0.7; }   /* soft-edged, so they never read as planks */
   /* fine streaks: thin wavy lines that close on themselves across the tile */
-  for (let i = 0; i < 2600; i++) { const y = R() * H, a = 0.5 + R() * 2.5, k = 1 + Math.floor(R() * 3), ph = R() * TAU, light = R() < 0.45;
-    g.strokeStyle = light ? 'rgba(252,246,234,' + (0.08 + R() * 0.2) + ')' : 'rgba(150,112,74,' + (0.13 + R() * 0.27) + ')'; g.lineWidth = 0.4 + R() * R() * 1.3; g.beginPath();
+  const beds = []; for (let i = 0; i < 46; i++) beds.push([R() * H, 6 + R() * R() * 70]);
+  for (let i = 0; i < 1500; i++) { const bd = beds[Math.floor(R() * beds.length)], y = R() < 0.22 ? R() * H : (bd[0] + (R() + R() + R() - 1.5) * bd[1] + H) % H, a = 0.5 + R() * 2.5, k = 1 + Math.floor(R() * 3), ph = R() * TAU, light = R() < 0.45;
+    g.strokeStyle = light ? 'rgba(252,246,234,' + (0.08 + R() * 0.2) + ')' : 'rgba(138,98,60,' + (0.18 + R() * 0.36) + ')'; g.lineWidth = 0.5 + R() * R() * 2.4; g.beginPath();
     const x0 = R() < 0.12 ? 0 : R() * W, x1 = x0 === 0 ? W : Math.min(W, x0 + 60 + R() * R() * 520);
     for (let x = x0; x <= x1; x += 16) { const yy = y + Math.sin(x / W * TAU * k + ph) * a; x === x0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
   /* pits, gathered along the beds */
-  for (let r = 0; r < 220; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 16), xs = R() * W, span = 120 + R() * 900;
-    for (let i = 0; i < n; i++) { const x = (xs + R() * span) % W, y = y0 + (R() - 0.5) * 12, rx = 2 + R() * R() * 15, ry = 1.0 + R() * 1.8, al = 0.22 + R() * 0.3;
+  for (let r = 0; r < 300; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 22), xs = R() * W, span = 120 + R() * 900;
+    for (let i = 0; i < n; i++) { const x = (xs + R() * span) % W, y = y0 + (R() - 0.5) * 12, rx = 2 + R() * R() * 22, ry = 1.0 + R() * 2.6, al = 0.3 + R() * 0.36;
       g.fillStyle = 'rgba(' + Math.round(96 + R() * 40) + ',' + Math.round(72 + R() * 30) + ',' + Math.round(50 + R() * 24) + ',' + al + ')'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
       gb.fillStyle = 'rgba(0,0,0,' + al + ')'; gb.beginPath(); gb.ellipse(x / 2, y / 2, rx / 2, Math.max(0.7, ry / 2), 0, 0, TAU); gb.fill(); } }
   /* the open seams travertine is known for: long thin lenses of shadow along a bed, readable from across the street */
@@ -45,9 +46,9 @@ function travertine() {
 /* oak for the porch, made here so beams never show a parquet pattern: straight grain along V. boards > 0 draws deck-board joints. */
 function oakCanvas(boards) {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rnd(boards ? 812 : 311);
-  g.fillStyle = '#b07a48'; g.fillRect(0, 0, N, N);
-  for (let x = 0; x < N; x++) { const a = (R() - 0.5) * 0.24; g.fillStyle = a > 0 ? 'rgba(232,186,124,' + a + ')' : 'rgba(96,56,24,' + (-a) + ')'; g.fillRect(x, 0, 1, N); }
-  for (let i = 0; i < 60; i++) { const x = R() * N, w = 2 + R() * 10; g.fillStyle = 'rgba(120,72,34,' + (0.05 + R() * 0.13) + ')'; g.fillRect(x, 0, w, N); }
+  g.fillStyle = '#bd8a58'; g.fillRect(0, 0, N, N);   /* honey oak (it was #b07a48: red-brown beside the concept) */
+  for (let x = 0; x < N; x++) { const a = (R() - 0.5) * 0.24; g.fillStyle = a > 0 ? 'rgba(238,206,150,' + a + ')' : 'rgba(118,82,44,' + (-a) + ')'; g.fillRect(x, 0, 1, N); }
+  for (let i = 0; i < 60; i++) { const x = R() * N, w = 2 + R() * 10; g.fillStyle = 'rgba(134,96,54,' + (0.05 + R() * 0.12) + ')'; g.fillRect(x, 0, w, N); }
   for (let i = 0; i < 4; i++) { const x = R() * N, y = R() * N; g.fillStyle = 'rgba(84,50,24,0.55)'; g.beginPath(); g.ellipse(x, y, 4, 8, 0, 0, TAU); g.fill(); }
   if (boards) for (let i = 0; i < boards; i++) { const x = i * N / boards; g.fillStyle = 'rgba(40,24,12,0.8)'; g.fillRect(x, 0, 3, N); g.fillStyle = 'rgba(255,220,170,' + (R() * 0.1) + ')'; g.fillRect(x + 3, 0, N / boards - 3, N); }
   return c;
@@ -61,7 +62,7 @@ export default async function ({ env, manager, M: M0 }, G) {
     pGlassW: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2e2012'); gr.addColorStop(0.3, '#5e4020'); gr.addColorStop(0.44, '#b87c3c'); gr.addColorStop(0.52, '#ffdca0'); gr.addColorStop(0.64, '#f0a858'); gr.addColorStop(0.85, '#e09648'); gr.addColorStop(1, '#d88c40'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0x1a120c, metalness: 0.8, roughness: 0.08, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5 }); })(),
     pJoint: new THREE.MeshStandardMaterial({ color: 0xbfae90, roughness: 0.9 }),
     pBack: new THREE.MeshStandardMaterial({ color: 0x6a563a, metalness: 0.7, roughness: 0.5 }),
-    pOak: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(0), true, 1 / 0.9, 1 / 2.4), roughness: 0.72, metalness: 0, color: 0xc8b9a8 /* (untinted it stood pale yellow in the sun: the concept's oak is a deeper honey) */ }),
+    pOak: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(0), true, 1 / 0.9, 1 / 2.4), roughness: 0.72, metalness: 0, color: 0xd8c8b4 /* (untinted it stood pale yellow in the sun: the concept's oak is a deeper honey) */ }),
     pDeck: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(8), true, 1 / 1.12, 1 / 2.4), roughness: 0.78, metalness: 0, color: 0xe2d2bd }),
     pGrassA: new THREE.MeshStandardMaterial({ color: 0x77804c, roughness: 0.9, side: THREE.DoubleSide }),
     pGrassB: new THREE.MeshStandardMaterial({ color: 0xb9a878, roughness: 0.9, side: THREE.DoubleSide })
@@ -73,7 +74,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   const bx = (kt, k, x0, x1, y0, y1, z0, z1) => kt.box(k, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
   /* ---------- the four slabs: thick files on a shelf, in a row along the street, each turned to the left and leaning forward ---------- */
-  const TH = -0.86, LEAN = 0, SW = 4.4, PITCH = 5.3, CZ = 1.4, HS = [14.2, 12.6, 11.0, 9.4], WIDEN = 0 /* upright, square-headed: the concept's slabs neither lean nor rake */, X0 = -8.2, GZ = CZ - 0.5;
+  const TH = -0.86, LEAN = 0, SW = 4.4, PITCH = 5.3, CZ = 1.4, HS = [15.9, 14.1, 12.3, 10.5] /* (53rd: an eighth taller: against the porch the concept's slabs stand higher than ours did) */, WIDEN = 0 /* upright, square-headed: the concept's slabs neither lean nor rake */, X0 = -8.2, GZ = CZ - 0.5;
   const cT = Math.cos(TH), sT = Math.sin(TH), xAt = (i, z, side) => X0 + i * PITCH + (z - CZ) / -sT * cT + side * (ST / 2) / -sT;   /* x of a slab face at depth z */
   HS.forEach((H, i) => { const SEi = i === 1 ? 0.25 : SE;   /* the second slab stops short: its foot would stand in the way to the door */
     const m = new THREE.Matrix4().makeTranslation(X0 + i * PITCH, DK, CZ).multiply(new THREE.Matrix4().makeRotationY(TH)).multiply(new THREE.Matrix4().makeRotationZ(LEAN));
