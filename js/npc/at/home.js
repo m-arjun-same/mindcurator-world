@@ -189,7 +189,7 @@ export default async function ({ env, host, food, player, life, foot, day }) {
       if (near(SPOT.bed.side, 1.0)) return ['down', w, SPOT.bedside]; }
     if (!c) {
       if (near(SPOT.wash, 0.75)) return wash > 0 ? ['wash', 'Turn the tap off'] : ['wash', 'Wash your hands'];
-      if (byWardrobe()) return wOpen ? ['wear', 'Choose what to wear'] : ['ward', 'Open the wardrobe'];
+      if (byWardrobe() && !foot.who.client) return wOpen ? ['wear', 'Choose what to wear'] : ['ward', 'Open the wardrobe'];
       if (inShower()) return ['shower', 'Turn the shower off and step out'];
       if (byShower()) return foot.who.canUndress && !foot.who.bare ? ['undress', 'Take your clothes off to shower'] : ['shower', 'Take a shower'];
       if (near(SPOT.bed.side, 1.0) || near([SPOT.bed.foot[0] - 0.5, SPOT.bed.foot[1]], 0.9) || near([SPOT.bed.side[0], SPOT.bed.head[1] * 2 - SPOT.bed.side[1]], 1.0)) return ['sleep', day && day.night > 0.5 ? 'Sleep until morning' : 'Lie down and rest']; }

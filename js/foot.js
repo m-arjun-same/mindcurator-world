@@ -131,12 +131,30 @@ export async function createFoot(env, drive, car) {
   let pin = null;
   function act() { if (pin) return false; if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); { const n = lifts.near(st.x, st.g, st.z); if (n) { ride = n.L; mode = 'lift'; st.v = 0; return ride.board(n.i, st, look); } } return enter(); }
 
-  const fp = { yaw: 0, pitch: 0.3 }, _eye = new THREE.Vector3(), _es = new THREE.Vector3(); let fpOn = false;
+  const fp = { yaw: 0, pitch: 0.3 }, _eye = new THREE.Vector3(), _es = new THREE.Vector3(), _wl = new THREE.Vector3(), _wr = new THREE.Vector3(), _wh = [_wl, _wr]; let fpOn = false;
   const q = { x: 0, z: 0 }; let skOn = false, skM = 0, skTop = SKATE, skBrake = false, skHit = false;
+  /* the client on his feet (who.afoot): he walks, the board in his hand, and rides it when asked (bd; the Skateboard button, js/client/pad.js).
+     jp: a jump. ph 1 he sinks, 2 he is in the air (y, v: how high, how fast), 3 he lands; kind 'foot', or a trick on the board. Only his
+     height changes: where he is on the ground, and what stops him there, are the walker's as ever, so a jump goes through nothing */
+  let bd = false, skTrick = ''; const jp = { ph: 0, t: 0, y: 0, v: 0, T: 1, kind: '' };
+  const legs = () => !!(who.skate && who.motion && who.afoot);
+  function jumpStep(dt, mo, sk) {
+    const J = mo.JUMPS, want = !!input.jump, tr = input.trick || ''; input.jump = false; input.trick = '';
+    if (jp.ph === 0) {
+      if (!(want || tr) || stair > 0.5) return;
+      if (sk) { const s0 = mo.out.state; if (s0 === 'ride' || s0 === 'push' || s0 === 'manual') { jp.kind = J[tr] ? tr : 'ollie'; jp.ph = 2; jp.t = 0; jp.y = 0; jp.v = J[jp.kind].up; skTrick = jp.kind; } }
+      else if (want && !mo.out.hold && mo.out.onfoot > 0.9) { jp.kind = 'foot'; jp.ph = 1; jp.t = 0; jp.y = 0; }
+    } else if (jp.ph === 1) { jp.t += dt; if (jp.t >= J.foot.pre) { jp.ph = 2; jp.t = 0; jp.y = 0; jp.v = J.foot.up; jp.T = 2 * J.foot.up / mo.G; } }
+    else if (jp.ph === 2) { jp.t += dt; jp.v -= mo.G * dt; jp.y += jp.v * dt;
+      const top = roofY ? Math.max(0, roofY - st.y - 2.0) : 9; if (jp.y > top) { jp.y = top; if (jp.v > 0) jp.v = 0; }   /* under a ceiling he goes no higher than his head allows */
+      if (jp.y <= 0 && jp.v <= 0) { jp.y = 0; jp.v = 0; jp.t = 0; jp.ph = jp.kind === 'foot' ? 3 : 0; } }
+    else { jp.t += dt; if (jp.t >= J.foot.post) jp.ph = 0; }
+  }
   function step(dt) {
     /* the way to go: the stick is read against where the camera is looking */
-    const mo = who.skate && who.motion ? who.motion : null, sk = !!mo && stair < 0.5; skOn = sk; skM = Math.min(1, Math.hypot(input.mx, input.my));   /* the client rides wherever the ground is level; on steps he walks */
-    const m = Math.min(1, Math.hypot(input.mx, input.my)), run = input.run && m > 0.5 && stair < 0.5 && !who.skate, sp = sk ? (skTop = roofY ? SKATE_IN : SKATE) * m : (run ? RUN : WALK) * m * (1 - 0.3 * stair);
+    const mo = who.skate && who.motion ? who.motion : null, lg = !!mo && !!who.afoot, sk = !!mo && (lg ? !!mo.out.ride : stair < 0.5), held0 = lg && (mo.out.hold || jp.ph === 1 || jp.ph === 3); skOn = lg ? bd && stair < 0.5 : sk; skM = held0 ? 0 : Math.min(1, Math.hypot(input.mx, input.my));   /* the client walks, and rides when he has asked to and the ground is level; putting the board down or picking it up he stands where he is */
+    if (lg) jumpStep(dt, mo, sk);
+    const m = held0 ? 0 : Math.min(1, Math.hypot(input.mx, input.my)), run = input.run && m > 0.5 && stair < 0.5 && !sk, sp = sk ? (skTop = roofY ? SKATE_IN : SKATE) * m : (run ? RUN : WALK) * m * (1 - 0.3 * stair);
     const fx = -Math.sin(look.yaw), fz = -Math.cos(look.yaw), rx = -fz, rz = fx;      /* forward = away from the camera */
     let dx = 0, dz = 0; const wasB = skBrake; skBrake = false;
     if (m > 0.05) { dx = (fx * input.my + rx * input.mx) / m; dz = (fz * input.my + rz * input.mx) / m; let d = Math.atan2(dx, dz) - st.th; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -159,13 +177,19 @@ export async function createFoot(env, drive, car) {
   }
   function place(dt) {
     const sitting = mode === 'sit' || mode === 'sat' || mode === 'rise';
+    let carK = null;
     if (seated) { /* the move itself carries him between the seat and the road; the seat in our car is lower than the one the move was made for */
-      const q = seat(), k = Math.max(0, Math.min(1, T / D)), s = seated === 'alight' ? k : 1 - k, sink = Math.max(0, 0.59 * who.height / 1.78 - SEAT.h) * s * s;
+      const q = seat(), k = Math.max(0, Math.min(1, T / D)), s = seated === 'alight' ? k : 1 - k; carK = s; const sink = (who.afoot ? sinkIn() : Math.max(0, 0.59 * who.height / 1.78 - SEAT.h)) * s * s;
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
-    else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : 0), st.z); who.group.rotation.y = st.th; }
+    else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : 0) + (mode === 'walk' && jp.ph === 2 ? jp.y : 0), st.z); who.group.rotation.y = st.th; }
     const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35), legs: mode === 'seq' ? psit * 1.2 : 0 };
-    if (who.skate) { ws.skate = mode === 'walk' && !pin && skOn; ws.stick = mode === 'walk' && !pin ? skM : 0; ws.push = skM > 0.05; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0; }
+    if (who.skate && who.afoot) { const off = mode !== 'walk' || !!pin || stair > 0.5; if (off) { bd = false; jp.ph = 0; jp.y = 0; }
+      ws.skate = !off && bd; ws.now = off; ws.stick = off ? 0 : skM; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0;
+      ws.seat = carK != null ? (carK > 0.45 ? 'drive' : '') : ws.seated ? 'sit' : ''; ws.car = carK;
+      ws.jump = jp.ph && jp.kind === 'foot' ? (jp.ph === 1 ? 0.33 * jp.t / who.motion.JUMPS.foot.pre : jp.ph === 2 ? 0.33 + 0.42 * Math.min(1, jp.t / jp.T) : 0.75 + 0.25 * Math.min(1, jp.t / who.motion.JUMPS.foot.post)) : null;
+      ws.trick = skTrick; skTrick = ''; ws.air = jp.ph === 2; ws.jy = jp.ph === 2 ? jp.y : 0; ws.manual = !!input.manual; }
+    else if (who.skate) { ws.skate = mode === 'walk' && !pin && skOn; ws.stick = mode === 'walk' && !pin ? skM : 0; ws.push = skM > 0.05; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0; }
     who.update(dt, ws);
     /* seated: through his own eyes. The view sits where his eyes are and looks where he faces, a little down, so the table, the plate
        and his hands are what he sees; dragging looks round within what a neck allows. His head is behind the lens, never in it. */
@@ -198,8 +222,11 @@ export async function createFoot(env, drive, car) {
     places.update(dt, active ? st : { x: drive.st.x, y: 0, z: drive.st.z }, active);
     if (!active) { hint = canExit() && drive.speed < 4 ? 'out' : '';
       /* in the car he is there to be seen through the glass: at the wheel, or beside whoever drives him */
-      const real = who.side > 0.3 && !!who.real; car.see(real, 'me');
-      if (real) { const q = pass ? seat2() : local(SEAT.side, -SEAT.back + SITB); who.group.visible = true; who.blob.visible = false; who.group.position.set(q.x, -sinkIn(), q.z); who.group.rotation.y = drive.st.th; st.x = q.x; st.z = q.z; st.th = drive.st.th; who.update(dt, { speed: 0, run: false, seated: true, legs: 1.2 }); }
+      const real = who.side > 0.3 && (!!who.real || !!who.afoot); car.see(real, 'me');
+      if (real) { const q = pass ? seat2() : local(SEAT.side, -SEAT.back + SITB); who.group.visible = true; who.blob.visible = false; who.group.position.set(q.x, -sinkIn(), q.z); who.group.rotation.y = drive.st.th; st.x = q.x; st.z = q.z; st.th = drive.st.th; const ws = { speed: 0, run: false, seated: true, legs: 1.2 };
+        /* the client: at the wheel his hands are on it, at a quarter to three */
+        if (who.afoot) { ws.now = true; ws.seat = pass ? 'sit' : 'drive'; ws.th = st.th; ws.roof = false; if (!pass) { const a = local(SEAT.side + 0.165, 0.47), b = local(SEAT.side - 0.165, 0.47); _wl.set(a.x, 0.93, a.z); _wr.set(b.x, 0.93, b.z); ws.wheel = _wh; } bd = false; jp.ph = 0; }
+        who.update(dt, ws); }
       return; }
     car.see(false, 'me');
     lifts.update(dt);
@@ -226,7 +253,7 @@ export async function createFoot(env, drive, car) {
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
-    takeWheel, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
+    takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */

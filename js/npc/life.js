@@ -72,7 +72,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       _lip.lerp(_m, k); _lip.y += Math.sin(k * Math.PI) * 0.04;
       palmFor(H, 'R', th, _lip, _g);
       if (rig) { const off = arm('R', _g, it.w, 'offR'); H.obj = it.main; holdIn(rig, 'R', H, th, it.w); learn('R', off, dt); }
-      else { _g.addScaledVector(_r, -0.046).addScaledVector(UP, -0.036); toHost(it.main, _g, th); }
+      else { _g.addScaledVector(_r, -0.046).addScaledVector(UP, -0.036); toHost(it.main, _g, th); if (f.who.hold) { _pa.copy(_g).addScaledVector(_r, 0.05).addScaledVector(UP, 0.04); f.who.hold(_pa, it.w); } }   /* a body with no rig of ours (the client): its own hand goes to the cup */
       return;
     }
     /* a plate: on the right palm, level, in front of him while he stands; on his lap when he sits, and then he eats from it */
@@ -80,7 +80,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
     if (!sat) {
       _g.copy(base).addScaledVector(_r, 0.17).addScaledVector(_f, 0.33).addScaledVector(UP, 1.0 * hk);
       if (rig) { const off = arm('R', _g, it.w, 'offR'); P.obj = it.main; holdIn(rig, 'R', P, th, it.w); P.obj = null; learn('R', off, dt); }
-      else toHost(it.main, _g, th);
+      else { toHost(it.main, _g, th); if (f.who.hold) { _pa.copy(_g).addScaledVector(UP, -0.03); f.who.hold(_pa, it.w); } }
       if (it.food) { it.food.position.copy(it.main.position); it.food.position.y += it.plateTop || 0.012; it.food.quaternion.copy(it.main.quaternion); if (H.yaw) it.food.rotateY(H.yaw); }
       return;
     }
@@ -101,7 +101,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
         _g.copy(_l2).addScaledVector(_r, -sp).addScaledVector(_f, bk).addScaledVector(UP, 0.03); learn('L', arm('L', _g, it.w, 'offL'), dt);
       }
     }
-    if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); }
+    if (it.food && !(rig && it.lifted)) { _g.copy(_l2).addScaledVector(UP, it.plateTop || 0.012); if (up) _g.copy(_lip); toHost(it.food, _g, th + (H.yaw || 0)); if (!rig && up && f.who.hold) { _pa.copy(_g).addScaledVector(_r, 0.04).addScaledVector(UP, -0.02); f.who.hold(_pa, 1); } }
   }
 
   let crowd = null, company = null, staff = null, staffT = 0, commute = null, out = null, outP = null, moved = false;

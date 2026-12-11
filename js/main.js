@@ -131,7 +131,7 @@ async function boot() {
   } catch (e) { console.error(e); } warm = true; W.__warm = true; })();
   ui.gate = () => warm;
   mountBrains(); mic.mount(); chat.mount();
-  const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
+  const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the client's own buttons (Skateboard, Jump): fetched only with him */ if (foot.who.client && foot.who.afoot && !W.pad) import('./client/pad.js?v=' + (window.MC && MC.V || 1)).then((m) => { W.pad = m.createPad(foot); }).catch((e) => console.info('client: no pad (' + (e && e.message || e) + ')')); }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
   ui.start(go, () => ui.page(true));
   if (WHO.choose) WHO.mount();

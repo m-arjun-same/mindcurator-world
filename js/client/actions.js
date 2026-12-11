@@ -1,7 +1,11 @@
-// actions.js — own code-made actions for the 36-joint "Armature_V1" rider skeleton.
-// No page code, no assets. Every key value below is computed from a gait model at bake time;
-// nothing is copied from the original clips (their ranges/timing were used as reference only,
-// see MOTION-STUDY.md).
+// actions.js — own code-made actions for the 36-joint "Armature_V1" rider skeleton: everything the client does off his board
+// (stand, walk, run, turn on the spot, jump, sit, sit at the wheel). No page code, no assets. Every key value is computed
+// from the models below when the client is loaded; nothing is copied from the original clips (their ranges and timing were
+// used as reference only, see the mirror's STUDY.md).
+//
+// Poses are written facing +Z, in the rig's metres AS HE IS BUILT (js/client/shape.js lengthens his legs and arms after the
+// mixer: the hip height is stored so that it comes out where the pose says once shape.js has had it), and baked facing +X,
+// the way every one of the original clips faces, so ours and theirs cross-fade on the same turn of the body.
 //
 // Construction mirrors what was measured in the originals:
 //   - 24 keys per second, one key per frame on every animated track, LINEAR interpolation,
@@ -93,238 +97,235 @@ function makeRig(rest) {
 const mPos = (m) => new V3().setFromMatrixPosition(m);
 const mQuat = (m) => { const p = new V3(), q = new Q(), s = new V3(); m.decompose(p, q, s); return q; };
 
-// ---------- WALK ----------
-// All tunables in one place. Lengths in metres, angles in degrees, phases in cycles (1 cycle = 1 stride).
-export const WALK = {
-  fps: 24, frames: 24,            // 24 frames -> 1.000 s per stride, 25 keys (first == last)
-  stride: 0.92,                   // belt travel per cycle (m) -> 0.92 m/s treadmill speed
-  stance: 0.62,                   // fraction of the cycle a foot is on the ground
-  footX: 0.105,                   // ankle half-spacing (rest is 0.129)
-  toeOut: 7,                      // foot yaw
-  zCentre: -0.035,                // middle of the stance travel (rest ankle z is -0.059)
-  heelStrikePitch: 16,            // toes-up angle at heel strike
-  flatAt: 0.11,                   // foot flat by this phase
-  heelOffAt: 0.34,                // heel starts to lift
-  toeOffPitch: 44,                // toes-down angle at toe-off (pivot on the ball; toe joint bends back)
-  // foot contact points relative to the ankle joint in the flat foot (measured: sole 0.146 below the ankle,
-  // toe joint 0.138 ahead; heel/tip from the shoe meshes' ground contact, heel 0.094 behind, tip ~0.26 ahead)
-  sole: 0.146, heelZ: -0.094, ballZ: 0.138, tipZ: 0.26,
-  swingLift: [[0.22, 0.265], [0.50, 0.235], [0.78, 0.205]],   // [swing fraction, ankle height]
-  swingPitch: [[0.25, 30], [0.5, 6], [0.8, -13]],             // [swing fraction, pitch (+ = toes down)]
-  hipY: 0.854, hipBob: 0.012, hipBobPhase: 0.30,              // highest at mid-stance
-  hipSway: 0.017, hipSwayPhase: 0.09,                         // toward the stance foot
-  hipZ: 0.012, hipSurge: 0.006, hipSurgePhase: 0.0,
-  pelvisYaw: 5.0, pelvisRoll: 3.0, pelvisPitch: 3.5, pelvisPitchBob: 1.0,
-  chestYaw: 4.0, chestRoll: 1.2, chestPitch: 5.0, chestPitchBob: 1.2, chestLag: 1 / 24,   // chest 1 frame behind the pelvis
-  headYawShare: 0.15, headPitch: 1.5, headNod: 0.8, headLag: 2 / 24,                      // head residual 2 frames behind the chest
-  armSwingFwd: 22, armSwingBack: 16, armLag: 1.5 / 24, armOut: 13,
-  elbowMin: 16, elbowExtra: 16, elbowLag: 1 / 24, forearmIn: 9,
-  kneeOut: 0.06,                  // knee pole: forward and slightly outward
-  board: { x: 0.46, z: -0.02 },   // parked flat on the ground at the rider's left, nose forward
-};
-
-function makeWalk(rest, P = WALK) {
+// ---------- the baker: a pose (facing +Z, as built) -> the joints' own values (facing +X, as stored) ----------
+// A pose S is { hip: V3 (the middle of the two hip joints), hipD, chestD, headD: Q (turns from rest, in the world),
+//   foot: { L, R: { p: V3 (ankle), yaw, pitch (+ = toes down), toe (extra bend of the toe joint) } },
+//   arm: { L, R: { swing (+ = forward), out, elbow, inn (forearm turned in across the body) } }, knee (how far out the knee points) }
+export function makeBaker(rest, legs = 1) {
   const rig = makeRig(rest);
-  const N = P.frames, T = N / P.fps;
   const thigh = rig.len('Leg_UpperL', 'Leg_LowerL'), shin = rig.len('Leg_LowerL', 'footL');
   const upper = rig.len('Arm_UpperL', 'Arm_LowerL'), fore = rig.len('Arm_LowerL', 'HandL');
-  const rootW = rig.world(new Map(), 'Root', new Map()), rootInv = rootW.clone().invert(), rootQ = mQuat(rootW);
+  const rootW = rig.world(new Map(), 'Root', new Map()), rootInv = rootW.clone().invert(), rootQ = mQuat(rootW), rootY = mPos(rootW).y;
+  const FACE = qAxis(Y, 90);
+  const c = -Math.abs(rest.get('Leg_UpperL').p.y);                                    // as shape.js has it
+  const hipOff = rest.get('Leg_UpperL').p.clone().add(rest.get('Leg_UpperR').p).multiplyScalar(0.5);   // hip joints from the Hip joint, in its own frame
+  const toLocalQ = (parentWQ, worldQ) => parentWQ.clone().invert().multiply(worldQ);
+  const arc = (a, b) => new Q().setFromUnitVectors(a, b);
+  const QN = ['Hip', 'Spine1', 'Chest', 'Neck', 'Head', 'Leg_UpperL', 'Leg_LowerL', 'Leg_UpperR', 'Leg_LowerR', 'Arm_UpperL', 'Arm_LowerL', 'Arm_UpperR', 'Arm_LowerR',
+    'Leg_IKL', 'Leg_IKR', 'toeL', 'toeR', 'Hand_IKL', 'Hand_IKR'];
+  const PN = ['Hip', 'Leg_IKL', 'Leg_IKR', 'Leg_TargetL', 'Leg_TargetR', 'Hand_IKL', 'Hand_IKR', 'Arm_IKL', 'Arm_IKR'];
+  const ROOTED = ['Hip', 'Leg_IKL', 'Leg_IKR', 'Leg_TargetL', 'Leg_TargetR'];      // the joints that hang from Root: these are what faces a way
 
-  // ---- foot model (side s = +1 left, -1 right; u = that foot's phase, 0 = heel strike) ----
-  const s = P.stance, zHS = P.zCentre + P.stride * s / 2;
+  function frame(S) {
+    const loc = new Map(), set = (n, v) => loc.set(n, Object.assign(loc.get(n) || {}, v));
+    const hipWQ = S.hipD.clone().multiply(rig.restWQ.get('Hip'));
+    const hipP = S.hip.clone().sub(hipOff.clone().applyQuaternion(hipWQ));
+    // shape.js, after the mixer: hip' = a + (hip - a - c) * legs + c, in Root's space, a the mean height of the two ankles
+    { const a = (S.foot.L.p.y + S.foot.R.p.y) / 2 - rootY, H = hipP.y - rootY; hipP.y = a + c + (H - a - c) / legs + rootY; }
+    set('Hip', { p: hipP.clone().applyMatrix4(rootInv), q: toLocalQ(rootQ, hipWQ) });
+    // spine: Spine1 takes 40% of the way from pelvis to chest, Spine2 stays at rest, Chest reaches the chest target
+    const s1WQ = S.hipD.clone().slerp(S.chestD, 0.4).multiply(rig.restWQ.get('Spine1'));
+    set('Spine1', { q: toLocalQ(hipWQ, s1WQ) });
+    const s2WQ = s1WQ.clone().multiply(rest.get('Spine2').q);
+    const chestWQ = S.chestD.clone().multiply(rig.restWQ.get('Chest'));
+    set('Chest', { q: toLocalQ(s2WQ, chestWQ) });
+    const neckWQ = S.chestD.clone().slerp(S.headD, 0.5).multiply(rig.restWQ.get('Neck'));
+    set('Neck', { q: toLocalQ(chestWQ, neckWQ) });
+    const headWQ = S.headD.clone().multiply(rig.restWQ.get('Head'));
+    set('Head', { q: toLocalQ(neckWQ, headWQ) });
+    const cache = new Map();
+    for (const [sd, side] of [['L', 1], ['R', -1]]) {
+      // ---- leg ----
+      const F = S.foot[sd], fq = ypr(F.yaw || 0, F.pitch || 0, 0);
+      const hipJ = mPos(rig.world(loc, 'Leg_Upper' + sd, cache));
+      const pole = hipJ.clone().lerp(F.p, 0.5).add(new V3(side * (S.knee == null ? 0.06 : S.knee), 0, 1));
+      const knee = twoBone(hipJ, F.p, pole, thigh, shin);
+      const rU = rig.restWQ.get('Leg_Upper' + sd), rL = rig.restWQ.get('Leg_Lower' + sd);
+      const thighD = arc(new V3(0, 1, 0).applyQuaternion(rU), knee.clone().sub(hipJ).normalize());
+      const upWQ = thighD.clone().multiply(rU), carried = thighD.clone().multiply(rL);
+      const loWQ = arc(new V3(0, 1, 0).applyQuaternion(carried), F.p.clone().sub(knee).normalize()).multiply(carried);
+      set('Leg_Upper' + sd, { q: toLocalQ(hipWQ, upWQ) });
+      set('Leg_Lower' + sd, { q: toLocalQ(upWQ, loWQ) });
+      const ikWQ = fq.clone().multiply(rig.restWQ.get('Leg_IK' + sd));
+      set('Leg_IK' + sd, { p: F.p.clone().applyMatrix4(rootInv), q: toLocalQ(rootQ, ikWQ) });
+      const footWQ = ikWQ.clone().multiply(rest.get('foot' + sd).q);
+      const toeWQ = ypr(F.yaw || 0, (F.pitch || 0) + (F.toe || 0), 0).multiply(rig.restWQ.get('toe' + sd));
+      set('toe' + sd, { q: toLocalQ(footWQ, toeWQ) });
+      const kdir = knee.clone().sub(hipJ.clone().lerp(F.p, thigh / (thigh + shin)));
+      if (kdir.lengthSq() < 1e-8) kdir.set(side * 0.1, 0, 1); kdir.normalize();
+      set('Leg_Target' + sd, { p: knee.clone().addScaledVector(kdir, 0.3).applyMatrix4(rootInv) });
+      // ---- arm ----
+      const A = S.arm[sd];
+      const chestW = rig.world(loc, 'Chest', cache), shoulder = mPos(rig.world(loc, 'Arm_Upper' + sd, cache));
+      const down = new V3(0, -1, 0);
+      const uDir = down.clone().applyAxisAngle(Z, side * A.out * RAD).applyAxisAngle(X, -A.swing * RAD);
+      const fDir = down.clone().applyAxisAngle(Z, side * (A.out - (A.inn || 0)) * RAD).applyAxisAngle(X, -(A.swing + A.elbow) * RAD);
+      uDir.applyQuaternion(S.chestD); fDir.applyQuaternion(S.chestD);
+      const hand = shoulder.clone().addScaledVector(uDir, upper).addScaledVector(fDir, fore);
+      const elbow = twoBone(shoulder, hand, shoulder.clone().addScaledVector(uDir, upper), upper, fore);
+      const rAU = rig.restWQ.get('Arm_Upper' + sd), rAL = rig.restWQ.get('Arm_Lower' + sd);
+      const upD = arc(new V3(0, 1, 0).applyQuaternion(rAU), elbow.clone().sub(shoulder).normalize()), aUpWQ = upD.clone().multiply(rAU), aCarried = upD.clone().multiply(rAL);
+      const aLoWQ = arc(new V3(0, 1, 0).applyQuaternion(aCarried), hand.clone().sub(elbow).normalize()).multiply(aCarried);
+      set('Arm_Upper' + sd, { q: toLocalQ(chestWQ, aUpWQ) });
+      set('Arm_Lower' + sd, { q: toLocalQ(aUpWQ, aLoWQ) });
+      const handWQ = aLoWQ.clone().multiply(rAL.clone().invert()).multiply(rig.restWQ.get('Hand' + sd));
+      const handIKWQ = handWQ.multiply(rest.get('Hand' + sd).q.clone().invert());
+      const chestInv = chestW.clone().invert();
+      set('Hand_IK' + sd, { p: hand.clone().applyMatrix4(chestInv), q: toLocalQ(chestWQ, handIKWQ) });
+      // the elbow's pole: behind and outside the elbow, so the arm bends back, never forward
+      set('Arm_IK' + sd, { p: elbow.clone().add(new V3(side * 0.12, 0, -0.3).applyQuaternion(S.chestD)).applyMatrix4(chestInv) });
+    }
+    // turned to face +X with every clip of theirs: only what hangs from Root says which way he faces
+    for (const n of ROOTED) { const l = loc.get(n); l.p.applyQuaternion(FACE); if (l.q) l.q.premultiply(FACE); }
+    return loc;
+  }
+
+  // name, seconds, frames, loop (first key = last key), fn(0..1) -> pose
+  function bake(name, secs, N, loop, fn) {
+    const out = { q: {}, p: {} }; for (const n of QN) out.q[n] = []; for (const n of PN) out.p[n] = [];
+    for (let f = 0; f <= N; f++) { const loc = frame(fn(loop ? (f % N) / N : f / N)); for (const n of QN) out.q[n].push(loc.get(n).q.clone().normalize()); for (const n of PN) out.p[n].push(loc.get(n).p.clone()); }
+    const times = new Float32Array(N + 1); for (let i = 0; i <= N; i++) times[i] = i / N * secs;
+    const tracks = [];
+    for (const n of PN) { const v = new Float32Array((N + 1) * 3); for (let i = 0; i <= N; i++) out.p[n][i].toArray(v, i * 3); tracks.push(new THREE.VectorKeyframeTrack(n + '.position', times, v)); }
+    for (const n of QN) { const v = new Float32Array((N + 1) * 4), a = out.q[n];
+      for (let i = 1; i <= N; i++) if (a[i].dot(a[i - 1]) < 0) a[i].set(-a[i].x, -a[i].y, -a[i].z, -a[i].w);
+      for (let i = 0; i <= N; i++) a[i].toArray(v, i * 4); tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', times, v)); }
+    const one = new Float32Array([0]);
+    for (const n of ['Spine2', 'HandL', 'HandR']) tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', one, new Float32Array(rest.get(n).q.toArray())));
+    // the board: at his left side, on its edge, nose forward (js/client/client.js then puts it in his hand exactly)
+    const bq = new Q().setFromRotationMatrix(new M4().makeBasis(new V3(0, 1, 0), new V3(-1, 0, 0), new V3(0, 0, 1))).premultiply(FACE);
+    const bp = new V3(0.3, 0.7, 0.02).applyQuaternion(FACE).applyMatrix4(rootInv);
+    tracks.push(new THREE.VectorKeyframeTrack('Board.position', one, new Float32Array(bp.toArray())));
+    tracks.push(new THREE.QuaternionKeyframeTrack('Board.quaternion', one, new Float32Array(toLocalQ(rootQ, bq).toArray())));
+    return new THREE.AnimationClip(name, secs, tracks);
+  }
+  return { bake, frame };
+}
+
+// ---------- gaits ----------
+// Lengths in the rig's metres as he is built (leg 0.831 hip joint to ankle, ankle 0.146 above the sole), angles in degrees,
+// phases in cycles (one cycle = two steps; left heel down at 0, right at 0.5). `stride` is the ground covered in one cycle:
+// js/client/motion.js turns the cycle at speed / stride, so a foot that is down stays where it is on the ground.
+const FOOT = { sole: 0.146, heelZ: -0.094, ballZ: 0.138 };
+export const WALK = {
+  stride: 1.30, stance: 0.62, footX: 0.085, toeOut: 6, zCentre: -0.02,
+  heelStrikePitch: 18, flatAt: 0.125, heelOffAt: 0.375, toeOffPitch: 48,
+  swingLift: [[0.22, 0.29], [0.5, 0.25], [0.8, 0.20]], swingPitch: [[0.25, 36], [0.5, 8], [0.82, -15]],
+  hipY: 0.915, hipBob: 0.021, hipBobPhase: 0.31, hipSway: 0.022, hipZ: 0.02, hipSurge: 0.008,
+  pelvisYaw: 7, pelvisRoll: 4, pelvisPitch: 4, chestYaw: 10, chestRoll: 2.2, chestPitch: 5, chestLag: 0.04,
+  armFwd: 30, armBack: 24, armOut: 9, elbowMin: 14, elbowExtra: 22, forearmIn: 8, armLag: 0.06, knee: 0.05,
+};
+export const RUN = {
+  stride: 2.90, stance: 0.30, footX: 0.055, toeOut: 4, zCentre: 0.0,
+  heelStrikePitch: 6, flatAt: 1 / 24, heelOffAt: 4 / 24, toeOffPitch: 58,
+  swingLift: [[0.25, 0.44], [0.55, 0.40], [0.85, 0.24]], swingPitch: [[0.2, 75], [0.5, 35], [0.85, -4]],
+  hipY: 0.80, hipBob: 0.034, hipBobPhase: 0.40, hipSway: 0.012, hipZ: 0.06, hipSurge: 0.01,
+  pelvisYaw: 10, pelvisRoll: 4, pelvisPitch: 9, chestYaw: 14, chestRoll: 2, chestPitch: 13, chestLag: 0.03,
+  armFwd: 42, armBack: 48, armOut: 8, elbowMin: 80, elbowExtra: 12, forearmIn: 13, armLag: 0.03, knee: 0.03,
+};
+export const TURN = {   // stepping on the spot, to turn round: nothing travels
+  stride: 0, stance: 0.6, footX: 0.10, toeOut: 8, zCentre: 0,
+  heelStrikePitch: 0, flatAt: 0.05, heelOffAt: 0.45, toeOffPitch: 14,
+  swingLift: [[0.3, 0.215], [0.5, 0.225], [0.75, 0.19]], swingPitch: [[0.3, 12], [0.5, 6], [0.8, 0]],
+  hipY: 0.945, hipBob: 0.006, hipBobPhase: 0.3, hipSway: 0.032, hipZ: 0.01, hipSurge: 0,
+  pelvisYaw: 3, pelvisRoll: 3, pelvisPitch: 2, chestYaw: 3, chestRoll: 1.5, chestPitch: 3, chestLag: 0.04,
+  armFwd: 6, armBack: 6, armOut: 9, elbowMin: 14, elbowExtra: 6, forearmIn: 4, armLag: 0.05, knee: 0.06,
+};
+/* the arm that carries the board (his left): it hardly swings */
+const carryArm = (a) => ({ swing: a.swing * 0.3 + 3, out: 11, elbow: 12 + a.elbow * 0.12, inn: 0 });
+
+function footModel(P) {
+  const s = P.stance, zHS = P.zCentre + P.stride * s / 2, sw = 1 - s;
   const stancePitch = (u) => {
     if (u < P.flatAt) return -P.heelStrikePitch * (1 - smooth(u / P.flatAt));
     if (u < P.heelOffAt) return 0;
     const x = (u - P.heelOffAt) / (s - P.heelOffAt);
     return P.toeOffPitch * x * x * (1.6 - 0.6 * x);
   };
-  // ankle position (y,z in the foot's own vertical plane) for a planted foot at phase u with pitch th
+  // the ankle (y, z in the shoe's own upright plane) of a foot that is down: it turns on the heel while the toes are up, on the ball once the heel is
   const stanceAnkle = (u) => {
-    const th = stancePitch(u) * RAD, zref = zHS - P.stride * u;
-    const pz = th < 0 ? P.heelZ : P.ballZ;                   // pivot: heel when toes are up, ball when the heel is up
-    // vector pivot->ankle in the flat foot is (y = sole, z = -pz); rotate about X by th
-    const y = P.sole * Math.cos(th) + pz * Math.sin(th);
-    const z = P.sole * Math.sin(th) - pz * Math.cos(th);
-    return { y, z: zref + pz + z, th: th / RAD };
+    const th = stancePitch(u) * RAD, zref = zHS - P.stride * u, pz = th < 0 ? FOOT.heelZ : FOOT.ballZ;
+    return { y: FOOT.sole * Math.cos(th) + pz * Math.sin(th), z: zref + pz + FOOT.sole * Math.sin(th) - pz * Math.cos(th), th: th / RAD };
   };
-  const du = 1e-4;
-  const a0 = stanceAnkle(s), a0b = stanceAnkle(s - du), a1 = stanceAnkle(0), a1b = stanceAnkle(du);
-  const sw = 1 - s; // swing duration in cycles; slopes below are per unit swing fraction
+  const du = 1e-4, a0 = stanceAnkle(s), a0b = stanceAnkle(s - du), a1 = stanceAnkle(0), a1b = stanceAnkle(du);
   const yS = hermite([[0, a0.y], ...P.swingLift, [1, a1.y]], (a0.y - a0b.y) / du * sw, (a1b.y - a1.y) / du * sw);
   const zS = hermite([[0, a0.z], [1, a1.z]], (a0.z - a0b.z) / du * sw, (a1b.z - a1.z) / du * sw);
   const pS = hermite([[0, a0.th], ...P.swingPitch, [1, a1.th]], (a0.th - a0b.th) / du * sw, 0);
-  // sideways offset (per unit sin(yaw)) of the ankle from the reference line at toe-off and heel strike, blended across the swing
   const offTO = a0.z - (zHS - P.stride * s), offHS = a1.z - zHS;
-  const swingOffX = (w) => offTO + (offHS - offTO) * smooth(w);
-  const foot = (u, side) => {
-    let y, z, th, toe;
+  return (u, side) => {
+    let y, z, th, toe; const yaw = side * P.toeOut;
     if (u < s) { const a = stanceAnkle(u); y = a.y; z = a.z; th = a.th; toe = th > 0 ? -th : 0; }
     else { const w = (u - s) / sw; y = yS(w); z = zS(w); th = pS(w); toe = -P.toeOffPitch * (1 - smooth(w / 0.4)); }
-    const yaw = side * P.toeOut;
-    // (y, z) above are measured in the shoe's own vertical plane from the flat-ankle reference point on the belt.
-    // The shoe is turned out by `yaw`, so the offset from that reference is turned too; this keeps the heel/ball
-    // contact point fixed on the belt while the foot rolls.
-    const zref = u < s ? zHS - P.stride * u : 0;
-    const swingIn = u < s ? 0 : -0.012 * Math.sin(Math.PI * (u - s) / sw);
+    const zref = u < s ? zHS - P.stride * u : 0, swingIn = u < s ? 0 : -0.012 * Math.sin(Math.PI * (u - s) / sw);
     const off = u < s ? new V3(0, 0, z - zref).applyAxisAngle(Y, yaw * RAD).add(new V3(0, 0, zref))
-      : new V3(Math.sin(yaw * RAD) * swingOffX((u - s) / sw), 0, z);
-    return {
-      ankle: new V3(side * (P.footX + swingIn) + off.x, y, off.z),
-      q: ypr(yaw, th, 0),          // world delta of the foot from rest
-      toe, th, planted: u < s,
-    };
+      : new V3(Math.sin(yaw * RAD) * (offTO + (offHS - offTO) * smooth((u - s) / sw)), 0, z);
+    return { p: new V3(side * (P.footX + swingIn) + off.x, y, off.z), yaw, pitch: th, toe, down: u < s };
   };
-
-  // ---- body curves (ph = cycle phase, left heel strike at 0, right at 0.5) ----
-  const body = (ph) => {
-    const c = (x) => Math.cos(TAU * x), sn = (x) => Math.sin(TAU * x);
-    const hipP = new V3(
-      P.hipSway * sn(ph - P.hipSwayPhase),
-      P.hipY + P.hipBob * c(2 * (ph - P.hipBobPhase)),
-      P.hipZ + P.hipSurge * sn(2 * (ph - P.hipSurgePhase)));
-    const hipD = ypr(-P.pelvisYaw * c(ph - 0.02), P.pelvisPitch + P.pelvisPitchBob * c(2 * (ph - 0.10)), P.pelvisRoll * sn(ph + 0.05));
+}
+export function gaitPose(P) {
+  const foot = footModel(P), c = (x) => Math.cos(TAU * x), sn = (x) => Math.sin(TAU * x);
+  return (ph) => {
+    // not two sines: a second, smaller beat rides on each curve, and the side that carries the board is held a little stiller
+    const hip = new V3(P.hipSway * sn(ph - 0.06) + 0.004 * sn(2 * ph + 0.2), P.hipY + P.hipBob * c(2 * (ph - P.hipBobPhase)) + 0.003 * c(ph - 0.1), P.hipZ + P.hipSurge * sn(2 * ph));
+    const hipD = ypr(-P.pelvisYaw * c(ph - 0.02), P.pelvisPitch + 1.0 * c(2 * (ph - 0.10)), P.pelvisRoll * sn(ph + 0.05));
     const pc = ph - P.chestLag;
-    const chestYaw = P.chestYaw * c(pc - 0.02);
-    const chestD = ypr(chestYaw, P.chestPitch + P.chestPitchBob * c(2 * (pc - 0.10)), -P.chestRoll * sn(pc + 0.05));
-    const phd = pc - P.headLag;
-    const headD = ypr(P.headYawShare * P.chestYaw * c(phd - 0.02), P.headPitch + P.headNod * c(2 * (phd - 0.10)), -0.4 * P.chestRoll * sn(phd + 0.05));
-    return { hipP, hipD, chestD, headD };
+    const cyaw = P.chestYaw * (c(pc - 0.02) + 0.12 * c(2 * pc + 0.3)) - 1.5;
+    const chestD = ypr(cyaw, P.chestPitch + 1.3 * c(2 * (pc - 0.12)), -P.chestRoll * sn(pc + 0.05) - 1.0);
+    // the head: carried level and looking where he goes, with only a trace of the chest's turn and a small nod a beat behind
+    const headD = ypr(0.12 * cyaw, 0.8 * c(2 * (pc - 0.2)), -0.3 * P.chestRoll * sn(pc));
+    const arm = (side) => {
+      const pa = ph - (side > 0 ? 0.5 : 0) - P.armLag, k = c(pa), mid = (P.armFwd - P.armBack) / 2, amp = (P.armFwd + P.armBack) / 2;
+      const k2 = 0.5 + 0.5 * c(pa - 0.04);
+      return { swing: amp * k + mid * k * k, out: P.armOut, elbow: P.elbowMin + P.elbowExtra * k2 * k2, inn: P.forearmIn * k2 };
+    };
+    return { hip, hipD, chestD, headD, knee: P.knee, foot: { L: foot(wrap01(ph), 1), R: foot(wrap01(ph - 0.5), -1) }, arm: { L: carryArm(arm(1)), R: arm(-1) } };
   };
-  // arm: swing angle (+ = forward) and elbow flex for the arm on `side`; it goes forward with the opposite leg
-  const arm = (ph, side) => {
-    const pa = ph - (side > 0 ? 0.5 : 0) - P.armLag;
-    const k = Math.cos(TAU * pa);                               // +1 = fully forward
-    // forward reach is larger than the back swing; amp*k + mid*k*k keeps the curve smooth through k = 0
-    const mid = (P.armSwingFwd - P.armSwingBack) / 2, amp = (P.armSwingFwd + P.armSwingBack) / 2;
-    const sw2 = amp * k + mid * k * k;
-    const k2 = 0.5 + 0.5 * Math.cos(TAU * (pa - P.elbowLag));
-    return { swing: sw2, elbow: P.elbowMin + P.elbowExtra * k2 * k2, fwd: k2 };
-  };
+}
 
-  // ---- bake ----
-  const names = {
-    q: ['Hip', 'Spine1', 'Chest', 'Neck', 'Head', 'Leg_UpperL', 'Leg_LowerL', 'Leg_UpperR', 'Leg_LowerR', 'Arm_UpperL', 'Arm_LowerL', 'Arm_UpperR', 'Arm_LowerR',
-      'Leg_IKL', 'Leg_IKR', 'toeL', 'toeR', 'Hand_IKL', 'Hand_IKR'],
-    p: ['Hip', 'Leg_IKL', 'Leg_IKR', 'Leg_TargetL', 'Leg_TargetR', 'Hand_IKL', 'Hand_IKR', 'Arm_IKL', 'Arm_IKR'],
-  };
-  const out = { q: {}, p: {} };
-  for (const n of names.q) out.q[n] = [];
-  for (const n of names.p) out.p[n] = [];
+// ---------- poses that go nowhere ----------
+// o: hy, hz (hip joints), pp (pelvis pitch), cp (chest pitch), hp (head pitch), sway, roll, yaw (chest), hyaw (head),
+//    fy (ankle height), fz, fx, fp (foot pitch), toe, fyaw, split (one foot ahead of the other), sw, el, out, inn (right arm; the left carries), lsw, lel (left arm)
+const BASE = { hy: 0.955, hz: 0.0, pp: 2, cp: 3, hp: 0, sway: 0, roll: 0, yaw: 0, hyaw: 0, fy: FOOT.sole, fz: -0.03, fx: 0.115, fp: 0, toe: 0, fyaw: 10, split: 0.025, sw: 2, el: 13, out: 9, inn: 3, lsw: 3, lel: 13, lout: 11, knee: 0.08 };
+function still(o) {
+  const p = Object.assign({}, BASE, o);
+  const foot = (side) => ({ p: new V3(side * p.fx, p.fy, p.fz + side * p.split), yaw: side * p.fyaw, pitch: p.fp, toe: p.toe });
+  return { hip: new V3(p.sway, p.hy, p.hz), hipD: ypr(0, p.pp, p.roll), chestD: ypr(p.yaw, p.cp, -p.roll * 0.6), headD: ypr(p.hyaw, p.hp, 0), knee: p.knee,
+    foot: { L: foot(1), R: foot(-1) }, arm: { L: { swing: p.lsw, out: p.lout, elbow: p.lel, inn: 0 }, R: { swing: p.sw, out: p.out, elbow: p.el, inn: p.inn } } };
+}
+/* between key poses [[at, {…}], …]: each number eased from one to the next */
+function keyed(keys) {
+  return (x) => { let i = 0; while (i < keys.length - 2 && x > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], k = smooth((x - a[0]) / (b[0] - a[0])), A = Object.assign({}, BASE, a[1]), B = Object.assign({}, BASE, b[1]), o = {};
+    for (const n in A) o[n] = A[n] + (B[n] - A[n]) * k; return still(o); };
+}
+const idlePose = (ph) => { const c = Math.cos(TAU * ph), s = Math.sin(TAU * ph), s2 = Math.sin(TAU * 2 * ph + 0.7);
+  /* he breathes twice in the loop and shifts his weight once, a little to one side and back; the head looks about a little */
+  return still({ hy: 0.955 - 0.004 * s2 - 0.004 * (0.5 - 0.5 * c), sway: 0.016 * s, roll: 1.6 * s, cp: 3 + 0.9 * s2, pp: 2 + 0.3 * s2, yaw: 1.5 * s, hyaw: 5 * Math.sin(TAU * ph + 1.1), hp: -0.6 * s2, el: 13 + 1.5 * s2, sw: 2 + 1.2 * c, out: 9 + 0.6 * s2 }); };
+/* a jump off his feet, as one clip that js/foot.js winds through: 0-0.33 he sinks and swings his arms back, leaves the ground at 0.33,
+   0.33-0.75 in the air (knees drawn up at the top, legs let down to meet the ground), 0.75-1 he lands, gives at the knees and stands */
+const jumpPose = keyed([
+  [0, {}],
+  [0.20, { hy: 0.72, hz: -0.05, pp: 13, cp: 28, hp: -11, sw: -24, el: 22, lsw: -10, knee: 0.1 }],
+  [0.40, { hy: 0.985, hz: 0.01, pp: 2, cp: 4, hp: 2, fp: 38, toe: -30, fy: 0.215, sw: 48, el: 30, lsw: 12 }],
+  [0.56, { hy: 0.93, pp: 6, cp: 12, hp: -4, fy: 0.36, fz: 0.02, fp: 22, sw: 40, el: 46, lsw: 11, knee: 0.1 }],
+  [0.74, { hy: 0.955, pp: 4, cp: 8, fy: 0.19, fp: 26, toe: -8, sw: 20, el: 30, lsw: 8 }],
+  [0.86, { hy: 0.75, hz: -0.04, pp: 12, cp: 24, hp: -9, sw: 22, el: 34, lsw: 9, knee: 0.1 }],
+  [1, {}]]);
+/* seated: his hips half a metre behind where he stood (as the walker's seats are set out), feet flat under his knees, hands on his thighs */
+const sitPose = () => still({ hy: 0.56, hz: -0.48, pp: -6, cp: 2, hp: 2, fz: -0.045, fx: 0.105, fyaw: 6, split: 0, sw: 28, el: 62, out: 6, inn: 10, lsw: 28, lel: 62, lout: 6, knee: 0.04 });
+/* at the wheel: sat forward and low, legs out to the pedals, arms up (js/client/client.js then lays his hands on the wheel itself) */
+const drivePose = () => still({ hy: 0.615, hz: -0.31, pp: -13, cp: 15, hp: -9, fy: 0.30, fz: 0.31, fx: 0.10, fp: -18, fyaw: 5, split: 0.04, sw: 52, el: 38, out: 10, inn: 6, lsw: 52, lel: 38, lout: 10, knee: 0.03 });
 
-  const toLocalQ = (parentWQ, worldQ) => parentWQ.clone().invert().multiply(worldQ);
-  // shortest-arc swing that takes unit vector a to unit vector b
-  const arc = (a, b) => new Q().setFromUnitVectors(a, b);
-
-  for (let f = 0; f < N; f++) {
-    const ph = f / N, loc = new Map();
-    const set = (n, v) => loc.set(n, Object.assign(loc.get(n) || {}, v));
-    const B = body(ph);
-
-    // pelvis
-    const hipWQ = B.hipD.clone().multiply(rig.restWQ.get('Hip'));
-    set('Hip', { p: B.hipP.clone().applyMatrix4(rootInv), q: toLocalQ(rootQ, hipWQ) });
-
-    // spine: Spine1 takes 40% of the way from pelvis to chest, Spine2 stays at rest, Chest reaches the chest target
-    const s1D = B.hipD.clone().slerp(B.chestD, 0.4);
-    const s1WQ = s1D.multiply(rig.restWQ.get('Spine1'));
-    set('Spine1', { q: toLocalQ(hipWQ, s1WQ) });
-    const s2WQ = s1WQ.clone().multiply(rest.get('Spine2').q);
-    const chestWQ = B.chestD.clone().multiply(rig.restWQ.get('Chest'));
-    set('Chest', { q: toLocalQ(s2WQ, chestWQ) });
-    const neckWQ = B.chestD.clone().slerp(B.headD, 0.5).multiply(rig.restWQ.get('Neck'));
-    set('Neck', { q: toLocalQ(chestWQ, neckWQ) });
-    const headWQ = B.headD.clone().multiply(rig.restWQ.get('Head'));
-    set('Head', { q: toLocalQ(neckWQ, headWQ) });
-
-    let cache = new Map();
-    for (const [S, side] of [['L', 1], ['R', -1]]) {
-      // ---- leg ----
-      const F = foot(wrap01(ph - (side > 0 ? 0 : 0.5)), side);
-      const hipJ = mPos(rig.world(loc, 'Leg_Upper' + S, cache));
-      const pole = hipJ.clone().lerp(F.ankle, 0.5).add(new V3(side * P.kneeOut, 0, 1));
-      const knee = twoBone(hipJ, F.ankle, pole, thigh, shin);
-      // thigh: swing its rest direction onto hip->knee; shin: carried by the thigh, then swung onto knee->ankle
-      const rU = rig.restWQ.get('Leg_Upper' + S), rL = rig.restWQ.get('Leg_Lower' + S);
-      const dU0 = new V3(0, 1, 0).applyQuaternion(rU), dU = knee.clone().sub(hipJ).normalize();
-      const thighD = arc(dU0, dU);
-      const upWQ = thighD.clone().multiply(rU);
-      const carried = thighD.clone().multiply(rL);
-      const dL0 = new V3(0, 1, 0).applyQuaternion(carried), dL = F.ankle.clone().sub(knee).normalize();
-      const loWQ = arc(dL0, dL).multiply(carried);
-      set('Leg_Upper' + S, { q: toLocalQ(hipWQ, upWQ) });
-      set('Leg_Lower' + S, { q: toLocalQ(upWQ, loWQ) });
-      // foot control (Root space), toe, knee pole
-      const ikWQ = F.q.clone().multiply(rig.restWQ.get('Leg_IK' + S));
-      set('Leg_IK' + S, { p: F.ankle.clone().applyMatrix4(rootInv), q: toLocalQ(rootQ, ikWQ) });
-      // toe bend is a rotation about the foot's own side axis: world delta = yaw * pitch(th + toe)
-      const footWQ = ikWQ.clone().multiply(rest.get('foot' + S).q);
-      const toeWQ = ypr(side * P.toeOut, F.th + F.toe, 0).multiply(rig.restWQ.get('toe' + S));
-      set('toe' + S, { q: toLocalQ(footWQ, toeWQ) });
-      const kdir = knee.clone().sub(hipJ.clone().lerp(F.ankle, thigh / (thigh + shin)));
-      if (kdir.lengthSq() < 1e-8) kdir.set(0, 0, 1); kdir.normalize();
-      set('Leg_Target' + S, { p: knee.clone().addScaledVector(kdir, 0.135).applyMatrix4(rootInv) });
-
-      // ---- arm ----
-      const A = arm(ph, side);
-      const chestW = rig.world(loc, 'Chest', cache), shoulder = mPos(rig.world(loc, 'Arm_Upper' + S, cache));
-      // directions are built hanging from the shoulder, then carried by the chest's rotation delta
-      const down = new V3(0, -1, 0);
-      const uDir = down.clone().applyAxisAngle(Z, side * P.armOut * RAD).applyAxisAngle(X, -A.swing * RAD);
-      const fDir = down.clone().applyAxisAngle(Z, side * (P.armOut - P.forearmIn * A.fwd) * RAD).applyAxisAngle(X, -(A.swing + A.elbow) * RAD);
-      uDir.applyQuaternion(B.chestD); fDir.applyQuaternion(B.chestD);
-      const hand = shoulder.clone().addScaledVector(uDir, upper).addScaledVector(fDir, fore);
-      const elbowGuess = shoulder.clone().addScaledVector(uDir, upper);
-      const elbow = twoBone(shoulder, hand, elbowGuess, upper, fore);
-      const rAU = rig.restWQ.get('Arm_Upper' + S), rAL = rig.restWQ.get('Arm_Lower' + S);
-      const aU0 = new V3(0, 1, 0).applyQuaternion(rAU), aU = elbow.clone().sub(shoulder).normalize();
-      const upD = arc(aU0, aU), aUpWQ = upD.clone().multiply(rAU), aCarried = upD.clone().multiply(rAL);
-      const aL0 = new V3(0, 1, 0).applyQuaternion(aCarried), aL = hand.clone().sub(elbow).normalize();
-      const foreD = arc(aL0, aL), aLoWQ = foreD.clone().multiply(aCarried);
-      set('Arm_Upper' + S, { q: toLocalQ(chestWQ, aUpWQ) });
-      set('Arm_Lower' + S, { q: toLocalQ(aUpWQ, aLoWQ) });
-      // hand follows the forearm: same world delta as the forearm, applied to the hand's rest world rotation
-      const foreDelta = aLoWQ.clone().multiply(rAL.clone().invert());
-      const handWQ = foreDelta.multiply(rig.restWQ.get('Hand' + S));
-      const handIKWQ = handWQ.multiply(rest.get('Hand' + S).q.clone().invert());
-      const chestInv = chestW.clone().invert();
-      set('Hand_IK' + S, { p: hand.clone().applyMatrix4(chestInv), q: toLocalQ(chestWQ, handIKWQ) });
-      set('Arm_IK' + S, { p: elbow.clone().applyMatrix4(chestInv) });
-    }
-    for (const n of names.q) out.q[n].push(loc.get(n).q.clone().normalize());
-    for (const n of names.p) out.p[n].push(loc.get(n).p.clone());
-  }
-
-  // ---- tracks ----
-  const times = new Float32Array(N + 1); for (let i = 0; i <= N; i++) times[i] = i / P.fps;
-  const tracks = [];
-  for (const n of names.p) {
-    const v = new Float32Array((N + 1) * 3);
-    for (let i = 0; i <= N; i++) out.p[n][i % N].toArray(v, i * 3);
-    tracks.push(new THREE.VectorKeyframeTrack(n + '.position', times, v));
-  }
-  for (const n of names.q) {
-    const v = new Float32Array((N + 1) * 4), a = out.q[n];
-    for (let i = 1; i < N; i++) if (a[i].dot(a[i - 1]) < 0) a[i].set(-a[i].x, -a[i].y, -a[i].z, -a[i].w);
-    for (let i = 0; i <= N; i++) a[i % N].toArray(v, i * 4);
-    tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', times, v));
-  }
-  // constant tracks, one key each (as in the originals): Spine2 and Hands at rest, Board parked
-  const one = new Float32Array([0]);
-  for (const n of ['Spine2', 'HandL', 'HandR']) tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', one, new Float32Array(rest.get(n).q.toArray())));
-  // Board is a child of Root (Root sits 0.279 m above the ground), so "on the ground" is y = -Root height in Root space
-  const boardW = new V3(P.board.x, 0, P.board.z).applyMatrix4(rootInv);
-  tracks.push(new THREE.VectorKeyframeTrack('Board.position', one, new Float32Array(boardW.toArray())));
-  tracks.push(new THREE.QuaternionKeyframeTrack('Board.quaternion', one, new Float32Array(rootQ.clone().invert().toArray())));
-
-  const clip = new THREE.AnimationClip('Walk', T, tracks);
+/* everything he does off the board, baked once: { idle, walk, run, turn, jump, sit, drive } */
+export function makeOwnActions(rest, legs = 1) {
+  const B = makeBaker(rest, legs);
   return {
-    name: 'Walk', clip, board: 'hidden',
-    note: 'Treadmill walk, 1.000 s per stride (24 frames, 25 keys, first = last), belt speed ' + (P.stride / T).toFixed(2) +
-      ' m/s toward -Z. Board flag is "hidden"; the clip also keys the board parked flat on the ground at the rider\'s left ' +
-      '(x ' + P.board.x + ' m) so it is never under the feet if the flag is ignored. Code-made, not yet seen rendered.',
+    idle: B.bake('Own Idle', 6, 72, true, idlePose),
+    walk: B.bake('Own Walk', 1, 24, true, gaitPose(WALK)),
+    run: B.bake('Own Run', 1, 24, true, gaitPose(RUN)),
+    turn: B.bake('Own Turn', 1, 24, true, gaitPose(TURN)),
+    jump: B.bake('Own Jump', 1, 30, false, jumpPose),
+    sit: B.bake('Own Sit', 1, 1, false, sitPose),
+    drive: B.bake('Own Drive', 1, 1, false, drivePose),
   };
 }
-
-export function makeOwnActions(rest) {
-  return [makeWalk(rest)];
-}
+export const STRIDE = { walk: WALK.stride, run: RUN.stride };

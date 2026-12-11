@@ -38,7 +38,7 @@ export async function createCharacter(env) {
   const put = (real) => { cast(real.group); const was = cur; g.remove(cur.group); cur = real; g.add(real.group); if (was.wet && real.soak) real.soak(was.wet * 2.2); was.dispose(); api.height = real.height; api.side = real.side || api.side; api.real = true; api.here = true; };
   let body = FILE, busy = null, base = null;   /* base: the dressed body's clips and size, which every other body of his is driven by and made to */   /* which file he is made of now; one change of body at a time */
   /* the client (js/who.js): the skater instead of the man. Its files are asked for only here; if any of them cannot be had, he is the man after all */
-  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = 0; api.real = false; api.here = true; api.skate = true; api.motion = c.motion || null; api.client = true; api.bareFile = null; return true; };
+  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = c.side || 0; api.afoot = !!c.afoot; api.hold = c.hold || null; api.real = false; api.here = true; api.skate = true; api.motion = c.motion || null; api.client = true; api.bareFile = null; return true; };
   const asClient = () => import('./client/client.js?v=' + (window.MC && MC.V || 1)).then((m) => m.createClient(env)).then(putClient);
   const isClient = () => { try { return WHO.kind === 'client'; } catch (e) { return false; } };
   api.load = () => api.loaded || (api.loaded = isClient() ? asClient().catch((e) => { console.info('client: coming in as the CEO (' + (e && e.message || e) + ')'); return asMan(); }) : asMan());

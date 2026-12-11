@@ -1,0 +1,77 @@
+/* Mind Curator World — the client's own controls. Loaded only with the client (js/main.js), never for the CEO.
+
+   Skateboard  B, or the button: on his board, or off it and carrying it. Not on steps, in a lift, seated or in the car: there the button
+               is greyed and he is on his feet. What was chosen is kept in this browser and is his again after a reload.
+   Jump        Space, or the button: a jump off his feet; on the board, an ollie.
+   on the board only:  K kickflip, L 360 shove-it, J held: manual (on the back wheels)
+   G wave, H handshake (his right arm; on his feet or on the board)
+   Space is the car's brake while he drives and the hold on the start screen: neither is touched, this listens only while he is on foot. */
+const KEY = 'mcw.client.board.v1';
+const CSS = '#cpad{position:fixed;right:32px;bottom:26px;z-index:35;display:none;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;font:500 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}'
+  + '.onfoot #cpad{display:flex}.mapped #cpad{display:none}'
+  + '#cpad .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}'
+  + '#cpad button{pointer-events:auto;display:flex;align-items:center;gap:9px;height:42px;padding:0 14px 0 10px;color:#fff;border:1px solid rgba(255,255,255,.38);background:rgba(10,11,13,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}'
+  + '#cpad button kbd{font:11px/1 ui-monospace,Menlo,monospace;letter-spacing:0;min-width:22px;height:22px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#0a0b0d}'
+  + '#cpad button.on{background:#fff;color:#0a0b0d}#cpad button.on kbd{background:#0a0b0d;color:#fff}'
+  + '#cpad button:disabled{opacity:.38;cursor:default}'
+  + '#cpad .sm button{height:34px;padding:0 10px 0 8px;font-size:10px}'
+  + '#cpad .hint{color:rgba(255,255,255,.72);font-size:10px;letter-spacing:.12em;text-shadow:0 1px 8px rgba(0,0,0,.8);text-align:right}'
+  + '#cpad [hidden]{display:none}'
+  /* a phone: up the right-hand edge, above the Chat button (bottom right there) and well clear of the stick (bottom left) */
+  + '@media (max-width:700px){#cpad{right:12px;bottom:max(86px,calc(env(safe-area-inset-bottom) + 74px));gap:6px}#cpad .row{flex-direction:column;align-items:flex-end;gap:6px}#cpad button{height:40px}#cpad .sm button{height:32px}#cpad .hint{display:none}}'
+  + '.touch #cpad button kbd{display:none}.touch #cpad button{padding:0 12px}';
+
+export function createPad(foot) {
+  if (document.getElementById('cpad')) return null;
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'cpad';
+  const btn = (key, label, title) => { const b = document.createElement('button'); b.type = 'button'; b.title = title || label; const k = document.createElement('kbd'); k.textContent = key; const s = document.createElement('span'); s.textContent = label; b.appendChild(k); b.appendChild(s); return b; };
+  const tricks = document.createElement('div'); tricks.className = 'row sm';
+  const bK = btn('K', 'Kickflip'), bL = btn('L', 'Shove-it'), bJ = btn('J', 'Manual', 'Manual: hold');
+  tricks.appendChild(bK); tricks.appendChild(bL); tricks.appendChild(bJ);
+  const more = document.createElement('div'); more.className = 'row sm';
+  const bG = btn('G', 'Wave'), bH = btn('H', 'Handshake'); more.appendChild(bG); more.appendChild(bH);
+  const main = document.createElement('div'); main.className = 'row';
+  const bB = btn('B', 'Skateboard', 'Skateboard: on or off the board'), bS = btn('Space', 'Jump'); main.appendChild(bS); main.appendChild(bB);
+  const hint = document.createElement('div'); hint.className = 'hint';
+  el.appendChild(tricks); el.appendChild(more); el.appendChild(main); el.appendChild(hint); document.body.appendChild(el);
+
+  let saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  let restored = false;
+  const keep = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} };
+  const walking = () => foot.active && foot.mode === 'walk';
+  const toggle = () => { if (!foot.canBoard) return; foot.board = !foot.board; keep(foot.board); restored = true; draw(); };
+  const jump = () => { if (walking()) foot.input.jump = true; };
+  const trick = (n) => { if (walking() && foot.board) foot.input.trick = n; };
+  const hand = (n) => { if (walking() && foot.who && foot.who.play) foot.who.play(n); };
+  const tap = (b, fn) => b.addEventListener('click', (e) => { e.preventDefault(); fn(); b.blur(); });
+  tap(bB, toggle); tap(bS, jump); tap(bK, () => trick('kick')); tap(bL, () => trick('shuv')); tap(bG, () => hand('wave')); tap(bH, () => hand('shake'));
+  const hold = (on) => { foot.input.manual = !!on && walking() && foot.board; bJ.classList.toggle('on', !!foot.input.manual); };
+  bJ.addEventListener('pointerdown', (e) => { e.preventDefault(); hold(true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) bJ.addEventListener(ev, () => hold(false));
+  bJ.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable); };
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || typing() || !foot.active) return;
+    if (e.code === 'KeyJ') { hold(true); return; }
+    if (e.repeat) return;
+    if (e.code === 'KeyB') toggle(); else if (e.code === 'Space') jump(); else if (e.code === 'KeyK') trick('kick'); else if (e.code === 'KeyL') trick('shuv'); else if (e.code === 'KeyG') hand('wave'); else if (e.code === 'KeyH') hand('shake');
+  });
+  addEventListener('keyup', (e) => { if (e.code === 'KeyJ') hold(false); });
+  addEventListener('blur', () => hold(false));
+
+  let was = '';
+  function draw() {
+    const on = !!foot.board, can = !!foot.canBoard, key = (on ? 1 : 0) + '' + (can ? 1 : 0) + (foot.active ? 1 : 0);
+    /* what he chose before the reload is his again, the first time the ground allows it */
+    if (!restored && foot.active && can) { restored = true; if (saved && !on) { foot.board = true; } }
+    /* got off by the stairs, a lift, a seat or the car: he stays off until asked again */
+    if (key === was) return; was = key;
+    bB.classList.toggle('on', on); bB.disabled = !can && !on; bB.lastChild.textContent = on ? 'Skateboard: on' : 'Skateboard';
+    bS.lastChild.textContent = on ? 'Ollie' : 'Jump';
+    tricks.hidden = !on;
+    hint.textContent = on ? 'B off the board \u00b7 Space ollie \u00b7 K kickflip \u00b7 L shove-it \u00b7 hold J manual' : can ? 'B skateboard \u00b7 Space jump \u00b7 Shift run \u00b7 G wave \u00b7 H handshake' : 'On foot here: no board on steps, in lifts or seated';
+  }
+  const iv = setInterval(draw, 120); draw();
+  return { el, draw, dispose() { clearInterval(iv); el.remove(); st.remove(); } };
+}

@@ -216,6 +216,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     const bob = shake.t > 0.6 && shake.t < shake.T - 0.6 ? Math.sin((shake.t - 0.6) * 12.5) * 0.028 : 0; _hs.set(pl.x + ux * d * 0.5, pl.y + 1.03 + bob, pl.z + uz * d * 0.5);
     if (e > 0.02) M.reach('R', _hs.x - ux * 0.035, _hs.y - (1 - e) * 0.22, _hs.z - uz * 0.035); else M.drop('R');
     if (player.rig && e > 0.02) { host.localToWorld(_hp.copy(_hs)); _hp.y -= (1 - e) * 0.22; const th = foot ? foot.st.th : 0; _w.set(-Math.cos(th) * 0.6, -1, Math.sin(th) * 0.6).addScaledVector(_v.set(Math.sin(th), 0, Math.cos(th)), -0.3); armTo(player.rig, 'R', _hp, _w, e); }
+    else if (foot && foot.who && foot.who.hold && e > 0.02) { host.localToWorld(_hp.copy(_hs)); _hp.y -= (1 - e) * 0.22; foot.who.hold(_hp, e); }   /* the client: his own hand comes up to meet it (js/client/client.js) */
     if (shake.t >= shake.T || !alive) { const r = shake.done; shake = null; M.drop('R'); if (foot) foot.pin = null; if (r) r(); } }
   return { dbg: { M, staff, G, E, typists, why: () => ({ room: inRoom(), pl: [pl.x, pl.y, pl.z].map((v) => +v.toFixed(2)), team: team().map((q) => q.name), free: freeSeats().length, think: E.thinking, m: [wasOut, M.seated, E.inLift, touring, +M.pos.y.toFixed(2), M.has('Sit down'), M.has('Stand up')], typ: typists.map((sx) => [!!sx.off, !!sx.d.stand, sx.d.fy, sx.P.has('Sit down'), !!sx.busy]), later: later.length }) },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);

@@ -87,3 +87,9 @@ and the two textures in `assets/client/` — come from Shopify's BFCM skate page
 used here for study. They are Shopify's work, not ours, and are not offered under this repository's terms. The code that
 assembles and draws them (`js/client/`) is our own. `vendor/meshopt/` is the meshoptimizer decoder (MIT, licence beside it).
 None of these files is fetched unless the client is chosen.
+
+He walks by default (W A S D, Shift runs) carrying his board. **B** or the Skateboard button puts him on it and takes him
+off; **Space** jumps (an ollie on the board); on the board **K** kickflip, **L** shove-it, hold **J** manual; **G** wave,
+**H** handshake; **F** as for the CEO (car, seats, lifts). Riding and tricks are 13 of Shopify's clips
+(`assets/client/clips.glb`); standing, walking, running, turning, jumping, sitting and driving are made in our own code
+on the same skeleton (`js/client/actions.js`).
