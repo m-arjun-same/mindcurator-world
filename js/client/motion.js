@@ -103,8 +103,11 @@ export function createMotion(dur) {
       const r = sm((v - RUN_FROM) / (RUN_FULL - RUN_FROM)), mv = sm(v / 0.45), tn = (1 - mv) * sm((Math.abs(inp.turn || 0) - 0.6) / 1.8) * (has('turn') ? 1 : 0);
       tg.idle = (1 - mv) * (1 - tn); if (has('turn')) tg.turn = tn; tg.walk = mv * (has('run') ? 1 - r : 1); if (has('run')) tg.run = mv * r;
       /* one phase for every gait: a cycle is `stride` of ground */
-      const stride = (STRIDE.walk + (STRIDE.run - STRIDE.walk) * r) * (inp.k || 1);
-      ph += dt * Math.max(v / stride, tn > 0.05 ? 1.7 * tn : 0, w.walk + (w.run || 0) > 0.02 && v < 0.3 ? 0.6 : 0); ph -= Math.floor(ph);
+      /* setting off and pulling up, the walk is only part of what shows (the rest is him stood still), so his feet reach only that part of
+         a stride: the cycle turns that much faster, and a foot that is down still stays where it is on the ground */
+      const wm = w.walk + (w.run || 0), part = Math.min(1, Math.max(0.3, wm)), rr = wm > 0.02 ? (w.run || 0) / wm : r;
+      const stride = (STRIDE.walk + (STRIDE.run - STRIDE.walk) * rr) * (inp.k || 1) * part;
+      ph += dt * Math.max(Math.min(v / stride, 2.4), tn > 0.05 ? 1.7 * tn : 0, wm > 0.02 && v < 0.3 ? 0.6 : 0); ph -= Math.floor(ph);
     } else if (has(state)) tg[state] = 1; else tg[feet ? 'idle' : 'stand'] = 1;
     for (const n of GAIT) if (has(n)) t[n] = ph * dur[n];
     if (has('jump') && inp.jump != null) t.jump = Math.min(1, Math.max(0, inp.jump)) * dur.jump;

@@ -63,7 +63,7 @@ export async function createClient(env) {
   ch.put('head', piece(head, D.head)); ch.put('top', piece(top, D.top)); ch.put('bottom', piece(bottom, D.bottom)); ch.put('feet', piece(feet, D.feet)); ch.put('board', piece(board, D.board));
   try { ch.setShape(shape); } catch (e) { console.info('client: standard build (' + (e && e.message || e) + ')'); shape = shapeOf(); ch.setShape(shape); }
   /* everything he does off the board is our own (js/client/actions.js), made here for the build he has; without it he is the skater alone, always on his board */
-  if (own) try { const made = own.makeOwnActions(rest0, shape.legs * shape.height); for (const n in made) C[n] = made[n]; } catch (e) { console.info('client: no walk (' + (e && e.message || e) + ')'); }
+  if (own) try { const made = own.makeOwnActions(rest0, shape.legs * shape.height); for (const n in made) C[n] = made[n]; if (made.over) Object.defineProperty(C.idle, 'over', { value: made.over }); } catch (e) { console.info('client: no walk (' + (e && e.message || e) + ')'); }
   const eyes = () => { const h = ch.worn.head; if (drawn && h && h.mesh.material.uniforms) setEyes(h.mesh.material, D.head.screen && D.head.screen.shell, D.head.eyes, ch.blinkSeed); };
   eyes();
 
@@ -75,8 +75,15 @@ export async function createClient(env) {
   /* group (placed and turned by the controller, forward +z) > lean (tips into a turn, about the ground) > turn (their clips face +x) > shift > the rider */
   const group = new THREE.Group(), lean = new THREE.Group(), turn = new THREE.Group(), shift = new THREE.Group(); group.add(lean); lean.add(turn); turn.add(shift); turn.rotation.y = -Math.PI / 2;
   /* every clip is always on the mixer, never running by itself: each frame motion.js says how far through each is and how much of it shows */
+  const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const dur = {}, act = {}; for (const n in C) { dur[n] = C[n].duration; const a = ch.mixer.clipAction(C[n]); a.setLoop(LOOP[n] ? THREE.LoopRepeat : THREE.LoopOnce, LOOP[n] ? Infinity : 1); a.clampWhenFinished = true; a.timeScale = 0; a.enabled = true; a.setEffectiveWeight(0); a.play(); act[n] = a; }
   const mo = createMotion(dur), afoot = !!(dur.idle && dur.walk);
+  /* what the right arm does over everything else (a wave, a handshake; js/client/actions.js): the arm's own joints are given nearly all
+     the weight while it plays, and the trunk's and head's part is added to whatever they are doing, so it can be done standing, walking or riding */
+  const over = {}; if (own && C.idle && C.idle.over) for (const n in C.idle.over) { const o = C.idle.over[n], mk = (c) => { const x = ch.mixer.clipAction(c); x.setLoop(THREE.LoopOnce, 1); x.clampWhenFinished = true; x.timeScale = 0; x.enabled = true; x.setEffectiveWeight(0); x.play(); return x; }; over[n] = { arm: mk(o.arm), body: mk(o.body), secs: o.secs }; }
+  function layOver(name, t) { for (const n in over) { const o = over[n], on = n === name, T = Math.min(t, o.secs - 1e-4), b = on ? sm(t / 0.16) * sm((o.secs - t) / 0.3) : 0;
+    o.arm.enabled = true; o.arm.timeScale = 0; o.arm.time = on ? T : 0; o.arm.setEffectiveWeight(b > 0.002 ? Math.min(400, b / Math.max(1e-3, 1 - b)) : 0);
+    o.body.enabled = true; o.body.timeScale = 0; o.body.time = on ? T : 0; o.body.setEffectiveWeight(b > 0.002 ? b : 0); } }
   const lay = (o) => { for (const n in act) { const a = act[n], wn = o.w[n] || 0; a.enabled = true; a.timeScale = 0; a.time = Math.min(o.t[n] || 0, LOOP[n] ? dur[n] - 1e-4 : dur[n]); a.setEffectiveWeight(wn > 1e-4 ? wn : 0); } };
   /* his size: stood up, the head joint is measured and the whole of him scaled to bring it to HEAD_AT.
      (the rider is posed with no parent: shape.js works in the rider's own space, so a turn or a scale above him must not be in the way) */
@@ -92,7 +99,6 @@ export async function createClient(env) {
   const J = (n) => ch.bones.get(n), headB = J('Head'), boardB = J('Board'), rootB = J('Root'), handLB = J('HandL');
   const keptBP = new Kept(boardB.position), keptBQ = new Kept(boardB.quaternion);
   const V = THREE.Vector3, _a = new V(), _b = new V(), _c = new V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _inv = new THREE.Matrix4();
-  const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   /* ---- a hand put somewhere: asked for each frame it is wanted (world, or the rig's own space), eased in and out ---- */
   const arm = { L: { p: new V(), w: 0, to: 0, rig: false }, R: { p: new V(), w: 0, to: 0, rig: false } };
   function reach(sd, p, w, rig) { const a = arm[sd]; if (!a || !p) return; a.p.copy(p); a.to = w == null ? 1 : w; a.rig = !!rig; }
@@ -111,13 +117,12 @@ export async function createClient(env) {
   }
   /* small things done with the right arm, timed here: a wave, a handshake, a hand to the car door */
   let act1 = '', actT = 0, actD = 1;
-  const DUR = { sit: 0.6, stand: 0.5, board: 1.15, alight: 1.15, wave: 2.4, shake: 1.8 };
+  const DUR = { sit: 0.6, stand: 0.5, board: 1.15, alight: 1.15, wave: over.wave ? over.wave.secs : 0, shake: over.shake ? over.shake.secs : 0 };
   function gesture(dt) {
     if (!act1) return; actT += dt; const x = actT / actD; if (x >= 1) { act1 = ''; return; }
+    if (over[act1]) return;                                  /* a wave, a handshake: a clip of its own, laid on in move() */
     const sh = J('Arm_UpperR'); ch.root.updateMatrixWorld(true); sh.getWorldPosition(_a); const env1 = sm(x / 0.18) * sm((1 - x) / 0.22);
-    if (act1 === 'wave') _a.add(_b.set(0.13 + 0.05 * Math.sin(actT * 13), 0.27, 0.2 + 0.085 * Math.sin(actT * 13)));
-    else if (act1 === 'shake') _a.add(_b.set(0.4, -0.2 + 0.035 * Math.sin(actT * 15) * sm((x - 0.25) / 0.1) * sm((0.8 - x) / 0.1), -0.07));
-    else _a.add(_b.set(0.36, -0.2, 0.06));
+    _a.add(_b.set(0.36, -0.2, 0.06));
     reach('R', _a, env1, true);
   }
 
@@ -128,7 +133,7 @@ export async function createClient(env) {
     let r = 0; if (lastTh != null && dt > 0) { let d = (s.th || 0) - lastTh; d = Math.atan2(Math.sin(d), Math.cos(d)); r = d / dt; } lastTh = s.th || 0;
     rate += (r - rate) * Math.min(1, dt * 6);
     const o = mo.step(dt, { speed: s.speed || 0, stick: s.stick || 0, top: s.top || 4.4, board: !!s.skate, now: !!s.now, brake: !!s.brake, hit: !!s.hit, k, turn: rate, seat: s.seat || '', jump: s.jump == null ? null : s.jump, trick: s.trick || '', air: !!s.air, manual: !!s.manual });
-    lay(o);
+    lay(o); layOver(over[act1] ? act1 : '', actT + (over[act1] ? dt : 0));
     /* the board: on the ground under him or beside him as their clips have it, in his hand when he is on foot; put away only when he sits */
     boardM.visible = o.board; if (boardH) boardH.h.visible = o.board && drawn;
     /* stood beside the board he is brought back over the middle; getting into the car's seat he is carried across to it */
@@ -163,7 +168,7 @@ export async function createClient(env) {
   return {
     group, height: HEIGHT, side: afoot ? SIDE : 0, k, afoot, update, motion: { out: mo.out, roll, turnRate, G, JUMPS },
     /* the walker's named moves: here they only say how long he takes; the pose comes from update's s (seat, car) */
-    play(name, d) { if (name === 'door' || name === 'wave' || name === 'shake') { act1 = name; actT = 0; actD = name === 'door' ? Math.max(0.5, (d || 2) * 0.5) : DUR[name]; } return DUR[name] || 0; },
+    play(name, d) { if (name === 'door' || over[name]) { act1 = name; actT = 0; actD = name === 'door' ? Math.max(0.5, (d || 2) * 0.5) : DUR[name]; } return DUR[name] || 0; },
     dur: (name) => DUR[name] || 0,
     /* a hand to a point in the world this frame (js/npc/life.js: what he holds) */
     hold(p, w) { reach('R', p, w); },
