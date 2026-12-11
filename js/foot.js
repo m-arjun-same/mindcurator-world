@@ -11,6 +11,7 @@ import { roadSD } from './city.js';
 import { createCharacter } from './character.js';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
+const SKATE = 4.4;   /* the client on his board, out of doors (who.skate): about two and a half times a walk */
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ring = (n, r) => { const a = []; for (let i = 0; i < n; i++) a.push([Math.cos(i / n * Math.PI * 2) * r, Math.sin(i / n * Math.PI * 2) * r]); return a; };
 const RIM = ring(10, R), CORE = ring(6, 0.14);
@@ -131,15 +132,17 @@ export async function createFoot(env, drive, car) {
   function act() { if (pin) return false; if (!active) return exit(); if (mode === 'sat') return rise(); if (mode !== 'walk') return false; if (places.seat(st.x, st.g, st.z)) return sit(); { const n = lifts.near(st.x, st.g, st.z); if (n) { ride = n.L; mode = 'lift'; st.v = 0; return ride.board(n.i, st, look); } } return enter(); }
 
   const fp = { yaw: 0, pitch: 0.3 }, _eye = new THREE.Vector3(), _es = new THREE.Vector3(); let fpOn = false;
-  const q = { x: 0, z: 0 };
+  const q = { x: 0, z: 0 }; let skOn = false, skM = 0;
   function step(dt) {
     /* the way to go: the stick is read against where the camera is looking */
-    const m = Math.min(1, Math.hypot(input.mx, input.my)), run = input.run && m > 0.5 && stair < 0.5, sp = (run ? RUN : WALK) * m * (1 - 0.3 * stair);
+    const sk = !!who.skate && !roofY && stair < 0.5; skOn = sk; skM = Math.min(1, Math.hypot(input.mx, input.my));   /* the client rides out of doors; under a roof and on steps he is on foot, at a walk */
+    const m = Math.min(1, Math.hypot(input.mx, input.my)), run = input.run && m > 0.5 && stair < 0.5 && !who.skate, sp = sk ? SKATE * m : (run ? RUN : WALK) * m * (1 - 0.3 * stair);
     const fx = -Math.sin(look.yaw), fz = -Math.cos(look.yaw), rx = -fz, rz = fx;      /* forward = away from the camera */
     let dx = 0, dz = 0;
-    if (m > 0.05) { dx = (fx * input.my + rx * input.mx) / m; dz = (fz * input.my + rz * input.mx) / m; let d = Math.atan2(dx, dz) - st.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.th += d * Math.min(1, dt * 11); }
-    st.v = damp(st.v, sp, 10, dt); st.run = run;
-    if (st.v > 0.02 && m > 0.05) {
+    if (m > 0.05) { dx = (fx * input.my + rx * input.mx) / m; dz = (fz * input.my + rz * input.mx) / m; let d = Math.atan2(dx, dz) - st.th; d = Math.atan2(Math.sin(d), Math.cos(d)); st.th += d * Math.min(1, dt * (sk ? 4.5 : 11)); }
+    st.v = damp(st.v, sp, sk ? (sp > st.v ? 1.5 : 0.6) : 10, dt); st.run = run;
+    if (sk) { dx = Math.sin(st.th); dz = Math.cos(st.th); }   /* a board goes the way it points, and rolls on when the stick is let go */
+    if (st.v > 0.02 && (m > 0.05 || sk)) {
       const ds = st.v * dt; q.x = st.x + dx * ds; q.z = st.z + dz * ds; solids.resolve(q, R);
       /* a rise taller than a step is a wall: slide along it one axis at a time, or stay put */
       let g = stand(q.x, q.z, st.g), nx = q.x, nz = q.z;
@@ -156,7 +159,9 @@ export async function createFoot(env, drive, car) {
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
     else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : 0), st.z); who.group.rotation.y = st.th; }
-    who.update(dt, { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35), legs: mode === 'seq' ? psit * 1.2 : 0 });
+    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35), legs: mode === 'seq' ? psit * 1.2 : 0 };
+    if (who.skate) { ws.skate = mode === 'walk' && !pin && skOn; ws.push = skM > 0.05; ws.th = st.th; ws.top = SKATE; ws.roof = roofY > 0; }
+    who.update(dt, ws);
     /* seated: through his own eyes. The view sits where his eyes are and looks where he faces, a little down, so the table, the plate
        and his hands are what he sees; dragging looks round within what a neck allows. His head is behind the lens, never in it. */
     if (mode === 'sat' || mode === 'sit') {

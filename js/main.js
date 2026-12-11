@@ -11,6 +11,7 @@ import { buildStreet } from './street.js';
 import { createDrive } from './drive.js';
 import { createUI } from './ui.js';
 import { createFoot } from './foot.js';
+import { who as WHO } from './who.js';
 import { places } from './places.js';
 import { solids } from './solids.js';
 import { createLife } from './npc/life.js';
@@ -133,6 +134,7 @@ async function boot() {
   const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) foot.who.load(); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
   ui.start(go, () => ui.page(true));
+  if (WHO.choose) WHO.mount();
 
   /* hooks for checking the build in a headless browser */
   Object.assign(W, { resume, brain, team, home, life, lifts, leds, q, drive, car, env, foot, studio, places, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });

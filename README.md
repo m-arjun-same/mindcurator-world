@@ -78,3 +78,12 @@ Mind Curator Studio, Hyderabad. WhatsApp +91 93983 59538 · themindcuratorstudio
 The managers' spoken lines in `assets/voice/` are synthesised speech generated for this project; the words are the studio's own.
 
 The cafe's machines, crockery and food (`js/food/props.js`) are made in code for this project; nothing was downloaded for them.
+
+## The client character
+
+Opened with `?client` (or chosen on the start screen with `?choose`), the visitor comes in as a skater instead of the CEO.
+The skater's models and animations — the rider's skeleton, the board, the helmet, shirt, trousers and shoes, the four clips
+and the two textures in `assets/client/` — come from Shopify's BFCM skate page (https://bfcm.shopify.com/skate) and are
+used here for study. They are Shopify's work, not ours, and are not offered under this repository's terms. The code that
+assembles and draws them (`js/client/`) is our own. `vendor/meshopt/` is the meshoptimizer decoder (MIT, licence beside it).
+None of these files is fetched unless the client is chosen.

@@ -20,6 +20,7 @@ import { calm, SIT_PACE } from './still.js';
 import * as THREE from 'three';
 import { OUTFITS, BARE } from './outfits.js';
 import { legsOut } from './npc/people.js';
+import { who as WHO } from './who.js';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
@@ -36,7 +37,12 @@ export async function createCharacter(env) {
   const fetchBody = (file) => import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(file + '?v=' + (window.MC && MC.V || 1)));
   const put = (real) => { cast(real.group); const was = cur; g.remove(cur.group); cur = real; g.add(real.group); if (was.wet && real.soak) real.soak(was.wet * 2.2); was.dispose(); api.height = real.height; api.side = real.side || api.side; api.real = true; api.here = true; };
   let body = FILE, busy = null, base = null;   /* base: the dressed body's clips and size, which every other body of his is driven by and made to */   /* which file he is made of now; one change of body at a time */
-  api.load = () => api.loaded || (api.loaded = fetchBody(FILE).then((gltf) => { const r = rigged(env, gltf); base = { clips: gltf.animations, k: r.k }; put(r); if (cur.tint) cur.tint(look()); return true; })
+  /* the client (js/who.js): the skater instead of the man. Its files are asked for only here; if any of them cannot be had, he is the man after all */
+  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = 0; api.real = false; api.here = true; api.skate = true; api.client = true; api.bareFile = null; return true; };
+  const asClient = () => import('./client/client.js?v=' + (window.MC && MC.V || 1)).then((m) => m.createClient(env)).then(putClient);
+  const isClient = () => { try { return WHO.kind === 'client'; } catch (e) { return false; } };
+  api.load = () => api.loaded || (api.loaded = isClient() ? asClient().catch((e) => { console.info('client: coming in as the CEO (' + (e && e.message || e) + ')'); return asMan(); }) : asMan());
+  const asMan = () => (fetchBody(FILE).then((gltf) => { const r = rigged(env, gltf); base = { clips: gltf.animations, k: r.k }; put(r); if (cur.tint) cur.tint(look()); return true; })
     .catch((e) => { console.info('character: using the stand-in (' + (e && e.message || e) + ')'); cur.group.visible = true; api.here = true; return false; }));
   /* ---- what he has on (js/outfits.js). wear(key) changes it; undress() and dress() take it off and put it back on ---- */
   let outfit = OUTFITS[0].key, bare = false; const look = () => OUTFITS.find((o) => o.key === outfit) || OUTFITS[0];
