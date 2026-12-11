@@ -135,7 +135,7 @@ export default async function ({ env, manager, M }, G) {
   const N = 12, FH = 4.0, yF = 11.6, T = [];
   for (let i = 0; i < N; i++) { const f = i / (N - 1), R = 7.4 + 12.6 * Math.pow(1 - f, 1.55), rot = i * 0.52, oa = 2.3 + i * 0.78, om = 1.5 * (1 - f * 0.75);
     T.push({ R, y: yF + i * FH, m: i === 0 ? new THREE.Matrix4() /* the first terrace is walked on: it sits square on the core */ : new THREE.Matrix4().makeTranslation(Math.cos(oa) * om, 0, Math.sin(oa) * om).multiply(new THREE.Matrix4().makeRotationY(rot)).multiply(new THREE.Matrix4().makeScale(1.08, 1, 0.94)) }); }
-  const R5 = rnd(41);
+  const R5 = rnd(41), rimT = [];
   RM.LV.length = 0;
   T.forEach((t, i) => {
     const R = t.R, put = (k, g) => { g.applyMatrix4(t.m); K.add(k, g); }, at = (a, r) => V(Math.cos(a) * r, 0, Math.sin(a) * r).applyMatrix4(t.m);
@@ -164,8 +164,8 @@ export default async function ({ env, manager, M }, G) {
     const pl = top ? 2.1 : i ? 1.25 : 0.85;                           /* the planted strip; none on the first, so its deck can be walked all the way round */
     if (i) put('black', metreUV(new THREE.RingGeometry(R - pl, R - 0.85, 72).rotateX(-Math.PI / 2).translate(0, t.y + 0.3, 0)));
     if (i === N - 1) return;
-    const ns = Math.round(R * 1.5); for (let j = 0; j < ns; j++) { if (R5() < 0.22) continue; const a = (j + R5() * 0.6) / ns * TAU, p = at(a, R - (i ? 1.05 : 0.68) - R5() * (i ? 0.08 : 0.04)), s = (i ? 0.5 : 0.3) + R5() * (i ? 0.45 : 0.15); K.add('leaf', leafBlob(p.x, t.y + (i ? 0.25 : 0.45) + s * 0.6, p.z, s, s * 0.7, s, 14, i * 100 + j, 0.2)); }
-    const nt = !i ? 4 : i < 3 ? 5 : i < 7 ? 3 : 2; for (let j = 0; j < nt; j++) { const a = (j + 0.3) / nt * TAU + i * 1.3, p = at(a, R - (i ? 1.05 : 0.66)); tree(K, p.x, t.y + (i ? 0.3 : 0.5), p.z, (i ? 2.7 : 2.3) + R5() * 1.1, i * 10 + j); }
+    const ns = Math.round(R * 1.5); for (let j = 0; j < ns; j++) { if (R5() < 0.22) continue; const a = (j + R5() * 0.6) / ns * TAU, p = at(a, R - (i ? 1.05 : 0.68) - R5() * (i ? 0.08 : 0.04)), s = (i ? 0.34 : 0.3) + R5() * (i ? 0.2 : 0.15);   /* low: nothing leans over the deck he walks */ K.add('leaf', leafBlob(p.x, t.y + (i ? 0.25 : 0.45) + s * 0.6, p.z, s, s * 0.7, s, 14, i * 100 + j, 0.2)); }
+    rimT.push({ i, t, R, at });
   });
   /* ---------- the first terrace's door, the core, the winding stair, the floors indoors ---------- */
   { const Rd = RM.R1, y1 = RM.Y1, dh = FH - 0.86;
@@ -216,15 +216,40 @@ export default async function ({ env, manager, M }, G) {
   const Rat = (y) => { if (y < yF) return 20.9 + 8.6 * Math.pow((yF - y) / (yF - y0), 0.8); const f = (y - yF) / (yE - yF); return f <= 1 ? 8.3 + 12.6 * Math.pow(Math.max(0, 1 - f), 1.55) : 8.3 + (Rb - 8.3) * (y - yE) / (y1 - yE); };
   const centre = (s, a0) => { const a = a0 + turns * TAU * Math.pow(s, 0.9), y = y0 + (y1 - y0) * Math.pow(s, 1.18), R = Rat(y); return V(Math.sin(a) * R, y, Math.cos(a) * R); };
   const RIBS = [{ a0: RIB0[0], wk: 1.1 }, { a0: RIB0[1], wk: 0.96 }, { a0: RIB0[0], wk: 0.46, s0: 0.36, lead: 1.75 }, { a0: RIB0[1], wk: 0.42, s0: 0.5, lead: 1.5 }];
+  /* the ribbons give way to the decks: where a strip would pass through the space over a deck that is walked (from just under its slab's
+     top to above head height) it is pressed outward to stand 0.6 m clear of that deck's edge, so every deck can be walked all the way round
+     and no door opens onto a ribbon (they crossed the decks wherever a terrace's oval pushed out past the round sweep) */
+  const deckEdge = T.map((t) => { const inv = t.m.clone().invert(), o = V(0, 0, 0).applyMatrix4(inv); return (a) => { const d = V(Math.sin(a), 0, Math.cos(a)).transformDirection(inv), dl = V(Math.sin(a), 0, Math.cos(a)).applyMatrix4(inv).sub(o);
+    const A = dl.x * dl.x + dl.z * dl.z, B = 2 * (o.x * dl.x + o.z * dl.z), C = o.x * o.x + o.z * o.z - t.R * t.R; return (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A); }; });
+  const need = (a, y) => { let n = 0; for (let j = 0; j < N - 1; j++) { const d = y - T[j].y; if (d < -1 || d > 4.4) continue; const pen = d < -0.1 ? (-0.1 - d) * 3 : d > 2.5 ? (d - 2.5) * 1.3 : 0; n = Math.max(n, deckEdge[j](a) + 1.0 - pen); } return n; };
+  /* how far the whole section must move out at each station of a ribbon, widened and smoothed along it so the ribbon swells round a deck and never kinks */
+  const giveWay = (raw) => { const n = 260, d = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { const p = raw(i / n); let m = 0;
+      for (let o = -3.3; o <= 3.31; o += 0.55) { const q = p.c.clone().addScaledVector(p.B, o * p.k); m = Math.max(m, need(Math.atan2(q.x, q.z), q.y) - Math.hypot(q.x, q.z)); } d[i] = m; }
+    let e = d.map((v, i) => { let m = 0; for (let k = -4; k <= 4; k++) m = Math.max(m, d[Math.min(n, Math.max(0, i + k))]); return m; });
+    for (let pass = 0; pass < 3; pass++) e = e.map((v, i) => { let t = 0; for (let k = -3; k <= 3; k++) t += e[Math.min(n, Math.max(0, i + k))]; return t / 7; });
+    return (u) => { const f = Math.min(n - 0.001, Math.max(0, u * n)), i = Math.floor(f); return e[i] + (e[i + 1] - e[i]) * (f - i); }; };
   RIBS.forEach((rb, k) => { const s0 = rb.s0 || 0, br = s0 > 0, cen = (s) => centre(s, rb.a0 + (br ? rb.lead * sst(s, s0, s0 + 0.4) : 0));
-    const path = (u) => { const s = s0 + (1 - s0) * u, c = cen(s), e = 0.002, Tn = cen(Math.min(1, s + e)).sub(cen(Math.max(0, s - e))).normalize(), Nr = V(c.x, 0, c.z).normalize();
+    const raw = (u) => { const s = s0 + (1 - s0) * u, c = cen(s), e = 0.002, Tn = cen(Math.min(1, s + e)).sub(cen(Math.max(0, s - e))).normalize(), Nr = V(c.x, 0, c.z).normalize();
       const Bv = new THREE.Vector3().crossVectors(Tn, Nr).normalize(); if (Bv.y < 0) Bv.negate();
       const w = sst(s, 0.0, 0.22), B = Bv.multiplyScalar(w).addScaledVector(Nr, -(1 - w)).addScaledVector(up, 0.3 * (1 - w)).normalize(), Nn = new THREE.Vector3().crossVectors(B, Tn).normalize(); if (Nn.dot(V(Nr.x * w, 1 - w, Nr.z * w)) < 0) Nn.negate();
       const tp = br ? sst(u, 0, 0.14) : sst(s, 0, 0.07), flare = br ? 1 : 1 + 0.5 * (1 - sst(s, 0.03, 0.24));
       const k2 = rb.wk * (0.45 + 1.0 * Math.pow(1 - s, 0.8)) * (1 + 0.2 * Math.sin(s * 9 + k * 2)) * flare * (0.04 + 0.96 * tp); return { c, B, N: Nn, k: k2, hw: 1.0 * k2, th: 0.42 * (0.5 + 0.5 * Math.min(1, k2)) * (0.1 + 0.9 * tp) }; };
+    const gw_ = giveWay(raw), path = (u) => { const p = raw(u), g = gw_(u); if (g > 0) { const r = Math.hypot(p.c.x, p.c.z); p.c.x *= (r + g) / r; p.c.z *= (r + g) / r; } return p; };
     /* a deep band with ribs standing on it: the two edge ribs proud and fat, the inner ones lower, so the band is scooped and every fold holds a shadow */
     const NT = br ? 96 : 190, nr = br ? 4 : 6; K.add('whG', stripGeometry(path, 0, NT, 8, { w: 3.75, t: 1.3, n: -0.15, e: 0.5 }));
     for (let j = 0; j < nr; j++) { const u = (j - (nr - 1) / 2) / ((nr - 1) / 2), ed = Math.abs(u) > 0.9; K.add('whR', stripGeometry(path, u * 3.25, NT, 6, { w: (ed ? 0.8 : 0.56) * 6 / nr, t: ed ? 2.3 : 1.5, n: 0.3 + 0.5 * u * u, e: 0.85 })); } });
+  /* trees on the decks: few and tall, each where the deck stands clear of the slab above and of the ribbons, never near a door,
+     the crown starting above head height so nothing hangs in the way of anyone walking round */
+  { const R6 = rnd(77), inv = T.map(t => t.m.clone().invert()), rbP = [];
+    for (const rb of RIBS) for (let s = rb.s0 || 0; s <= 1; s += 0.004) { const c = centre(s, rb.a0 + (rb.s0 ? rb.lead * sst(s, rb.s0, rb.s0 + 0.4) : 0)); rbP.push([c, rb.wk * (0.45 + Math.pow(1 - s, 0.8)) * 3.4]); }
+    for (const { i, t, R, at } of rimT) { const rr = R - 0.68, base = t.y + 0.5 /* on the upstand at the edge, clear of the deck and the bed */, bl = i ? RM.LA - i * 0.52 : RM.AD, da = Math.PI / 2 - bl, C = [];
+      for (let k = 0; k < 72; k++) { const a = k / 72 * TAU, p = at(a, rr), q = p.clone().applyMatrix4(inv[i + 1]), open = Math.hypot(q.x, q.z) - T[i + 1].R;
+        const door = Math.abs(Math.atan2(Math.sin(a - da), Math.cos(a - da))) * rr; if (door < 5 || open < 0.5) continue;
+        let rib = 99; for (const [c, hw] of rbP) if (c.y > base + 1.2 && c.y < base + 6.5) rib = Math.min(rib, Math.hypot(c.x - p.x, c.z - p.z) - hw); if (rib < 1.9) continue;
+        C.push({ a, p, sc: Math.min(open, 2.2) + Math.min(rib, 4) * 0.25 + R6() * 0.3 }); }
+      C.sort((u, v) => v.sc - u.sc); const got = [], want = i < 4 ? 3 : i < 8 ? 2 : 1;
+      for (const c of C) { if (got.length >= want) break; if (got.some(g => Math.abs(Math.atan2(Math.sin(c.a - g.a), Math.cos(c.a - g.a))) * rr < Math.max(7, rr * 1.1))) continue; got.push(c);
+        tree(K, c.p.x, base, c.p.z, 5.0 + R6() * 0.7, 3 * (i * 4 + got.length) + (i % 2 ? 0 : 2));   /* the two broad kinds: their crowns start above 2.3 m */ } } }
   K.done(G);
   for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   return { x: 0, y: 40, z: 0 };
