@@ -26,6 +26,8 @@ async function siteScreen(env, manager, i, w, h, dark, glow) {
     const y1 = y + Math.round(H * 0.01), h2 = H - m - y1; if (im && h2 > 40) { const sw = im.width * 0.5, sh = sw * h2 / (W - 2 * m); g.drawImage(im, im.width * 0.25, Math.max(0, im.height - sh), sw, Math.min(sh, im.height), m, y1, W - 2 * m, h2); }
   }, { glow, px: 768 });
 }
+/* a screen is as bright at night as by day; in the dark the eye is open wider, so it is turned down, not up (the night's glow x2.3 burnt all six out to white) */
+function steady(m, day, dark) { m.userData.ownGlow = true; m.onBeforeRender = (r, scene) => { const e = scene.environmentIntensity == null ? 0.85 : scene.environmentIntensity, f = Math.min(1, Math.max(0, (e - 0.24) / 0.61)); m.emissiveIntensity = dark + (day - dark) * f; }; return m; }
 
 /* a tuft of ornamental grass: thin arching blades */
 function tuft(out, x, y, z, h, n, R, spread = 0.22) {
@@ -94,7 +96,7 @@ export default async function ({ env, manager, M }, G) {
   K.box('black', wx1 - wx0 + 0.04, 0.05, 0.74, (wx0 + wx1) / 2, Y + WH + 0.025, wz - 0.35);
   const picks = [1, 8, 12, 15, 19, 24], SW = 2.8, SH = 3.6, pitch = 4.05, sx0 = (wx0 + wx1) / 2 - pitch * 2.5, sy = Y + 0.36 + SH / 2;
   const fade = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#555'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })();
-  const scr = await Promise.all(picks.map((p, i) => siteScreen(env, manager, p, SW, SH, i === 3, 1.5)));
+  const scr = await Promise.all(picks.map((p, i) => siteScreen(env, manager, p, SW, SH, i === 3, 1.5))); for (const m of scr) steady(m.material, 1.5, 0.62);
   scr.forEach((m, i) => { const x = sx0 + i * pitch; m.position.set(x, sy, wz + 0.1); G.add(m);
     K.box('black', SW + 0.1, SH + 0.1, 0.09, x, sy, wz + 0.05);
     /* the screen's light on the polished floor */

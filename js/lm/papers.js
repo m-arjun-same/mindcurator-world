@@ -13,10 +13,11 @@ export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors
 
 /* honed travertine, made here: warm beige, fine horizontal bedding streaks, rows of small dark pits. 4 m x 8 m per tile. */
 /* stone turned from the sun is still lit by the whole sky: a fill that fades with the daylight, so nothing glows after dark (51st) */
-function skyFill(m, k) { const u = { value: k };
-  m.onBeforeCompile = (sh) => { sh.uniforms.uSkyFill = u; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyFill;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.95, 0.97, 1.03 ) * uSkyFill;'); };
-  m.onBeforeRender = (r, scene) => { u.value = k * Math.min(1, (scene.environmentIntensity == null ? 0.85 : scene.environmentIntensity) / 0.85); };
-  m.customProgramCacheKey = () => 'mcw-pp-fill'; return m; }
+function skyFill(m, k) { const u = { value: k }, ud = { value: 1 };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uSkyFill = u; sh.uniforms.uPaleK = ud; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyFill;\nuniform float uPaleK;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.95, 0.97, 1.03 ) * uSkyFill;\n\tdiffuseColor.rgb *= uPaleK;'); };
+  m.onBeforeRender = (r, scene) => { const e = scene.environmentIntensity == null ? 0.85 : scene.environmentIntensity, f = Math.min(1, Math.max(0, (e - 0.3) / 0.5)); u.value = k * f * f * (3 - 2 * f); ud.value = 0.58 + 0.42 * f; };   /* and pale stone under the night's even glow is taken down, as the eye sees it */   /* after dark the sky gives 0.24: the fill is then nothing, and the stone is lit by the lamps and its own slots only (53rd: at 21:00 the slabs stood bright cream) */
+  m.userData.ownGlow = true;   /* the night does not multiply what little it emits */
+  m.customProgramCacheKey = () => 'mcw-pp-fill2'; return m; }
 function travertine() {
   const W = 1024, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(90210);
   const b = document.createElement('canvas'); b.width = W / 2; b.height = H / 2; const gb = b.getContext('2d'); gb.fillStyle = '#fff'; gb.fillRect(0, 0, W / 2, H / 2);
