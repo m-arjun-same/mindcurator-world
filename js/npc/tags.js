@@ -38,7 +38,9 @@ export const tags = {
   last(name) { return seen.get(key(name)) || null; }, know(name, where) { seen.set(key(name), { name, where }); },
   names() { const s = new Set(); for (const e of now.values()) s.add(e.name); for (const e of seen.values()) s.add(e.name); return Array.from(s); },
   /* 'thinking' | 'speaking' | 'listening' | '' for the one of that name */
-  state(name, s, sec) { if (!s) state.delete(key(name)); else state.set(key(name), { s, until: performance.now() + (sec || 8) * 1000 }); },
+  state(name, s, sec) { if (!s) state.delete(key(name)); else { /* one voice at a time: whoever was marked as speaking stops being so the moment another begins */
+      if (s === 'speaking') for (const [k, v] of state) if (v.s === 'speaking' && k !== key(name)) state.delete(k);
+      state.set(key(name), { s, until: performance.now() + (sec || 8) * 1000 }); } },
   light(name) { lit = key(name); }, get lit() { return lit; },
   set probe(f) { probe = f; },
   /* a new round of the world begins: whoever does not say they are here in it is gone */
