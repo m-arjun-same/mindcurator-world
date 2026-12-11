@@ -59,17 +59,17 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 5, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 5) }); black.color.set(0x74767d); black.roughness = 0.5; black.metalness = 0.5; black.envMapIntensity = 1.35;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x74767d); black.roughness = 0.5; black.metalness = 0.5; black.envMapIntensity = 1.35;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
-  env.panelize(black, 3.0, 1.5, { tone: 0.13, sheen: 0.3 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
+  env.panelize(black, 3.0, 1.5, { tone: 0.07, sheen: 0.18 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
   /* (48th) no facet is ever pure black: each plane also carries the sky it is turned to, its own share by the way it faces, a little
      different from its neighbour, and fading with the daylight. It is added on top of the panel's own tone, so the joints show in shade too. */
   const skyK = { value: 1 };
   { const base = black.onBeforeCompile, key = black.customProgramCacheKey();
     black.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.uSkyK = skyK;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyK;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.30, 0.31, 0.34 ), vec3( 0.62, 0.72, 0.9 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.55 + 0.9 * fh ) * uSkyK; }'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.40, 0.42, 0.46 ), vec3( 0.62, 0.72, 0.9 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.55 + 0.9 * fh ) * uSkyK; }'); };
     black.customProgramCacheKey = () => key + '-sky'; }
 
   /* ---- plinth with three long steps ---- */
@@ -92,6 +92,17 @@ export async function buildStudio(env, manager, mats) {
     /* peak */        [[-11, 60, 8], [4, 60, 8], [-11, 60, -8], [4, 60, -8], [-2, 76, 1]],
     /* east shard */  [[14, 27, 9], [14, 27, -9], [26, 22, -2], [27, 40, -2.5], [14, 44, 0], [33, 33, 1]],
     /* west shard */  [[-16, 24, 10], [-16, 24, -9], [-29, 19, 0.5], [-31, 36, 0], [-16, 42, 0], [-36, 28, 2]],
+    /* (49th) the flanks and the crown are a burst at several depths, as the concept has them: shards set forward of the glass line,
+       others set back, each tier pointing its own way, so the outline is never the box behind them (all start above head height) */
+    /* east front upper */ [[12.5, 46, 10.5], [12.5, 46, 2], [12.5, 60, 9], [24, 58, 13], [30, 50, 7], [14, 62, 3]],
+    /* east front lower */ [[12.6, 13, 11], [12.6, 13, 0], [12.6, 30, 10.8], [27, 17, 14], [31, 24, 6], [15, 31, 2]],
+    /* east rear mid */    [[12.5, 30, -4], [12.5, 30, -11.5], [12.5, 50, -9], [29, 44, -12], [34, 36, -8], [16, 52, -6]],
+    /* west front upper */ [[-15, 44, 11.6], [-15, 44, 2], [-15, 60, 10], [-27, 58, 13], [-33, 52, 6], [-17, 63, 4]],
+    /* west front lower */ [[-15, 13, 11.8], [-15, 13, 1], [-15, 28, 11], [-28, 16, 14], [-33, 22, 7], [-17, 30, 3]],
+    /* west rear */        [[-15, 30, -3], [-15, 30, -11], [-15, 50, -8], [-30, 42, -12], [-36, 36, -7], [-18, 52, -5]],
+    /* crown front west */ [[-15, 59, 11.6], [-4, 59, 11.6], [-15, 59, 2], [-20, 72, 9], [-9, 66, 6]],
+    /* crown front east */ [[0, 59, 11.6], [12.5, 59, 10.5], [6, 59, 0], [13, 71, 7], [4, 66, 3]],
+    /* crown back */       [[-8, 60, -4], [8, 60, -4], [0, 60, -11], [3, 79, -7]],
     /* podium east */ [[23.2, 3.6, 13.5], [25, 3.6, -12], [20.4, 11, 10.5], [21, 11, -10], [33.5, 8.2, 2]],
     /* podium west */ [[-23.2, 3.6, 13.5], [-25, 3.6, -12], [-20.4, 11, 10.5], [-21, 11, -10], [-34.5, 7.6, 3]]
   ];
@@ -192,11 +203,11 @@ export async function buildStudio(env, manager, mats) {
       B.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide })));
       const mull = []; for (let i = 0; i <= 4; i++) { const x = WIN.x0 + (WIN.x1 - WIN.x0) * i / 4, a = V(x, WIN.y0, zf(WIN.y0) - 0.03), b = V(x, WIN.y1, zf(WIN.y1) - 0.03), m = boxM(0.06, a.distanceTo(b), 0.1); m.rotateX(Math.atan2(4.5, 11)); m.translate(x, (WIN.y0 + WIN.y1) / 2, (a.z + b.z) / 2); mull.push(m); }
       B.add(new THREE.Mesh(mergeGeometries(mull, false), frameM)); }
-    const sc = document.createElement('canvas'); sc.width = 2048; sc.height = 200; const s2 = sc.getContext('2d');
-    s2.fillStyle = '#fff'; s2.font = '300 132px "Helvetica Neue", Helvetica, Arial, sans-serif'; s2.textBaseline = 'middle'; s2.textAlign = 'center'; s2.fillText('Mind Curator Studio', 1024, 104);
+    const sc = document.createElement('canvas'); sc.width = 2048; sc.height = 256; const s2 = sc.getContext('2d');
+    s2.fillStyle = '#fff'; s2.font = '400 208px "Helvetica Neue", Helvetica, Arial, sans-serif'; s2.textBaseline = 'middle'; s2.textAlign = 'center'; s2.fillText('Mind Curator Studio', 1024, 132, 1990);
     const tt = new THREE.CanvasTexture(sc); tt.anisotropy = env.aniso;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(17, 1.66), new THREE.MeshBasicMaterial({ map: tt, transparent: true, color: new THREE.Color(1.5, 1.5, 1.5), depthWrite: false }));
-    sign.position.set(2, 7.9, 14.95); sign.rotation.x = -Math.atan2(4.5, 11); B.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(24, 3.0), new THREE.MeshBasicMaterial({ map: tt, transparent: true, color: new THREE.Color(1.5, 1.5, 1.5), depthWrite: false }));
+    sign.position.set(-5.4, 7.6, 15.08); sign.rotation.x = -Math.atan2(4.5, 11); B.add(sign);
   }
 
   const ox = SITE.STUDIO.x, oz = SITE.STUDIO.z;
