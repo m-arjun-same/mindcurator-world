@@ -82,7 +82,7 @@ The cafe's machines, crockery and food (`js/food/props.js`) are made in code for
 ## The client character
 
 Opened with `?client` (or chosen on the start screen with `?choose`), the visitor comes in as a skater instead of the CEO.
-The skater's models and animations — the rider's skeleton, the board, the helmet, shirt, trousers and shoes, the four clips
+The skater's models and animations — the rider's skeleton, the board, the helmet, shirt, trousers and shoes, the eight clips
 and the two textures in `assets/client/` — come from Shopify's BFCM skate page (https://bfcm.shopify.com/skate) and are
 used here for study. They are Shopify's work, not ours, and are not offered under this repository's terms. The code that
 assembles and draws them (`js/client/`) is our own. `vendor/meshopt/` is the meshoptimizer decoder (MIT, licence beside it).
