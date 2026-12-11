@@ -197,7 +197,7 @@ export default async function ({ env, manager, M }, G) {
     /* a balustrade round the rest of the void */
     { const n = 26, span = TAU - (aE - aL); for (let i = 0; i < n; i++) K.rail(P(aE + span * i / n, RM.RV + 0.03, y1), P(aE + span * (i + 1) / n, RM.RV + 0.03, y1), 1.05, 'black'); }
     /* floors: polished pale stone in the hall, oak boards on the first terrace; a quiet ceiling over the lounge */
-    KS.add('hallF', new THREE.CylinderGeometry(RM.RG - 0.1, RM.RG - 0.1, 0.04, 96).translate(0, RM.Y - 0.02, 0));
+    KS.add('hallF', metreUV(new THREE.CylinderGeometry(RM.RG - 0.1, RM.RG - 0.1, 0.04, 96).translate(0, RM.Y - 0.02, 0)));   /* (51st: in metres like the terraces; one stone tile had been stretched across the whole hall and read as grey blotches) */
     KS.add('deckF', sector(RM.RV, Rd - 0.05, 0, TAU, y1 + 0.03, 0.03));
     K.add('granite', sector(Rd - 0.06, T[0].R - 0.85, 0, TAU, y1 + 0.03, 0.03));       /* the deck outside, paved */
     KS.add('ceilW', sector(RM.RC, Rd + 0.1, 0, TAU, RM.C1 + 0.06, 0.06));

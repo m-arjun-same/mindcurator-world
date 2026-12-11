@@ -12,7 +12,7 @@ import { RM } from '../lm/go-live.js';
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'go-live') || {}, si = (MC.STEPS || []).indexOf(ST);
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakD: tint(M0.oak, 0x6f6a62, 0.3), stoneB: tint(M0.basalt, 0x2c2d31, 0.4), stoneW: std({ color: 0xd6d3cc, roughness: 0.55 }), leather: std({ color: 0x4a3a2e, roughness: 0.62 }),
+    oakD: tint(M0.oak, 0x6f6a62, 0.3), stoneB: tint(M0.granite, 0x3b3c40, 0.55, { roughness: 0.42 }) /* (51st: honed dark stone in slabs; it was the rubble garden-wall rock, which read as a rough black lump indoors) */, stoneW: std({ color: 0xd6d3cc, roughness: 0.55 }), leather: std({ color: 0x4a3a2e, roughness: 0.62 }),
     oakC: (() => { const m = tint(M0.oak, 0xa3927c, 0.25); m.emissive = new THREE.Color(0xffe8cc); m.emissiveMap = m.map; m.emissiveIntensity = 0.22; return m; })(), oakR: tint(M0.oak, 0x6f6a62, 0.3),
     wool: std({ color: 0xbdb9ae, roughness: 0.98 }), woolD: std({ color: 0x55585c, roughness: 0.98 }), brassI: tint(M0.brass, 0xb8975a, 0.9) }));
   const K = kit(M), L = fittings(env, K, G, mk);
