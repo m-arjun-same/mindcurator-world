@@ -44,7 +44,15 @@ function stoneCanvas(seed, base, spread, slabs) {
 export const plot = { w: 36, d: 26 };
 export default async function ({ env, manager, M }, G) {
   const mk = (rot, tint) => { const t = env.canvasTex(boardCanvas(5, false), true, 0.25), b = env.canvasTex(boardCanvas(5, true), false, 0.25); if (rot) { t.rotation = b.rotation = Math.PI / 2; }
-    return new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: 1.4, color: tint, roughness: 0.93, metalness: 0 }); };
+    /* the sides turned from the sun stood near black: matt concrete under an open sky is lit by the whole of it. A fill of sky light,
+       strongest on faces that see most sky, fading with the daylight (so it does not glow after dark) */
+    const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: 1.4, color: tint, roughness: 0.93, metalness: 0 }), u = { value: 0.32 };
+    m.onBeforeCompile = (sh) => { sh.uniforms.uSkyFill = u;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyFill;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.86, 0.93, 1.06 ) * uSkyFill;'); };
+    m.onBeforeRender = (r, scene) => { u.value = 0.32 * Math.min(1, (scene.environmentIntensity == null ? 0.85 : scene.environmentIntensity) / 0.85); };
+    m.customProgramCacheKey = () => 'mcw-fs-fill';
+    return m; };
   const stone = (seed, base, spread, size, slabs, rough = 0.88) => new THREE.MeshStandardMaterial({ map: env.canvasTex(stoneCanvas(seed, base, spread, slabs), true, 1 / size), roughness: rough, metalness: 0 });
   const smooth = stone(11, 84, 10, 5), dstone = stone(23, 50, 7, 4, null, 0.7), gpave = stone(31, 108, 7, 3.6, [8, 170, 340], 0.8), gpaveD = stone(37, 82, 6, 3.6, [8, 170, 340], 0.8);
   M = Object.assign({}, M, { board: mk(false, 0xbcbcbc), boardD: mk(false, 0x9c9c9e), boardV: mk(true, 0xb6b6b6),   /* (a third lighter: the core stood near black in daylight, its boards and pour joints lost; the concept's is a mid charcoal) */ smooth, dstone, gpave, gpaveD,
