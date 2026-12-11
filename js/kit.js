@@ -196,7 +196,7 @@ export function materials(env) {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.11;')
     /* a leaf card is not a sheet of plastic: the sun's sheen off the flat of the cards was what turned the lit side of every crown pale grey */
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.06; reflectedLight.indirectSpecular *= 0.06;'); };
-  M.pavers.userData.stain = 1.9; M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
+  M.pavers.userData.stain = 1.9; M.pavers.userData.bays = 4.8; M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
   /* glass with no pane lines of its own: how wide a pane and how high a storey the rooms behind it are, for the lights after dark */
@@ -272,7 +272,7 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
     const c = V(lx, ly, lz), lry = lr * flat, hue = 0.96 + R() * 0.08, lum = 0.95 + R() * 0.1;
     if (low) { const from = fork.clone().lerp(top, 0.05 + R() * 0.3), mid = from.clone().lerp(c, 0.55).setY(from.y + (c.y - from.y) * 0.45);
       K.add('bark', limb(from, mid, r0 * 0.4, r0 * 0.24, 0.08 * s, 2, 5)); K.add('bark', limb(mid, c, r0 * 0.24, r0 * 0.07, -0.06 * s, 2, 4)); }
-    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.24 : 0.3), lry * (sp === 2 ? 0.22 : 0.28), lr * (sp === 2 ? 0.24 : 0.3), seed * 31 + li, 1));   /* (the heart is buried in its sprays: the coarser ball is not seen, and it was more triangles than the leaves) */
+    K.add('leafCore', leafCore(lx, ly, lz, lr * (sp === 2 ? 0.14 : 0.16), lry * (sp === 2 ? 0.12 : 0.14), lr * (sp === 2 ? 0.14 : 0.16), seed * 31 + li, 1));   /* (51st: half the size: from under a street tree the hearts of the upper lobes showed as smooth green lumps among the leaves) */   /* (the heart is buried in its sprays: the coarser ball is not seen, and it was more triangles than the leaves) */
     for (let i = 0; i < per; i++) {
       const u = R() * 2 - 1, a = R() * TAU, sn = Math.sqrt(1 - u * u), k = 0.42 + 0.58 * Math.cbrt(R()); d.set(sn * Math.cos(a), u, sn * Math.sin(a)); if (d.y < -0.6 && R() < 0.3) continue;
       const px = lx + d.x * lr * k, py = ly + d.y * lry * k, pz = lz + d.z * lr * k, ox = (px - top.x) / rx, oy = (py - cy) / ry, oz = (pz - top.z) / rx, deep = Math.hypot(ox, oy, oz); if (deep < 0.34) continue;
