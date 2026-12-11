@@ -1,6 +1,6 @@
 /* Mind Curator World — Approval: a monumental square gate the road passes through.
    Basalt masonry feet, riveted weathering-steel plates above, a glazed office inside the top beam, a green line round every opening. */
-import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd } from '../kit.js';
+import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd, calm } from '../kit.js';
 import { makeLift } from '../lift.js';
 import { swingDoors } from '../inkit.js';
 
@@ -32,7 +32,7 @@ export default async function ({ env, manager, M }, G) {
     screenG: std({ color: 0x0a1410, emissive: 0x9fffd0, emissiveIntensity: 0.9 }),
     ceil: std({ color: 0x3e3a36, roughness: 0.9, emissive: 0xffb070, emissiveIntensity: 0.06 }), desk: std({ color: 0xf2f0ea, roughness: 0.5 }),
     mon: std({ color: 0x0c1014, emissive: 0x6f8f9a, emissiveIntensity: 0.35, roughness: 0.3 }),
-    oakR: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.35; return m; })(),
+    oakR: (() => { const m = calm(M.oak.clone()); m.color.set(0xa3abac); m.envMapIntensity = 0.35; return m; })(),
     shaft: (() => { const m = M.concreteD.clone(); m.color.set(0x8d8f92); m.envMapIntensity = 0.3; return m; })(),
     gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide })
   });

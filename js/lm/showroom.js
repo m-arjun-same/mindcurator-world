@@ -43,9 +43,10 @@ export const plot = { w: 48, d: 22 };
 export default async function ({ env, manager, M }, G) {
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const basaltD = M.basalt.clone(); basaltD.color.set(0x2c2d31);
+  const stoneH = M.granite.clone(); stoneH.color.set(0x3b3c40); stoneH.envMapIntensity = 0.55; stoneH.roughness = 0.42;   /* the picture wall: honed dark stone as in Go-Live's hall, not rubble rock (53rd) */
   const ashlar = M.granite.clone(); ashlar.color.set(0x34363a);
   const stoneP = M.granite.clone(); stoneP.color.set(0x9a9ea3);
-  M = Object.assign({}, M, { basaltD, ashlar, stoneP,
+  M = Object.assign({}, M, { basaltD, stoneH, ashlar, stoneP,
     polish: std({ color: 0x55585b, roughness: 0.16, metalness: 0.25, envMapIntensity: 1.1 }),
     roofK: std({ color: 0x0c0d0f, roughness: 0.42, metalness: 0.7 }), soffit: std({ color: 0x17181b, roughness: 0.55, metalness: 0.5 }), soffit2: std({ color: 0x141518, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }),
     grassA: std({ color: 0x4f5c33, roughness: 0.8, side: THREE.DoubleSide }), grassB: std({ color: 0x7d6f48, roughness: 0.85, side: THREE.DoubleSide }), grassC: std({ color: 0x33472a, roughness: 0.8, side: THREE.DoubleSide }) });
@@ -92,7 +93,7 @@ export default async function ({ env, manager, M }, G) {
 
   /* ---------- the basalt wall and the six screens ---------- */
   const wx0 = RM.wx0, wx1 = RM.wx1, wz = 0.9, WH = 4.3;
-  K.box('basaltD', wx1 - wx0, WH, 0.7, (wx0 + wx1) / 2, Y + WH / 2, wz - 0.35);
+  K.box('stoneH', wx1 - wx0, WH, 0.7, (wx0 + wx1) / 2, Y + WH / 2, wz - 0.35);
   K.box('black', wx1 - wx0 + 0.04, 0.05, 0.74, (wx0 + wx1) / 2, Y + WH + 0.025, wz - 0.35);
   const picks = [1, 8, 12, 15, 19, 24], SW = 2.8, SH = 3.6, pitch = 4.05, sx0 = (wx0 + wx1) / 2 - pitch * 2.5, sy = Y + 0.36 + SH / 2;
   const fade = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#555'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })();

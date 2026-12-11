@@ -322,3 +322,8 @@ export function lamp(K, x, y, z, h = 5, rot = 0) {
 }
 /* the plot a landmark stands on: a paved plinth w x d with a kerb line, top at y = h. k is the paving material. */
 export function plot(K, w, d, k = 'granite', h = 0.12) { K.box(k, w, h, d, 0, h / 2, 0); return h; }
+/* a wood scan indoors, pulled toward grey as the same scan is out of doors (env.grade): a clone of a graded material does not carry
+   the grade, so every indoor oak stood far more orange than the oak in the street (53rd) */
+export function calm(m, sat = 0.5) { if (!m || !m.map || m.userData.calm) return m; m.userData.calm = sat;
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, ' + sat.toFixed(3) + ' );'); };
+  m.customProgramCacheKey = () => 'calm' + sat; return m; }

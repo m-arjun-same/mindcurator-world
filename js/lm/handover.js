@@ -3,7 +3,7 @@
    its upper part cantilevered over a chamfered soffit. One slender glass bridge with a timber soffit joins them. */
 import { swingDoors } from '../inkit.js';
 import { makeLift } from '../lift.js';
-import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd } from '../kit.js';
+import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd, calm } from '../kit.js';
 
 export const plot = { w: 52, d: 30 };
 
@@ -29,7 +29,7 @@ export default async function ({ env, manager, M }, G) {
     bzA: bzc(0x5a4c3f, 0.4), bzB: bzc(0x463b32, 0.46), bzC: bzc(0x342d27, 0.54) /* (a third lighter and smoother: from the street the bronze was one flat dark brown, its tall panels and their three tones lost) */, bzD: std({ color: 0x141211, metalness: 0.9, roughness: 0.45 }),
     lime, soff, frame: std({ color: 0x4a4d50, metalness: 0.8, roughness: 0.4 }),
     gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
-    oakR: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.35; return m; })(),
+    oakR: (() => { const m = calm(M.oak.clone()); m.color.set(0xa3abac); m.envMapIntensity = 0.35; return m; })(),
     floorA: (() => { const m = M.granite.clone(); m.color.set(0x8c8e90); m.envMapIntensity = 0.5; return m; })(),
     floorB: (() => { const m = M.stone.clone(); m.color.set(0xb4bac4); m.envMapIntensity = 0.5; return m; })(),
     wallA: (() => { const m = M.wall.clone(); m.color.set(0xc4bcae); m.envMapIntensity = 0.3; return m; })(),

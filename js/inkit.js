@@ -4,7 +4,7 @@
    Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { metreUV, V, screen, roundSeg } from './kit.js';
+import { metreUV, V, screen, roundSeg, calm } from './kit.js';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
@@ -175,12 +175,13 @@ export function carafe(K, x, y, z, n = 4) { K.box('steel', 0.42, 0.012, 0.26, x,
 /* the materials rooms are made from, on top of the shared library. extra({ std, tint, mk, M0 }) may add more; everything made is kept in `own` to be thrown away with the room */
 /* a material for a room the sun cannot reach: it takes the room's own light and none from the sun, so no ragged patch of
    daylight can leak through a wall at the edge of the sun's shadow */
-export function noSun(m) { if (!m || !m.isMeshStandardMaterial || m.userData.noSun) return m; m.userData.noSun = true;
-  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 0.0;')); };
-  m.customProgramCacheKey = () => 'nosun'; m.needsUpdate = true; return m; }
+export function noSun(m) { if (!m || !m.isMeshStandardMaterial || m.userData.noSun) return m; m.userData.noSun = true; const base = m.userData.calm ? m.onBeforeCompile : null, key = m.userData.calm ? '-calm' + m.userData.calm : '';
+  m.onBeforeCompile = (sh, r) => { if (base) base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 0.0;')); };
+  m.customProgramCacheKey = () => 'nosun' + key; m.needsUpdate = true; return m; }
+
 export function roomMats(M0, extra) {
   const own = [], mk = (m) => { own.push(m); return m; }, std = (o) => mk(new THREE.MeshStandardMaterial(o));
-  const tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); if (e != null) k.envMapIntensity = e; Object.assign(k, q || {}); return mk(k); };
+  const woods = [M0.oak, M0.cedar, M0.deck, M0.timber], tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); if (e != null) k.envMapIntensity = e; Object.assign(k, q || {}); if (woods.includes(m)) calm(k); return mk(k); };
   const M = Object.assign({}, M0, {
     ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
     felt: cloth(std({ color: 0x5d6064, roughness: 0.96 })), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),

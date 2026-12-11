@@ -1,7 +1,7 @@
 /* Mind Curator World — Build: a stack of painted shipping-container modules with steel stairs, balconies, a small roof crane
    and a tall phone on the front that shows the studio's real work. Built to the approved concept (mcw3-build). */
 import { makeLift } from '../lift.js';
-import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd } from '../kit.js';
+import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js';
 import { ledScreen } from '../led.js';
 import { swingDoors } from '../inkit.js';
 
@@ -40,9 +40,9 @@ export default async function ({ env, manager, M }, G) {
     ceil: std({ color: 0x1b1c1f, roughness: 0.9 }),
     solar: std({ map: solarTex(env), metalness: 0.9, roughness: 0.14, envMapIntensity: 1.3 }),
     gl2: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.3, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
-    ply: (() => { const m = M.oak.clone(); m.color.set(0x8f9a9c); m.envMapIntensity = 0.35; return m; })(),
+    ply: (() => { const m = calm(M.oak.clone()); m.color.set(0x8f9a9c); m.envMapIntensity = 0.35; return m; })(),
     cfloor: (() => { const m = M.granite.clone(); m.color.set(0x7e7f81); m.roughnessMap = null; m.roughness = 0.4; m.envMapIntensity = 0.45; return m; })(),
-    flr: (() => { const m = M.oak.clone(); m.color.set(0x9fa8aa); m.envMapIntensity = 0.3; return m; })(),
+    flr: (() => { const m = calm(M.oak.clone()); m.color.set(0x9fa8aa); m.envMapIntensity = 0.3; return m; })(),
     grate: std({ color: 0x2c2e33, metalness: 0.8, roughness: 0.5 })
   });
   const K = kit(M), KS = kit(M) /* the rooms' own floors, linings and ceilings: out of the sun */, Y0 = LV.Y0, y1 = LV.y1, H = LV.H, y2 = y1 + H, y3 = y2 + H, y4 = y3 + H, seats = [];

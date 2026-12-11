@@ -1,5 +1,5 @@
 /* Mind Curator World — Packages: three cubes of rising size on one granite plinth — pale timber, brushed bronze, dark glass */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, tree, planter, bollard, lamp, rnd } from '../kit.js';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, tree, planter, bollard, lamp, rnd, calm } from '../kit.js';
 import { swingDoors } from '../inkit.js';
 
 export const plot = { w: 42, d: 30 };
@@ -49,10 +49,10 @@ export default async function ({ env, manager, M: M0 }, G) {
     pTint: new THREE.MeshStandardMaterial({ color: 0x20262a, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.42, envMapIntensity: 0.6, depthWrite: false }),
     pDoorG: new THREE.MeshStandardMaterial({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
     /* the rooms' linings, floors and ceilings */
-    pLinT: (() => { const m = M0.oak.clone(); m.color.set(0xa9bcc4); m.envMapIntensity = 0.3; return m; })(),
-    pFlT: (() => { const m = M0.oak.clone(); m.color.set(0x9aa3a4); m.envMapIntensity = 0.3; return m; })(),
+    pLinT: (() => { const m = calm(M0.oak.clone()); m.color.set(0xa9bcc4); m.envMapIntensity = 0.3; return m; })(),
+    pFlT: (() => { const m = calm(M0.oak.clone()); m.color.set(0x9aa3a4); m.envMapIntensity = 0.3; return m; })(),
     pLinB: new THREE.MeshStandardMaterial({ color: 0x2c2a28, roughness: 0.92 }),
-    pFlB: (() => { const m = M0.oak.clone(); m.color.set(0x5f5a54); m.envMapIntensity = 0.3; return m; })(),
+    pFlB: (() => { const m = calm(M0.oak.clone()); m.color.set(0x5f5a54); m.envMapIntensity = 0.3; return m; })(),
     pFlG: new THREE.MeshStandardMaterial({ color: 0x3c3e41, roughness: 0.2, metalness: 0.2, envMapIntensity: 0.55 }),
     pCeil: new THREE.MeshStandardMaterial({ color: 0x151617, roughness: 0.95 })
   });

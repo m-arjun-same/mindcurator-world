@@ -3,7 +3,7 @@
    room to live and cook in, a bedroom, a bathroom. Not one of the thirteen places: it is where the day ends.
    Local metres: origin at the middle of the plot, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V } from './kit.js';
+import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js';
 import { places, plotBox } from './places.js';
 import { noSun } from './inkit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -30,7 +30,7 @@ export async function buildHome(env, manager) {
     pane: std({ color: 0xbfd2da, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.2, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }),
     frost: std({ color: 0xe9eef0, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.86, side: THREE.DoubleSide }),
     inW: std({ color: 0xf1e2c8, roughness: 0.96, emissive: 0xf1e2c8, emissiveIntensity: 0.22 })  /* (the inner walls are the same warm paint as the lining of the outer ones, js/in/home.js wallP: they stood bare grey beside it) */, inC: std({ color: 0xf6f4ee, roughness: 0.96, emissive: 0xf4ecdc, emissiveIntensity: 0.2 }),
-    tile: std({ color: 0xcfd3d2, roughness: 0.35, metalness: 0.05 }), oakF: M0.oak.clone(), roofT: std({ color: 0x3a3c40, roughness: 0.9 }),
+    tile: std({ color: 0xcfd3d2, roughness: 0.35, metalness: 0.05 }), oakF: calm(M0.oak.clone()), roofT: std({ color: 0x3a3c40, roughness: 0.9 }),
     doorW: (() => { const m = M0.oak.clone(); m.color.set(0x8a5a34); return m; })(), doorP: std({ color: 0xe7e4dd, roughness: 0.6 }), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 })
   });
   const G = new THREE.Group(); G.position.set(AT.x, 0.15, AT.z); env.scene.add(G);

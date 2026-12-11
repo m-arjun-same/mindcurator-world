@@ -1,6 +1,6 @@
 /* Mind Curator World — Go-Live: a white sculptural tower. Layered planted terraces rise from a flowing podium, broad white ribbons
    sweep up around them and gather into a rocket at the top. Stands on a round launch plaza. Built to the approved concept (mcw3-go-live). */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd } from '../kit.js';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js';
 import { makeLift } from '../lift.js';
 import { ledScreen } from '../led.js';
 import { swingDoors } from '../inkit.js';
@@ -47,7 +47,7 @@ export default async function ({ env, manager, M }, G) {
       if (R() < 0.3) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x + R() * 26, 0, 3 + R() * 3, 128); } }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); gw.emissiveMap = t; }
   const std = (o) => new THREE.MeshStandardMaterial(o);
-  { const o = M.oak.clone(); o.color = new THREE.Color(0x9aa2a2); M = Object.assign({}, M, { oakN: o }); }                 /* natural oak, not orange */
+  { const o = calm(M.oak.clone()); o.color = new THREE.Color(0x9aa2a2); M = Object.assign({}, M, { oakN: o }); }                 /* natural oak, not orange */
   const gD = env.weather(M.granite.clone()); gD.color.multiplyScalar(0.42); const gL = env.weather(M.granite.clone()); gL.color.multiplyScalar(1.22);   /* the plaza's own granite, dark and pale: no new files */
   M = Object.assign({}, M, { wh, whR, whG, whF, gw, gD, gL,
     soff: std({ color: 0xd8cfc0, emissive: 0xffb46a, emissiveIntensity: 0.72, roughness: 0.9, side: THREE.DoubleSide }),
@@ -58,7 +58,7 @@ export default async function ({ env, manager, M }, G) {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return std({ color: 0x000000, emissive: 0xffc890, emissiveMap: t, emissiveIntensity: 0, roughness: 1, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, userData: { ownGlow: true } }); })(),
     gIn: std({ color: 0x8fa0a8, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.16, envMapIntensity: 0.8, depthWrite: false, side: THREE.BackSide }),
     gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
-    hallF: (() => { const m = M.granite.clone(); m.color.set(0xb4b6b8); m.envMapIntensity = 0.45; return m; })(), deckF: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.3; return m; })(),
+    hallF: (() => { const m = M.granite.clone(); m.color.set(0xb4b6b8); m.envMapIntensity = 0.45; return m; })(), deckF: (() => { const m = calm(M.oak.clone()); m.color.set(0xa3abac); m.envMapIntensity = 0.3; return m; })(),
     ceilW: std({ color: 0xcfcdc7, roughness: 0.9 }) });
   const RIB0 = [-2.45, 0.72];                          /* the bearings at which the two great ribbons leave the rim */
   const K = kit(M), KS = kit(M) /* floors and ceilings indoors: out of the sun */, Y = 0.3, up = V(0, 1, 0);
