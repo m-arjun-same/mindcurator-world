@@ -4,7 +4,8 @@ import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '..
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
-const ST = 1.0 /* a slab's thickness: a real block of stone, not a sheet */, _ht = (ST / 2) / Math.sin(0.86);
+const STR = 1.0 /* the thickness the room and door were set out from: left as it was, so nothing indoors moves */, _ht = (STR / 2) / Math.sin(0.86);
+const ST = 0.62 /* a slab's thickness as the concept has it: a thick sheet with a slim bronze edge (it was 1.0, and the end faces read as heavy dark bands) */, SE = 1.0 /* each slab comes this much further toward the street, so the row closes up and the lit strips between are narrow */;
 const _xa = -8.2 + 5.3 + (0.9 - 1.4) * 0.8605 + _ht - 0.3, _xb = -8.2 + 10.6 + (0.9 - 1.4) * 0.8605 - _ht + 0.5, _b = (_xb - _xa - 0.8) / 3;
 export const RM = { Y: 0.28, GZ: 0.9, da: _xa + 0.4 + _b, db: _xa + 0.4 + 2 * _b, DH: 2.5, px0: -2.75, px1: 0.1, x0: -9.25, x1: 10.45, z0: -3.25, z1: -0.35, C: 5.3, PC: 2.9 };
 const doors = [];
@@ -19,22 +20,22 @@ function skyFill(m, k) { const u = { value: k };
 function travertine() {
   const W = 1024, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(90210);
   const b = document.createElement('canvas'); b.width = W / 2; b.height = H / 2; const gb = b.getContext('2d'); gb.fillStyle = '#fff'; gb.fillRect(0, 0, W / 2, H / 2);
-  g.fillStyle = '#e9d8ba'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#efe3cd'; g.fillRect(0, 0, W, H);
   /* broad beds */
-  for (let y = 0; y < H;) { const h = 14 + R() * 90, l = (R() - 0.5) * 0.36, gr = g.createLinearGradient(0, y, 0, y + h), cl = l > 0 ? '244,234,216,' : '150,120,88,'; gr.addColorStop(0, 'rgba(' + cl + '0)'); gr.addColorStop(0.5, 'rgba(' + cl + Math.abs(l) + ')'); gr.addColorStop(1, 'rgba(' + cl + '0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); y += h * 0.7; }   /* soft-edged, so they never read as planks */
+  for (let y = 0; y < H;) { const h = 10 + R() * 46, l = (R() - 0.5) * 0.17, gr = g.createLinearGradient(0, y, 0, y + h), cl = l > 0 ? '244,234,216,' : '150,120,88,'; gr.addColorStop(0, 'rgba(' + cl + '0)'); gr.addColorStop(0.5, 'rgba(' + cl + Math.abs(l) + ')'); gr.addColorStop(1, 'rgba(' + cl + '0)'); g.fillStyle = gr; g.fillRect(0, y, W, h); y += h * 0.7; }   /* soft-edged, so they never read as planks */
   /* fine streaks: thin wavy lines that close on themselves across the tile */
-  for (let i = 0; i < 1000; i++) { const y = R() * H, a = 0.5 + R() * 2.5, k = 1 + Math.floor(R() * 3), ph = R() * TAU, light = R() < 0.45;
-    g.strokeStyle = light ? 'rgba(252,246,234,' + (0.1 + R() * 0.25) + ')' : 'rgba(150,112,74,' + (0.14 + R() * 0.34) + ')'; g.lineWidth = 0.5 + R() * R() * 2.2; g.beginPath();
+  for (let i = 0; i < 2600; i++) { const y = R() * H, a = 0.5 + R() * 2.5, k = 1 + Math.floor(R() * 3), ph = R() * TAU, light = R() < 0.45;
+    g.strokeStyle = light ? 'rgba(252,246,234,' + (0.08 + R() * 0.2) + ')' : 'rgba(150,112,74,' + (0.13 + R() * 0.27) + ')'; g.lineWidth = 0.4 + R() * R() * 1.3; g.beginPath();
     const x0 = R() < 0.12 ? 0 : R() * W, x1 = x0 === 0 ? W : Math.min(W, x0 + 60 + R() * R() * 520);
     for (let x = x0; x <= x1; x += 16) { const yy = y + Math.sin(x / W * TAU * k + ph) * a; x === x0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
   /* pits, gathered along the beds */
   for (let r = 0; r < 220; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 16), xs = R() * W, span = 120 + R() * 900;
-    for (let i = 0; i < n; i++) { const x = (xs + R() * span) % W, y = y0 + (R() - 0.5) * 12, rx = 2 + R() * R() * 15, ry = 1.2 + R() * 2.4, al = 0.4 + R() * 0.45;
+    for (let i = 0; i < n; i++) { const x = (xs + R() * span) % W, y = y0 + (R() - 0.5) * 12, rx = 2 + R() * R() * 15, ry = 1.0 + R() * 1.8, al = 0.22 + R() * 0.3;
       g.fillStyle = 'rgba(' + Math.round(96 + R() * 40) + ',' + Math.round(72 + R() * 30) + ',' + Math.round(50 + R() * 24) + ',' + al + ')'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
       gb.fillStyle = 'rgba(0,0,0,' + al + ')'; gb.beginPath(); gb.ellipse(x / 2, y / 2, rx / 2, Math.max(0.7, ry / 2), 0, 0, TAU); gb.fill(); } }
   /* the open seams travertine is known for: long thin lenses of shadow along a bed, readable from across the street */
-  for (let r = 0; r < 120; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 9), xs = R() * W;
-    for (let i = 0; i < n; i++) { const x = (xs + i * (40 + R() * 160)) % W, y = y0 + (R() - 0.5) * 8, rx = 8 + R() * R() * 44, ry = 2 + R() * 3.4, al = 0.36 + R() * 0.4;
+  for (let r = 0; r < 84; r++) { const y0 = R() * H, n = 1 + Math.floor(R() * R() * 7), xs = R() * W;
+    for (let i = 0; i < n; i++) { const x = (xs + i * (40 + R() * 160)) % W, y = y0 + (R() - 0.5) * 8, rx = 6 + R() * R() * 30, ry = 1.4 + R() * 2.2, al = 0.2 + R() * 0.26;
       g.fillStyle = 'rgba(' + Math.round(82 + R() * 30) + ',' + Math.round(60 + R() * 24) + ',' + Math.round(40 + R() * 20) + ',' + al + ')'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
       gb.fillStyle = 'rgba(0,0,0,' + al + ')'; gb.beginPath(); gb.ellipse(x / 2, y / 2, rx / 2, Math.max(0.8, ry / 2), 0, 0, TAU); gb.fill(); } }
   return [c, b];
@@ -43,7 +44,7 @@ function travertine() {
 /* oak for the porch, made here so beams never show a parquet pattern: straight grain along V. boards > 0 draws deck-board joints. */
 function oakCanvas(boards) {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rnd(boards ? 812 : 311);
-  g.fillStyle = '#b5804a'; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#b07a48'; g.fillRect(0, 0, N, N);
   for (let x = 0; x < N; x++) { const a = (R() - 0.5) * 0.24; g.fillStyle = a > 0 ? 'rgba(232,186,124,' + a + ')' : 'rgba(96,56,24,' + (-a) + ')'; g.fillRect(x, 0, 1, N); }
   for (let i = 0; i < 60; i++) { const x = R() * N, w = 2 + R() * 10; g.fillStyle = 'rgba(120,72,34,' + (0.05 + R() * 0.13) + ')'; g.fillRect(x, 0, w, N); }
   for (let i = 0; i < 4; i++) { const x = R() * N, y = R() * N; g.fillStyle = 'rgba(84,50,24,0.55)'; g.beginPath(); g.ellipse(x, y, 4, 8, 0, 0, TAU); g.fill(); }
@@ -54,12 +55,12 @@ function oakCanvas(boards) {
 export default async function ({ env, manager, M: M0 }, G) {
   const [tc, tb] = travertine();
   const M = Object.assign({}, M0, {
-    trav: skyFill(new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.66, 0.6, 0.5) /* (was 0.56, 0.485, 0.385: with the sun behind them the slabs stood mud brown; the concept's travertine is pale cream even in shade) */ }), 0.3),
-    pBronze: new THREE.MeshStandardMaterial({ color: 0x5e4830, metalness: 0.85, roughness: 0.5, envMapIntensity: 0.85 }),
+    trav: skyFill(new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.75, 0.7, 0.61) /* (was 0.56, 0.485, 0.385: with the sun behind them the slabs stood mud brown; the concept's travertine is pale cream even in shade) */ }), 0.3),
+    pBronze: skyFill(new THREE.MeshStandardMaterial({ color: 0x7f6844, metalness: 0.55, roughness: 0.42, envMapIntensity: 1.0 }), 0.2) /* warm satin bronze that still shows its colour turned from the sun (was 0x5e4830 at 0.85 metal: near black in shade) */,
     pGlassW: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2e2012'); gr.addColorStop(0.3, '#5e4020'); gr.addColorStop(0.44, '#b87c3c'); gr.addColorStop(0.52, '#ffdca0'); gr.addColorStop(0.64, '#f0a858'); gr.addColorStop(0.85, '#e09648'); gr.addColorStop(1, '#d88c40'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0x1a120c, metalness: 0.8, roughness: 0.08, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5 }); })(),
     pJoint: new THREE.MeshStandardMaterial({ color: 0xbfae90, roughness: 0.9 }),
     pBack: new THREE.MeshStandardMaterial({ color: 0x6a563a, metalness: 0.7, roughness: 0.5 }),
-    pOak: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(0), true, 1 / 0.9, 1 / 2.4), roughness: 0.72, metalness: 0 }),
+    pOak: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(0), true, 1 / 0.9, 1 / 2.4), roughness: 0.72, metalness: 0, color: 0xc8b9a8 /* (untinted it stood pale yellow in the sun: the concept's oak is a deeper honey) */ }),
     pDeck: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(8), true, 1 / 1.12, 1 / 2.4), roughness: 0.78, metalness: 0, color: 0xe2d2bd }),
     pGrassA: new THREE.MeshStandardMaterial({ color: 0x77804c, roughness: 0.9, side: THREE.DoubleSide }),
     pGrassB: new THREE.MeshStandardMaterial({ color: 0xb9a878, roughness: 0.9, side: THREE.DoubleSide })
@@ -71,19 +72,19 @@ export default async function ({ env, manager, M: M0 }, G) {
   const bx = (kt, k, x0, x1, y0, y1, z0, z1) => kt.box(k, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
   /* ---------- the four slabs: thick files on a shelf, in a row along the street, each turned to the left and leaning forward ---------- */
-  const TH = -0.86, LEAN = -0.012, SW = 4.4, PITCH = 5.3, CZ = 1.4, HS = [14.2, 12.6, 11.0, 9.4], WIDEN = 0.6, X0 = -8.2, GZ = CZ - 0.5;
+  const TH = -0.86, LEAN = 0, SW = 4.4, PITCH = 5.3, CZ = 1.4, HS = [14.2, 12.6, 11.0, 9.4], WIDEN = 0 /* upright, square-headed: the concept's slabs neither lean nor rake */, X0 = -8.2, GZ = CZ - 0.5;
   const cT = Math.cos(TH), sT = Math.sin(TH), xAt = (i, z, side) => X0 + i * PITCH + (z - CZ) / -sT * cT + side * (ST / 2) / -sT;   /* x of a slab face at depth z */
-  HS.forEach((H, i) => {
+  HS.forEach((H, i) => { const SEi = i === 1 ? 0.25 : SE;   /* the second slab stops short: its foot would stand in the way to the door */
     const m = new THREE.Matrix4().makeTranslation(X0 + i * PITCH, DK, CZ).multiply(new THREE.Matrix4().makeRotationY(TH)).multiply(new THREE.Matrix4().makeRotationZ(LEAN));
     /* each slab widens toward its head on the street side, so the bronze front edge rakes outward as it rises */
     const rake = (b) => { const p = b.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j); if (x > 0) p.setX(j, x + (x / (SW / 2)) * (p.getY(j) / H) * WIDEN); } return b; };
     const sb = (k, w, h, d, x, y, z, grain) => { const b = boxM(w, h, d, grain); b.translate(x, y, z); rake(b); b.applyMatrix4(m); return K.add(k, b); };
-    { const b = boxM(SW, H, ST), uv = b.attributes.uv, ou = R() * 4, ov = R() * 8; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) + ou, uv.getY(j) + ov); b.translate(0, H / 2, 0); rake(b); b.applyMatrix4(m); K.add('trav', b); }
+    { const b = boxM(SW + SEi, H, ST), uv = b.attributes.uv, ou = R() * 4, ov = R() * 8; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) + ou, uv.getY(j) + ov); b.translate(SEi / 2, H / 2, 0); rake(b); b.applyMatrix4(m); K.add('trav', b); }
     /* the bronze edge frame: a broad front edge, a slim back edge and the head, all a little proud of the stone */
-    sb('pBronze', 0.4, H + 0.06, ST + 0.12, SW / 2 + 0.2, H / 2 + 0.03, 0); sb('pBronze', 0.08, H + 0.06, ST + 0.08, -SW / 2 - 0.04, H / 2 + 0.03, 0);
-    sb('pBronze', SW + 0.52, 0.14, ST + 0.12, 0.1, H + 0.07, 0); sb('pBronze', SW + 0.1, 0.06, ST + 0.05, 0, 0.03, 0);
+    sb('pBronze', 0.2, H + 0.06, ST + 0.09, SW / 2 + SEi + 0.1, H / 2 + 0.03, 0); sb('pBronze', 0.08, H + 0.06, ST + 0.06, -SW / 2 - 0.04, H / 2 + 0.03, 0);
+    sb('pBronze', SW + SEi + 0.2, 0.09, ST + 0.07, SEi / 2 + 0.02, H + 0.045, 0); sb('pBronze', SW + SEi + 0.1, 0.06, ST + 0.05, SEi / 2, 0.03, 0);
     /* stone joints: one bed joint, one upright joint above it */
-    for (const z of [-1, 1]) { sb('pJoint', SW, 0.012, 0.012, 0, H * 0.47, z * (ST / 2)); sb('pJoint', 0.012, H * 0.53, 0.012, -0.4 + i * 0.25, H * 0.735, z * (ST / 2)); }
+    for (const z of [-1, 1]) { sb('pJoint', SW + SEi, 0.012, 0.012, SEi / 2, H * 0.47, z * (ST / 2)); sb('pJoint', 0.012, H * 0.53, 0.012, -0.4 + i * 0.25, H * 0.735, z * (ST / 2)); }
     /* between this slab and the next: a tall strip of warm lit glass set back, in a bronze frame */
     if (i < 3) { const gh = HS[i + 1] - 0.9, xa = xAt(i, GZ, 1) - 0.3, xb = xAt(i + 1, GZ, -1) + 0.5, w = xb - xa, cx = (xa + xb) / 2, y0 = DK;
       const pane = (pa, pb, ya, yb) => { const b = boxM(pb - pa, yb - ya, 0.05), uv = b.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j), (uv.getY(j) + ya) / gh); b.translate((pa + pb) / 2, y0 + (ya + yb) / 2, GZ); K.add('pGlassW', b); };
@@ -110,24 +111,24 @@ export default async function ({ env, manager, M: M0 }, G) {
 
   /* ---------- the porch: an oak deck; a tall open bay at the left, then a short slatted roof in each gap between the slabs, set back
      so every slab stands clear in front of it from foot to head, and a small bay at the right end ---------- */
-  const PX0 = -13.6, PX1 = 11.9, PZ0 = CZ - 0.4, PZ1 = CZ + 2.6, PZM = CZ + 1.75, PY = DK + 2.75, cxp = (PX0 + PX1) / 2, lw = PX1 - PX0;
+  const PX0 = -13.6, PX1 = 11.9, PZ0 = CZ - 0.4, PZ1 = CZ + 2.6, PZM = CZ + 2.15, PY = DK + 2.75, cxp = (PX0 + PX1) / 2, lw = PX1 - PX0;
   K.box('pDeck', lw + 0.8, DK, 5.4, cxp, DK / 2, CZ + 1.3, 'x'); K.box(O, lw + 0.84, 0.2, 0.05, cxp, 0.13, CZ + 4.02, 'x');
-  const post = (x, z, bl, br, py = PY) => { K.box(O, 0.19, py - DK, 0.19, x, (py + DK) / 2, z, 'y');
-    if (bl) K.bar(O, V(x, py - 0.85, z), V(x - 0.8, py - 0.04, z), 0.11, 0.14); if (br) K.bar(O, V(x, py - 0.85, z), V(x + 0.8, py - 0.04, z), 0.11, 0.14);
-    if (z > PZ0 + 1) K.bar(O, V(x, py - 0.8, z), V(x, py - 0.04, z - 0.75), 0.11, 0.14); };
+  const post = (x, z, bl, br, py = PY) => { K.box(O, 0.27, py - DK, 0.27, x, (py + DK) / 2, z, 'y');
+    if (bl) K.bar(O, V(x, py - 0.85, z), V(x - 0.95, py - 0.04, z), 0.16, 0.2); if (br) K.bar(O, V(x, py - 0.85, z), V(x + 0.95, py - 0.04, z), 0.16, 0.2);
+    if (z > PZ0 + 1) K.bar(O, V(x, py - 0.95, z), V(x, py - 0.04, z - 0.9), 0.16, 0.2); };
   /* one roof bay: beams front and back, rafters and battens kept inside the two bounds xl(z) .. xr(z) */
   const bay = (py, zA, zB, xl, xr, over) => { const zs = []; for (let z = zA - 0.12; z <= zB + over + 1e-6; z += 0.04) zs.push(z);
-    for (const z of [zA, zB]) { const a = xl(z), b2 = xr(z); if (b2 - a > 0.3) { K.box(O, b2 - a, 0.28, 0.14, (a + b2) / 2, py + 0.14, z, 'x'); K.box(O, b2 - a, 0.1, 0.2, (a + b2) / 2, py - 0.06, z, 'x'); } }
+    for (const z of [zA, zB]) { const a = xl(z), b2 = xr(z); if (b2 - a > 0.3) { K.box(O, b2 - a, 0.38, 0.22, (a + b2) / 2, py + 0.19, z, 'x'); K.box(O, b2 - a, 0.1, 0.3, (a + b2) / 2, py - 0.05, z, 'x'); } }
     let xmin = 1e9, xmax = -1e9; for (const z of zs) { xmin = Math.min(xmin, xl(z)); xmax = Math.max(xmax, xr(z)); }
-    for (let x = xmin + 0.2; x < xmax - 0.05; x += 0.56) { const ok = zs.filter((z) => xl(z) <= x - 0.06 && x + 0.06 <= xr(z)); if (ok.length < 8) continue; const z0 = ok[0], z1 = ok[ok.length - 1];
-      K.box(O, 0.07, 0.2, z1 - z0, x, py + 0.38, (z0 + z1) / 2, 'z'); }
-    for (let z = zA - 0.05; z <= zB + over; z += 0.44) { const a = xl(z) + 0.03, b2 = xr(z) - 0.03; if (b2 - a > 0.3) K.box(O, b2 - a, 0.05, 0.07, (a + b2) / 2, py + 0.505, z, 'x'); } };
+    for (let x = xmin + 0.2; x < xmax - 0.05; x += 0.62) { const ok = zs.filter((z) => xl(z) <= x - 0.06 && x + 0.06 <= xr(z)); if (ok.length < 8) continue; const z0 = ok[0], z1 = ok[ok.length - 1];
+      K.box(O, 0.12, 0.26, z1 - z0, x, py + 0.51, (z0 + z1) / 2, 'z'); }
+    for (let z = zA - 0.05; z <= zB + over; z += 0.5) { const a = xl(z) + 0.03, b2 = xr(z) - 0.03; if (b2 - a > 0.3) K.box(O, b2 - a, 0.07, 0.09, (a + b2) / 2, py + 0.675, z, 'x'); } };
   { const py = PY + 0.3, xe = xAt(0, CZ + 1.55, -1) - 0.12;                                                  /* the left bay: taller, and it comes forward to the sign */
     post(PX0 + 0.1, PZ1, 0, 1, py); post(PX0 + 0.1, PZ0, 0, 1, py); post(X0 - 2.5, PZ1, 1, 1, py);
-    K.box(O, 0.12, 0.26, PZ1 - PZ0, PX0 + 0.1, py + 0.13, (PZ0 + PZ1) / 2, 'z'); K.box(O, 0.12, 0.26, PZ1 - PZ0 - 1.4, X0 - 2.5, py + 0.13, (PZ0 + PZ1) / 2 + 0.7, 'z');
+    K.box(O, 0.2, 0.36, PZ1 - PZ0, PX0 + 0.1, py + 0.18, (PZ0 + PZ1) / 2, 'z'); K.box(O, 0.2, 0.36, PZ1 - PZ0 - 1.4, X0 - 2.5, py + 0.18, (PZ0 + PZ1) / 2 + 0.7, 'z');
     bay(py, PZ0, PZ1, () => PX0, (z) => Math.min(xAt(0, z, -1) - 0.12, xe), 0.55); }
   for (let i = 0; i < 3; i++) bay(PY, PZ0, PZM, (z) => xAt(i, z, 1) + 0.1, (z) => xAt(i + 1, z, -1) - 0.12, 0.45);
-  { post(PX1 - 0.1, PZM, 1, 0); post(PX1 - 0.1, PZ0, 1, 0); K.box(O, 0.12, 0.26, PZM - PZ0, PX1 - 0.1, PY + 0.13, (PZ0 + PZM) / 2, 'z');
+  { post(PX1 - 0.1, PZM, 1, 0); post(PX1 - 0.1, PZ0, 1, 0); K.box(O, 0.2, 0.36, PZM - PZ0, PX1 - 0.1, PY + 0.18, (PZ0 + PZM) / 2, 'z');
     bay(PY, PZ0, PZM, (z) => xAt(3, z, 1) + 0.1, () => PX1, 0.45); }
   /* the sign: a dark plate between a porch post and a short post, in front of the first slab */
   { const xa = X0 - 2.5, xb = X0 - 0.25, sx = (xa + xb) / 2, sy = DK + 1.25; K.box(O, 0.17, 1.8, 0.17, xb, DK + 0.9, PZ1, 'y');
@@ -145,7 +146,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   const box = (x, z, w, d, h, seed) => { K.box(O, w, h, d, x, DK + h / 2, z, 'x'); K.box(O, w + 0.06, 0.05, d + 0.06, x, DK + h + 0.025, z, 'x'); K.box('soil', w - 0.12, 0.03, d - 0.12, x, DK + h + 0.055, z);
     for (let i = 0; i < Math.max(1, Math.round(w / 0.5)); i++) grass(x - w / 2 + 0.28 + i * 0.5, DK + h + 0.05, z, 0.16, 46, 0.95, seed + i); };
   box(-12.6, CZ + 1.2, 1.6, 0.7, 0.42, 3); plat(-12.3, CZ + 2.6, 2.2);
-  for (let i = 0; i < 3; i++) { const gx = X0 + i * PITCH + 2.2; if (i !== 1) { box(gx, CZ + 1.6, 0.75, 0.75, 0.5, 8 + i * 5); plat(gx + 1.9, CZ + 2.6, 2.4); }   /* the middle bay is the way in */ box(gx + 3.4, CZ + 1.0, 0.6, 0.6, 0.4, 40 + i); }
+  for (let i = 0; i < 3; i++) { const gx = X0 + i * PITCH + 2.2; if (i !== 1) { box(gx + 0.75, CZ + 1.45, 0.75, 0.75, 0.5, 8 + i * 5); backed(gx + 2.5, CZ + 2.75, 2.2); }   /* the middle bay is the way in */ box(gx + 3.1, CZ + 0.9, 0.6, 0.6, 0.4, 40 + i); }
   plat(10.6, CZ + 2.9, 1.6);
   /* ---------- the ground around it: a bed of grasses at the left, bike hoops and trees at the right ---------- */
   K.box('dark', 3.4, 0.14, 0.05, -13.9, 0.07, 9.6); K.box('soil', 3.4, 0.1, 2.6, -13.9, 0.05, 8.3);
