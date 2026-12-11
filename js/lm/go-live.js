@@ -36,7 +36,7 @@ export default async function ({ env, manager, M }, G) {
   env.weather(wh); env.panelize(wh, 0, 1.6, { tone: 0.07, sheen: 0.12, joint: 0.01 });
   /* the ribbons are cast in one sweep, no day joints: the ribs in the same white, the band they stand on a shade down so the folds between them read as shadow at any hour */
   const mkW = (c) => { const m = M.white.clone(); m.aoMap = null; m.color.set(c); m.normalScale = new THREE.Vector2(0.25, 0.25); m.side = THREE.DoubleSide; m.envMapIntensity = 0.7; return env.weather(m); };
-  const whR = mkW(0xe4e2dc), whG = mkW(0x8f8d89);
+  const whR = mkW(0xe4e2dc), whG = mkW(0x8f8d89), whF = mkW(0xc9c7c1);
   /* glazing with a warm lit interior behind it */
   const gw = M.glassC.clone(); gw.color.set(0x5c6168); gw.emissive = new THREE.Color(0xffb26a); gw.emissiveIntensity = 2.4;
   /* the glow is a room seen through glass, not a sheet of orange: bright under the ceiling, falling away to the floor, bay by bay a
@@ -49,11 +49,13 @@ export default async function ({ env, manager, M }, G) {
   const std = (o) => new THREE.MeshStandardMaterial(o);
   { const o = M.oak.clone(); o.color = new THREE.Color(0x9aa2a2); M = Object.assign({}, M, { oakN: o }); }                 /* natural oak, not orange */
   const gD = env.weather(M.granite.clone()); gD.color.multiplyScalar(0.42); const gL = env.weather(M.granite.clone()); gL.color.multiplyScalar(1.22);   /* the plaza's own granite, dark and pale: no new files */
-  M = Object.assign({}, M, { wh, whR, whG, gw, gD, gL,
+  M = Object.assign({}, M, { wh, whR, whG, whF, gw, gD, gL,
     soff: std({ color: 0xd8cfc0, emissive: 0xffb46a, emissiveIntensity: 0.72, roughness: 0.9, side: THREE.DoubleSide }),
     wash: (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(0.12, '#d8d8d8'); gr.addColorStop(0.55, '#3a3a3a'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 32, 128);
       const hg = g.createLinearGradient(0, 0, 32, 0); hg.addColorStop(0, 'rgba(0,0,0,0.85)'); hg.addColorStop(0.35, 'rgba(0,0,0,0)'); hg.addColorStop(0.65, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = hg; g.fillRect(0, 0, 32, 128);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return std({ color: 0x000000, emissive: 0xffa85c, emissiveMap: t, emissiveIntensity: 0.9, roughness: 1, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); })(),
+    pool: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, '#8a8a8a'); gr.addColorStop(0.75, '#262626'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return std({ color: 0x000000, emissive: 0xffc890, emissiveMap: t, emissiveIntensity: 0, roughness: 1, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, userData: { ownGlow: true } }); })(),
     gIn: std({ color: 0x8fa0a8, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.16, envMapIntensity: 0.8, depthWrite: false, side: THREE.BackSide }),
     gDoor: std({ color: 0x9fb0b8, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
     hallF: (() => { const m = M.granite.clone(); m.color.set(0xb4b6b8); m.envMapIntensity = 0.45; return m; })(), deckF: (() => { const m = M.oak.clone(); m.color.set(0xa3abac); m.envMapIntensity = 0.3; return m; })(),
@@ -77,7 +79,9 @@ export default async function ({ env, manager, M }, G) {
   /* nested angles in dark and pale stone, the point towards the road, as the concept's forecourt has */
   for (let k = 0; k < 5; k++) for (const sx of [-1, 1]) K.bar(k % 2 ? 'gL' : 'gD', V(0, Y + 0.03 + k * 0.002, 36.0 - k * 1.25), V(sx * (9.0 - k * 1.7), Y + 0.03 + k * 0.002, 29.6 + k * 0.1), 0.55, 0.05);
   /* lamps round the plaza between the planters, and a low light at the foot of each planter */
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = Math.sin(a) * 33.4, z = Math.cos(a) * 33.4; if (Math.abs(x) < 10 && z > 0) continue; lamp(K, x, Y, z, 4.6, Math.atan2(-z, -x)); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = Math.sin(a) * 33.4, z = Math.cos(a) * 33.4; if (Math.abs(x) < 10 && z > 0) continue; const ry = Math.atan2(-z, -x); lamp(K, x, Y, z, 4.6, ry);
+    /* the pool of light each lamp throws on the paving after dark */
+    KS.add('pool', new THREE.CircleGeometry(3.4, 24).rotateX(-Math.PI / 2).translate(x + Math.cos(ry) * 0.85, Y + 0.05, z + Math.sin(ry) * 0.85)); }
   /* round planters with trees, benches, lamps, flagpoles, an info totem */
   for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU, r = 34.3, x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 10 && z > 0) continue;
     K.add('wh', new THREE.CylinderGeometry(1.6, 1.45, 0.55, 32, 1, true).translate(x, Y + 0.275, z)); K.add('wh', metreUV(new THREE.RingGeometry(1.36, 1.6, 32).rotateX(-Math.PI / 2).translate(x, Y + 0.55, z)));
@@ -85,7 +89,7 @@ export default async function ({ env, manager, M }, G) {
     for (let j = 0; j < 6; j++) { const b = j / 6 * TAU; K.add('leaf', leafBlob(x + Math.cos(b) * 0.85, Y + 0.72, z + Math.sin(b) * 0.85, 0.42, 0.3, 0.42, 16, i * 20 + j, 0.2)); }
     tree(K, x, Y + 0.5, z, 5.6 + (i % 3) * 0.7, 90 + i); }
   for (const sx of [-1, 1]) { bench(K, sx * 8.6, Y, 34.2, 2.4, sx * 0.25); lamp(K, sx * 16.5, Y, 31.2, 6, sx > 0 ? Math.PI : 0);
-    for (let i = 0; i < 4; i++) { const a = sx * (0.36 + i * 0.05), x = Math.sin(a) * 35.4, z = Math.cos(a) * 35.4; K.cyl('alu', 0.05, 0.075, 9.5, x, Y + 4.75, z, 12); K.add('alu', new THREE.SphereGeometry(0.1, 10, 8).translate(x, Y + 9.55, z));
+    for (let i = 0; i < 4; i++) { const a = sx * (0.58 + i * 0.04) /* clear of the name on the rim: the white flags hung in front of it */, x = Math.sin(a) * 35.4, z = Math.cos(a) * 35.4; K.cyl('alu', 0.05, 0.075, 9.5, x, Y + 4.75, z, 12); K.add('alu', new THREE.SphereGeometry(0.1, 10, 8).translate(x, Y + 9.55, z));
       const f = boxM(1.5, 0.95, 0.025); f.rotateY(0.35 * sx + i * 0.12); f.translate(x + 0.78, Y + 8.9, z + 0.2 * sx); K.add('wh', f); } }
   { const tx = 7.2, tz = 33.6, ry = 0.2; const m = new THREE.Matrix4().makeRotationY(ry).setPosition(tx, Y, tz), b = metreUV(new THREE.BoxGeometry(1.7, 3.4, 0.28)); b.translate(0, 1.7, 0); b.applyMatrix4(m); K.add('black', b);
     const s = await workScreen(env, manager, 5, 1.46, 2.5, { px: 512 }); s.position.set(tx + Math.sin(ry) * 0.15, Y + 1.95, tz + Math.cos(ry) * 0.15); s.rotation.y = ry; G.add(s); }
@@ -110,7 +114,7 @@ export default async function ({ env, manager, M }, G) {
   /* a line of light in the cove under the roof's rim, and two low swept ribs on the roof itself */
   K.add('lit', new THREE.TorusGeometry(29.3, 0.035, 6, 120).rotateX(Math.PI / 2).translate(0, 5.36, 0));
   /* the rim is a swept lip, not a turned edge: low over the entrance and the name, rising in a long swell where each great ribbon leaves it */
-  { const sw = (a) => { let L = 0.32; for (const a0 of RIB0) { const d = Math.atan2(Math.sin(a - a0 - 0.3), Math.cos(a - a0 - 0.3)); const q = d / (d < 0 ? 0.42 : 0.75); L += 1.35 * Math.exp(-q * q); } return L; };
+  { const sw = (a) => { let L = 0.32; for (const a0 of RIB0) { const d = Math.atan2(Math.sin(a - a0 - 0.3), Math.cos(a - a0 - 0.3)); const q = d / (d < 0 ? 0.42 : 0.75); L += 1.9 * Math.exp(-q * q); } return L; };
     const NA = 160, pos = [], uv = [], idx = [], prof = (L) => [[26.4, 7.62], [27.7, 7.3 + 0.35 * L], [28.9, 6.92 + 0.8 * L], [29.85 + 0.3 * L, 6.78 + L], [30.3 + 0.38 * L, 6.52 + 0.84 * L], [30.5 + 0.4 * L, 6.02 + 0.4 * L], [30.36 + 0.2 * L, 5.58], [29.9, 5.32], [29.2, 5.26]];
     for (let i = 0; i <= NA; i++) { const a = i / NA * TAU, P = smooth(prof(sw(a)), 14); P.forEach((p, j) => { pos.push(Math.sin(a) * p[0], p[1], Math.cos(a) * p[0]); uv.push(a * 29, j * 0.35); }); }
     const NPf = 15; for (let i = 0; i < NA; i++) for (let j = 0; j < NPf - 1; j++) { const q = i * NPf + j, c = q + NPf; idx.push(q, c, q + 1, q + 1, c, c + 1); }
@@ -127,7 +131,7 @@ export default async function ({ env, manager, M }, G) {
       g.font = '700 ' + Math.round(c.height * 0.74) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       if (edge) { g.strokeStyle = '#fff'; g.lineWidth = edge; g.strokeText('Go-Live', 1024, c.height * 0.54, 1900); } g.fillStyle = '#fff'; g.fillText('Go-Live', 1024, c.height * 0.54, 1900);
       const t = new THREE.CanvasTexture(c); t.anisotropy = env.aniso; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: col, toneMapped: tm, side: THREE.DoubleSide }));
-      m.position.set(Math.sin(a) * (r + dz), 8.95, Math.cos(a) * (r + dz)); m.rotation.y = a; m.renderOrder = dz > 0.2 ? 3 : dz > 0 ? 2 : 1; G.add(m); };
+      m.position.set(Math.sin(a) * (r + dz), 9.55, Math.cos(a) * (r + dz)); m.rotation.y = a; m.renderOrder = dz > 0.2 ? 3 : dz > 0 ? 2 : 1; G.add(m); };
     mk(14, 0x3a3d42, 0, true); mk(14, 0x3a3d42, 0.14, true); mk(0, 0xfff6e8, 0.28, false); }
 
   /* ---------- the terraces: white rounded slabs, wide at the foot and quickly narrower, shifting and turning as they climb;
@@ -236,8 +240,11 @@ export default async function ({ env, manager, M }, G) {
       const k2 = rb.wk * (0.45 + 1.0 * Math.pow(1 - s, 0.8)) * (1 + 0.2 * Math.sin(s * 9 + k * 2)) * flare * (0.04 + 0.96 * tp); return { c, B, N: Nn, k: k2, hw: 1.0 * k2, th: 0.42 * (0.5 + 0.5 * Math.min(1, k2)) * (0.1 + 0.9 * tp) }; };
     const gw_ = giveWay(raw), path = (u) => { const p = raw(u), g = gw_(u); if (g > 0) { const r = Math.hypot(p.c.x, p.c.z); p.c.x *= (r + g) / r; p.c.z *= (r + g) / r; } return p; };
     /* a deep band with ribs standing on it: the two edge ribs proud and fat, the inner ones lower, so the band is scooped and every fold holds a shadow */
-    const NT = br ? 96 : 190, nr = br ? 4 : 6; K.add('whG', stripGeometry(path, 0, NT, 8, { w: 3.75, t: 1.3, n: -0.15, e: 0.5 }));
-    for (let j = 0; j < nr; j++) { const u = (j - (nr - 1) / 2) / ((nr - 1) / 2), ed = Math.abs(u) > 0.9; K.add('whR', stripGeometry(path, u * 3.25, NT, 6, { w: (ed ? 0.8 : 0.56) * 6 / nr, t: ed ? 2.3 : 1.5, n: 0.3 + 0.5 * u * u, e: 0.85 })); } });
+    /* one sculpted sweep: a single thick band, lens-shaped across, its two edges rolled into fat rounded beads, and a few shallow flutes
+       running its length in the same white (it was a dark band carrying six separate ribs, which read as a bundle of pipes) */
+    const NT = br ? 96 : 190; K.add('whR', stripGeometry(path, 0, NT, 14, { w: 3.6, t: 1.55, n: 0, e: 1 }));
+    for (const u of [-1, 1]) K.add('whR', stripGeometry(path, u * 3.45, NT, 8, { w: 0.62, t: 2.5, n: 0.12, e: 0.9 }));
+    if (!br) for (const u of [-0.5, 0, 0.5]) K.add('whF', stripGeometry(path, u * 3.3, NT, 4, { w: 0.2, t: 1.72 - 0.34 * u * u, n: 0.0, e: 1 })); });
   /* trees on the decks: few and tall, each where the deck stands clear of the slab above and of the ribbons, never near a door,
      the crown starting above head height so nothing hangs in the way of anyone walking round */
   { const R6 = rnd(77), inv = T.map(t => t.m.clone().invert()), rbP = [];
@@ -251,6 +258,7 @@ export default async function ({ env, manager, M }, G) {
       for (const c of C) { if (got.length >= want) break; if (got.some(g => Math.abs(Math.atan2(Math.sin(c.a - g.a), Math.cos(c.a - g.a))) * rr < Math.max(7, rr * 1.1))) continue; got.push(c);
         tree(K, c.p.x, base, c.p.z, 5.0 + R6() * 0.7, 3 * (i * 4 + got.length) + (i % 2 ? 0 : 2));   /* the two broad kinds: their crowns start above 2.3 m */ } } }
   K.done(G);
-  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
+  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false;
+    if (m.material === M.pool) m.onBeforeRender = () => { M.pool.emissiveIntensity = 0.85 * THREE.MathUtils.smoothstep(0.62 - env.scene.environmentIntensity, 0, 0.36); }; }   /* the lamps' pools come up as the sky's light goes */
   return { x: 0, y: 40, z: 0 };
 }
