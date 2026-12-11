@@ -5,7 +5,7 @@
    shut: knock, and whoever is in opens (js/npc/at/flats.js). */
 import * as THREE from 'three';
 import { kit, plaque } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, storeys } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, storeys, cloth } from '../inkit.js';
 import { B, level, flatAt, toB, BLOCKS } from '../flats.js';
 import { gymMats, buildGym } from './gym.js';
 import { solids } from '../solids.js';
@@ -25,7 +25,7 @@ export default async function ({ env, M: M0 }, host) {
     oakF: tint(M0.oak, 0xc9b08a, 0.3), tileF: std({ color: 0xb9b4a8, roughness: 0.5 }), tileW: std({ color: 0xe8e9e6, roughness: 0.28, emissive: 0xe8e9e6, emissiveIntensity: 0.12 }), skirt: std({ color: 0xf6f0e4, roughness: 0.5 }),
     cab: std({ color: 0x4f5a60, roughness: 0.6 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), worktop: tint(M0.stone, 0xe9e6df, 0.5, { roughness: 0.3 }), inox: std({ color: 0xa9adb1, metalness: 1, roughness: 0.34 }), hob: std({ color: 0x0e0f11, roughness: 0.12, metalness: 0.3 }),
     enamel: std({ color: 0xf3f2ee, roughness: 0.16 }), frost: std({ color: 0xe6ecee, roughness: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide }), mirror: std({ color: 0xdfe5e8, metalness: 1, roughness: 0.04 }),
-    duvet: std({ color: 0xdcd8cf, roughness: 0.95 }), sheet: std({ color: 0xf1efe9, roughness: 0.9 }), linen: std({ color: 0x7d8a86, roughness: 0.96 }), ward: tint(M0.oak, 0xd8c8ac, 0.3),
+    duvet: std({ color: 0xdcd8cf, roughness: 0.95 }), sheet: std({ color: 0xf1efe9, roughness: 0.9 }), linen: cloth(std({ color: 0x7d8a86, roughness: 0.96 })), ward: tint(M0.oak, 0xd8c8ac, 0.3),
     doorF: tint(M0.oak, 0x8a6240, 0.3), pull: std({ color: 0xb9bcc0, metalness: 1, roughness: 0.3 }), box: std({ color: 0x8d9195, metalness: 0.8, roughness: 0.4 })
   }));
   const K = kit(M), L = fittings(env, K, G, mk), F = furniture(K, seats, { fabric: 'linen', base: 'steel', wood: 'oak', leg: 'steel', hide: 'felt' });

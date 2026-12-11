@@ -6,7 +6,7 @@
    Outside: tables on the level-2 balcony and under the pergola. Same local metres as js/lm/build.js (whose x is drawn at SX). */
 import * as THREE from 'three';
 import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js';
-import { furniture, board, FONT } from '../inkit.js';
+import { furniture, board, FONT, cloth } from '../inkit.js';
 import { SX, LV } from '../lm/build.js';
 import { ledScreen } from '../led.js';
 
@@ -16,7 +16,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   const tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); k.envMapIntensity = e; Object.assign(k, q || {}); return mk(k); };
   const M = Object.assign({}, M0, {
     ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
-    felt: std({ color: 0x5d6064, roughness: 0.96 }), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
+    felt: cloth(std({ color: 0x5d6064, roughness: 0.96 })), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
     steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }),
     shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.9, roughness: 0.6 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
   });

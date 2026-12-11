@@ -6,7 +6,7 @@
    Same local metres as js/lm/go-live.js. */
 import * as THREE from 'three';
 import { kit, workScreen, metreUV, boxM } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note, floorPlant } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js';
 import { RM } from '../lm/go-live.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
@@ -14,7 +14,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
     oakD: tint(M0.oak, 0x6f6a62, 0.3), stoneB: tint(M0.granite, 0x3b3c40, 0.55, { roughness: 0.42 }) /* (51st: honed dark stone in slabs; it was the rubble garden-wall rock, which read as a rough black lump indoors) */, stoneW: std({ color: 0xd6d3cc, roughness: 0.55 }), leather: std({ color: 0x4a3a2e, roughness: 0.62 }),
     oakC: (() => { const m = tint(M0.oak, 0xa3927c, 0.25); m.emissive = new THREE.Color(0xffe8cc); m.emissiveMap = m.map; m.emissiveIntensity = 0.22; return m; })(), oakR: tint(M0.oak, 0x6f6a62, 0.3),
-    wool: std({ color: 0xbdb9ae, roughness: 0.98 }), woolD: std({ color: 0x55585c, roughness: 0.98 }), brassI: tint(M0.brass, 0xb8975a, 0.9) }));
+    wool: cloth(std({ color: 0xbdb9ae, roughness: 0.98 })), woolD: std({ color: 0x55585c, roughness: 0.98 }), brassI: tint(M0.brass, 0xb8975a, 0.9) }));
   const K = kit(M), L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'oakD', leg: 'steel', hide: 'leather' }), Fd = furniture(K, seats, { fabric: 'leather', base: 'steel', wood: 'birch', leg: 'steel', hide: 'leather' });
   /* a stone stele carrying a board. ry: 0 faces +z, PI faces -z, PI/2 faces +x, -PI/2 faces -x */

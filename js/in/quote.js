@@ -4,13 +4,13 @@
    Same local metres as js/lm/quote.js. */
 import * as THREE from 'three';
 import { kit, metreUV } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, sideboard, tableLamp, floorLamp, carafe, floorPlant, potPlant } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, sideboard, tableLamp, floorLamp, carafe, floorPlant, potPlant, cloth } from '../inkit.js';
 import { RM } from '../lm/quote.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'quote') || {}, si = (MC.STEPS || []).indexOf(ST), D = MC.DOCS || [], DT = MC.DOCTEXT || [];
   const { M, own, mk } = roomMats(M0, ({ std, tint, mk }) => ({ oakP: tint(M0.oak, 0xc4cccc, 0.3), oakS: tint(M0.oak, 0x9aa3a4, 0.3), leather: std({ color: 0x6b5a48, roughness: 0.62 }), steelL: std({ color: 0xc9cccf, metalness: 1, roughness: 0.34 }),
-    wool: std({ color: 0x8a7a68, roughness: 0.97 }), pot: std({ color: 0xdedad2, roughness: 0.55 }), weave: wovenMat(env, mk, '#b3a48d', '#6f5f4c', '#e9dfca'),
+    wool: cloth(std({ color: 0x8a7a68, roughness: 0.97 })), pot: std({ color: 0xdedad2, roughness: 0.55 }), weave: wovenMat(env, mk, '#b3a48d', '#6f5f4c', '#e9dfca'),
     /* the lining: warm oak boards that carry their own soft light, a lime plaster for the back wall, brass and linen for the wall lights */
     oakW: (() => { const m = tint(M0.oak, 0xb7a58d, 0.25); m.emissive = new THREE.Color(0xffeedd); m.emissiveMap = m.map; m.emissiveIntensity = 0.24; return m; })(),
     oakF: (() => { const m = tint(M0.oak, 0xa8957c, 0.3); m.emissive = new THREE.Color(0xffeedd); m.emissiveMap = m.map; m.emissiveIntensity = 0.2; return m; })(),

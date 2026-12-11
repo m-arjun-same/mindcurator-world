@@ -4,13 +4,13 @@
    Same local metres as js/lm/papers.js. */
 import * as THREE from 'three';
 import { kit } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, note } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, note, cloth } from '../inkit.js';
 import { RM } from '../lm/papers.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, DOCS = MC.DOCS || [], DT = MC.DOCTEXT || [], STEPS = MC.STEPS || [];
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    trI: tint(M0.limestone, 0xe9dcc2, 0.4), brz: std({ color: 0x86693f, metalness: 0.85, roughness: 0.46 }), oakI: tint(M0.oak, 0x9aa2a4, 0.3), wool: std({ color: 0xb9b2a4, roughness: 0.98 }), lit: M0.lit }));
+    trI: tint(M0.limestone, 0xe9dcc2, 0.4), brz: std({ color: 0x86693f, metalness: 0.85, roughness: 0.46 }), oakI: tint(M0.oak, 0x9aa2a4, 0.3), wool: cloth(std({ color: 0xb9b2a4, roughness: 0.98 })), lit: M0.lit }));
   const K = kit(M), L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'oakI', leg: 'steel', hide: 'hide' });
   const y = RM.Y, zb = RM.z0, HS = [4.6, 4.2, 3.8, 3.4], XS = [-6.9, -2.9, 1.5, 5.6];

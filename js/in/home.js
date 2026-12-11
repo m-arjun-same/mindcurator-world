@@ -4,7 +4,7 @@
    needs are in SPOT below. */
 import * as THREE from 'three';
 import { kit } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, noSun, potPlant } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js';
 import { H } from '../home.js';
 import { OUTFITS } from '../outfits.js';
 import { RoundedBoxGeometry as RB } from '../kit.js';
@@ -27,7 +27,7 @@ function weave() { if (_weave) return _weave; const c = document.createElement('
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = H.C;
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakP: tint(M0.oak, 0xd9c7a8, 0.3), linen: std({ color: 0x8b8f8a, roughness: 0.96 }), sofaF: std({ color: 0xb6a58c, roughness: 1, map: weave(), bumpMap: weave(), bumpScale: 0.6 }), sofaC: std({ color: 0x9c5a3e, roughness: 1, map: weave(), bumpMap: weave(), bumpScale: 0.6 }), cab: std({ color: 0x59625c, roughness: 0.62 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), cabIn: tint(M0.oak, 0xcdbb9d, 0.25), tvB: std({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 }),
+    oakP: tint(M0.oak, 0xd9c7a8, 0.3), linen: cloth(std({ color: 0x8b8f8a, roughness: 0.96 })), sofaF: std({ color: 0xb6a58c, roughness: 1, map: weave(), bumpMap: weave(), bumpScale: 0.6 }), sofaC: std({ color: 0x9c5a3e, roughness: 1, map: weave(), bumpMap: weave(), bumpScale: 0.6 }), cab: std({ color: 0x59625c, roughness: 0.62 }), cabL: std({ color: 0xe4e1d9, roughness: 0.6 }), cabIn: tint(M0.oak, 0xcdbb9d, 0.25), tvB: std({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 }),
     worktop: tint(M0.stone, 0xe9e6df, 0.5, { roughness: 0.3 }), chrome: std({ color: 0xd4d7da, metalness: 1, roughness: 0.14 }), inox: std({ color: 0xa9adb1, metalness: 1, roughness: 0.34 }),
     enamel: std({ color: 0xf3f2ee, roughness: 0.16, metalness: 0.02, side: THREE.DoubleSide }), tileW: std({ color: 0xe8e9e6, roughness: 0.28 }), grout: std({ color: 0xb9bbb8, roughness: 0.9 }),
     frost: std({ color: 0xe6ecee, roughness: 0.6, transparent: true, opacity: 0.8, side: THREE.DoubleSide }), mirror: std({ color: 0xdfe5e8, metalness: 1, roughness: 0.03, envMapIntensity: 1.4 }),

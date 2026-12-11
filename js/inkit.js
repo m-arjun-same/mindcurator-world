@@ -8,6 +8,17 @@ import { metreUV, V, screen, roundSeg } from './kit.js';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
+/* woven cloth for sofas and chairs (51st): one small shared weave, drawn once, laid over a fabric's own colour so upholstery
+   stops reading as smooth plastic. UVs are in metres, so 9 repeats = a thread every 3 mm or so, seen as a soft grain. */
+let _weave = null;
+export function cloth(m) {
+  if (!_weave) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#e4e2de'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 4) for (let x = 0; x < 128; x += 4) { const o = ((x + y) / 4) & 1, n = ((x * 73 + y * 151) % 17) / 17; g.fillStyle = o ? 'rgba(255,255,255,' + (0.16 + n * 0.16) + ')' : 'rgba(30,30,30,' + (0.12 + n * 0.16) + ')'; g.fillRect(x, y, o ? 4 : 3, o ? 3 : 4); }
+    for (let i = 0; i < 260; i++) { g.fillStyle = i % 3 ? 'rgba(255,255,255,0.18)' : 'rgba(20,20,20,0.2)'; g.fillRect((i * 197) % 128, (i * 89) % 128, 2, 1); }
+    _weave = new THREE.CanvasTexture(c); _weave.colorSpace = THREE.SRGBColorSpace; _weave.wrapS = _weave.wrapT = THREE.RepeatWrapping; _weave.repeat.set(9, 9); _weave.anisotropy = 4; }
+  m.map = _weave; m.roughness = 1; return m;
+}
+
 export function furniture(K, seats, keys = {}) {
   const k = Object.assign({ fabric: 'felt', base: 'black', wood: 'oak', leg: 'black', hide: 'felt' }, keys);
   /* what stands here that he could mean (a sofa, a table), kept beside the seats for whoever is with him to choose from: [kind, x, y, z, what]
@@ -172,7 +183,7 @@ export function roomMats(M0, extra) {
   const tint = (m, c, e, q) => { const k = m.clone(); k.color.set(c); if (e != null) k.envMapIntensity = e; Object.assign(k, q || {}); return mk(k); };
   const M = Object.assign({}, M0, {
     ply: tint(M0.oak, 0x8f9a9c, 0.3), birch: tint(M0.oak, 0xb4c0c4, 0.3), top: tint(M0.granite, 0x3a3b3e, 0.5, { roughness: 0.35, roughnessMap: null }),
-    felt: std({ color: 0x5d6064, roughness: 0.96 }), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
+    felt: cloth(std({ color: 0x5d6064, roughness: 0.96 })), hide: std({ color: 0x7a6250, roughness: 0.72 }), rug: std({ color: 0x4c4a47, roughness: 1 }), rugL: std({ color: 0x6a6660, roughness: 1 }),
     steel: tint(M0.black, 0x17181b, 0.25), gap: std({ color: 0x0c0c0d, roughness: 1 }), cup: std({ color: 0xe9e6df, roughness: 0.5 }), paper: std({ color: 0xe6e2d8, roughness: 0.8 }), cork: std({ color: 0x9a7650, roughness: 0.96 }),
     shade: std({ color: 0x1a1a1b, emissive: 0xffd2a0, emissiveIntensity: 0.5, roughness: 0.6 }), plant: std({ color: 0x2f5a2c, roughness: 0.66, envMapIntensity: 0.35 }), plant2: std({ color: 0x4f7d38, roughness: 0.62, envMapIntensity: 0.35 }), plant3: std({ color: 0x3f6b2a, roughness: 0.7, envMapIntensity: 0.3 }), pot: std({ color: 0xb9735a, roughness: 0.85 }), lamp: mk(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 1.4) }))
   });

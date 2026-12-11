@@ -5,13 +5,13 @@
    Same local metres as js/lm/free-sample.js. */
 import * as THREE from 'three';
 import { kit, V, workScreen } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js';
 import { RM } from '../lm/free-sample.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'free-sample') || {}, si = (MC.STEPS || []).indexOf(ST);
   const { M, own, mk } = roomMats(M0, ({ std, tint, mk }) => ({
-    oakD: tint(M0.oak, 0x6f6a62, 0.3), leather: std({ color: 0x4a3a2e, roughness: 0.62 }), wool: std({ color: 0xb4b0a6, roughness: 0.98 }), bronzeI: tint(M0.bronze, 0x8a7558, 0.7), pot: std({ color: 0x2c2d2f, roughness: 0.5 }), weave: wovenMat(env, mk, '#6b665e', '#3a3733', '#a39c8c', 0.1),
+    oakD: tint(M0.oak, 0x6f6a62, 0.3), leather: std({ color: 0x4a3a2e, roughness: 0.62 }), wool: cloth(std({ color: 0xb4b0a6, roughness: 0.98 })), bronzeI: tint(M0.bronze, 0x8a7558, 0.7), pot: std({ color: 0x2c2d2f, roughness: 0.5 }), weave: wovenMat(env, mk, '#6b665e', '#3a3733', '#a39c8c', 0.1),
     plant: std({ color: 0x3d6b35, roughness: 0.5, emissive: 0x16260f, emissiveIntensity: 0.6 }), plant2: std({ color: 0x66943f, roughness: 0.5, emissive: 0x1c2e12, emissiveIntensity: 0.6 }) }));
   own.push(M.weave.userData.tex);
   const K = kit(M), KW = kit(M) /* what is walked on: the stair and its landing */, L = fittings(env, K, G, mk);

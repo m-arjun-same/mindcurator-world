@@ -5,14 +5,14 @@
    Same local metres as js/lm/packages.js. */
 import * as THREE from 'three';
 import { kit, workScreen } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, FONT } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js';
 import { RM } from '../lm/packages.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, PK = MC.PACKAGES || [], CF = MC.CONFIG || {};
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    oakD: tint(M0.oak, 0x6f6a62, 0.3), walnut: tint(M0.oak, 0x4f4740, 0.3), stoneB: tint(M0.basalt, 0x2c2d31, 0.4), leather: std({ color: 0x4a3a2e, roughness: 0.62 }), wool: std({ color: 0x8b8a84, roughness: 0.98 }),
-    linen: std({ color: 0xb9b4a8, roughness: 0.98 }), brassI: tint(M0.brass, 0xb8975a, 0.9), bronzeI: tint(M0.bronze, 0x8a7558, 0.7) }));
+    oakD: tint(M0.oak, 0x6f6a62, 0.3), walnut: tint(M0.oak, 0x4f4740, 0.3), stoneB: tint(M0.basalt, 0x2c2d31, 0.4), leather: std({ color: 0x4a3a2e, roughness: 0.62 }), wool: cloth(std({ color: 0x8b8a84, roughness: 0.98 })),
+    linen: cloth(std({ color: 0xb9b4a8, roughness: 0.98 })), brassI: tint(M0.brass, 0xb8975a, 0.9), bronzeI: tint(M0.bronze, 0x8a7558, 0.7) }));
   const K = kit(M), L = fittings(env, K, G, mk), fy = RM.F;
   const F1 = furniture(K, seats, { fabric: 'linen', base: 'birch', wood: 'birch', leg: 'steel', hide: 'linen' });
   const F2 = furniture(K, seats, { fabric: 'leather', base: 'steel', wood: 'walnut', leg: 'steel', hide: 'leather' });

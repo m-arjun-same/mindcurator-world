@@ -5,13 +5,13 @@
    Same local metres as js/lm/handover.js; everything is drawn once in |x| and placed on both sides. */
 import * as THREE from 'three';
 import { kit, V, workScreen } from '../kit.js';
-import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall } from '../inkit.js';
+import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall, cloth } from '../inkit.js';
 import { RM } from '../lm/handover.js';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'handover') || {}, si = (MC.STEPS || []).indexOf(ST);
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
-    plateS: tint(M0.plate, 0x4a4d52, 0.5), tread: tint(M0.oak, 0x9aa2a4, 0.3), treadD: tint(M0.granite, 0x4a4c50, 0.4), wool: std({ color: 0xbdb8ad, roughness: 0.98 }), char: std({ color: 0x3a3c40, roughness: 0.96 }),
+    plateS: tint(M0.plate, 0x4a4d52, 0.5), tread: tint(M0.oak, 0x9aa2a4, 0.3), treadD: tint(M0.granite, 0x4a4c50, 0.4), wool: cloth(std({ color: 0xbdb8ad, roughness: 0.98 })), char: cloth(std({ color: 0x3a3c40, roughness: 0.96 })),
     leather: std({ color: 0x5a4534, roughness: 0.62 }), bz: std({ color: 0x3a312a, metalness: 0.85, roughness: 0.45 }), lime: tint(M0.limestone, 0xe6dccb, 0.4), lit: M0.lit }));
   const K = kit(M), KW = kit(M) /* what is walked on */, L = fittings(env, K, G, mk);
   const FB = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'birch', leg: 'steel', hide: 'leather' }), FA = furniture(K, seats, { fabric: 'char', base: 'steel', wood: 'ply', leg: 'steel', hide: 'leather' });
