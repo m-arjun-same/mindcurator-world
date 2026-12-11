@@ -206,16 +206,19 @@ export async function createFoot(env, drive, car) {
     }
     if (fpOn) { fpOn = false; ext.k = 3; }
     /* the camera: behind and above, pulled in where a wall or a ceiling is in the way */
-    const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
+    /* (the client is seen whole, his feet and the board under them with ground to spare: the view is from a little further back and aimed lower. As it was, a
+       person's feet came 6% of the picture above its bottom edge out of doors and below it under a roof; qa: client-camera-test-v168.mjs) */
+    const cl = !!who.client && mode !== 'sat' && mode !== 'sit';
+    const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : cl ? EYE - 0.25 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
     { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(0.8, 1, 0.8 + 0.75 * sunLen * k); b.material.opacity = seated ? 0 : roofY ? 1 : 0.7; }
-    const want = mode === 'lift' && look.cap ? Math.min(look.dist, look.cap) : roofY ? Math.min(look.dist, 2.7) : look.dist, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
+    const far = look.dist + (cl ? 0.5 : 0), want = mode === 'lift' && look.cap ? Math.min(far, look.cap) : roofY ? Math.min(far, 2.7) : far, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
     let d = want;
     for (let i = 1; i <= 12; i++) { const k = want * i / 12, x = hx + sx * k, y = hy + sy * k + 0.2, z = hz + sz * k; if (solids.blocked(x, z, 0.2) || places.solid(x, y, z) || places.solid(x, y - 0.25, z) || places.solid(x, y + 0.2, z)) { d = Math.max(0.45, want * (i - 1.5) / 12); break; } }
     /* squeezed against a wall: look through his eyes rather than at the back of his head */
     if (d < 0.9) d = 0.05; who.group.visible = d >= 0.9 || !!window.__mcwShow;
     const cx = hx + sx * d, cz = hz + sz * d; let cy = hy + sy * d + 0.25; const gy = places.ground(cx, cz, st.g);
     cy = Math.max((gy === gy ? gy : st.y) + 0.3, cy); if (roofY) cy = Math.min(roofY - 0.25, cy);
-    ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6, hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
+    ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6 - (cl ? 0.35 : 0), hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
     ext.k = damp(ext.k, 16, 1.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
   }
   function update(dt) {
