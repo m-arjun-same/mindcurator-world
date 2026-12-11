@@ -11,6 +11,11 @@ const doors = [];
 export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
 
 /* honed travertine, made here: warm beige, fine horizontal bedding streaks, rows of small dark pits. 4 m x 8 m per tile. */
+/* stone turned from the sun is still lit by the whole sky: a fill that fades with the daylight, so nothing glows after dark (51st) */
+function skyFill(m, k) { const u = { value: k };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uSkyFill = u; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyFill;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.95, 0.97, 1.03 ) * uSkyFill;'); };
+  m.onBeforeRender = (r, scene) => { u.value = k * Math.min(1, (scene.environmentIntensity == null ? 0.85 : scene.environmentIntensity) / 0.85); };
+  m.customProgramCacheKey = () => 'mcw-pp-fill'; return m; }
 function travertine() {
   const W = 1024, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(90210);
   const b = document.createElement('canvas'); b.width = W / 2; b.height = H / 2; const gb = b.getContext('2d'); gb.fillStyle = '#fff'; gb.fillRect(0, 0, W / 2, H / 2);
@@ -49,7 +54,7 @@ function oakCanvas(boards) {
 export default async function ({ env, manager, M: M0 }, G) {
   const [tc, tb] = travertine();
   const M = Object.assign({}, M0, {
-    trav: new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.56, 0.485, 0.385) }),
+    trav: skyFill(new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.66, 0.6, 0.5) /* (was 0.56, 0.485, 0.385: with the sun behind them the slabs stood mud brown; the concept's travertine is pale cream even in shade) */ }), 0.3),
     pBronze: new THREE.MeshStandardMaterial({ color: 0x5e4830, metalness: 0.85, roughness: 0.5, envMapIntensity: 0.85 }),
     pGlassW: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2e2012'); gr.addColorStop(0.3, '#5e4020'); gr.addColorStop(0.44, '#b87c3c'); gr.addColorStop(0.52, '#ffdca0'); gr.addColorStop(0.64, '#f0a858'); gr.addColorStop(0.85, '#e09648'); gr.addColorStop(1, '#d88c40'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0x1a120c, metalness: 0.8, roughness: 0.08, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5 }); })(),
     pJoint: new THREE.MeshStandardMaterial({ color: 0xbfae90, roughness: 0.9 }),
