@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=185';
+import { merge } from './env.js?v=186';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -50,7 +50,7 @@ export function kit(M) {
   const cyl = (k, r0, r1, h, x, y, z, seg = 24) => { const c = new THREE.CylinderGeometry(r0, r1, h, seg); c.translate(x, y, z); return add(k, c); };
   /* a rounded box, for anything a hand or an eye comes close to */
   const rbox = (k, w, h, d, x, y, z, r = 0.04) => { const rr = Math.min(r, w / 2.01, h / 2.01, d / 2.01), b = metreUV(new RoundedBoxGeometry(w, h, d, roundSeg(rr), rr)); b.translate(x, y, z); return add(k, b); };
-  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || M.leaf, m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2' && k !== 'rivet' /* rivet heads: smaller than a texel of the sun's shadow */;   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = true /* leaves look the sun's shadow up 1.5 m out along the crown's own normal (M.leaf below): a building's shadow falls on a tree, the crown's own cards do not speckle it */; m.userData.k = k; group.add(m); out.push(m); } return out; };
+  const done = (group, opts = {}) => { const out = []; for (const k in P) { const mt = M[k] || (console.warn('kit: no material', k), M.leaf), m = new THREE.Mesh(merge(P[k]), mt); m.castShadow = opts.cast !== false && !mt.transparent && k !== 'leaf2' && k !== 'rivet' /* rivet heads: smaller than a texel of the sun's shadow */;   /* leaf2: the leaves whose shadow is not missed (the crossed twin of each spray in a crown, the sprays of low planting: the heart under them casts) */ m.receiveShadow = true /* leaves look the sun's shadow up 1.5 m out along the crown's own normal (M.leaf below): a building's shadow falls on a tree, the crown's own cards do not speckle it */; m.userData.k = k; group.add(m); out.push(m); } return out; };
   /* a steel balustrade from a to b: posts, a top rail and wires */
   const rail = (a, b, h = 1.05, k = 'dark') => {
     const n = Math.max(1, Math.round(a.distanceTo(b) / 1.15));
@@ -175,7 +175,7 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 3), pavers: tinted('concrete_pavers_02', 1.3, 0xcfcac6 /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
+    granite: tinted('granite_tile_04', 3), asphalt: std({ color: 0x43464b, roughness: 0.74, metalness: 0, envMapIntensity: 0.65 }) /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 1.3, 0xbdb6aa /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
     cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 2.6, 0xb9b7b2), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),

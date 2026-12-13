@@ -1,8 +1,8 @@
 // One rider: its own copy of the skeleton, what it wears, its body shape
 // and its motion. No page code in here, so it can be checked in Node.
 import * as THREE from 'three';
-import { firstSkinned, jointsOf, bindPiece, prepare } from './assemble.js?v=185';
-import { Shaper } from './shape.js?v=185';
+import { firstSkinned, jointsOf, bindPiece, prepare } from './assemble.js?v=186';
+import { Shaper } from './shape.js?v=186';
 
 export const SLOTS = ['head', 'top', 'bottom', 'feet'];
 let seeds = 1;
