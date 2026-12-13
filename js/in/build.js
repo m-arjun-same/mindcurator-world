@@ -5,10 +5,10 @@
    Level 3 (dark module): every screen: one site at three sizes, two sofas, a seat at the glass; doors to the deck and the terrace.
    Outside: tables on the level-2 balcony and under the pergola. Same local metres as js/lm/build.js (whose x is drawn at SX). */
 import * as THREE from 'three';
-import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=190';
-import { furniture, board, FONT, cloth } from '../inkit.js?v=190';
-import { SX, LV } from '../lm/build.js?v=190';
-import { ledScreen } from '../led.js?v=190';
+import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=191';
+import { furniture, board, FONT, cloth } from '../inkit.js?v=191';
+import { SX, LV } from '../lm/build.js?v=191';
+import { ledScreen } from '../led.js?v=191';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], own = [];

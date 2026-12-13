@@ -2,10 +2,10 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=190';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=190';
-import { solids } from './solids.js?v=190';
-import { cityLots } from './blocks.js?v=190';
+import { SITE } from './city.js?v=191';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=191';
+import { solids } from './solids.js?v=191';
+import { cityLots } from './blocks.js?v=191';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -16,8 +16,8 @@ export function buildStreet(env, M) {
     if (!s.lm || s.gate) continue;
     const G = new THREE.Group(); G.position.set(s.lm.x, Y, s.lm.z); G.rotation.y = s.lm.rot; root.add(G); s.fore = G; s.seatsOut = [];
     const K = kit(M), w = s.w, d = s.d, zf = d / 2, zk = zf + 5, R = rnd(s.along * 13 + w);
-    /* forecourt: large stone slabs with a granite band at the kerb and at the plot */
-    K.box('paving', w + 10, 0.03, 4.2, 0, 0.015, zf + 2.5); K.box('granite', w + 10, 0.035, 0.4, 0, 0.0175, zk - 0.2); K.box('granite', w + 10, 0.035, 0.4, 0, 0.0175, zf + 0.2);
+    /* forecourt: plain stone slabs (v191: too many lines) */
+    K.box('paving', w + 10, 0.03, 4.2, 0, 0.015, zf + 2.5);
     /* a tree each side in a pit with a stone kerb and low planting, a bench beside it */
     for (const sx of [-1, 1]) { const x = sx * (w / 2 + 2.6), z = zf + 2.5;
       for (const [bw, bd, bx, bz] of [[2.2, 0.16, 0, 1.02], [2.2, 0.16, 0, -1.02], [0.16, 1.88, 1.02, 0], [0.16, 1.88, -1.02, 0]]) K.box('granite', bw, 0.2, bd, x + bx, 0.1, z + bz);
@@ -36,12 +36,7 @@ export function buildStreet(env, M) {
       const p = f(a, sd * (S.A + 2.4)); if (busy(p[0], p[1])) continue;
       K.box('soil', 1.5, 0.04, 1.5, p[0], Y + 0.005, p[1]); for (const [bw, bd, bx, bz] of [[1.8, 0.14, 0, 0.82], [1.8, 0.14, 0, -0.82], [0.14, 1.5, 0.82, 0], [0.14, 1.5, -0.82, 0]]) K.box('granite', bw, 0.1, bd, p[0] + bx, Y + 0.05, p[1] + bz);
       tree(treeKit(p[0], p[1]), p[0], Y, p[1], 6 + R() * 3, Math.round(R() * 9999)); solids.circle(p[0], p[1], 0.2); }
-    /* the strip of pavement next to the kerb, where the lamps and the trees stand, is laid in stone slabs with a granite band
-       between it and the footway, as in front of every landmark: the open pavement is no longer one even field of pavers */
-    for (const sd of [-1, 1]) for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) { let a = S.R_OUT + 12;
-      while (a < 332) { const b = Math.min(332, a + 6), pm = f((a + b) / 2, sd * (S.A + 2)); if (!busyF(pm[0], pm[1])) { const al = b - a;
-          const p1 = f((a + b) / 2, sd * (S.A + 1.95)), p2 = f((a + b) / 2, sd * (S.A + 3.8)); K.box('paving', p1[2] ? 3.3 : al, 0.022, p1[2] ? al : 3.3, p1[0], Y + 0.011, p1[1]); K.box('granite', p2[2] ? 0.4 : al, 0.026, p2[2] ? al : 0.4, p2[0], Y + 0.013, p2[1]); }
-        a = b; } }
+    /* v191: kerbside paving strip removed — plain sidewalk to the kerb */
     K.done(root);
   }
   /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and

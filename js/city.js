@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=190';
-import { buildBlocks } from './blocks.js?v=190';
+import { merge as mergeGeometries } from './env.js?v=191';
+import { buildBlocks } from './blocks.js?v=191';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=190';
-import { solids } from './solids.js?v=190';
+import { boxM, materials } from './kit.js?v=191';
+import { solids } from './solids.js?v=191';
 export { boxM };
 
 export const SITE = {
@@ -97,11 +97,11 @@ function paintGeo(q, y) {
   }
   return g;
 }
-/* ---------- the line where pavement meets road. Along every kerb: a row of kerbstones with their joints on the pavement's edge,
-   a concrete channel at the foot of the kerb, and the dirt that gathers beside it, thinning out into the lane. Three thin strips
-   that follow the outline of the paving, two draw calls for the whole city. ---------- */
+/* ---------- the line where pavement meets road (v191, simplified per Jai "too many lines"): ONE plain pale
+   kerb strip only. The concrete channel, dirt drift, kerbstone joints and gradient bands are deleted, so the
+   edge reads dark asphalt -> one white edge line -> one pale kerb -> plain sidewalk, like the reference. ---------- */
 function kerbLine(env, g, outlines) {
-  const R = rnd(606), top = { pos: [], uv: [] }, gut = { pos: [], uv: [] };
+  const R = rnd(606), top = { pos: [], uv: [] };
   const quad = (o, a, b, na, nb, d0, d1, y, u0, u1) => { const P = [[a[0] + na[0] * d0, a[1] + na[1] * d0, u0, 0], [b[0] + nb[0] * d0, b[1] + nb[1] * d0, u1, 0], [b[0] + nb[0] * d1, b[1] + nb[1] * d1, u1, 1], [a[0] + na[0] * d1, a[1] + na[1] * d1, u0, 1]];
     for (const i of [0, 1, 2, 0, 2, 3]) { o.pos.push(P[i][0], y, P[i][1]); o.uv.push(P[i][2], P[i][3]); } };
   for (const O of outlines) {
@@ -110,38 +110,23 @@ function kerbLine(env, g, outlines) {
     const N = pts.length, nor = pts.map((p, i) => { if (Math.hypot(p[0], p[1]) > 345) return null; const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N]; let nx = -(b[1] - a[1]), nz = b[0] - a[0]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
       if (roadSD(p[0] + nx * 0.7, p[1] + nz * 0.7) < -0.3) return [nx, nz]; if (roadSD(p[0] - nx * 0.7, p[1] - nz * 0.7) < -0.3) return [-nx, -nz]; return null; });
     let u = 0; for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = pts[i], b = pts[j], na = nor[i], nb = nor[j]; if (!na || !nb) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      quad(top, a, b, na, nb, -0.035, -0.24, KERB + 0.003, u, u + l); quad(gut, a, b, na, nb, 0.0, 1.25, 0.008, u, u + l); u += l; }
+      quad(top, a, b, na, nb, -0.02, -0.2, KERB + 0.003, u, u + l); u += l; }
   }
   const geo = (o, flip) => { const gm = new THREE.BufferGeometry(), n = o.pos.length / 3, nr = new Float32Array(n * 3); for (let i = 0; i < n; i++) nr[i * 3 + 1] = 1;
     /* faces up, whichever way the outline ran */
     for (let i = 0; i < n; i += 3) { const p = o.pos, ax = p[i * 3 + 3] - p[i * 3], az = p[i * 3 + 5] - p[i * 3 + 2], bx = p[i * 3 + 6] - p[i * 3], bz = p[i * 3 + 8] - p[i * 3 + 2];
       if (az * bx - ax * bz < 0) { for (let c = 0; c < 3; c++) { const t = p[(i + 1) * 3 + c]; p[(i + 1) * 3 + c] = p[(i + 2) * 3 + c]; p[(i + 2) * 3 + c] = t; } for (let c = 0; c < 2; c++) { const t = o.uv[(i + 1) * 2 + c]; o.uv[(i + 1) * 2 + c] = o.uv[(i + 2) * 2 + c]; o.uv[(i + 2) * 2 + c] = t; } } }
     gm.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); gm.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2)); return gm; };
-  /* kerbstones: pale granite, 0.9 m long, a dark joint between each, a worn arris on the road side */
-  { const W = 1024, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#b3b1ab'; x.fillRect(0, 0, W, H);
-    for (let i = 0; i < 8; i++) { const t = 150 + Math.round(R() * 34); x.fillStyle = 'rgb(' + t + ',' + (t - 1) + ',' + (t - 5) + ')'; x.fillRect(i * 128 + 2, 0, 124, H); }
-    for (let i = 0; i < 5200; i++) { const t = R(); x.fillStyle = t < 0.5 ? 'rgba(60,58,56,0.20)' : 'rgba(235,232,226,0.22)'; x.fillRect(R() * W, R() * H, 1 + R() * 2, 1 + R() * 1.6); }
-    const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(40,36,30,0.34)'); gr.addColorStop(0.22, 'rgba(40,36,30,0.06)'); gr.addColorStop(0.8, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,28,24,0.4)'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(38,34,30,0.85)'; for (let i = 0; i < 8; i++) x.fillRect(i * 128 - 1.5, 0, 3, H);
+  /* kerb: plain pale concrete, no joints, no gradient bands */
+  { const W = 256, H = 32, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#b8b5ad'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1600; i++) { x.fillStyle = R() < 0.5 ? 'rgba(90,88,84,0.12)' : 'rgba(235,232,226,0.14)'; x.fillRect(R() * W, R() * H, 1.4, 1.2); }
     const t = env.canvasTex(c, true, 1 / 7.2, 1); const m = new THREE.Mesh(geo(top), new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; g.add(m); }
-  /* channel and dirt: across the strip (v) 0 is the kerb's foot. The first 0.3 m is the cast channel, with a dark wet line in its
-     corner; beyond it silt and dust lie in drifts, thick at the channel and gone by 1.2 m */
-  { const W = 1024, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), ch = Math.round(H * 0.3 / 1.25);
-    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(140,138,131,0.88)'; x.fillRect(0, 0, W, ch);
-    for (let i = 0; i < 2600; i++) { x.fillStyle = R() < 0.5 ? 'rgba(52,50,46,0.22)' : 'rgba(190,186,176,0.2)'; x.fillRect(R() * W, R() * ch, 1 + R() * 3, 1 + R() * 1.5); }
-    x.fillStyle = 'rgba(30,27,23,0.75)'; for (let i = 0; i < 4; i++) x.fillRect(i * 256 - 1, 0, 2, ch);                       /* joints of the channel, 3 m apart */
-    { const gr = x.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, 'rgba(22,19,15,0.45)'); gr.addColorStop(0.35, 'rgba(30,26,20,0.16)'); gr.addColorStop(1, 'rgba(30,26,20,0.05)'); x.fillStyle = gr; x.fillRect(0, 0, W, ch); }
-    for (let i = 0; i < 150; i++) { const cx = R() * W, w = 30 + R() * 150, d = ch + (H - ch) * (0.12 + Math.pow(R(), 1.6) * 0.8), a = 0.04 + R() * 0.12, gr = x.createRadialGradient(cx, ch, 0, cx, ch, w);
-      gr.addColorStop(0, 'rgba(44,38,30,' + a + ')'); gr.addColorStop(1, 'rgba(44,38,30,0)'); x.save(); x.beginPath(); x.rect(0, ch, W, H - ch); x.clip(); x.translate(0, ch); x.scale(1, (d - ch) / w); x.translate(0, -ch); x.fillStyle = gr; x.fillRect(cx - w, ch, 2 * w, w); if (cx < w) { x.translate(W, 0); x.fillRect(cx - w, ch, 2 * w, w); } else if (cx > W - w) { x.translate(-W, 0); x.fillRect(cx - w, ch, 2 * w, w); } x.restore(); }
-    { const gr = x.createLinearGradient(0, ch, 0, ch + 14); gr.addColorStop(0, 'rgba(34,30,24,0.42)'); gr.addColorStop(1, 'rgba(34,30,24,0)'); x.fillStyle = gr; x.fillRect(0, ch, W, 14); }
-    const t = env.canvasTex(c, true, 1 / 12, 1); t.wrapT = THREE.ClampToEdgeWrapping;
-    const m = new THREE.Mesh(geo(gut), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; m.renderOrder = 1; g.add(m); }
 }
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 /* ---------- quiet road detail, laid over the asphalt and under the paint. No tyre marks: Jai rejected
    the curved tyre-wear bands outright (v190), so the surface stays clean dark asphalt with only a few
-   faint repair patches, tar seams and manholes — merged meshes, procedural canvas, no downloads. ---------- */
+   faint repair patches and manholes (tar seams deleted v191: too many lines) — merged meshes, procedural canvas, no downloads. ---------- */
 function roadDetail(env, g) {
   const R = rnd(1740), A = S.A, R0 = S.R_OUT;
   const arms = [(a, c) => [-c, a], (a, c) => [a, c], (a, c) => [-a, -c]];   // (along, across) -> world; across -3.25 = outbound lane, +3.25 = entry lane
@@ -166,23 +151,15 @@ function roadDetail(env, g) {
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = gr; x.fillRect(0, 0, W, H);
   }), true, 1, 1);
   patchTex.wrapS = patchTex.wrapT = THREE.ClampToEdgeWrapping;
-  const patches = mk(), seams = mk();
+  const patches = mk();
   for (let i = 0; i < 8; i++) { const f = arms[i % 3], a = 36 + R() * 288, c = (R() * 2 - 1) * 4.6, w = 1.6 + R() * 3.4, d = 1.3 + R() * 2.4, rot = (R() - 0.5) * 0.24, cs = Math.cos(rot), sn = Math.sin(rot);
     const corner = (da, dc) => f(a + da * cs - dc * sn, c + da * sn + dc * cs);
     quad(patches, [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   for (const [a, c, w, d] of [[79, 3.0, 5.2, 3.6], [104, 3.4, 4.8, 3.4]]) {
     const f = arms[0], corner = (da, dc) => f(a + da, c + dc);
     quad(patches, [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
-  /* tar seams and cracks: thin dark lines wandering across the lanes */
-  for (let i = 0; i < 10; i++) { const f = arms[i % 3]; let a = 34 + R() * 292, c = (R() * 2 - 1) * 5.4; const da = (R() - 0.3) * 1.6, dc = (R() < 0.5 ? -1 : 1) * (0.8 + R() * 1.4);
-    for (let s = 0; s < 4; s++) { const a2 = a + da + (R() - 0.5) * 0.5, c2 = Math.max(-6.1, Math.min(6.1, c + dc));
-      const p1 = f(a, c), p2 = f(a2, c2), dx = p2[0] - p1[0], dz = p2[1] - p1[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * 0.08, nz = dx / l * 0.08;
-      quad(seams, [[p1[0] + nx, p1[1] + nz], [p2[0] + nx, p2[1] + nz], [p2[0] - nx, p2[1] - nz], [p1[0] - nx, p1[1] - nz]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      a = a2; c = c2; } }
   const patchMesh = new THREE.Mesh(geo(patches, 0.008), new THREE.MeshStandardMaterial({ map: patchTex, transparent: true, depthWrite: false, roughness: 0.8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   patchMesh.receiveShadow = true; patchMesh.renderOrder = 1; g.add(patchMesh);
-  const seamMesh = new THREE.Mesh(geo(seams, 0.009), new THREE.MeshStandardMaterial({ color: 0x1c1e21, transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  seamMesh.receiveShadow = true; seamMesh.renderOrder = 1; g.add(seamMesh);
 
   /* manholes: cast-iron covers near the channel, ringed and bolted */
   const holeTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
