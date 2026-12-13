@@ -3,12 +3,12 @@
    which places you have been to, and what you were carrying. A reload puts you back there, standing, not at the start.
    "Start again" (on the start screen and on the plan) or ?fresh in the address forgets it. Nothing leaves the browser. */
 const KEY = 'mcw.save.v1', VER = 1, r2 = (v) => Math.round(v * 100) / 100;
-export function createResume({ drive, foot, day, life, places, lifts }) {
+export function createResume({ drive, foot, day, life, places, lifts, vehicles }) {
   let saved = null, on = false, acc = 0, hold = null, veil = null, how = null;
   try { if (/[?&]fresh\b/.test(location.search)) localStorage.removeItem(KEY); else saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
   if (saved && (saved.v !== VER || !Array.isArray(saved.car) || saved.car.some((n) => typeof n !== 'number' || n !== n))) saved = null;
   function snap() {
-    const s = drive.st, f = foot.st, c = life.carry, o = { v: VER, at: Date.now(), car: [r2(s.x), r2(s.z), r2(s.th)], foot: false, me: null, inside: false, hour: r2(day.hour), visited: drive.visited.map((b) => (b ? 1 : 0)), target: drive.stops.indexOf(drive.target), carry: null, wear: (foot.who && foot.who.outfit) || null };
+    const s = drive.st, f = foot.st, c = life.carry, o = { v: VER, at: Date.now(), car: [r2(s.x), r2(s.z), r2(s.th)], foot: false, me: null, inside: false, hour: r2(day.hour), visited: drive.visited.map((b) => (b ? 1 : 0)), target: drive.stops.indexOf(drive.target), carry: null, wear: (foot.who && foot.who.outfit) || null, veh: vehicles ? vehicles.snap(drive) : null };
     if (foot.active && foot.mode !== 'in' && foot.mode !== 'out') { o.foot = true; o.inside = !!foot.inside; let x = f.x, y = f.g, z = f.z;
       /* in a lift: the landing of the floor it is nearest */
       const L = lifts.riding; if (L && L.floorAt && L.spot) { const p = L.spot(L.floorAt(f.y)); if (p) { x = p.x; y = p.y; z = p.z; } }
@@ -40,7 +40,7 @@ export function createResume({ drive, foot, day, life, places, lifts }) {
   function begin() {
     const s = saved; on = true; if (!s) return false;
     try {
-      drive.teleport(s.car[0], s.car[1], s.car[2]); if (Array.isArray(s.visited)) s.visited.forEach((b, i) => { if (i < drive.visited.length) drive.visited[i] = !!b; });
+      if (vehicles && s.veh) vehicles.restore(s.veh, drive); drive.teleport(s.car[0], s.car[1], s.car[2]); if (Array.isArray(s.visited)) s.visited.forEach((b, i) => { if (i < drive.visited.length) drive.visited[i] = !!b; });
       if (s.target >= 0 && s.target < drive.stops.length && drive.setTarget) drive.setTarget(s.target);
       if (typeof s.hour === 'number' && day.set) day.set(s.hour);
       if (s.wear && foot.who && foot.who.wear) { const w = foot.who; (w.loaded || (w.load ? w.load() : Promise.resolve())).then(() => w.wear(s.wear)); }   /* what he had on */

@@ -94,3 +94,9 @@ off; **Space** jumps (an ollie on the board); on the board **K** kickflip, **L**
 **H** handshake; **F** as for the CEO (car, seats, lifts). Riding and tricks are 13 of Shopify's clips
 (`assets/client/clips.glb`); standing, walking, running, turning, jumping, sitting and driving are made in our own code
 on the same skeleton (`js/client/actions.js`).
+
+## Slop New York techniques
+
+The road wear and paint, traffic signals and IDM traffic, switchable cars, bicycle, motorcycle and
+helicopter were adapted from studying Slop New York by mrdoob (https://github.com/mrdoob/slop-newyork,
+MIT licence), rebuilt in our own WebGL code for this world. No Slop New York assets are shipped.

@@ -5,7 +5,7 @@ import { leds } from './led.js';
 import { pickQuality, createEnv } from './env.js';
 import { buildCity, SITE } from './city.js';
 import { buildStudio } from './studio.js';
-import { buildCar } from './car.js';
+import { createVehicles } from './vehicles.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildStreet } from './street.js';
 import { createDrive } from './drive.js';
@@ -55,9 +55,9 @@ async function boot() {
   const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager); await buildFlats(env);
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');
-  const car = buildCar(env); env.scene.add(car.group);
+  const vehicles = createVehicles(env), car = vehicles.proxy;
   /* where the shadow map is coarse (the low tier) the car's own cast shadow would be a row of blocks: it keeps its soft contact shadow instead */
-  if (q.span * 2 / q.shadow > 0.085) car.group.traverse((o) => { o.castShadow = false; });
+  if (q.span * 2 / q.shadow > 0.085) for (const c of [vehicles.ceo, vehicles.taxi]) c.group.traverse((o) => { o.castShadow = false; });
   const drive = createDrive(env, car, city, looks);
   const foot = await createFoot(env, drive, car);
   const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
@@ -65,7 +65,7 @@ async function boot() {
   const life = createLife(env, { foot, drive, car, places, solids, q, day });   /* the people in the places, and what the player carries */
   tags.probe = (x, y, z) => places.solid(x, y, z); env.pre.push((c) => tags.tick(c, W.state !== 'intro'));   /* the names over people's heads, where the camera stands as the picture is drawn */
   env.pre.push((c) => lod.tick(c)); W.lod = lod;   /* far landmarks stand as their lighter cut */
-  const resume = createResume({ drive, foot, day, life, places, lifts });
+  const resume = createResume({ drive, foot, day, life, places, lifts, vehicles });
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const chk = () => (loaded >= total ? res() : setTimeout(chk, 80)); chk(); });
@@ -97,12 +97,12 @@ async function boot() {
          went in slow motion: at one picture a second a kick on the board took a minute to carry him three metres (seen as "he pushes and does not move",
          v170). His own steps now make up the time that passed, half a second of it at most, a twentieth at a time; qa: client-real-foot-test-v171.mjs */
       if (foot.who.client) for (let more = el - dt, i = 0; more > 0.004 && i < 9 && foot.active; i++) { const d = Math.min(0.05, more); more -= d; foot.update(d, true); } }
-    drive.update(dt, driving); traffic.update(dt, { night: day.night, car: drive.st, foot: foot.active ? foot.st : null }); studio.wake(drive.at === 0, dt);
+    drive.update(dt, driving); traffic.update(dt, { night: day.night, car: drive.st, foot: foot.active ? foot.st : null }); vehicles.update(dt, day.night); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st, foot.inside);
     mic.tick(driving && foot.active); chat.tick(driving && foot.active);
     env.hold.indoor = foot.active && foot.inside; env.hold.night = foot.active && day.sunY < -0.05; env.hold.stir = (env.hold.indoor || env.hold.night) && stirring(now, dt);   /* (the moon is the light from -0.035 down, js/daynight.js) */
     env.render(); frames++;
-    if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); ui.foot(foot.active, life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false, foot.board ? 'On the board' : ''); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
+    if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); ui.foot(foot.active, vehicles.hint(foot) || life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false, foot.board ? 'On the board' : ''); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */
     if (!q.soft && frames > 90) { slow = dt > 1 / 30 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5) { env.stepDown(); slow = 0; } }
   }
@@ -114,7 +114,7 @@ async function boot() {
     map: () => { if (W.state === 'start' || W.state === 'loading') return; ui.map(!ui.mapOpen(), { x: drive.st.x, z: drive.st.z, th: drive.st.th }, { visited: drive.visited, target: drive.stops.indexOf(drive.target) }); },
     page: () => ui.page(true), mapTap: (e) => { const k = ui.mapPick(e); if (k >= 0 && !drive.docked) drive.setTarget(k); ui.map(false); }, esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
     open: () => { if (!foot.active) drive.forceDock(); else life.alt('E'); }, alt: (k) => { if (foot.active) life.alt(k); },
-    act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (life.act()) return; if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
+    act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (life.act()) return; vehicles.trySwap(foot, drive); if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
   });
 
   /* is a plot in front of his eyes: in the picture as it is now, or ahead of the car (or of him) within the haze */
@@ -149,7 +149,7 @@ async function boot() {
   WHO.mount();   /* CEO or Client, offered on the plain address too (js/who.js) */
 
   /* hooks for checking the build in a headless browser */
-  Object.assign(W, { resume, brain, team, home, life, lifts, leds, q, drive, car, env, foot, studio, places, traffic, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
+  Object.assign(W, { resume, brain, team, home, life, lifts, leds, q, drive, car, env, foot, studio, places, traffic, vehicles, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
   if (qs.get('autostart')) ui.skipStart();
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */

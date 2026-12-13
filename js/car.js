@@ -113,9 +113,9 @@ function wheelGeometry() {
   return { tyre: prep(tyre), rim: mergeGeometries(rimParts.map(prep), false), disc: prep(disc) };
 }
 
-export function buildCar(env) {
+export function buildCar(env, opts = {}) {
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
-  const paint = new THREE.MeshPhysicalMaterial({ color: 0x1a2028, metalness: 0.8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: opts.color != null ? opts.color : 0x1a2028, metalness: 0.8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x04070a, metalness: 0.2, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.35 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: 0.2, roughness: 0.55 });
   const geo = bodyGeometry(), skin = new THREE.Mesh(geo.body, [paint, glass, trim]); skin.castShadow = true; body.add(skin);
@@ -159,7 +159,7 @@ export function buildCar(env) {
   body.add(new THREE.Mesh(wrapLine(1.86, 2.385, 0.672, 34, 0.013, 0.006), headMat));
   body.add(new THREE.Mesh(wrapLine(-1.98, -2.385, 0.868, 30, 0.014, 0.006), tailMat));
   /* number plates and the lower intake blade */
-  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 128; { const c = pc.getContext('2d'); c.fillStyle = '#e9e9e4'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#15171a'; c.lineWidth = 5; c.strokeRect(7, 7, 498, 114); c.fillStyle = '#15171a'; c.font = '600 62px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MIND CURATOR', 256, 68, 460); }
+  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 128; { const c = pc.getContext('2d'); c.fillStyle = '#e9e9e4'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#15171a'; c.lineWidth = 5; c.strokeRect(7, 7, 498, 114); c.fillStyle = '#15171a'; c.font = '600 62px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(opts.plate || 'MIND CURATOR', 256, 68, 460); }
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = env.aniso;
   const plate = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.5, metalness: 0 });
   const p1 = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.11, 0.012, 2, 0.005), plate); p1.position.set(0, 0.52, 2.402); body.add(p1);
@@ -169,6 +169,33 @@ export function buildCar(env) {
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), paint); m.scale.set(0.62, 0.52, 1.15); m.position.set(s * (hw(0.78) + 0.07), 1.0, 0.78); m.castShadow = true; const host = s > 0 ? hinge : body; if (s > 0) m.position.sub(HP); host.add(m);
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.12, 8), trim); st.rotation.z = s * 1.2; st.position.set(s * (hw(0.78) + 0.0), 0.965, 0.78); if (s > 0) st.position.sub(HP); host.add(st); }
   { const b = new THREE.Mesh(beltLine(DOOR.z0, DOOR.z1), chrome); b.position.copy(HP).negate(); hinge.add(b); }
+
+  /* taxi livery: checker band and lettering down both flanks, a roof sign that lights at night */
+  let signMat = null;
+  if (opts.taxi) {
+    const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 192;
+    { const c = lc.getContext('2d'); c.clearRect(0, 0, 1024, 192);
+      c.fillStyle = '#15161a'; c.font = '700 58px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center';
+      c.fillText('MIND CURATOR TAXI', 512, 66, 940);
+      c.font = '600 34px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.fillStyle = '#33363d';
+      c.fillText('CITY RIDES \u00b7 TS 09 TX 0101', 512, 112, 900);
+      for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#15161a' : '#f4f2ea'; c.fillRect(i * 32, 132 + j * 28, 32, 28); } }
+    const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = env.aniso;
+    const livery = new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.4, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.54), livery);
+      p.position.set(sx * 0.968, 0.66, -0.12); p.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; body.add(p); }
+    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 160;
+    { const c = sc.getContext('2d'); c.fillStyle = '#fff6d8'; c.fillRect(0, 0, 512, 160);
+      c.strokeStyle = '#15161a'; c.lineWidth = 10; c.strokeRect(8, 8, 496, 144);
+      c.fillStyle = '#15161a'; c.font = '800 92px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('TAXI', 256, 86); }
+    const st2 = new THREE.CanvasTexture(sc); st2.colorSpace = THREE.SRGBColorSpace; st2.anisotropy = env.aniso;
+    signMat = new THREE.MeshBasicMaterial({ map: st2 });
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.26, 0.34),
+      [trim, trim, trim, trim, signMat, signMat]);
+    sign.position.set(0, 1.56, -0.28); sign.castShadow = true; body.add(sign);
+    for (const sx of [-0.24, 0.24]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.08), trim); post.position.set(sx, 1.4, -0.28); body.add(post); }
+  }
 
   /* wheels */
   const wg = wheelGeometry();
@@ -199,6 +226,7 @@ export function buildCar(env) {
   function pose(o, dt) {
     lit += ((o.lights ? 1 : 0) - lit) * Math.min(1, dt * 3);
     headMat.color.copy(HEAD_OFF).lerp(HEAD_ON, lit);
+    if (signMat) signMat.color.setScalar(0.82 + lit * 1.5);
     tailMat.color.copy(TAIL_OFF).lerp(o.brake ? TAIL_BRAKE : TAIL_RUN, o.brake ? Math.max(lit, 0.85) : lit);
     for (const w of wheels) { if (w.front) w.steer.rotation.y = o.steer; w.spin.rotation.x = o.spin * w.dir; }
     body.rotation.x = o.pitch; body.rotation.z = o.roll; body.position.y = o.heave;
