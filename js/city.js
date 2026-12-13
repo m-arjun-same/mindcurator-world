@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=188';
-import { buildBlocks } from './blocks.js?v=188';
+import { merge as mergeGeometries } from './env.js?v=189';
+import { buildBlocks } from './blocks.js?v=189';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=188';
-import { solids } from './solids.js?v=188';
+import { boxM, materials } from './kit.js?v=189';
+import { solids } from './solids.js?v=189';
 export { boxM };
 
 export const SITE = {
@@ -158,11 +158,11 @@ function roadWear(env, g) {
   /* tyre polish: a soft dark band with streaks, feathered at both edges */
   const wearTex = env.canvasTex(canvas(256, 64, (x, W, H) => {
     x.clearRect(0, 0, W, H);
-    const base = x.createLinearGradient(0, 0, 0, H); base.addColorStop(0, 'rgba(13,13,16,0)'); base.addColorStop(0.22, 'rgba(13,13,16,0.13)'); base.addColorStop(0.5, 'rgba(10,10,13,0.19)'); base.addColorStop(0.78, 'rgba(13,13,16,0.13)'); base.addColorStop(1, 'rgba(13,13,16,0)');
+    const base = x.createLinearGradient(0, 0, 0, H); base.addColorStop(0, 'rgba(13,13,16,0)'); base.addColorStop(0.22, 'rgba(13,13,16,0.05)'); base.addColorStop(0.5, 'rgba(10,10,13,0.08)'); base.addColorStop(0.78, 'rgba(13,13,16,0.05)') /* v189: tyre arcs heavily toned down per live proof */; base.addColorStop(1, 'rgba(13,13,16,0)');
     x.fillStyle = base; x.fillRect(0, 0, W, H);
-    for (let i = 0; i < 1400; i++) { const v = R(), a = Math.sin(v * Math.PI); x.fillStyle = 'rgba(8,8,10,' + (0.04 + 0.11 * a * R()) + ')';
+    for (let i = 0; i < 1400; i++) { const v = R(), a = Math.sin(v * Math.PI); x.fillStyle = 'rgba(8,8,10,' + (0.015 + 0.045 * a * R()) + ')';
       x.fillRect(R() * W, v * H, 14 + R() * 80, 1 + R() * 2.6); }
-    for (let i = 0; i < 500; i++) { const v = R(); x.fillStyle = 'rgba(165,167,172,' + (0.05 + 0.13 * Math.sin(v * Math.PI) * R()) + ')';
+    for (let i = 0; i < 500; i++) { const v = R(); x.fillStyle = 'rgba(165,167,172,' + (0.02 + 0.05 * Math.sin(v * Math.PI) * R()) + ')';
       x.fillRect(R() * W, v * H, 2 + R() * 9, 1 + R() * 1.6); }
   }), true, 1, 1);
   const wear = mk();
@@ -240,13 +240,13 @@ export function buildCity(env) {
   {
     const R = rnd(1840);
     const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
-    x.fillStyle = '#45484d' /* Slop NY asphalt albedo mix 0x3e4043..0x6a6c70 averaged for canvas (tsl-materials.js createRoadSurfaceMaterial) */; x.fillRect(0, 0, 1024, 1024);
+    x.fillStyle = '#303338' /* v189: upstream albedo rendered light grey under our 3.4 sun + env in live proof; darkened so Midday reads dark charcoal like Jai's reference */; x.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 120; i++) { const gx = R() * 1024, gy = R() * 1024, r = 40 + R() * 190, dark = R() < 0.55;
       const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
-      gr.addColorStop(0, dark ? 'rgba(24,26,30,0.08)' : 'rgba(122,126,132,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      gr.addColorStop(0, dark ? 'rgba(16,18,21,0.09)' : 'rgba(92,96,102,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
     for (let i = 0; i < 150000; i++) { const t = R();   /* fine dense aggregate, ~8 mm a pixel on the 8 m tile */
-      x.fillStyle = t < 0.42 ? 'rgba(34,36,40,0.34)' : t < 0.82 ? 'rgba(96,99,104,0.30)' : 'rgba(140,143,148,0.24)';
+      x.fillStyle = t < 0.42 ? 'rgba(20,22,25,0.36)' : t < 0.82 ? 'rgba(72,75,80,0.30)' : 'rgba(112,115,120,0.22)';
       x.fillRect(R() * 1024, R() * 1024, 1, 1); }
     for (let i = 0; i < 6; i++) { let px = R() * 1024, py = R() * 1024; x.strokeStyle = 'rgba(16,17,20,0.30)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py);
       for (let k = 0; k < 6; k++) { px += (R() - 0.5) * 130; py += (R() - 0.5) * 130; x.lineTo(px, py); } x.stroke(); }
@@ -255,7 +255,7 @@ export function buildCity(env) {
       gr.addColorStop(0, 'rgba(12,13,16,0.20)'); gr.addColorStop(1, 'rgba(8,8,11,0)'); x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
     x.fillStyle = 'rgba(20,21,24,0.16)'; x.fillRect(0, 0, 1024, 2); x.fillRect(0, 0, 2, 1024);
     const tex = env.canvasTex(c, true, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.22, roughness: 0.72, metalness: 0, envMapIntensity: 0.7 /* upstream roughness ~0.65 + relief: matte, slight sheen */ });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.22, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
     const pos = [], uv = [], nor = [];
     const quad = (pts, y) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / 8, pts[i][1] / 8); nor.push(0, 1, 0); } };
     const rect = (x0, z0, x1, z1, y) => quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y);
@@ -324,7 +324,7 @@ export function buildCity(env) {
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
-    const paint = new THREE.MeshStandardMaterial({ color: 0xe6e2d6 /* upstream road-paint WHITE */, emissive: 0x2a2a26, emissiveIntensity: 0.4, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xe6e2d6 /* upstream road-paint WHITE */, emissive: 0x35352f, emissiveIntensity: 0.55 /* keep zebra contrast through shadow bands */, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 

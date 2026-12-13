@@ -152,7 +152,7 @@ a{color:inherit}
 /* ---------- the shell: mode bar + hints (adapted from Slop New York's HUD, MIT) ---------- */
 .shell{display:none}
 body.started .shell{display:flex}
-#modebar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;gap:4px;padding:5px;border-radius:16px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#modebar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);z-index:14;gap:4px;padding:5px;border-radius:16px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 #modebar button{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 12px;border-radius:11px;color:rgba(240,238,232,.82);font-size:14px;font-weight:550;letter-spacing:.01em;transition:background .18s,color .18s}
 #modebar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #modebar button kbd{font-family:var(--mono);font-size:10.5px;line-height:1;padding:3.5px 5.5px;border-radius:5px;background:rgba(255,255,255,.13);color:rgba(240,238,232,.75)}
@@ -160,7 +160,7 @@ body.started .shell{display:flex}
 #modebar button.on{background:#f5c518;color:#17130a}
 #modebar button.on kbd{background:rgba(0,0,0,.16);color:#17130a}
 #modebar button.dim{opacity:.38}
-#modehints{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:13;gap:18px;white-space:nowrap;font-size:12.5px;color:rgba(240,238,232,.78);text-shadow:0 1px 10px rgba(0,0,0,.75);pointer-events:none}
+#modehints{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:13;gap:16px;white-space:nowrap;font-size:12.5px;color:rgba(240,238,232,.92);pointer-events:none;padding:6px 14px;border-radius:999px;background:rgba(13,15,19,.62);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #modehints kbd{font-family:var(--mono);font-size:11px;padding:2.5px 6px;margin-right:6px;border-radius:5px;background:rgba(13,15,19,.66);border:1px solid rgba(255,255,255,.2);color:#fff}
 /* the F prompt and the alt actions sit above the bar and its hints now */
 body.started .hd-act{bottom:122px}
@@ -170,17 +170,17 @@ body.touch.started .hd-alts{bottom:284px}
 .docked #modehints{display:none!important}
 @media (max-width:760px){
   /* phone: compact, above the touch controls, clear of the stick (left), gas/brake and Chat (right) */
-  #modebar{left:12px;transform:none;bottom:142px;padding:4px;border-radius:14px}
+  #modebar{bottom:142px;padding:4px;border-radius:14px}
   #modebar button{gap:5px;padding:8px 9px;font-size:12px;border-radius:10px}
   #modebar button svg{width:19px;height:19px}
   #modebar button kbd{display:none}
-  #modehints{display:none!important}
+  #modehints{bottom:196px;gap:10px;font-size:11.5px;padding:5px 10px}
   body.started .hd-act{bottom:196px}
   body.started .hd-alts{bottom:242px}
 }
 
 /* ---------- the shell: top toolbar, teleport menu, minimap cluster, clean view ---------- */
-#toolbar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:14;align-items:center;gap:4px;padding:5px;border-radius:16px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#toolbar{position:fixed;top:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);justify-content:center;z-index:14;align-items:center;gap:4px;padding:5px;border-radius:16px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 #toolbar button{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:11px;color:rgba(240,238,232,.85);font-size:13.5px;font-weight:550;transition:background .18s,color .18s}
 #toolbar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #toolbar button:hover{background:rgba(255,255,255,.09);color:#fff}
@@ -190,9 +190,9 @@ body.touch.started .hd-alts{bottom:284px}
 #toolbar .tdiv{width:1px;height:24px;background:rgba(255,255,255,.18);margin:0 4px;flex:none}
 #toolbar button kbd{font-family:var(--mono);font-size:10.5px;line-height:1;padding:3.5px 5.5px;border-radius:5px;background:rgba(255,255,255,.13);color:rgba(240,238,232,.75)}
 #toolbar .tp svg:last-child{width:14px;height:14px;margin-left:-4px}
-#tpmenu{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:16;flex-direction:column;min-width:210px;max-height:min(62vh,520px);overflow:auto;padding:6px;border-radius:14px;background:rgba(13,15,19,.92);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#tpmenu{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:16;display:grid;grid-template-columns:1fr 1fr;width:min(430px,calc(100vw - 24px));max-height:min(72vh,560px);overflow:auto;padding:6px;border-radius:14px;background:rgba(13,15,19,.92);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #tpmenu[hidden]{display:none!important}
-#tpmenu button{text-align:left;padding:10px 14px;border-radius:9px;font-size:14.5px;color:rgba(240,238,232,.9)}
+#tpmenu button{text-align:left;padding:7px 12px;border-radius:9px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(240,238,232,.9)}
 #tpmenu button:hover{background:rgba(255,255,255,.1);color:#fff}
 #mapcluster{position:fixed;right:32px;top:56px;z-index:12;flex-direction:column;align-items:flex-end;gap:6px;transition:opacity .5s}
 #whereami{font-size:15px;font-weight:700;letter-spacing:.14em;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8);text-align:right}
@@ -217,17 +217,26 @@ body.clean #tpmenu,body.clean #chat,body.clean #chatb,body.clean #micb,body.clea
 #mapui .hits button:hover{background:#f5c518;color:#17130a;border-color:#f5c518}
 @media (max-width:760px){
   /* phone: the toolbar is its own row under the brand/nav, icon-first; the cluster below it */
-  #toolbar{top:44px;left:12px;right:12px;transform:none;justify-content:space-between;padding:4px;border-radius:14px}
+  #toolbar{top:44px;padding:4px;border-radius:14px;gap:2px}
   #toolbar button{padding:7px 7px;gap:4px}
   #toolbar button svg{width:19px;height:19px}
   #toolbar button kbd{display:none}
-  #toolbar .tpill.on span{display:none}
+  #toolbar .tpill.on span{display:inline;font-size:12px}
   #toolbar .tdiv{margin:0 1px}
-  #tpmenu{top:96px;left:12px;right:12px;transform:none;min-width:0}
+  #tpmenu{top:96px}
   #mapcluster{right:12px;top:96px;gap:5px}
   #whereami{font-size:12.5px}
   #signs span{font-size:11px;padding:2.5px 8px 3px;border-radius:7px}
   #mapcluster .hd-mini{width:104px;height:104px;border-radius:12px}
   .hd-next{top:96px}
   #mapui{top:12px}
+}
+
+@media (max-width:520px){
+  #modehints{display:none!important}
+  #modebar{bottom:132px}
+  #modebar button{padding:8px 7px;font-size:11.5px;gap:4px}
+  #toolbar .tpill.on span{font-size:11.5px}
+  #tpmenu{grid-template-columns:1fr 1fr;width:calc(100vw - 20px)}
+  #tpmenu button{padding:7px 9px;font-size:12.5px}
 }
