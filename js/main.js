@@ -62,7 +62,23 @@ async function boot() {
   const drive = createDrive(env, car, city, looks);
   const foot = await createFoot(env, drive, car);
   const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
-  const traffic = createTraffic(env, q); const rides = createRides(env);   /* signals and the cars that obey them (js/traffic.js) */
+  const traffic = createTraffic(env, q); const rides = createRides(env);
+  let flashText = '', flashT = 0;
+  const flash = (t) => { flashText = t; flashT = 2.6; };
+  /* Slop New York's camera set and time presets, adapted: V cycles the camera, T the hour;
+     Shift-click a place on the map (M) to go straight there */
+  const CAMS = [['Follow', 3.4, 0.2], ['High follow', 8.5, 0.42], ['Scenic orbit', 15, 0.3], ['Close', 1.5, 0.1]];
+  let camMode = 0;
+  const HOURS = [['Dawn', 6.8], ['Morning', 10], ['Midday', 13], ['Golden hour', 17.6], ['Dusk', 19.2], ['Night', 21.5]];
+  let hourMode = 1;
+  addEventListener('keydown', (e) => {
+    if (e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
+    if (e.code === 'KeyV') { camMode = (camMode + 1) % CAMS.length;
+      if (foot.active && !rides.active) { foot.look.dist = CAMS[camMode][1]; foot.look.pitch = CAMS[camMode][2]; }
+      flash('Camera: ' + CAMS[camMode][0]); }
+    if (e.code === 'KeyT') { hourMode = (hourMode + 1) % HOURS.length;
+      day.set(HOURS[hourMode][1]); flash(HOURS[hourMode][0] + ' \u00b7 ' + day.time); }
+  });   /* signals and the cars that obey them (js/traffic.js) */
   const life = createLife(env, { foot, drive, car, places, solids, q, day });   /* the people in the places, and what the player carries */
   tags.probe = (x, y, z) => places.solid(x, y, z); env.pre.push((c) => tags.tick(c, W.state !== 'intro'));   /* the names over people's heads, where the camera stands as the picture is drawn */
   env.pre.push((c) => lod.tick(c)); W.lod = lod;   /* far landmarks stand as their lighter cut */
@@ -108,7 +124,9 @@ async function boot() {
     mic.tick(driving && foot.active); chat.tick(driving && foot.active);
     env.hold.indoor = foot.active && foot.inside; env.hold.night = foot.active && day.sunY < -0.05; env.hold.stir = (env.hold.indoor || env.hold.night) && stirring(now, dt);   /* (the moon is the light from -0.035 down, js/daynight.js) */
     env.render(); frames++;
-    if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); ui.foot(foot.active, rides.hint(foot) || vehicles.hint(foot) || life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false, foot.board ? 'On the board' : ''); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked);
+    if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); if (flashT > 0) flashT -= dt;
+    if (camMode === 2 && foot.active && !rides.active) foot.look.yaw += dt * 0.11;
+    ui.foot(foot.active, flashT > 0 ? flashText : rides.hint(foot) || vehicles.hint(foot) || life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, drive.stops.indexOf(t), drive.visited, now); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false, foot.board ? 'On the board' : ''); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked);
       if (rides.active) ui.readout(rides.label, 0, rides.speed, 0, false, rides.alt ? Math.round(rides.alt) + ' m up' : 'F to get off'); }
     /* hold the frame rate: if it stays low for a couple of seconds, step the quality down once */
     if (!q.soft && frames > 90) { slow = dt > 1 / 30 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5) { env.stepDown(); slow = 0; } }
@@ -119,7 +137,14 @@ async function boot() {
   drive.on((stop) => { if (stop.quiet) { W.state = 'parked'; return; } W.state = 'docked'; document.body.classList.add('docked'); ui.openDock(stop, leave); }, () => { W.state = 'driving'; document.body.classList.remove('docked'); ui.closeDock(); });
   ui.bindInput(drive.input, {
     map: () => { if (W.state === 'start' || W.state === 'loading') return; ui.map(!ui.mapOpen(), { x: drive.st.x, z: drive.st.z, th: drive.st.th }, { visited: drive.visited, target: drive.stops.indexOf(drive.target) }); },
-    page: () => ui.page(true), mapTap: (e) => { const k = ui.mapPick(e); if (k >= 0 && !drive.docked) drive.setTarget(k); ui.map(false); }, esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
+    page: () => ui.page(true), mapTap: (e) => { const k = ui.mapPick(e);
+      if (k >= 0 && e.shiftKey && !rides.active) { const b = drive.stops[k];
+        drive.teleport(b.x, b.z, b.th); drive.setTarget(k);
+        if (foot.active) { foot.st.x = b.x + Math.cos(b.th) * 2.6; foot.st.z = b.z - Math.sin(b.th) * 2.6;
+          foot.st.y = foot.st.g = 0.15; foot.st.th = b.th; }
+        flash('At ' + b.name);
+      } else if (k >= 0 && !drive.docked) drive.setTarget(k);
+      ui.map(false); }, esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
     open: () => { if (rides.active) return; if (!foot.active) drive.forceDock(); else life.alt('E'); }, alt: (k) => { if (!rides.active && foot.active) life.alt(k); },
     act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (rides.tryAct(foot)) return; if (life.act()) return; vehicles.trySwap(foot, drive); if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
   });
