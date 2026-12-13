@@ -139,6 +139,88 @@ function kerbLine(env, g, outlines) {
 }
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
+/* ---------- the road's history, laid over the asphalt and under the paint (after Slop New York's road-paint
+   idea: the surface tells where traffic actually runs). Tyre-polish wear along every wheel track, repair
+   patches, tar seams and manholes — three merged meshes, procedural canvas textures, no downloads. ---------- */
+function roadWear(env, g) {
+  const R = rnd(1740), A = S.A, R0 = S.R_OUT;
+  const arms = [(a, c) => [-c, a], (a, c) => [a, c], (a, c) => [-a, -c]];   // (along, across) -> world; across -3.25 = outbound lane, +3.25 = entry lane
+  const mk = () => ({ pos: [], uv: [] });
+  const quad = (o, p, uvs) => { for (const i of [0, 1, 2, 0, 2, 3]) { o.pos.push(p[i][0], 0, p[i][1]); o.uv.push(uvs[i][0], uvs[i][1]); } };
+  const geo = (o, y) => { const n = o.pos.length / 3, nor = new Float32Array(n * 3), pos = o.pos;
+    for (let i = 0; i < n; i++) { pos[i * 3 + 1] = y; nor[i * 3 + 1] = 1; }
+    for (let i = 0; i < n; i += 3) { const ax = pos[i * 3 + 3] - pos[i * 3], az = pos[i * 3 + 5] - pos[i * 3 + 2], bx = pos[i * 3 + 6] - pos[i * 3], bz = pos[i * 3 + 8] - pos[i * 3 + 2];
+      if (az * bx - ax * bz < 0) { for (let c = 0; c < 3; c++) { const t = pos[(i + 1) * 3 + c]; pos[(i + 1) * 3 + c] = pos[(i + 2) * 3 + c]; pos[(i + 2) * 3 + c] = t; } for (let c = 0; c < 2; c++) { const t = o.uv[(i + 1) * 2 + c]; o.uv[(i + 1) * 2 + c] = o.uv[(i + 2) * 2 + c]; o.uv[(i + 2) * 2 + c] = t; } } }
+    const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    gm.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2)); return gm; };
+  const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+
+  /* tyre polish: a soft dark band with streaks, feathered at both edges */
+  const wearTex = env.canvasTex(canvas(256, 64, (x, W, H) => {
+    x.clearRect(0, 0, W, H);
+    for (let i = 0; i < 900; i++) { const v = R(), a = Math.sin(v * Math.PI); x.fillStyle = 'rgba(18,18,20,' + (0.05 + 0.16 * a * R()) + ')';
+      x.fillRect(R() * W, v * H, 14 + R() * 70, 1 + R() * 2.2); }
+    const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(16,16,18,0.34)'); gr.addColorStop(0.5, 'rgba(16,16,18,0)'); gr.addColorStop(1, 'rgba(16,16,18,0.34)');
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  }), true, 1, 1);
+  const wear = mk();
+  const band = (p1, p2, w, u0) => { const dx = p2[0] - p1[0], dz = p2[1] - p1[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
+    quad(wear, [[p1[0] + nx, p1[1] + nz], [p2[0] + nx, p2[1] + nz], [p2[0] - nx, p2[1] - nz], [p1[0] - nx, p1[1] - nz]],
+      [[u0, 0], [u0 + l / 9, 0], [u0 + l / 9, 1], [u0, 1]]); };
+  for (const f of arms) for (const lane of [-3.25, 3.25]) for (const off of [-0.82, 0.82])
+    for (let a = R0 + 2; a < 328; a += 16) { const wob = Math.sin(a * 0.05 + lane) * 0.06;
+      band(f(a, lane + off + wob), f(Math.min(a + 16.4, 330), lane + off + Math.sin((a + 16) * 0.05 + lane) * 0.06), 0.66, a / 9); }
+  for (const off of [-0.82, 0.82]) band([off, -23], [off, -54], 0.66, 0);                       // the Studio forecourt
+  for (const r of [16.9, 18.88, 20.52]) for (let i = 0; i < 72; i++) { const a0 = i / 72 * Math.PI * 2, a1 = (i + 1.04) / 72 * Math.PI * 2;
+    band([Math.cos(a0) * r, Math.sin(a0) * r], [Math.cos(a1) * r, Math.sin(a1) * r], 0.66, i * 0.24); }   // round the island
+  const wearMesh = new THREE.Mesh(geo(wear, 0.006), new THREE.MeshStandardMaterial({ map: wearTex, transparent: true, depthWrite: false, roughness: 0.62, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  wearMesh.receiveShadow = true; wearMesh.renderOrder = 1; g.add(wearMesh);
+
+  /* repair patches: darker, finer asphalt with a tarred, feathered edge */
+  const patchTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(26,27,30,0.88)';
+    x.beginPath(); x.roundRect(10, 10, W - 20, H - 20, 26); x.fill();
+    for (let i = 0; i < 7000; i++) { const t = R(); x.fillStyle = t < 0.5 ? 'rgba(8,8,10,0.35)' : 'rgba(120,122,128,0.20)'; x.fillRect(14 + R() * (W - 28), 14 + R() * (H - 28), 1.4, 1.4); }
+    x.strokeStyle = 'rgba(10,10,12,0.9)'; x.lineWidth = 7; x.beginPath(); x.roundRect(12, 12, W - 24, H - 24, 24); x.stroke();
+    const gr = x.createRadialGradient(W / 2, H / 2, W * 0.32, W / 2, H / 2, W * 0.52);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  }), true, 1, 1);
+  patchTex.wrapS = patchTex.wrapT = THREE.ClampToEdgeWrapping;
+  const patches = mk(), seams = mk();
+  for (let i = 0; i < 52; i++) { const f = arms[i % 3], a = 36 + R() * 288, c = (R() * 2 - 1) * 4.6, w = 1.6 + R() * 3.4, d = 1.3 + R() * 2.4, rot = (R() - 0.5) * 0.24, cs = Math.cos(rot), sn = Math.sin(rot);
+    const corner = (da, dc) => f(a + da * cs - dc * sn, c + da * sn + dc * cs);
+    quad(patches, [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  /* tar seams and cracks: thin dark lines wandering across the lanes */
+  for (let i = 0; i < 64; i++) { const f = arms[i % 3]; let a = 34 + R() * 292, c = (R() * 2 - 1) * 5.4; const da = (R() - 0.3) * 1.6, dc = (R() < 0.5 ? -1 : 1) * (0.8 + R() * 1.4);
+    for (let s = 0; s < 4; s++) { const a2 = a + da + (R() - 0.5) * 0.5, c2 = Math.max(-6.1, Math.min(6.1, c + dc));
+      const p1 = f(a, c), p2 = f(a2, c2), dx = p2[0] - p1[0], dz = p2[1] - p1[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * 0.045, nz = dx / l * 0.045;
+      quad(seams, [[p1[0] + nx, p1[1] + nz], [p2[0] + nx, p2[1] + nz], [p2[0] - nx, p2[1] - nz], [p1[0] - nx, p1[1] - nz]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      a = a2; c = c2; } }
+  const patchMesh = new THREE.Mesh(geo(patches, 0.008), new THREE.MeshStandardMaterial({ map: patchTex, transparent: true, depthWrite: false, roughness: 0.8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  patchMesh.receiveShadow = true; patchMesh.renderOrder = 1; g.add(patchMesh);
+  const seamMesh = new THREE.Mesh(geo(seams, 0.009), new THREE.MeshStandardMaterial({ color: 0x141518, transparent: true, opacity: 0.72, depthWrite: false, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  seamMesh.receiveShadow = true; seamMesh.renderOrder = 1; g.add(seamMesh);
+
+  /* manholes: cast-iron covers near the channel, ringed and bolted */
+  const holeTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
+    x.clearRect(0, 0, W, H); const cx = W / 2, cy = H / 2;
+    x.fillStyle = 'rgba(34,35,38,0.96)'; x.beginPath(); x.arc(cx, cy, 118, 0, 7); x.fill();
+    for (let i = 0; i < 5200; i++) { const t = R() * 6.283, r = Math.sqrt(R()) * 112; x.fillStyle = R() < 0.5 ? 'rgba(12,12,14,0.4)' : 'rgba(140,142,148,0.20)';
+      x.fillRect(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1.6, 1.6); }
+    for (const r of [112, 92, 58]) { x.strokeStyle = 'rgba(16,16,18,0.85)'; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+      x.strokeStyle = 'rgba(150,152,158,0.28)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r - 4, 0, 7); x.stroke(); }
+    x.fillStyle = 'rgba(18,18,20,0.9)'; for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; x.beginPath(); x.arc(cx + Math.cos(t) * 102, cy + Math.sin(t) * 102, 6, 0, 7); x.fill(); }
+    x.fillRect(cx - 34, cy - 5, 68, 10);
+  }), true, 1, 1);
+  holeTex.wrapS = holeTex.wrapT = THREE.ClampToEdgeWrapping;
+  const holes = mk();
+  for (const f of arms) for (let a = 44; a < 326; a += 27 + R() * 14) { const c = (R() < 0.5 ? -1 : 1) * (4.7 + R() * 1.1), r = 0.42;
+    quad(holes, [f(a - r, c - r), f(a + r, c - r), f(a + r, c + r), f(a - r, c + r)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  const holeMesh = new THREE.Mesh(geo(holes, 0.01), new THREE.MeshStandardMaterial({ map: holeTex, transparent: true, depthWrite: false, roughness: 0.52, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  holeMesh.receiveShadow = true; holeMesh.renderOrder = 1; g.add(holeMesh);
+}
+
 export function buildCity(env) {
   const g = new THREE.Group(), tick = [];
   const LIB = materials(env), asphalt = LIB.asphalt, pavers = LIB.pavers, granite = LIB.granite;
@@ -173,14 +255,27 @@ export function buildCity(env) {
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.36; g.add(pool);
   }
 
+  roadWear(env, g);
+
   /* ---- road paint ---- */
   {
     const q = [], y = 0.012, A = S.A, R0 = S.R_OUT;
-    const arm = (f) => { /* f maps (along, across) to world x,z */
+    const tri = (p1, p2, p3) => q.push(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
+    const arm = (f) => { /* f maps (along, across) to world x,z; across -3.25 = outbound lane, +3.25 = entry lane */
       for (let a = R0 + 12; a < 330; a += 9) { const p1 = f(a, 0), p2 = f(a + 3, 0); strip(q, p1[0], p1[1], p2[0], p2[1], 0.14); }   // centre dashes
       for (const s of [-1, 1]) { const p1 = f(R0 + 9.5, s * (A - 0.45)), p2 = f(330, s * (A - 0.45)); strip(q, p1[0], p1[1], p2[0], p2[1], 0.12); } // edge lines
       for (let c = -A + 0.85; c <= A - 0.8; c += 1.05) { const p1 = f(R0 + 6, c), p2 = f(R0 + 9, c); strip(q, p1[0], p1[1], p2[0], p2[1], 0.5); } // crossing
-      for (let c = -A + 0.5; c < -0.2; c += 0.9) { const p1 = f(R0 + 3.6, c), p2 = f(R0 + 3.6, c + 0.5); strip(q, p1[0], p1[1], p2[0], p2[1], 0.3); } // give-way line, entry lane
+      for (const a of [R0 + 5.55, R0 + 9.45]) for (let c = -A + 0.65; c <= A - 0.6; c += 1.3) { const p1 = f(a, c - 0.09), p2 = f(a, c + 0.09); strip(q, p1[0], p1[1], p2[0], p2[1], 0.18); } // crossing studs
+      { const p1 = f(R0 + 10.4, 0.35), p2 = f(R0 + 10.4, A - 0.5); strip(q, p1[0], p1[1], p2[0], p2[1], 0.42); }   // stop line, entry lane (signals stand here)
+      for (let c = -A + 0.5; c < -0.2; c += 0.9) { const p1 = f(R0 + 3.6, c), p2 = f(R0 + 3.6, c + 0.5); strip(q, p1[0], p1[1], p2[0], p2[1], 0.3); } // give-way dashes, exit side
+      /* yield triangle on the entry lane, apex towards the island */
+      { const a = R0 + 14.6, c = 3.25, pts = [f(a - 1.05, c), f(a + 0.85, c - 0.8), f(a + 0.85, c + 0.8)];
+        for (let i = 0; i < 3; i++) { const p1 = pts[i], p2 = pts[(i + 1) % 3]; strip(q, p1[0], p1[1], p2[0], p2[1], 0.15); } }
+      /* direction arrows in both lanes, repeated down the street */
+      const arrow = (a, c, dir) => { const p1 = f(a - dir * 1.7, c), p2 = f(a + dir * 0.5, c); strip(q, p1[0], p1[1], p2[0], p2[1], 0.3);
+        tri(f(a + dir * 1.75, c), f(a + dir * 0.45, c - 0.62), f(a + dir * 0.45, c + 0.62)); };
+      for (const a of [52, 126, 216, 296]) arrow(a, -3.25, 1);
+      for (const a of [64, 158, 248]) arrow(a, 3.25, -1);
     };
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
