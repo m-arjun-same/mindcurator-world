@@ -137,7 +137,7 @@ a{color:inherit}
 @media (max-width:760px){
   .ld-brand,.st-brand,.hd-brand{left:18px;top:18px;font-size:11px}
   .ld-num{right:18px;bottom:18px;font-size:44px}.ld-what{left:18px;bottom:24px;font-size:11px;max-width:50vw}
-  .st-copy{left:18px;right:18px;bottom:168px;max-width:none}.st-copy h1{font-size:clamp(38px,12.5vw,60px)}.st-copy p{font-size:14px;margin-top:12px}
+  .st-copy{left:18px;right:18px;bottom:236px;max-width:none}.st-copy h1{font-size:clamp(38px,12.5vw,60px)}.st-copy p{font-size:14px;margin-top:12px}
   .st-go{left:18px;right:18px;bottom:22px;align-items:stretch}
   #ignite{padding:16px 0 12px;text-align:left}#ignite i{width:100%}
   #aspage{align-self:flex-start}

@@ -21,10 +21,10 @@
    No clip moves the root, so nothing in them travels: the controller moves him.
    Which clip plays, how far through and how much of each is js/client/motion.js; here they are only laid onto the joints. */
 import * as THREE from 'three';
-import { Character } from './rig.js?v=172';
-import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=172';
-import { shapeOf, reachLimb } from './shape.js?v=172';
-import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=172';
+import { Character } from './rig.js?v=173';
+import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=173';
+import { shapeOf, reachLimb } from './shape.js?v=173';
+import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=173';
 
 const DIR = 'assets/client/';
 const HEIGHT = 1.77;      /* what the controller is told he measures (seats, camera) */

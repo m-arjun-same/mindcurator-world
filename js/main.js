@@ -10,8 +10,8 @@ import { buildLandmarks } from './landmarks.js';
 import { buildStreet } from './street.js';
 import { createDrive } from './drive.js';
 import { createUI } from './ui.js';
-import { createFoot } from './foot.js?v=172';
-import { who as WHO } from './who.js?v=172';
+import { createFoot } from './foot.js?v=173';
+import { who as WHO } from './who.js?v=173';
 import { places } from './places.js';
 import { solids } from './solids.js';
 import { createLife } from './npc/life.js';
@@ -130,8 +130,10 @@ async function boot() {
      the new shaders and textures are already on the card. The start holds for it ("One moment") instead of stuttering after it. */
   let warm = false; const startAt = () => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], y: sv.me[1] || 0, z: sv.me[2], on: true } : { x: sv.car[0], y: 0, z: sv.car[1], on: false }) : foot.active ? { x: foot.st.x, y: foot.st.y, z: foot.st.z, on: true } : { x: drive.st.x, y: 0, z: drive.st.z, on: false }; };
   W.warmed = (async () => { try { await W.built; await beat();
-    /* (the client's files are waited for 6 s at most here: if they are slow he is still on his way when the drive begins, and is said to be, js/character.js) */
-    if (foot.who.load) { if (WHO.kind === 'client') await Promise.race([Promise.resolve(foot.who.load()).catch(() => {}), new Promise((r) => setTimeout(r, 6000))]); else await foot.who.load(); await beat(); }
+    /* (the client's files are waited for 6 s at most here, and only when the address itself asked for him: where he is merely the choice marked
+       on the start screen, nothing of his is fetched until the start is held, so switching to the CEO costs no download. If they are slow he is
+       still on his way when the drive begins, and is said to be, js/character.js) */
+    if (foot.who.load) { if (WHO.kind === 'client') { if (WHO.forced) await Promise.race([Promise.resolve(foot.who.load()).catch(() => {}), new Promise((r) => setTimeout(r, 6000))]); } else await foot.who.load(); await beat(); }
     const at = startAt(); for (let i = 0; i < 600 && W.state === 'start'; i++) { places.update(1 / 30, at, at.on); const p = places.list.find((q) => q.want); if (!p || (!p.loading && (!p.vox || p.vox.ready))) break; await beat(); }
     if (W.state === 'start') { await beat(); if (env.renderer.compileAsync && env.renderer.extensions.has('KHR_parallel_shader_compile')) await env.renderer.compileAsync(env.scene, env.camera); else env.renderer.compile(env.scene, env.camera); await beat(); }
     /* and one picture of everything, in view or not: each shader is used once and each texture and mesh goes up to the card now, not the first time he turns to look at it */
@@ -142,7 +144,7 @@ async function boot() {
   const go = () => { W.state = 'driving'; driving = true; if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the client's own buttons (Skateboard, Jump): fetched only with him */ if (WHO.kind === 'client' && !foot.who.client) { console.warn('client:', 'asked for, and he is the CEO'); WHO.dbg(WHO.ver() + ' \u00b7 CEO in place of the client (see the note)'); } if (foot.who.client && foot.who.afoot && !W.pad) import('./client/pad.js?v=' + (window.MC && MC.V || 1)).then((m) => { W.pad = m.createPad(foot, WHO); }).catch((e) => { console.warn('client:', 'his buttons could not be loaded (' + (e && e.message || e) + ')'); WHO.note('The client\u2019s buttons could not be loaded. Reload to try again.', 20); WHO.dbg('v' + (window.MC && MC.V) + ' \u00b7 client \u00b7 no buttons: ' + (e && e.message || e)); }); }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
   ui.start(go, () => ui.page(true));
-  if (WHO.choose) WHO.mount();
+  WHO.mount();   /* CEO or Client, offered on the plain address too (js/who.js) */
 
   /* hooks for checking the build in a headless browser */
   Object.assign(W, { resume, brain, team, home, life, lifts, leds, q, drive, car, env, foot, studio, places, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
