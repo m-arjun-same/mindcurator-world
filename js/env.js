@@ -2,7 +2,7 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=183';
+import AVG from './texavg.js?v=184';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -136,7 +136,7 @@ export async function createEnv(canvas, q, manager) {
   /* The road, the pavement and the studio (what the start looks at) arrive before the start screen, as before. Every
      other surface starts in its mean colour and takes its full picture as soon as it has come down, a few at a time
      and in the order asked: the start no longer waits for them. */
-  const NEAR = /^(asphalt_04|concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008)_/, wait = [], share = new Map(); let busy = 0;
+  const NEAR = /^(concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008)_/, wait = [], share = new Map(); let busy = 0;
   const pump = () => {
     while (busy < 4 && wait.length) {
       const file = wait.shift(), list = share.get(file); busy++;

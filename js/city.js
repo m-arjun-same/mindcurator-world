@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=183';
-import { buildBlocks } from './blocks.js?v=183';
+import { merge as mergeGeometries } from './env.js?v=184';
+import { buildBlocks } from './blocks.js?v=184';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=183';
-import { solids } from './solids.js?v=183';
+import { boxM, materials } from './kit.js?v=184';
+import { solids } from './solids.js?v=184';
 export { boxM };
 
 export const SITE = {
@@ -230,13 +230,51 @@ function roadWear(env, g) {
 
 export function buildCity(env) {
   const g = new THREE.Group(), tick = [];
-  const LIB = materials(env), asphalt = LIB.asphalt, pavers = LIB.pavers, granite = LIB.granite;
+  const LIB = materials(env), pavers = LIB.pavers, granite = LIB.granite;
   const kerbMat = env.pbr('concrete_wall_008', 2.2, { metalness: 0 }); kerbMat.color.set(0xd6d6d2);
 
-  /* ---- carriageway: one sheet of asphalt under everything ---- */
-  const rg = new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2); rg.rotateX(-Math.PI / 2);
-  { const uv = rg.attributes.uv, p = rg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i), p.getZ(i)); }
-  const road = new THREE.Mesh(rg, asphalt); road.receiveShadow = true; g.add(road);
+  /* ---- the NEW carriageway (v184): the old photo-asphalt sheet is gone. The road is built as its own
+     surface — ring, three arms and the Studio forecourt — in a procedural asphalt (aggregate, oil,
+     cracks and paving joints baked in, 8 m tile, world-space UVs), after Slop New York's generated
+     road surface. Beyond the kerbs the far ground is plain earth, not road. ---- */
+  {
+    const R = rnd(1840);
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+    x.fillStyle = '#31343a'; x.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 260; i++) { const gx = R() * 1024, gy = R() * 1024, r = 40 + R() * 190, dark = R() < 0.55;
+      const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+      gr.addColorStop(0, dark ? 'rgba(16,17,21,0.20)' : 'rgba(112,118,128,0.13)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    for (let i = 0; i < 90000; i++) { const t = R();
+      x.fillStyle = t < 0.42 ? 'rgba(12,13,16,0.5)' : t < 0.8 ? 'rgba(96,102,112,0.42)' : 'rgba(168,174,182,0.36)';
+      const w = R() < 0.06 ? 2.6 : 1.3; x.fillRect(R() * 1024, R() * 1024, w, w); }
+    for (let i = 0; i < 26; i++) { let px = R() * 1024, py = R() * 1024; x.strokeStyle = 'rgba(10,10,13,0.55)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py);
+      for (let k = 0; k < 6; k++) { px += (R() - 0.5) * 130; py += (R() - 0.5) * 130; x.lineTo(px, py); } x.stroke(); }
+    for (let i = 0; i < 14; i++) { const gx = R() * 1024, gy = R() * 1024, r = 22 + R() * 60;
+      const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+      gr.addColorStop(0, 'rgba(8,8,11,0.42)'); gr.addColorStop(1, 'rgba(8,8,11,0)'); x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    x.fillStyle = 'rgba(14,15,18,0.5)'; x.fillRect(0, 0, 1024, 3); x.fillRect(0, 0, 3, 1024);
+    const tex = env.canvasTex(c, true, 1, 1);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.6, roughness: 0.88, metalness: 0, envMapIntensity: 0.55 });
+    const pos = [], uv = [], nor = [];
+    const quad = (pts, y) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / 8, pts[i][1] / 8); nor.push(0, 1, 0); } };
+    const rect = (x0, z0, x1, z1, y) => quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y);
+    rect(-S.A, 16, S.A, 345, 0.002);                 /* south arm */
+    rect(16, -S.A, 345, S.A, 0.002);                 /* east arm */
+    rect(-345, -S.A, -16, S.A, 0.002);               /* west arm */
+    rect(-S.F, S.FORE_END, S.F, -16, 0.002);         /* Studio forecourt */
+    for (let i = 0; i < 128; i++) { const a0 = i / 128 * Math.PI * 2, a1 = (i + 1) / 128 * Math.PI * 2;
+      quad([[Math.cos(a0) * S.R_IN, Math.sin(a0) * S.R_IN], [Math.cos(a1) * S.R_IN, Math.sin(a1) * S.R_IN],
+            [Math.cos(a1) * S.R_OUT, Math.sin(a1) * S.R_OUT], [Math.cos(a0) * S.R_OUT, Math.sin(a0) * S.R_OUT]], 0); }
+    const gm = new THREE.BufferGeometry();
+    gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    gm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    gm.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    const road = new THREE.Mesh(gm, mat); road.receiveShadow = true; g.add(road);
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2),
+      new THREE.MeshStandardMaterial({ color: 0x39402f, roughness: 1, metalness: 0 }));
+    far.rotation.x = -Math.PI / 2; far.position.y = -0.03; far.receiveShadow = true; g.add(far);
+  }
 
   /* ---- kerbed paving blocks ---- */
   const outlines = [];
@@ -287,7 +325,7 @@ export function buildCity(env) {
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
-    const paint = new THREE.MeshStandardMaterial({ color: 0xf5f5ef /* fresh repaint: Jai could not see the worn grey paint at all (v183) */, emissive: 0x35352f, emissiveIntensity: 0.55, roughness: 0.62, metalness: 0, normalMap: env.tex('asphalt_04_nor.jpg', false, 3.2), normalScale: new THREE.Vector2(0.6, 0.6), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xf5f5ef /* fresh repaint: Jai could not see the worn grey paint at all (v183) */, emissive: 0x35352f, emissiveIntensity: 0.55, roughness: 0.62, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 
