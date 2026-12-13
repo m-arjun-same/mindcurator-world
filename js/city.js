@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=189';
-import { buildBlocks } from './blocks.js?v=189';
+import { merge as mergeGeometries } from './env.js?v=190';
+import { buildBlocks } from './blocks.js?v=190';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=189';
-import { solids } from './solids.js?v=189';
+import { boxM, materials } from './kit.js?v=190';
+import { solids } from './solids.js?v=190';
 export { boxM };
 
 export const SITE = {
@@ -139,10 +139,10 @@ function kerbLine(env, g, outlines) {
 }
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-/* ---------- the road's history, laid over the asphalt and under the paint (after Slop New York's road-paint
-   idea: the surface tells where traffic actually runs). Tyre-polish wear along every wheel track, repair
-   patches, tar seams and manholes — three merged meshes, procedural canvas textures, no downloads. ---------- */
-function roadWear(env, g) {
+/* ---------- quiet road detail, laid over the asphalt and under the paint. No tyre marks: Jai rejected
+   the curved tyre-wear bands outright (v190), so the surface stays clean dark asphalt with only a few
+   faint repair patches, tar seams and manholes — merged meshes, procedural canvas, no downloads. ---------- */
+function roadDetail(env, g) {
   const R = rnd(1740), A = S.A, R0 = S.R_OUT;
   const arms = [(a, c) => [-c, a], (a, c) => [a, c], (a, c) => [-a, -c]];   // (along, across) -> world; across -3.25 = outbound lane, +3.25 = entry lane
   const mk = () => ({ pos: [], uv: [] });
@@ -155,32 +155,9 @@ function roadWear(env, g) {
     gm.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2)); return gm; };
   const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 
-  /* tyre polish: a soft dark band with streaks, feathered at both edges */
-  const wearTex = env.canvasTex(canvas(256, 64, (x, W, H) => {
-    x.clearRect(0, 0, W, H);
-    const base = x.createLinearGradient(0, 0, 0, H); base.addColorStop(0, 'rgba(13,13,16,0)'); base.addColorStop(0.22, 'rgba(13,13,16,0.05)'); base.addColorStop(0.5, 'rgba(10,10,13,0.08)'); base.addColorStop(0.78, 'rgba(13,13,16,0.05)') /* v189: tyre arcs heavily toned down per live proof */; base.addColorStop(1, 'rgba(13,13,16,0)');
-    x.fillStyle = base; x.fillRect(0, 0, W, H);
-    for (let i = 0; i < 1400; i++) { const v = R(), a = Math.sin(v * Math.PI); x.fillStyle = 'rgba(8,8,10,' + (0.015 + 0.045 * a * R()) + ')';
-      x.fillRect(R() * W, v * H, 14 + R() * 80, 1 + R() * 2.6); }
-    for (let i = 0; i < 500; i++) { const v = R(); x.fillStyle = 'rgba(165,167,172,' + (0.02 + 0.05 * Math.sin(v * Math.PI) * R()) + ')';
-      x.fillRect(R() * W, v * H, 2 + R() * 9, 1 + R() * 1.6); }
-  }), true, 1, 1);
-  const wear = mk();
-  const band = (p1, p2, w, u0) => { const dx = p2[0] - p1[0], dz = p2[1] - p1[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
-    quad(wear, [[p1[0] + nx, p1[1] + nz], [p2[0] + nx, p2[1] + nz], [p2[0] - nx, p2[1] - nz], [p1[0] - nx, p1[1] - nz]],
-      [[u0, 0], [u0 + l / 9, 0], [u0 + l / 9, 1], [u0, 1]]); };
-  for (const f of arms) for (const lane of [-3.25, 3.25]) for (const off of [-0.82, 0.82])
-    for (let a = R0 + 2; a < 328; a += 16) { const wob = Math.sin(a * 0.05 + lane) * 0.06;
-      band(f(a, lane + off + wob), f(Math.min(a + 16.4, 330), lane + off + Math.sin((a + 16) * 0.05 + lane) * 0.06), 0.88, a / 9); }
-  for (const off of [-0.82, 0.82]) band([off, -23], [off, -54], 0.88, 0);                       // the Studio forecourt
-  for (const r of [16.9, 18.88, 20.52]) for (let i = 0; i < 72; i++) { const a0 = i / 72 * Math.PI * 2, a1 = (i + 1.04) / 72 * Math.PI * 2;
-    band([Math.cos(a0) * r, Math.sin(a0) * r], [Math.cos(a1) * r, Math.sin(a1) * r], 0.88, i * 0.24); }   // round the island
-  const wearMesh = new THREE.Mesh(geo(wear, 0.006), new THREE.MeshStandardMaterial({ map: wearTex, transparent: true, depthWrite: false, roughness: 0.62, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  wearMesh.receiveShadow = true; wearMesh.renderOrder = 1; g.add(wearMesh);
-
   /* repair patches: darker, finer asphalt with a tarred, feathered edge */
   const patchTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
-    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(30,32,36,0.52)';
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(30,32,36,0.26)';
     x.beginPath(); x.roundRect(10, 10, W - 20, H - 20, 26); x.fill();
     for (let i = 0; i < 7000; i++) { const t = R(); x.fillStyle = t < 0.5 ? 'rgba(8,8,10,0.35)' : 'rgba(120,122,128,0.20)'; x.fillRect(14 + R() * (W - 28), 14 + R() * (H - 28), 1.4, 1.4); }
     x.strokeStyle = 'rgba(18,19,22,0.42)'; x.lineWidth = 6; x.beginPath(); x.roundRect(12, 12, W - 24, H - 24, 24); x.stroke();
@@ -190,21 +167,21 @@ function roadWear(env, g) {
   }), true, 1, 1);
   patchTex.wrapS = patchTex.wrapT = THREE.ClampToEdgeWrapping;
   const patches = mk(), seams = mk();
-  for (let i = 0; i < 16; i++) { const f = arms[i % 3], a = 36 + R() * 288, c = (R() * 2 - 1) * 4.6, w = 1.6 + R() * 3.4, d = 1.3 + R() * 2.4, rot = (R() - 0.5) * 0.24, cs = Math.cos(rot), sn = Math.sin(rot);
+  for (let i = 0; i < 8; i++) { const f = arms[i % 3], a = 36 + R() * 288, c = (R() * 2 - 1) * 4.6, w = 1.6 + R() * 3.4, d = 1.3 + R() * 2.4, rot = (R() - 0.5) * 0.24, cs = Math.cos(rot), sn = Math.sin(rot);
     const corner = (da, dc) => f(a + da * cs - dc * sn, c + da * sn + dc * cs);
     quad(patches, [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   for (const [a, c, w, d] of [[79, 3.0, 5.2, 3.6], [104, 3.4, 4.8, 3.4]]) {
     const f = arms[0], corner = (da, dc) => f(a + da, c + dc);
     quad(patches, [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   /* tar seams and cracks: thin dark lines wandering across the lanes */
-  for (let i = 0; i < 18; i++) { const f = arms[i % 3]; let a = 34 + R() * 292, c = (R() * 2 - 1) * 5.4; const da = (R() - 0.3) * 1.6, dc = (R() < 0.5 ? -1 : 1) * (0.8 + R() * 1.4);
+  for (let i = 0; i < 10; i++) { const f = arms[i % 3]; let a = 34 + R() * 292, c = (R() * 2 - 1) * 5.4; const da = (R() - 0.3) * 1.6, dc = (R() < 0.5 ? -1 : 1) * (0.8 + R() * 1.4);
     for (let s = 0; s < 4; s++) { const a2 = a + da + (R() - 0.5) * 0.5, c2 = Math.max(-6.1, Math.min(6.1, c + dc));
       const p1 = f(a, c), p2 = f(a2, c2), dx = p2[0] - p1[0], dz = p2[1] - p1[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * 0.08, nz = dx / l * 0.08;
       quad(seams, [[p1[0] + nx, p1[1] + nz], [p2[0] + nx, p2[1] + nz], [p2[0] - nx, p2[1] - nz], [p1[0] - nx, p1[1] - nz]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
       a = a2; c = c2; } }
   const patchMesh = new THREE.Mesh(geo(patches, 0.008), new THREE.MeshStandardMaterial({ map: patchTex, transparent: true, depthWrite: false, roughness: 0.8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   patchMesh.receiveShadow = true; patchMesh.renderOrder = 1; g.add(patchMesh);
-  const seamMesh = new THREE.Mesh(geo(seams, 0.009), new THREE.MeshStandardMaterial({ color: 0x1c1e21, transparent: true, opacity: 0.42, depthWrite: false, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  const seamMesh = new THREE.Mesh(geo(seams, 0.009), new THREE.MeshStandardMaterial({ color: 0x1c1e21, transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   seamMesh.receiveShadow = true; seamMesh.renderOrder = 1; g.add(seamMesh);
 
   /* manholes: cast-iron covers near the channel, ringed and bolted */
@@ -248,12 +225,7 @@ export function buildCity(env) {
     for (let i = 0; i < 150000; i++) { const t = R();   /* fine dense aggregate, ~8 mm a pixel on the 8 m tile */
       x.fillStyle = t < 0.42 ? 'rgba(20,22,25,0.36)' : t < 0.82 ? 'rgba(72,75,80,0.30)' : 'rgba(112,115,120,0.22)';
       x.fillRect(R() * 1024, R() * 1024, 1, 1); }
-    for (let i = 0; i < 6; i++) { let px = R() * 1024, py = R() * 1024; x.strokeStyle = 'rgba(16,17,20,0.30)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py);
-      for (let k = 0; k < 6; k++) { px += (R() - 0.5) * 130; py += (R() - 0.5) * 130; x.lineTo(px, py); } x.stroke(); }
-    for (let i = 0; i < 5; i++) { const gx = R() * 1024, gy = R() * 1024, r = 22 + R() * 60;
-      const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
-      gr.addColorStop(0, 'rgba(12,13,16,0.20)'); gr.addColorStop(1, 'rgba(8,8,11,0)'); x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
-    x.fillStyle = 'rgba(20,21,24,0.16)'; x.fillRect(0, 0, 1024, 2); x.fillRect(0, 0, 2, 1024);
+    /* v190: no cracks, oil stains or tile joints baked in — clean asphalt only */
     const tex = env.canvasTex(c, true, 1, 1);
     const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.22, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
     const pos = [], uv = [], nor = [];
@@ -300,7 +272,7 @@ export function buildCity(env) {
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.36; g.add(pool);
   }
 
-  roadWear(env, g);
+  roadDetail(env, g);
 
   /* ---- road paint ---- */
   {
