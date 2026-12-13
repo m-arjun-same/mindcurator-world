@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=187';
-import { places } from './places.js?v=187';
-import { roadSD } from './city.js?v=187';
-import { stepSpeed } from './rides-logic.js?v=187';
+import { solids } from './solids.js?v=188';
+import { places } from './places.js?v=188';
+import { roadSD } from './city.js?v=188';
+import { stepSpeed } from './rides-logic.js?v=188';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -472,16 +472,25 @@ export function createRides(env) {
     foot.look.yaw += dy * Math.min(1, dt * 2.4);
   }
   /* put a ride somewhere (brought beside him, or carried with a teleport); never while he is on it */
-  function place(k, x, z, th, y) {
+  function place(k, x, z, th, y, air) {
     const r = rides[k]; if (!r || active === k) return false;
     r.x = x; r.z = z; r.th = th; r.v = 0;
     r.y = y != null ? y : k === 'heli' ? surfaceY(x, z, r.y) : groundY(x, z);
-    if (k === 'heli') { r.vx = 0; r.vz = 0; r.vy = 0; r.air = false; }
+    if (k === 'heli') { r.vx = 0; r.vz = 0; r.vy = 0; r.air = !!air; }
     r.model.group.position.set(r.x, r.y, r.z); r.model.group.rotation.y = r.th;
     if (k === 'moto') solids.setBox(motoSolid, r.x, r.z, r.th);
     return true;
   }
-  return { group: root, hint, tryAct, update, mount, place,
+  /* carry the ride he is on to a teleport destination, keeping him seated on it */
+  function moveActive(x, z, th, y, air) {
+    if (!active) return false;
+    const k = active; active = null;
+    const ok = place(k, x, z, th, y, air);
+    active = k;
+    if (ok && pin) { const r = rides[k]; pin.x = r.x; pin.z = r.z; pin.th = r.th; pin.y = r.y + SPEC[k].seatY; }
+    return ok;
+  }
+  return { group: root, hint, tryAct, update, mount, place, moveActive,
     dismount: (foot) => active ? tryAct(foot) : false,
     pos: (k) => { const r = rides[k]; return { x: r.x, z: r.z, y: r.y, th: r.th, v: r.v, air: !!r.air }; },
     get pad() { return { x: PAD.x, z: PAD.z, y: PAD.y }; },

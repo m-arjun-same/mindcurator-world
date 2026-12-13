@@ -41,7 +41,7 @@ export function createVoice() {
       return new Promise((res) => {
         const total = ln.s.reduce((n, t) => n + t.length + 6, 0); let at = 0; const cues = ln.s.map((t) => { const c = { t: at, text: t }; at += (t.length + 6) / total * ln.d; return c; });
         cur = { id, who, t: 0, d: ln.d, cues, i: -1, res, src: null, name: name || '' };
-        const c = ctx; if (c && s.buf) { try { if (c.state === 'suspended') c.resume(); const src = c.createBufferSource(); src.buffer = s.buf; src.connect(gain); gain.gain.value = vol; src.start(0, ln.t, ln.d); cur.src = src; } catch (e) {} }
+        const c = (window.MCW && MCW.muted) ? null : ctx; if (c && s.buf) {   /* muted: the words still run, silently */ try { if (c.state === 'suspended') c.resume(); const src = c.createBufferSource(); src.buffer = s.buf; src.connect(gain); gain.gain.value = vol; src.start(0, ln.t, ln.d); cur.src = src; } catch (e) {} }
       });
     },
     stop,

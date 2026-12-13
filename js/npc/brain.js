@@ -10,10 +10,10 @@
 
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
-import { tags } from './tags.js?v=187';
-import { days } from './days.js?v=187';
-import { team, jobFrom, DESKS, NO_DESK } from '../team.js?v=187';
-import { subtitle } from './voice.js?v=187';
+import { tags } from './tags.js?v=188';
+import { days } from './days.js?v=188';
+import { team, jobFrom, DESKS, NO_DESK } from '../team.js?v=188';
+import { subtitle } from './voice.js?v=188';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 export const MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
@@ -98,7 +98,7 @@ export function speak(name, text, woman) {
   return new Promise((res) => {
     let done = false; const end = () => { if (!done) { done = true; res(); } }; setTimeout(end, (est + 1.5) * 1000);
     try {
-      const S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return setTimeout(end, est * 1000);
+      const S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance || (window.MCW && MCW.muted)) return setTimeout(end, est * 1000);
       const u = new SpeechSynthesisUtterance(text), vs = S.getVoices() || [], pick = (re) => vs.filter((v) => re.test(v.lang));
       const pool = pick(/^en[-_]IN/i).concat(pick(/^en[-_]GB/i), pick(/^en/i)), sex = woman ? /female|woman|heera|veena|zira|susan|hazel|samantha|karen|moira|tessa|fiona/i : /\bmale|\bman\b|ravi|rishi|george|daniel|david|mark|oliver|arthur/i;
       const v = pool.find((x) => sex.test(x.name)) || pool[0]; if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';

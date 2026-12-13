@@ -178,3 +178,56 @@ body.touch.started .hd-alts{bottom:284px}
   body.started .hd-act{bottom:196px}
   body.started .hd-alts{bottom:242px}
 }
+
+/* ---------- the shell: top toolbar, teleport menu, minimap cluster, clean view ---------- */
+#toolbar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:14;align-items:center;gap:4px;padding:5px;border-radius:16px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#toolbar button{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:11px;color:rgba(240,238,232,.85);font-size:13.5px;font-weight:550;transition:background .18s,color .18s}
+#toolbar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#toolbar button:hover{background:rgba(255,255,255,.09);color:#fff}
+#toolbar .tpill span{display:none;white-space:nowrap}
+#toolbar .tpill.on{background:#f4f2ec;color:#17181c}
+#toolbar .tpill.on span{display:inline}
+#toolbar .tdiv{width:1px;height:24px;background:rgba(255,255,255,.18);margin:0 4px;flex:none}
+#toolbar button kbd{font-family:var(--mono);font-size:10.5px;line-height:1;padding:3.5px 5.5px;border-radius:5px;background:rgba(255,255,255,.13);color:rgba(240,238,232,.75)}
+#toolbar .tp svg:last-child{width:14px;height:14px;margin-left:-4px}
+#tpmenu{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:16;flex-direction:column;min-width:210px;max-height:min(62vh,520px);overflow:auto;padding:6px;border-radius:14px;background:rgba(13,15,19,.92);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#tpmenu[hidden]{display:none!important}
+#tpmenu button{text-align:left;padding:10px 14px;border-radius:9px;font-size:14.5px;color:rgba(240,238,232,.9)}
+#tpmenu button:hover{background:rgba(255,255,255,.1);color:#fff}
+#mapcluster{position:fixed;right:32px;top:56px;z-index:12;flex-direction:column;align-items:flex-end;gap:6px;transition:opacity .5s}
+#whereami{font-size:15px;font-weight:700;letter-spacing:.14em;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8);text-align:right}
+#signs{display:flex;gap:6px;justify-content:flex-end}
+#signs span{background:#0f6b3a;border:1.5px solid rgba(255,255,255,.92);border-radius:8px;padding:3px 11px 4px;font-size:13px;font-weight:600;letter-spacing:.02em;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
+#miniwrap{position:relative}
+#mapcluster .hd-mini{position:relative;right:auto;top:auto;width:164px;height:164px;border-radius:14px;border-color:rgba(255,255,255,.28);background:#0c1524;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#mchip{position:absolute;top:7px;right:7px;font-family:var(--mono);font-size:10.5px;line-height:1;padding:4px 6px;border-radius:6px;background:rgba(10,14,22,.78);border:1px solid rgba(255,255,255,.3);color:#fff;pointer-events:none}
+.docked #mapcluster,.mapped #mapcluster{opacity:0;pointer-events:none}
+/* clean view: everything goes but the small eye that brings it back */
+#cleaneye{display:none;position:fixed;top:16px;right:16px;z-index:40;width:42px;height:42px;border-radius:50%;align-items:center;justify-content:center;background:rgba(13,15,19,.55);border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#cleaneye svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.clean #cleaneye{display:flex}
+body.clean #hud,body.clean #toolbar,body.clean #modebar,body.clean #modehints,body.clean #mapcluster,
+body.clean #tpmenu,body.clean #chat,body.clean #chatb,body.clean #micb,body.clean #cpad,body.clean #touch{display:none!important}
+/* search on the full map */
+#mapui{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));z-index:2}
+#mapui input{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(10,14,22,.88);color:#fff;font:400 15px var(--sans);outline:none}
+#mapui input::placeholder{color:rgba(240,238,232,.5)}
+#mapui .hits{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center;max-height:34vh;overflow:auto}
+#mapui .hits button{padding:7px 13px;border-radius:999px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.22);color:rgba(240,238,232,.92);font-size:13px}
+#mapui .hits button:hover{background:#f5c518;color:#17130a;border-color:#f5c518}
+@media (max-width:760px){
+  /* phone: the toolbar is its own row under the brand/nav, icon-first; the cluster below it */
+  #toolbar{top:44px;left:12px;right:12px;transform:none;justify-content:space-between;padding:4px;border-radius:14px}
+  #toolbar button{padding:7px 7px;gap:4px}
+  #toolbar button svg{width:19px;height:19px}
+  #toolbar button kbd{display:none}
+  #toolbar .tpill.on span{display:none}
+  #toolbar .tdiv{margin:0 1px}
+  #tpmenu{top:96px;left:12px;right:12px;transform:none;min-width:0}
+  #mapcluster{right:12px;top:96px;gap:5px}
+  #whereami{font-size:12.5px}
+  #signs span{font-size:11px;padding:2.5px 8px 3px;border-radius:7px}
+  #mapcluster .hd-mini{width:104px;height:104px;border-radius:12px}
+  .hd-next{top:96px}
+  #mapui{top:12px}
+}

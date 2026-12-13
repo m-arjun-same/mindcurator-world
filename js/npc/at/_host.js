@@ -4,14 +4,14 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=187';
+import { tags } from '../tags.js?v=188';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=187';
-import { FULL } from '../life.js?v=187';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=187';
-import { embody } from '../mindbody.js?v=187';
-import { lifts } from '../../lift.js?v=187';
-import { days } from '../days.js?v=187';
+import { CANCEL, armTo } from '../people.js?v=188';
+import { FULL } from '../life.js?v=188';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=188';
+import { embody } from '../mindbody.js?v=188';
+import { lifts } from '../../lift.js?v=188';
+import { days } from '../days.js?v=188';
 
 const V = THREE.Vector3;
 

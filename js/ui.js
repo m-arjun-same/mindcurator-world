@@ -1,6 +1,7 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=187';
+import { SITE } from './city.js?v=188';
+import { labelVisible } from './shell-logic.js?v=188';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,39 +76,133 @@ function drawPlan(g, w, h, t, o) {
 }
 const anchor = (s) => s.lm || S.STUDIO;
 
-/* ---------- the minimap: north up, centred on the car. Roads as they are built, landmarks as plots, the next stop lit ---------- */
-function drawMini(g, px, dpr, car, target, visited, t) {
-  const span = 210, sc = px / span, INK = '236,240,246';
+/* ---------- the radar map: dark navy, muted footprints, darker roads with readable edges,
+   green lawns (adapted from Slop New York's minimap, MIT). One cached static layer of the whole
+   site is drawn once; each redraw blits the window onto it and adds labels, the destination
+   marker and the player arrow with its view cone. The full map (M) is the same drawing fitted
+   to the screen. North is up: +z (Launch Road) is down the page. ---------- */
+const MW = { x0: -360, x1: 360, z0: -200, z1: 360, sc: 2 };
+let mapLayer = null;
+function radarLayer() {
+  if (mapLayer) return mapLayer;
+  const c = document.createElement('canvas');
+  c.width = (MW.x1 - MW.x0) * MW.sc; c.height = (MW.z1 - MW.z0) * MW.sc;
+  const g = c.getContext('2d');
+  g.setTransform(MW.sc, 0, 0, MW.sc, -MW.x0 * MW.sc, -MW.z0 * MW.sc);
+  g.fillStyle = '#0c1524'; g.fillRect(MW.x0, MW.z0, MW.x1 - MW.x0, MW.z1 - MW.z0);
+  /* lawns: the grounds behind the plots, the Studio garden, the roundabout island */
+  g.fillStyle = 'rgba(32,66,44,0.75)';
+  const lawn = (x, z, w, d) => g.fillRect(x - w / 2, z - d / 2, w, d);
+  lawn(0, -101, 92, 90); lawn(-58, -21.5, 26, 22); lawn(30, -40.5, 30, 30);
+  lawn(182, 27, 318, 30); lawn(182, -27, 318, 30); lawn(-182, 27, 318, 30); lawn(-182, -27, 318, 30);
+  lawn(27, 182, 30, 318); lawn(-27, 182, 30, 318);
+  g.beginPath(); g.arc(0, 0, S.R_IN, 0, 7); g.fill();
+  /* roads: a pale edge under a darker carriageway */
+  const road = (draw, w) => {
+    g.lineCap = 'butt';
+    g.strokeStyle = 'rgba(122,138,166,0.55)'; g.lineWidth = w + 0.8; g.beginPath(); draw(); g.stroke();
+    g.strokeStyle = '#0a0f1a'; g.lineWidth = w; g.beginPath(); draw(); g.stroke();
+  };
+  road(() => { g.moveTo(16, 0); g.lineTo(400, 0); }, S.A * 2);
+  road(() => { g.moveTo(-16, 0); g.lineTo(-400, 0); }, S.A * 2);
+  road(() => { g.moveTo(0, 16); g.lineTo(0, 400); }, S.A * 2);
+  road(() => { g.moveTo(0, -14); g.lineTo(0, S.FORE_END); }, S.F * 2);
+  road(() => { g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); }, S.R_OUT - S.R_IN);
+  g.strokeStyle = 'rgba(230,226,214,0.4)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
+  for (const [x1, z1, x2, z2] of [[30, 0, 400, 0], [-30, 0, -400, 0], [0, 30, 0, 400], [0, -24, 0, -54]]) {
+    g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke();
+  }
+  g.setLineDash([]);
+  /* footprints */
+  g.fillStyle = '#46536b'; g.strokeStyle = 'rgba(140,156,184,0.7)'; g.lineWidth = 0.5;
+  S.STOPS.forEach((s) => {
+    const a = anchor(s);
+    if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d;
+      g.beginPath(); g.rect(a.x - ew / 2, a.z - ed / 2, ew, ed); g.fill(); g.stroke(); }
+    else { g.beginPath(); g.moveTo(-23, a.z + 18); g.lineTo(23, a.z + 18); g.lineTo(34, a.z + 2);
+      g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); g.stroke(); }
+  });
+  g.beginPath(); g.rect(-58 - 9, -21.5 - 7, 18, 14); g.fill(); g.stroke();          /* Home */
+  g.fillStyle = '#39445a'; g.beginPath(); g.arc(30, -40.5, 7, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(245,197,24,0.8)'; g.lineWidth = 0.6; g.beginPath(); g.arc(30, -40.5, 6.4, 0, 7); g.stroke();
+  mapLayer = c; return c;
+}
+const ROAD_LABELS = [[128, -9.5, 'SHOWROOM STREET'], [-128, -9.5, "MAKER'S ROW"], [10.5, 158, 'LAUNCH ROAD'],
+  [8.5, -38, 'STUDIO AVENUE'], [14.5, 14.5, 'RING ROAD']];
+function radarLabels(g, X, Y, span, target, dpr, full) {
+  const drawn = [];
+  const put = (text, x, y, strong) => {
+    if (!full && drawn.some((q) => Math.abs(q[0] - x) < 44 * dpr && Math.abs(q[1] - y) < 13 * dpr)) return;
+    drawn.push([x, y]);
+    g.font = (strong ? '600 ' : '500 ') + ((full ? 11 : 8.5) * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(6,10,18,0.85)'; g.strokeText(text, x, y);
+    g.fillStyle = strong ? '#f5c518' : 'rgba(226,232,242,0.88)'; g.fillText(text, x, y);
+  };
+  if (full || labelVisible(span, 'road')) for (const [x, z, name] of ROAD_LABELS) put(name, X(x), Y(z), false);
+  if (full || labelVisible(span, 'place')) S.STOPS.forEach((s, i) => {
+    const a = anchor(s); put(s.name.toUpperCase(), X(a.x), Y(a.z), target === i);
+  });
+  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false); }
+}
+function radarArrow(g, x, y, th, dpr) {
+  g.save(); g.translate(x, y); g.rotate(-th + Math.PI);
+  const cone = g.createRadialGradient(0, 0, 2 * dpr, 0, 0, 34 * dpr);
+  cone.addColorStop(0, 'rgba(245,197,24,0.34)'); cone.addColorStop(1, 'rgba(245,197,24,0)');
+  g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0);
+  g.arc(0, 0, 34 * dpr, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.closePath(); g.fill();
+  g.fillStyle = '#fff'; g.strokeStyle = '#f5c518'; g.lineWidth = 1.6 * dpr;
+  g.beginPath(); g.moveTo(0, -8 * dpr); g.lineTo(5 * dpr, 6 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-5 * dpr, 6 * dpr);
+  g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+function drawMini(g, px, dpr, car, target, visited, t, span) {
+  const layer = radarLayer(), sc = px / span;
+  const X = (x) => px / 2 + (x - car.x) * sc, Y = (z) => px / 2 + (z - car.z) * sc;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
-  g.save(); g.translate(px / 2, px / 2); g.scale(sc, sc); g.translate(-car.x, -car.z);
-  g.lineCap = 'butt'; g.strokeStyle = 'rgba(' + INK + ',0.34)';
-  const line = (x1, z1, x2, z2, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke(); };
-  line(0, 19, 0, 420, S.A * 2); line(19, 0, 420, 0, S.A * 2); line(-19, 0, -420, 0, S.A * 2); line(0, -19, 0, S.FORE_END, S.F * 2);
-  g.lineWidth = S.R_OUT - S.R_IN; g.beginPath(); g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); g.stroke();
-  g.strokeStyle = 'rgba(' + INK + ',0.6)'; g.setLineDash([3, 6]); line(0, 30, 0, 420, 0.5); line(30, 0, 420, 0, 0.5); line(-30, 0, -420, 0, 0.5); g.setLineDash([]);
-  g.fillStyle = 'rgba(' + INK + ',0.1)'; g.beginPath(); g.arc(0, 0, 7.6, 0, 7); g.fill();
-  S.STOPS.forEach((s, i) => {
-    const a = anchor(s), on = target === i; g.fillStyle = 'rgba(' + INK + ',' + (on ? 0.95 : 0.55) + ')';
-    if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d; g.fillRect(a.x - ew / 2, a.z - ed / 2, ew, ed); }
-    else { g.beginPath(); g.moveTo(-23, a.z + 18); g.lineTo(23, a.z + 18); g.lineTo(34, a.z + 2); g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); }
-    g.fillStyle = 'rgba(' + INK + ',' + (on ? 1 : 0.5) + ')'; g.save(); g.translate(s.x, s.z); g.rotate(-s.th); g.fillRect(-1.4, -2.8, 2.8, 5.6); g.restore();
-  });
-  g.restore();
-  /* labels and the pointer to the next stop, in screen space so the type stays crisp */
-  g.font = '500 ' + (8.5 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-  const m = 9 * dpr;
-  S.STOPS.forEach((s, i) => {
-    const a = anchor(s), x = px / 2 + (a.x - car.x) * sc, y = px / 2 + (a.z - car.z) * sc, on = target === i, inside = x > m && x < px - m && y > m && y < px - m;
-    if (inside) { g.fillStyle = on ? '#0a0b0d' : 'rgba(' + INK + ',0.85)'; if (on || px > 130 * dpr) g.fillText(s.name.toUpperCase(), x, y + (s.lm ? 0 : 0), 60 * dpr);
-      if (on) { g.strokeStyle = 'rgba(255,255,255,' + (0.9 - 0.9 * ((t * 0.7) % 1)) + ')'; g.lineWidth = 1.2 * dpr; g.beginPath(); g.arc(x, y, (16 + 14 * ((t * 0.7) % 1)) * sc, 0, 7); g.stroke(); } }
-    else if (on) { /* off the map: a mark on the edge in its direction */
-      const dx = x - px / 2, dy = y - px / 2, k = (px / 2 - m) / Math.max(Math.abs(dx), Math.abs(dy)), ex = px / 2 + dx * k, ey = px / 2 + dy * k, an = Math.atan2(dy, dx);
-      g.save(); g.translate(ex, ey); g.rotate(an); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(5 * dpr, 0); g.lineTo(-4 * dpr, -4.5 * dpr); g.lineTo(-4 * dpr, 4.5 * dpr); g.closePath(); g.fill(); g.restore();
+  g.fillStyle = '#0c1524'; g.fillRect(0, 0, px, px);
+  g.drawImage(layer, (car.x - span / 2 - MW.x0) * MW.sc, (car.z - span / 2 - MW.z0) * MW.sc,
+    span * MW.sc, span * MW.sc, 0, 0, px, px);
+  /* the destination: a pulsing ring on it, or a pointer on the edge towards it */
+  if (target >= 0 && S.STOPS[target]) {
+    const a = anchor(S.STOPS[target]), x = X(a.x), y = Y(a.z), m = 11 * dpr;
+    if (x > m && x < px - m && y > m && y < px - m) {
+      g.strokeStyle = 'rgba(245,197,24,' + (0.95 - 0.8 * ((t * 0.7) % 1)) + ')'; g.lineWidth = 1.6 * dpr;
+      g.beginPath(); g.arc(x, y, (7 + 11 * ((t * 0.7) % 1)) * dpr, 0, 7); g.stroke();
+      g.fillStyle = '#f5c518'; g.beginPath(); g.arc(x, y, 3 * dpr, 0, 7); g.fill();
+    } else {
+      const dx = x - px / 2, dy = y - px / 2, k = (px / 2 - m) / Math.max(Math.abs(dx), Math.abs(dy));
+      g.save(); g.translate(px / 2 + dx * k, px / 2 + dy * k); g.rotate(Math.atan2(dy, dx));
+      g.fillStyle = '#f5c518'; g.beginPath(); g.moveTo(6 * dpr, 0); g.lineTo(-4.5 * dpr, -5 * dpr); g.lineTo(-4.5 * dpr, 5 * dpr);
+      g.closePath(); g.fill(); g.restore();
     }
-  });
-  /* the car */
-  g.save(); g.translate(px / 2, px / 2); g.rotate(-car.th + Math.PI); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(10,11,13,0.9)'; g.lineWidth = 1.5 * dpr;
-  g.beginPath(); g.moveTo(0, -7 * dpr); g.lineTo(4.6 * dpr, 5.5 * dpr); g.lineTo(0, 2.8 * dpr); g.lineTo(-4.6 * dpr, 5.5 * dpr); g.closePath(); g.stroke(); g.fill(); g.restore();
+  }
+  radarLabels(g, X, Y, span, target, dpr, false);
+  g.font = '700 ' + (11 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  g.textAlign = 'left'; g.textBaseline = 'top';
+  g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(6,10,18,0.85)'; g.strokeText('N', 7 * dpr, 5 * dpr);
+  g.fillStyle = '#fff'; g.fillText('N', 7 * dpr, 5 * dpr);
+  radarArrow(g, px / 2, px / 2, car.th || 0, dpr);
+}
+/* the full map: the same radar drawing, the whole site fitted to the screen */
+function drawMapRadar(g, w, h, dpr, car, info) {
+  const scale = Math.min(w / 700, h / 580), cx = w / 2, cy = h / 2 - 74 * scale;
+  const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  g.fillStyle = '#0a1220'; g.fillRect(0, 0, w, h);
+  g.drawImage(radarLayer(), X(MW.x0), Y(MW.z0), (MW.x1 - MW.x0) * scale, (MW.z1 - MW.z0) * scale);
+  const target = info && info.target != null ? info.target : -1;
+  if (target >= 0 && S.STOPS[target]) {
+    const a = anchor(S.STOPS[target]);
+    g.strokeStyle = '#f5c518'; g.lineWidth = 2 * dpr;
+    g.beginPath(); g.arc(X(a.x), Y(a.z), 13 * dpr, 0, 7); g.stroke();
+    g.fillStyle = '#f5c518'; g.beginPath(); g.arc(X(a.x), Y(a.z), 3.5 * dpr, 0, 7); g.fill();
+  }
+  radarLabels(g, X, Y, 0, target, dpr, true);
+  g.font = '700 ' + (13 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#fff';
+  g.fillText('N \u2191', 18 * dpr, 14 * dpr);
+  if (car) radarArrow(g, X(car.x), Y(car.z), car.th || 0, dpr);
+  return { cx, cy, scale };
 }
 
 export function createUI() {
@@ -205,17 +300,22 @@ export function createUI() {
   /* ---------- plan on demand ---------- */
   const mc = $('mapc'), mg = mc.getContext('2d'); let mapOn = false, mapCar = null;
   let mapT = null, mapD = 1;
-  api.map = (on, car, info) => { mapOn = on; mapCar = car; $('map').hidden = !on; document.body.classList.toggle('mapped', on); if (on) { mapD = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * mapD; mc.height = innerHeight * mapD; mapT = drawPlan(mg, mc.width, mc.height, 1, Object.assign({ dpr: mapD, car }, info || {})); } };
+  api.map = (on, car, info) => { mapOn = on; mapCar = car; $('map').hidden = !on; document.body.classList.toggle('mapped', on); if (on) { mapD = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * mapD; mc.height = innerHeight * mapD; mapT = drawMapRadar(mg, mc.width, mc.height, mapD, car, info || {}); } };
   /* which stop a tap on the plan lands on, or -1 */
   api.mapPick = (e) => { if (!mapT) return -1; const x = (e.clientX * mapD - mapT.cx) / mapT.scale, z = (e.clientY * mapD - mapT.cy) / mapT.scale; let k = -1, best = 40;
     S.STOPS.forEach((s, i) => { const a = anchor(s), d = Math.hypot(a.x - x, a.z - z); if (d < best) { best = d; k = i; } }); return k; };
-  /* the minimap in the corner, redrawn about twelve times a second */
-  const mini = $('mini'), mng = mini.getContext('2d'); let miniAt = 0, miniPx = 0;
-  api.mini = (car, target, visited, now) => {
+  /* a tap on the full map as world metres (Shift-click teleports there) */
+  api.mapPoint = (e) => mapT ? { x: (e.clientX * mapD - mapT.cx) / mapT.scale, z: (e.clientY * mapD - mapT.cy) / mapT.scale } : null;
+  /* the minimap in the corner, redrawn about twelve times a second; its span eases between
+     the close view on foot and the wide one flying (js/shell-logic.js zoomSpan) */
+  const mini = $('mini'), mng = mini.getContext('2d'); let miniAt = 0, miniPx = 0, miniSpan = 210;
+  api.mini = (car, target, visited, now, opts) => {
     if (now - miniAt < 80) return; miniAt = now;
     const d = Math.min(2, devicePixelRatio || 1), px = Math.round(mini.clientWidth * d); if (!px) return;
     if (px !== miniPx) { mini.width = mini.height = miniPx = px; }
-    drawMini(mng, px, d, car, target, visited, now / 1000);
+    const want = (opts && opts.span) || 210;
+    miniSpan += (want - miniSpan) * 0.12;
+    drawMini(mng, px, d, car, target, visited, now / 1000, miniSpan);
   };
   /* the small prompt for stepping out of the car and getting back in */
   let lastF = null;
@@ -248,7 +348,7 @@ export function createUI() {
     const keys = {};
     const walk = api.walk = { mx: 0, my: 0, run: false };
     const apply = api.applyKeys = () => { walk.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); walk.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); walk.run = !!(keys.ShiftLeft || keys.ShiftRight); input.steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0); input.gas = keys.KeyW || keys.ArrowUp ? 1 : 0; input.brake = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0; };
-    addEventListener('keydown', (e) => { if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); if (walk.mx || walk.my) { walk.lx = walk.mx; walk.ly = walk.my; walk.lat = 1; } e.preventDefault(); } });
+    addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName || '') && e.code !== 'Escape') return; if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); if (walk.mx || walk.my) { walk.lx = walk.mx; walk.ly = walk.my; walk.lat = 1; } e.preventDefault(); } });
     addEventListener('keyup', (e) => { keys[e.code] = 0; apply(); });
     addEventListener('blur', () => { for (const k in keys) keys[k] = 0; apply(); });
     /* dragging on the view turns the camera when on foot */

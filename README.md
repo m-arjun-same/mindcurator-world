@@ -96,6 +96,8 @@ on the same skeleton (`js/client/actions.js`).
 
 ## Slop New York techniques
 
-The road wear and paint, traffic signals and IDM traffic, switchable cars, bicycle, motorcycle and
-helicopter were adapted from studying Slop New York by mrdoob (https://github.com/mrdoob/slop-newyork,
-MIT licence), rebuilt in our own WebGL code for this world. No Slop New York assets are shipped.
+The road surface and paint values, traffic signals, switchable cars, bicycle, motorcycle,
+helicopter, and the HUD shell (Walk/Drive/Cycle/Fly mode bar, time-of-day toolbar with teleport,
+map, sound and clean view, and the street-sign radar minimap/full map) were adapted from studying
+Slop New York by mrdoob (https://github.com/mrdoob/slop-newyork, MIT licence), rebuilt in our own
+WebGL/DOM code for this world. No Slop New York assets are shipped.
