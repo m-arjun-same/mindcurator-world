@@ -99,7 +99,7 @@ async function boot() {
          v170). His own steps now make up the time that passed, half a second of it at most, a twentieth at a time; qa: client-real-foot-test-v171.mjs */
       if (foot.who.client) for (let more = el - dt, i = 0; more > 0.004 && i < 9 && foot.active; i++) { const d = Math.min(0.05, more); more -= d; foot.update(d, true); } }
     if (rides.active) { const gi = drive.input.gas, bi = drive.input.brake, si = drive.input.steer;
-      rides.update(dt, { input: drive.input, foot, night: day.night });
+      rides.update(dt, { input: drive.input, foot, night: day.night, shift: ui.walk.run });
       drive.input.gas = 0; drive.input.brake = 0; drive.input.steer = 0; drive.update(dt, driving);
       drive.input.gas = gi; drive.input.brake = bi; drive.input.steer = si;
     } else drive.update(dt, driving);
@@ -120,7 +120,7 @@ async function boot() {
   ui.bindInput(drive.input, {
     map: () => { if (W.state === 'start' || W.state === 'loading') return; ui.map(!ui.mapOpen(), { x: drive.st.x, z: drive.st.z, th: drive.st.th }, { visited: drive.visited, target: drive.stops.indexOf(drive.target) }); },
     page: () => ui.page(true), mapTap: (e) => { const k = ui.mapPick(e); if (k >= 0 && !drive.docked) drive.setTarget(k); ui.map(false); }, esc: () => { if (ui.mapOpen()) ui.map(false); else if (drive.docked) leave(); },
-    open: () => { if (!foot.active) drive.forceDock(); else life.alt('E'); }, alt: (k) => { if (foot.active) life.alt(k); },
+    open: () => { if (rides.active) return; if (!foot.active) drive.forceDock(); else life.alt('E'); }, alt: (k) => { if (!rides.active && foot.active) life.alt(k); },
     act: () => { if (W.state !== 'driving' && W.state !== 'parked') return; if (rides.tryAct(foot)) return; if (life.act()) return; vehicles.trySwap(foot, drive); if (foot.act() && !foot.active) ui.applyKeys(); }, look: (dx, dy) => foot.turn(dx, dy)
   });
 
