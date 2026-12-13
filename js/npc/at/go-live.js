@@ -1,7 +1,7 @@
 /* Mind Curator World — the people of Go-Live (js/in/go-live.js, same local metres). The manager stands in the launch hall
    between the door and the long stone desk; her tour: the step on the stele behind the desk, the invoice, the domain,
    and the lift in the core that goes up to the terraces. Someone works behind the desk. */
-import { hostScene } from './_host.js';
+import { hostScene } from './_host.js?v=183';
 
 const FY = 0.34;
 export default (ctx) => hostScene(ctx, { id: 'go-live', far: 12, ask: 4.5, fy: FY, room: [-26, 26, -26, 26],
