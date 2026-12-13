@@ -39,7 +39,7 @@ export function createDrive(env, car, city, looks) {
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
   let leaving = false, target = 0, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
   /* parked: the engine is off and the car is held exactly where it is. locked: nobody is at the wheel, so nothing can start it. */
-  let parked = false, locked = false;
+  let parked = false, locked = false, gasS = 0, brkS = 0;   /* smoothed pedals: the car answers like a car, not a switch */
   /* someone other than him is at the wheel (company.js): auto = { steer, gas, brake } is then what drives the car, and what he presses is not */
   let auto = null;
 
@@ -80,11 +80,14 @@ export function createDrive(env, car, city, looks) {
       if (!locked && driving && (input.gas > 0 || input.brake > 0)) { parked = false; st.lights = true; }
       else { st.v = 0; st.brake = false; st.steer = damp(st.steer, 0, 7, dt); st.pitch = damp(st.pitch, 0, 6, dt); st.roll = damp(st.roll, 0, 6, dt); for (let i = 0; i < stops.length; i++) city.bays[i].set(at === i ? 1 : 0, at === i, clock); return; }
     }
-    const live = driving && !docked(), gas = live ? input.gas : 0, brk = live ? input.brake : 0, sIn = live ? input.steer : 0;
-    /* longitudinal: throttle forward, brake, then reverse once stopped */
+    const live = driving && !docked();
+    gasS = damp(gasS, live ? input.gas : 0, 9, dt); brkS = damp(brkS, live ? input.brake : 0, 14, dt);
+    const gas = gasS, brk = brkS, sIn = live ? input.steer : 0;
+    /* longitudinal: power-limited throttle (strong off the line, easing towards the top), firm brakes,
+       then reverse once stopped. After Slop New York's cab: 36 m/s top, grip-limited cornering below. */
     let acc = 0; st.brake = false;
-    if (gas > 0) acc += (st.v >= -0.2 ? 7.2 * (1 - Math.min(1, st.v / 31)) : 13) * gas;
-    if (brk > 0) { if (st.v > 0.4) { acc -= 14 * brk; st.brake = true; } else acc -= 4.2 * brk * (1 - Math.min(1, -st.v / 8)); }
+    if (gas > 0.01) acc += (st.v >= -0.2 ? Math.min(7.6, 190 / (Math.abs(st.v) + 14)) * (1 - Math.min(1, Math.max(st.v, 0) / 36)) : 13) * gas;
+    if (brk > 0.01) { if (st.v > 0.4) { acc -= 15 * brk; st.brake = brk > 0.25; } else acc -= 4.2 * brk * (1 - Math.min(1, -st.v / 8)); }
     acc -= st.v * 0.045 + Math.sign(st.v) * (Math.abs(st.v) > 0.05 ? 0.35 : 0);
     if (!live) { acc = -st.v * 4; st.brake = Math.abs(st.v) > 0.3; }
     /* each bay: how near, whether the car is inside it, and a gentle hand on the brake when rolling in with the foot off */
@@ -97,9 +100,10 @@ export function createDrive(env, car, city, looks) {
       if (live && bd < 7 && gas < 0.1 && st.v > 0.2) { const ahead = -(fx * bx + fz * bz), side = Math.abs(fx * bz - fz * bx); if (ahead > 0.25 && side < 1.6) { acc = -(st.v * st.v) / (2 * ahead) - 0.15; st.brake = true; } }
     }
     const v0 = st.v; st.v += acc * dt; if (v0 * st.v < 0 && gas === 0 && brk === 0) st.v = 0; if (Math.abs(st.v) < 0.03 && gas === 0 && brk === 0) st.v = 0;
-    /* steering: quick at parking speed, calm at speed */
-    const lim = 0.56 / (1 + Math.abs(st.v) * 0.085); st.steer = damp(st.steer, sIn * lim, 7, dt);
-    const yaw = st.v / 2.86 * Math.tan(st.steer);
+    /* steering: quick at parking speed, calm at speed, and the tyres' grip caps how fast the nose can swing */
+    const lim = 0.58 / (1 + Math.abs(st.v) * 0.075); st.steer = damp(st.steer, sIn * lim, sIn ? 8 : 10, dt);
+    let yaw = st.v / 2.86 * Math.tan(st.steer);
+    const grip = 9.5 / Math.max(Math.abs(st.v), 1); if (Math.abs(yaw) > grip) yaw = Math.sign(yaw) * grip;
     st.th += yaw * dt; st.x += Math.sin(st.th) * st.v * dt; st.z += Math.cos(st.th) * st.v * dt;
     /* kerbs: keep the car on the carriageway */
     const M = 1.05, d = roadSD(st.x, st.z);
@@ -163,9 +167,12 @@ export function createDrive(env, car, city, looks) {
       if (p) _l.y -= dd * 0.42; else { _l.x += rx * dd * 0.3; _l.z += rz * dd * 0.3; _l.y -= dd * 0.05; }
       fov = p ? 78 : 60; k = 1.7;
     } else {
-      const sp = Math.abs(st.v), back = 6.6 + sp * 0.05, f = Math.sin(st.th), g = Math.cos(st.th);
-      _p.set(st.x - f * back, 2.25 + sp * 0.012, st.z - g * back);
-      _l.set(st.x + f * 4, 1.25 + (p ? 1.2 : 0.6), st.z + g * 4); fov = (p ? 64 : 52) + Math.min(8, sp * 0.3); k = 4.2;
+      const sp = Math.abs(st.v), back = 6.6 + sp * 0.07, f = Math.sin(st.th), g = Math.cos(st.th);
+      /* the camera leans into the turn and looks where the car is heading, not only where it points */
+      const lat = st.steer * sp * 0.16;
+      _p.set(st.x - f * back - g * lat, 2.25 + sp * 0.014, st.z - g * back + f * lat);
+      _l.set(st.x + f * (4 + sp * 0.22) + g * lat * 1.6, 1.25 + (p ? 1.2 : 0.6), st.z + g * (4 + sp * 0.22) - f * lat * 1.6);
+      fov = (p ? 64 : 52) + Math.min(9, sp * 0.32); k = 4.2;
     }
     if (cam.t < 0.02 && cam.mode === 'orbit') { cam.pos.copy(_p); cam.look.copy(_l); }
     cam.pos.x = damp(cam.pos.x, _p.x, k, dt); cam.pos.y = damp(cam.pos.y, _p.y, k, dt); cam.pos.z = damp(cam.pos.z, _p.z, k, dt);
