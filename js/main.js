@@ -78,7 +78,7 @@ async function boot() {
       flash('Camera: ' + CAMS[camMode][0]); }
     if (e.code === 'KeyT') { hourMode = (hourMode + 1) % HOURS.length;
       day.set(HOURS[hourMode][1]); flash(HOURS[hourMode][0] + ' \u00b7 ' + day.time); }
-  });   /* signals and the cars that obey them (js/traffic.js) */
+  });   /* signals and parked cars; no ambient traffic drives around (js/traffic.js) */
   const life = createLife(env, { foot, drive, car, places, solids, q, day });   /* the people in the places, and what the player carries */
   tags.probe = (x, y, z) => places.solid(x, y, z); env.pre.push((c) => tags.tick(c, W.state !== 'intro'));   /* the names over people's heads, where the camera stands as the picture is drawn */
   env.pre.push((c) => lod.tick(c)); W.lod = lod;   /* far landmarks stand as their lighter cut */
@@ -119,7 +119,7 @@ async function boot() {
       drive.input.gas = 0; drive.input.brake = 0; drive.input.steer = 0; drive.update(dt, driving);
       drive.input.gas = gi; drive.input.brake = bi; drive.input.steer = si;
     } else drive.update(dt, driving);
-    traffic.update(dt, { night: day.night, car: drive.st, foot: foot.active ? foot.st : null }); vehicles.update(dt, day.night); studio.wake(drive.at === 0, dt);
+    traffic.update(dt, { night: day.night }); vehicles.update(dt, day.night); studio.wake(drive.at === 0, dt);
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st, foot.inside);
     mic.tick(driving && foot.active); chat.tick(driving && foot.active);
     env.hold.indoor = foot.active && foot.inside; env.hold.night = foot.active && day.sunY < -0.05; env.hold.stir = (env.hold.indoor || env.hold.night) && stirring(now, dt);   /* (the moon is the light from -0.035 down, js/daynight.js) */

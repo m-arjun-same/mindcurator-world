@@ -1,12 +1,13 @@
-/* Mind Curator World — traffic: signal heads at the three roundabout entries and the cars that obey them.
-   Adapted from Slop New York's street signals, IDM traffic and pooled local simulation (MIT, mrdoob),
-   rebuilt for our left-hand roundabout in WebGL. Paint, glass, tyre tread and plates are procedural
-   canvas textures; nothing is downloaded. */
+/* Mind Curator World — traffic: signal heads at the three roundabout entries and parked cars.
+   Adapted from Slop New York's street signals and procedural car materials (MIT, mrdoob), rebuilt
+   for our left-hand roundabout in WebGL. No ambient cars drive around (Jai, 2026-12-13); the only
+   moving cars are the CEO car and taxi. Paint, glass, tyre tread and plates are procedural canvas
+   textures; nothing is downloaded. */
 import * as THREE from 'three';
 import { merge as mergeGeometries } from './env.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { solids } from './solids.js';
-import { ARMS, signalState, idm, buildLoop, samplePath, distToStop } from './traffic-logic.js';
+import { ARMS, signalState } from './traffic-logic.js';
 
 const ARM_TH = { S: 0, E: Math.PI / 2, W: -Math.PI / 2 };   // local +z = outbound, local x = -across
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -57,7 +58,7 @@ function textures(env) {
   return { tread, hub, flake, plate, glow, shadow };
 }
 
-/* ---------- one ambient car: extruded profile body, glass cabin, detailed wheels and lenses ---------- */
+/* ---------- one parked car: extruded profile body, glass cabin, detailed wheels and lenses ---------- */
 const PAINTS = [0xd8d9db, 0x8f979f, 0x22262c, 0x7a1f1f, 0x1f3f6e, 0x2e5d4b, 0xb8b0a2, 0x4a4f57, 0x93392a, 0x274156, 0xc7c9cc, 0x5c4632];
 const PLATES = ['TS 09 MC 1742', 'TS 07 AB 2210', 'AP 31 CD 9081', 'TS 09 EF 5517', 'KA 05 GH 3345', 'TS 08 JK 7782'];
 function profileGeo(pts, width, bevel) {
@@ -69,7 +70,7 @@ function profileGeo(pts, width, bevel) {
   g.scale(1, 1, -1); g.computeVertexNormals();
   return g;
 }
-function buildAmbientCar(env, T, kind, color, plateText) {
+function buildParkedCar(env, T, kind, color, plateText) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.25, roughness: 0.34, roughnessMap: T.flake, clearcoat: 0.9, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a1218, metalness: 0.3, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.4 });
@@ -217,71 +218,31 @@ function buildSignals(env, T, root) {
   } };
 }
 
-/* ---------- the system ---------- */
+/* ---------- the system: cycling signals + static parked cars ---------- */
 export function createTraffic(env, q) {
   const T = textures(env), root = new THREE.Group(); env.scene.add(root);
   const signals = buildSignals(env, T, root);
   const tier = q ? q.tier : 1;
   const kinds = ['sedan', 'hatch', 'suv', 'sedan', 'van', 'sedan', 'hatch', 'suv'];
-  const loops = [['S', 'E'], ['E', 'W'], ['W', 'S'], ['S', 'W'], ['W', 'E'], ['E', 'S']].map(([a, b]) => buildLoop(a, b));
-  const nMove = tier === 2 ? 14 : tier === 1 ? 10 : 6;
-  const cars = [];
-  const perLoop = loops.map((_, li) => Math.floor(nMove / loops.length) + (li < nMove % loops.length ? 1 : 0));
-  for (let i = 0; i < nMove; i++) {
-    const path = loops[i % loops.length], slot = Math.floor(i / loops.length);
-    const car = buildAmbientCar(env, T, kinds[i % kinds.length], PAINTS[i % PAINTS.length], PLATES[i % PLATES.length]);
-    root.add(car.group);
-    cars.push({ car, path, s: path.total * (slot + 0.5) / perLoop[i % loops.length] + (i % loops.length) * 53, v: 6, x: 0, z: 0, th: 0, brake: false });
-  }
-  /* parked cars along the entry-side kerb, clear of crossings and bays */
+  /* parked cars along the entry-side kerb, clear of crossings and bays; they never move */
   const parkedAt = [['S', 74], ['E', 96], ['W', 118], ['S', 168], ['E', 196], ['W', 222], ['S', 262], ['E', 288]];
   const nPark = tier === 2 ? 8 : tier === 1 ? 6 : 4;
-  parkedAt.slice(0, nPark).forEach(([arm, a], i) => {
-    const car = buildAmbientCar(env, T, kinds[(i + 3) % kinds.length], PAINTS[(i + 5) % PAINTS.length], PLATES[(i + 2) % PLATES.length]);
+  const parked = parkedAt.slice(0, nPark).map(([arm, a], i) => {
+    const car = buildParkedCar(env, T, kinds[(i + 3) % kinds.length], PAINTS[(i + 5) % PAINTS.length], PLATES[(i + 2) % PLATES.length]);
     const f = { S: (a, c) => [-c, a], E: (a, c) => [a, c], W: (a, c) => [-a, -c] }[arm];
     const p = f(a, 5.35), th = ARM_TH[arm] + Math.PI;   // facing the entry direction
     car.group.position.set(p[0], 0, p[1]); car.group.rotation.y = th;
-    car.pose(0, i % 3 === 0 ? 0.32 : 0, false, 0, 0.016);
     root.add(car.group); solids.box(p[0], p[1], 0.98, 2.4, th);
+    return { car, x: p[0], z: p[1], steer: i % 3 === 0 ? 0.32 : 0 };
   });
   let clock = 4;   // start part-way into the cycle so the first green is not always south
   function update(dt, o) {
     clock += dt;
     const night = o && o.night || 0;
     signals.set(clock, night);
-    /* place first, so leader checks use current positions */
-    for (const c of cars) { const p = samplePath(c.path, c.s); c.x = p.x; c.z = p.z; c.tx = p.tx; c.tz = p.tz; c.lim = p.lim; }
-    for (const c of cars) {
-      let gap = null, dv = 0;
-      const consider = (x, z, vx, vz, len) => {
-        const rx = x - c.x, rz = z - c.z, ahead = rx * c.tx + rz * c.tz, lat = Math.abs(rx * c.tz - rz * c.tx);
-        if (ahead > 0 && ahead < 26 && lat < 1.3) { const g2 = ahead - len; if (gap == null || g2 < gap) { gap = g2; dv = c.v - (vx * c.tx + vz * c.tz); } }
-      };
-      for (const o2 of cars) if (o2 !== c) consider(o2.x, o2.z, o2.tx * o2.v, o2.tz * o2.v, 4.7);
-      if (o && o.car) consider(o.car.x, o.car.z, Math.sin(o.car.th) * (o.car.v || 0), Math.cos(o.car.th) * (o.car.v || 0), 4.8);
-      if (o && o.foot) consider(o.foot.x, o.foot.z, 0, 0, 2.6);
-      const aheadLim = samplePath(c.path, c.s + Math.max(6, c.v * 1.4)).lim;
-      let v0 = Math.min(c.lim, aheadLim + 1.5);
-      const stop = distToStop(c.path, c.s);
-      if (stop) {
-        const st = signalState(clock, stop.arm);
-        const mustStop = st.phase === 'red' || (st.phase === 'amber' && stop.d > c.v * c.v / 7 + 2.5);
-        if (mustStop && stop.d > -2) { const g2 = Math.max(stop.d - 2.4, 0.2); if (gap == null || g2 < gap) { gap = g2; dv = c.v; } }
-      }
-      const acc = idm(c.v, v0, gap, dv);
-      c.brake = acc < -0.7;
-      c.v = Math.max(0, c.v + acc * dt);
-      if (gap != null && gap < 1.2 && dv > 0) c.v = Math.min(c.v, Math.max(0, c.v - dv));
-      c.s += c.v * dt;
-      const p = samplePath(c.path, c.s), p2 = samplePath(c.path, c.s + 3.2);
-      const th = Math.atan2(p.tx, p.tz), th2 = Math.atan2(p2.tx, p2.tz);
-      let dth = th2 - th; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
-      c.th = th; c.x = p.x; c.z = p.z;
-      c.car.group.position.set(p.x, 0, p.z); c.car.group.rotation.y = th;
-      c.car.pose(c.v, THREE.MathUtils.clamp(dth * 1.15, -0.55, 0.55), c.brake, night, dt);
-    }
+    for (const p of parked) p.car.pose(0, p.steer, false, night, dt);   // static; only the lights follow the night
   }
   update(0.016, { night: 0 });
-  return { group: root, update, cars, get clock() { return clock; },
-    state: () => cars.map((c) => ({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), v: +c.v.toFixed(1) })) };
+  return { group: root, update, parked, get clock() { return clock; },
+    state: () => parked.map((p) => ({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), v: 0 })) };
 }
