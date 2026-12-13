@@ -1,8 +1,8 @@
 /* Mind Curator World — the player's cars. The CEO car and the yellow taxi share one driving system:
    whichever he gets into becomes the active car (a delegating proxy is what drive/foot/NPC code sees),
    the other stays parked where he left it. After Slop New York's switchable entities, kept in place. */
-import { buildCar } from './car.js?v=186';
-import { solids } from './solids.js?v=186';
+import { buildCar } from './car.js?v=187';
+import { solids } from './solids.js?v=187';
 
 export const TAXI_HOME = { x: 5.3, z: 66, th: Math.PI };   // at the kerb on the south street, near where he starts
 
@@ -74,6 +74,16 @@ export function createVehicles(env) {
     parkInactive();
     return true;
   }
-  return { proxy, ceo, taxi, trySwap, hint, update, snap, restore, get active() { return active; },
+  /* make a named car the active one (the mode bar's Drive picks the nearer of the two);
+     the car he leaves stays parked where it stands */
+  function activate(k, drive) {
+    if (!cars[k] || k === active) return false;
+    const curV = cars[active]; curV.x = drive.st.x; curV.z = drive.st.z; curV.th = drive.st.th;
+    cur().door(0); cur().door2(0); cur().see(false, 'me'); cur().see(false, 'npc');
+    active = k; parkInactive();
+    const v = cars[k]; drive.teleport(v.x, v.z, v.th); drive.park(true);
+    return true;
+  }
+  return { proxy, ceo, taxi, trySwap, hint, update, snap, restore, activate, get active() { return active; },
     pos: (k) => ({ x: cars[k].x, z: cars[k].z, th: cars[k].th }) };
 }

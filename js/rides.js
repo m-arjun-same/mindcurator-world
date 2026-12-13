@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=186';
-import { places } from './places.js?v=186';
-import { roadSD } from './city.js?v=186';
-import { stepSpeed } from './rides-logic.js?v=186';
+import { solids } from './solids.js?v=187';
+import { places } from './places.js?v=187';
+import { roadSD } from './city.js?v=187';
+import { stepSpeed } from './rides-logic.js?v=187';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -18,7 +18,8 @@ function tube(a, b, r, mat) {
   m.castShadow = true; return m;
 }
 let AC = null;
-function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+function audio() { if (window.MCW && MCW.muted) { if (AC && AC.state === 'running') AC.suspend(); return null; }
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
   if (AC.state === 'suspended') AC.resume(); return AC; }
 function bell() { const ac = audio(); if (!ac) return;
   for (const t0 of [0, 0.16]) for (const [f, g] of [[2093, 0.12], [2637, 0.07], [3520, 0.04]]) {
@@ -367,6 +368,11 @@ export function createRides(env) {
     }
     if (!foot.active || foot.mode !== 'walk') return false;
     const k = near(foot); if (!k) return false;
+    return mount(k, foot);
+  }
+  /* get on a named ride wherever it stands (the mode bar brings him to it first, js/shell.js) */
+  function mount(k, foot) {
+    if (active || !foot.active || foot.mode !== 'walk' || !rides[k]) return false;
     active = k; const r = rides[k], sp = SPEC[k]; r.v = 0; audio();
     if (k === 'moto') motoSolid.off = true;
     pin = foot.pin = { x: r.x, z: r.z, th: r.th, y: r.y + sp.seatY, speed: 0, seated: true, legs: 1, sink: 0.5, cam: sp.cam, fly: k === 'heli' };
@@ -465,7 +471,20 @@ export function createRides(env) {
     let dy = r.th + Math.PI - foot.look.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     foot.look.yaw += dy * Math.min(1, dt * 2.4);
   }
-  return { group: root, hint, tryAct, update,
+  /* put a ride somewhere (brought beside him, or carried with a teleport); never while he is on it */
+  function place(k, x, z, th, y) {
+    const r = rides[k]; if (!r || active === k) return false;
+    r.x = x; r.z = z; r.th = th; r.v = 0;
+    r.y = y != null ? y : k === 'heli' ? surfaceY(x, z, r.y) : groundY(x, z);
+    if (k === 'heli') { r.vx = 0; r.vz = 0; r.vy = 0; r.air = false; }
+    r.model.group.position.set(r.x, r.y, r.z); r.model.group.rotation.y = r.th;
+    if (k === 'moto') solids.setBox(motoSolid, r.x, r.z, r.th);
+    return true;
+  }
+  return { group: root, hint, tryAct, update, mount, place,
+    dismount: (foot) => active ? tryAct(foot) : false,
+    pos: (k) => { const r = rides[k]; return { x: r.x, z: r.z, y: r.y, th: r.th, v: r.v, air: !!r.air }; },
+    get pad() { return { x: PAD.x, z: PAD.z, y: PAD.y }; },
     get st() { return active ? rides[active] : rides.bike; },
     get active() { return !!active; }, get kind() { return active; },
     get label() { return active ? SPEC[active].label : ''; },

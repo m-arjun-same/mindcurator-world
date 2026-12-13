@@ -148,3 +148,33 @@ a{color:inherit}
   #map p{left:18px;bottom:20px}
   .pg{padding:18px 18px 70px}
 }
+
+/* ---------- the shell: mode bar + hints (adapted from Slop New York's HUD, MIT) ---------- */
+.shell{display:none}
+body.started .shell{display:flex}
+#modebar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;gap:4px;padding:5px;border-radius:16px;background:rgba(13,15,19,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#modebar button{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 12px;border-radius:11px;color:rgba(240,238,232,.82);font-size:14px;font-weight:550;letter-spacing:.01em;transition:background .18s,color .18s}
+#modebar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#modebar button kbd{font-family:var(--mono);font-size:10.5px;line-height:1;padding:3.5px 5.5px;border-radius:5px;background:rgba(255,255,255,.13);color:rgba(240,238,232,.75)}
+#modebar button:hover{background:rgba(255,255,255,.09);color:#fff}
+#modebar button.on{background:#f5c518;color:#17130a}
+#modebar button.on kbd{background:rgba(0,0,0,.16);color:#17130a}
+#modebar button.dim{opacity:.38}
+#modehints{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:13;gap:18px;white-space:nowrap;font-size:12.5px;color:rgba(240,238,232,.78);text-shadow:0 1px 10px rgba(0,0,0,.75);pointer-events:none}
+#modehints kbd{font-family:var(--mono);font-size:11px;padding:2.5px 6px;margin-right:6px;border-radius:5px;background:rgba(13,15,19,.66);border:1px solid rgba(255,255,255,.2);color:#fff}
+/* the F prompt and the alt actions sit above the bar and its hints now */
+body.started .hd-act{bottom:122px}
+body.started .hd-alts{bottom:168px}
+.touch body.started .hd-act,body.touch.started .hd-act{bottom:238px}
+body.touch.started .hd-alts{bottom:284px}
+.docked #modehints{display:none!important}
+@media (max-width:760px){
+  /* phone: compact, above the touch controls, clear of the stick (left), gas/brake and Chat (right) */
+  #modebar{left:12px;transform:none;bottom:142px;padding:4px;border-radius:14px}
+  #modebar button{gap:5px;padding:8px 9px;font-size:12px;border-radius:10px}
+  #modebar button svg{width:19px;height:19px}
+  #modebar button kbd{display:none}
+  #modehints{display:none!important}
+  body.started .hd-act{bottom:196px}
+  body.started .hd-alts{bottom:242px}
+}

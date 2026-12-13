@@ -1,6 +1,6 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=186';
+import { SITE, roadSD } from './city.js?v=187';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -200,6 +200,8 @@ export function createDrive(env, car, city, looks) {
     park(lock) { parked = true; locked = !!lock; st.v = 0; st.lights = false; st.brake = false; }, get parked() { return parked; }, get locked() { return locked; },
     setTarget(i) { target = i; layRoute(); }, get auto() { return auto; }, set auto(v) { auto = v || null; }, routeTo,
     /* the line laid on the road to the stop being driven to, as points, and how far along it the car is (0..1) */
-    get line() { return pts; }, get prog() { return prog; }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); }
+    get line() { return pts; }, get prog() { return prog; }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); },
+    /* leave a dock without the drive-off turn (a teleport or mode switch takes him elsewhere) */
+    undock() { at = -1; leaving = false; dockT = -1.5; cam.mode = 'chase'; cam.t = 0; }
   };
 }
