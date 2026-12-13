@@ -200,11 +200,11 @@ export async function createFoot(env, drive, car) {
       const q = seat(), k = Math.max(0, Math.min(1, T / D)), s = seated === 'alight' ? k : 1 - k; carK = s; const sink = (who.afoot ? sinkIn() : Math.max(0, 0.59 * who.height / 1.78 - SEAT.h)) * s * s;
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
-    else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : 0) + (mode === 'walk' && jp.ph === 2 ? jp.y : 0), st.z); who.group.rotation.y = st.th; }
-    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35), legs: mode === 'seq' ? psit * 1.2 : 0 };
+    else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : pin ? pin.sink || 0 : 0) + (mode === 'walk' && jp.ph === 2 ? jp.y : 0), st.z); who.group.rotation.y = st.th; }
+    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35) || !!(pin && pin.seated), legs: mode === 'seq' ? psit * 1.2 : pin ? pin.legs || 0 : 0 };
     if (who.skate && who.afoot) { const off = mode !== 'walk' || !!pin || stair > 0.5; if (off) { bd = false; jp.ph = 0; jp.y = 0; }
       ws.skate = !off && bd; ws.now = off; ws.stick = off ? 0 : skM; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0;
-      ws.seat = carK != null ? (carK > 0.45 ? 'drive' : '') : ws.seated ? 'sit' : ''; ws.car = carK;
+      ws.seat = carK != null ? (carK > 0.45 ? 'drive' : '') : ws.seated ? 'sit' : ''; if (pin && pin.seated) ws.seat = 'sit'; ws.car = carK;
       ws.jump = jp.ph && jp.kind === 'foot' ? (jp.ph === 1 ? 0.33 * jp.t / who.motion.JUMPS.foot.pre : jp.ph === 2 ? 0.33 + 0.42 * Math.min(1, jp.t / jp.T) : 0.75 + 0.25 * Math.min(1, jp.t / who.motion.JUMPS.foot.post)) : null;
       ws.trick = skTrick; skTrick = ''; ws.air = jp.ph === 2; ws.jy = jp.ph === 2 ? jp.y : 0; ws.manual = !!input.manual; ws.more = moreNow; }
     else if (who.skate) { ws.skate = mode === 'walk' && !pin && skOn; ws.stick = mode === 'walk' && !pin ? skM : 0; ws.push = skM > 0.05; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0; }
@@ -228,8 +228,8 @@ export async function createFoot(env, drive, car) {
        person's feet came 6% of the picture above its bottom edge out of doors and below it under a roof; qa: client-camera-test-v168.mjs) */
     const cl = !!who.client && mode !== 'sat' && mode !== 'sit';
     const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : cl ? EYE - 0.25 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
-    { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(0.8, 1, 0.8 + 0.75 * sunLen * k); b.material.opacity = seated ? 0 : roofY ? 1 : 0.7; }
-    const far = look.dist + (cl ? 0.5 : 0), want = mode === 'lift' && look.cap ? Math.min(far, look.cap) : roofY ? Math.min(far, 2.7) : far, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
+    { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(0.8, 1, 0.8 + 0.75 * sunLen * k); b.material.opacity = seated || pin ? 0 : roofY ? 1 : 0.7; }
+    const far = pin && pin.cam ? pin.cam : look.dist + (cl ? 0.5 : 0), want = pin && pin.fly ? far : mode === 'lift' && look.cap ? Math.min(far, look.cap) : roofY ? Math.min(far, 2.7) : far, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
     let d = want;
     for (let i = 1; i <= 12; i++) { const k = want * i / 12, x = hx + sx * k, y = hy + sy * k + 0.2, z = hz + sz * k; if (solids.blocked(x, z, 0.2) || places.solid(x, y, z) || places.solid(x, y - 0.25, z) || places.solid(x, y + 0.2, z)) { d = Math.max(0.45, want * (i - 1.5) / 12); break; } }
     /* squeezed against a wall: look through his eyes rather than at the back of his head */

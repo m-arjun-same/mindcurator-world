@@ -160,7 +160,7 @@ export function createUI() {
   api.readout = (name, dist, kmh, near, docked, how) => {
     if (dist === 'foot') { const key = 'foot:' + name + ':' + (how || ''); if (key !== lastN) { $('nxn').textContent = name || how || 'On foot'; $('nxk').textContent = name ? 'At' : ''; lastN = key; } if (lastD !== '') { $('nxd').textContent = ''; lastD = ''; } if (lastS !== '0') { $('spd').textContent = '0'; lastS = '0'; }   /* the car's last speed is not left standing while he walks */ $('hud').classList.remove('near'); return; }
     if (name !== lastN) { $('nxn').textContent = name || 'Free drive'; $('nxk').textContent = name ? 'Next' : 'All stops seen'; lastN = name; }
-    const d = !name ? '' : docked ? 'Docked' : dist < 8 ? 'Stop in the bay' : (dist >= 100 ? Math.round(dist / 10) * 10 : Math.round(dist)) + ' m';
+    const d = how ? how : !name ? '' : docked ? 'Docked' : dist < 8 ? 'Stop in the bay' : (dist >= 100 ? Math.round(dist / 10) * 10 : Math.round(dist)) + ' m';
     if (d !== lastD) { $('nxd').textContent = d; lastD = d; }
     const s = String(Math.round(kmh)); if (s !== lastS) { $('spd').textContent = s; lastS = s; }
     $('hud').classList.toggle('near', near > 0.45 && !docked);
