@@ -3,9 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=184';
-import { places } from './places.js?v=184';
-import { roadSD } from './city.js?v=184';
+import { solids } from './solids.js?v=185';
+import { places } from './places.js?v=185';
+import { roadSD } from './city.js?v=185';
+import { stepSpeed } from './rides-logic.js?v=185';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -329,11 +330,11 @@ export function createRides(env) {
   wash.rotation.x = -Math.PI / 2; root.add(wash);
 
   const SPEC = {
-    bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off \u00b7 B for the bell', top: 9.2, rev: 1.6,
-      power: (v) => 2.3 * (1 - Math.max(v, 0) / 9.2), brake: 5.2, drag: 0.055, wheelbase: 1.04,
+    bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off \u00b7 B for the bell',
+      drive: { speed: 9.2, reverseSpeed: 1.6, acceleration: 2.6, powerSpeed: 6, rolling: 0.1, drag: 0.004, coast: 0.45, brake: 6 }, wheelbase: 1.04,
       steerLim: (v) => 0.62 / (1 + Math.abs(v) * 0.16), leanK: 0.045, leanMax: 0.42, seatY: 0.98, seatBack: 0.3, cam: 5.4, radius: 0.38 },
-    moto: { label: 'Motorcycle', hint: 'Ride the motorcycle', off: 'Get off \u00b7 B for the horn', top: 34, rev: 3,
-      power: (v) => Math.min(7.4, 165 / (Math.abs(v) + 13)) * (1 - Math.max(v, 0) / 38), brake: 9.5, drag: 0.02, wheelbase: 1.36,
+    moto: { label: 'Motorcycle', hint: 'Ride the motorcycle', off: 'Get off \u00b7 B for the horn',
+      drive: { speed: 34, reverseSpeed: 3, acceleration: 6.5, powerSpeed: 16, rolling: 0.18, drag: 0.0012, coast: 0.6, brake: 9 }, wheelbase: 1.36,
       steerLim: (v) => 0.55 / (1 + Math.abs(v) * 0.055), leanK: 0.028, leanMax: 0.62, seatY: 0.94, seatBack: 0.42, cam: 6.4, radius: 0.42 },
     heli: { label: 'Helicopter', hint: 'Fly the helicopter', off: 'Get out \u00b7 Shift up, C down', seatY: 1.32, seatBack: -0.35, cam: 13 }
   };
@@ -444,10 +445,7 @@ export function createRides(env) {
     if (!active) return;
     if (active === 'heli') { updateHeli(dt, o, night); return; }
     const r = rides[active], sp = SPEC[active], inp = o.input;
-    let acc = (inp.gas > 0 ? sp.power(r.v) * inp.gas : 0) - r.v * sp.drag - Math.sign(r.v) * 0.1;
-    if (inp.brake > 0) acc -= (r.v > 0.3 ? sp.brake : 2.2) * inp.brake;
-    r.v = clamp(r.v + acc * dt, -sp.rev, sp.top);
-    if (Math.abs(r.v) < 0.04 && !inp.gas) r.v = 0;
+    r.v = stepSpeed(sp.drive, r.v, inp.gas - inp.brake, dt);   /* Slop New York driveSpeed, ported (MIT) */
     r.steer = damp(r.steer, inp.steer * sp.steerLim(r.v), 7, dt);
     const yaw = r.v / sp.wheelbase * Math.tan(r.steer);
     r.th += yaw * dt;
