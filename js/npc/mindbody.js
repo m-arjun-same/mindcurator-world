@@ -15,9 +15,9 @@
          see(): more for the mind to know just now, gestures: { wave: 'Wave', point: 'Point' }, talkLoops: bool }
    All positions are in the metres of P's host. */
 import * as THREE from 'three';
-import { tags } from './tags.js?v=204';
-import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=204';
-import { lifts } from '../lift.js?v=204';
+import { tags } from './tags.js?v=205';
+import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=205';
+import { lifts } from '../lift.js?v=205';
 
 const V = THREE.Vector3, _a = new V(), _b = new V();
 const REMEMBER = new Map();   /* what was said with each of them earlier in this visit to the city */

@@ -4,11 +4,11 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=204';
-import { solids } from './solids.js?v=204';
-import { places } from './places.js?v=204';
-import { roadSD } from './city.js?v=204';
-import { createCharacter } from './character.js?v=204';
+import { lifts } from './lift.js?v=205';
+import { solids } from './solids.js?v=205';
+import { places } from './places.js?v=205';
+import { roadSD } from './city.js?v=205';
+import { createCharacter } from './character.js?v=205';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -201,7 +201,7 @@ export async function createFoot(env, drive, car) {
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
     else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : pin ? pin.sink || 0 : 0) + (mode === 'walk' && jp.ph === 2 ? jp.y : 0), st.z); who.group.rotation.y = st.th; }
-    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35) || !!(pin && pin.seated), legs: mode === 'seq' ? psit * 1.2 : pin ? pin.legs || 0 : 0 };
+    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35) || !!(pin && pin.seated), legs: mode === 'seq' ? psit * 1.2 : pin ? pin.legs || 0 : 0, kind: pin ? pin.kind || '' : '' };
     if (who.skate && who.afoot) { const off = mode !== 'walk' || !!pin || stair > 0.5; if (off) { bd = false; jp.ph = 0; jp.y = 0; }
       ws.skate = !off && bd; ws.now = off; ws.stick = off ? 0 : skM; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0;
       ws.seat = carK != null ? (carK > 0.45 ? 'drive' : '') : ws.seated ? 'sit' : ''; if (pin && pin.seated) ws.seat = 'sit'; ws.car = carK;

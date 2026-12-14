@@ -7,7 +7,7 @@
    open, he walks out. While he is in the lift it carries him, so there is nothing to fall through; the shaft itself cannot be
    walked into (blocked), whatever the doors are doing. */
 import * as THREE from 'three';
-import { fuse } from './env.js?v=204';
+import { fuse } from './env.js?v=205';
 
 const list = [], _v = new THREE.Vector3(), _w = new THREE.Vector3();
 let MAT = null, ui = null, riding = null;

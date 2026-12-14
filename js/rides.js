@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=204';
-import { places } from './places.js?v=204';
-import { roadSD } from './city.js?v=204';
-import { stepSpeed, heliLift } from './rides-logic.js?v=204';
+import { solids } from './solids.js?v=205';
+import { places } from './places.js?v=205';
+import { roadSD } from './city.js?v=205';
+import { stepSpeed, heliLift } from './rides-logic.js?v=205';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -372,7 +372,7 @@ export function createRides(env) {
     if (active || !foot.active || foot.mode !== 'walk' || !rides[k]) return false;
     active = k; const r = rides[k], sp = SPEC[k]; r.v = 0; audio();
     if (k === 'moto') motoSolid.off = true;
-    pin = foot.pin = { x: r.x, z: r.z, th: r.th, y: r.y + sp.seatY, speed: 0, seated: true, legs: 1, sink: 0.5, cam: sp.cam, fly: k === 'heli' };
+    pin = foot.pin = { x: r.x, z: r.z, th: r.th, y: r.y + sp.seatY, speed: 0, seated: true, legs: 1, sink: 0.5, cam: sp.cam, fly: k === 'heli', kind: k };
     foot.look.dist = sp.cam; foot.look.pitch = 0.2;
     return true;
   }
