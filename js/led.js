@@ -13,7 +13,7 @@ const list = [], _p = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new TH
 const stats = { videoFetches: 0, playing: 0, reelFrames: 0, imgFetches: 0 };
 let grid = null;
 const F = (w, px) => w + ' ' + Math.round(px) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
-const V = () => '?v=' + ((window.MC && MC.V) || 1);
+const V = () => '?v=209'; /* asset pin, see env.js */
 const work = () => (window.MC && MC.WORK) || [];
 const cover = (g, im, x, y, w, h, fx = 0.5, fy = 0, zoom = 1) => { if (!im || !im.width) { g.fillStyle = '#f4f1ea'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height) * zoom, sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) * fx, (im.height - sh) * fy, sw, sh, x, y, w, h); };
 

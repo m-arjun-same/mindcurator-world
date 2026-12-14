@@ -3,17 +3,17 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=209';
+import { tags } from '../tags.js?v=210';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=209';
-import { FULL } from '../life.js?v=209';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=209';
-import { LV } from '../../lm/build.js?v=209';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=209';
-import { embody } from '../mindbody.js?v=209';
-import { team } from '../../team.js?v=209';
-import { menu as cards } from '../menu.js?v=209';
-import { days } from '../days.js?v=209';
+import { CANCEL, palmOf } from '../people.js?v=210';
+import { FULL } from '../life.js?v=210';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=210';
+import { LV } from '../../lm/build.js?v=210';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=210';
+import { embody } from '../mindbody.js?v=210';
+import { team } from '../../team.js?v=210';
+import { menu as cards } from '../menu.js?v=210';
+import { days } from '../days.js?v=210';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };

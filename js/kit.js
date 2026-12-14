@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=209';
+import { merge } from './env.js?v=210';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +86,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
 export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
 export const workItems = () => (window.MC && MC.WORK) || [];
-export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=' + (window.MC && MC.V || 1), manager); };
+export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=209' /* asset pin, see env.js */, manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
 export const ACCENT = '#f26a1b';   /* Sample D orange: buttons, rules, live pill */
 /* Sample D bright-minimal screens, toned per building so each display belongs

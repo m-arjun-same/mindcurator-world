@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=209';
-import { labelVisible } from './shell-logic.js?v=209';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=209';
+import { SITE } from './city.js?v=210';
+import { labelVisible } from './shell-logic.js?v=210';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=210';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -239,7 +239,7 @@ export function createUI() {
   /* the drawing gives way to the built thing */
   api.reveal = () => new Promise((res) => {
     if (revealed) return res(); revealed = true; target = 1;
-    const wait = () => { if (shown < 0.985) return setTimeout(wait, 60); body.classList.add('is-revealing'); setTimeout(() => { body.classList.remove('is-loading', 'is-revealing'); bpOn = false; $('loader').hidden = true; res(); }, 1500); };
+    const tEnd = performance.now() + 4000; const wait = () => { if (shown < 0.985 && performance.now() < tEnd) return setTimeout(wait, 60); body.classList.add('is-revealing'); setTimeout(() => { body.classList.remove('is-loading', 'is-revealing'); bpOn = false; $('loader').hidden = true; res(); }, 1500); };
     wait();
   });
 

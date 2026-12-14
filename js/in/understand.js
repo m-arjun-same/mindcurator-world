@@ -2,8 +2,8 @@
    two sofas facing each other (the conversation), a window bench in the low end, and a listening loft at the tall end
    reached by an oak stair, looking out through the glazed corner over the deck. Same local metres as js/lm/understand.js. */
 import * as THREE from 'three';
-import { kit, V, screen, workScreen } from '../kit.js?v=209';
-import { furniture, board, FONT } from '../inkit.js?v=209';
+import { kit, V, screen, workScreen } from '../kit.js?v=210';
+import { furniture, board, FONT } from '../inkit.js?v=210';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], own = [];
