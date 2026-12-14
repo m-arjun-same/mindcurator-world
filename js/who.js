@@ -1,4 +1,4 @@
-/* Mind Curator World — who the visitor comes in as: the CEO (the man, as ever) or the client (the skater, js/client/).
+/* Mind Curator World — who the visitor comes in as: the CEO (the man, as ever) or the client (the coded character, js/client/coded.js).
 
    ?client   comes in as the client, whatever was chosen before in this browser.
    ?ceo      comes in as the CEO, whatever was chosen before.

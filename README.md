@@ -81,23 +81,16 @@ The cafe's machines, crockery and food (`js/food/props.js`) are made in code for
 ## The client character
 
 The start screen offers CEO or Client (the choice is kept in the browser; `?client` and `?ceo` force one, `?choose` shows the choice).
-Chosen as the client, the visitor comes in as a skater instead of the CEO.
-The skater's models and animations — the rider's skeleton, the board, the helmet, shirt, trousers and shoes, the eight clips
-and the two textures in `assets/client/` — come from Shopify's BFCM skate page (https://bfcm.shopify.com/skate) and are
-used here for study. They are Shopify's work, not ours, and are not offered under this repository's terms. The code that
-assembles and draws them (`js/client/`) is our own. `vendor/meshopt/` is the meshoptimizer decoder (MIT, licence beside it).
-None of these files is fetched unless the client is chosen.
-
-He walks by default (W A S D, Shift runs) carrying his board. **B** or the Skateboard button puts him on it and takes him
-off; **Space** jumps (an ollie on the board); on the board **K** kickflip, **L** shove-it, hold **J** manual; **G** wave,
-**H** handshake; **F** as for the CEO (car, seats, lifts). Riding and tricks are 13 of Shopify's clips
-(`assets/client/clips.glb`); standing, walking, running, turning, jumping, sitting and driving are made in our own code
-on the same skeleton (`js/client/actions.js`).
+Chosen as the client, the visitor comes in as a fully coded character (`js/client/coded.js`): procedural body, clothing,
+face and hair on a joint hierarchy, walk/run from footstep phase, sit/drive/ride/wave poses in code — adapted from
+Slop New York's coded pedestrians (MIT). No model file is fetched for him. He walks, runs, drives the car and taxi,
+rides the bicycle and motorcycle and flies the helicopter under the same controller as the CEO, and follows the
+guided journey through all 13 places. (The earlier skater rig and its study assets were retired in v203.)
 
 ## Slop New York techniques
 
 The road surface and paint values, traffic signals, switchable cars, bicycle, motorcycle,
-helicopter, and the HUD shell (Walk/Drive/Cycle/Fly mode bar, time-of-day toolbar with teleport,
+helicopter, the Client's fully coded character (procedural body and gait, adapted from its coded pedestrians), and the HUD shell (Walk/Drive/Cycle/Fly mode bar, time-of-day toolbar with teleport,
 map, sound and clean view, and the street-sign radar minimap/full map) were adapted from studying
 Slop New York by mrdoob (https://github.com/mrdoob/slop-newyork, MIT licence), rebuilt in our own
 WebGL/DOM code for this world. No Slop New York assets are shipped.

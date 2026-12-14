@@ -4,12 +4,12 @@
    (clothes off first, left on the hooks; then the towel, and the wardrobe or the hooks to dress again). In the bedroom: lie down and sleep, which brings
    the morning. Everything here is made in code. */
 import * as THREE from 'three';
-import { armTo } from '../people.js?v=202';
-import { HOLD, sipper, muncher } from '../acts.js?v=202';
-import { SPOT } from '../../in/home.js?v=202';
-import { H } from '../../home.js?v=202';
-import { menu as cards } from '../menu.js?v=202';
-import { OUTFITS } from '../../outfits.js?v=202';
+import { armTo } from '../people.js?v=203';
+import { HOLD, sipper, muncher } from '../acts.js?v=203';
+import { SPOT } from '../../in/home.js?v=203';
+import { H } from '../../home.js?v=203';
+import { menu as cards } from '../menu.js?v=203';
+import { OUTFITS } from '../../outfits.js?v=203';
 
 const PI = Math.PI, V = THREE.Vector3;
 
