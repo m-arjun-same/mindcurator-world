@@ -6,7 +6,7 @@
    acceleration, rolling resistance, quadratic drag, coast/brake deceleration without crossing zero. */
 export function rideInput(walk) {
   const mx = walk.mx || 0, my = walk.my || 0;
-  return { gas: Math.max(0, my), brake: Math.max(0, -my), steer: -mx };
+  return { gas: Math.max(0, my), brake: Math.max(0, -my, walk.brake ? 1 : 0), steer: -mx };
 }
 export function stepSpeed(drive, speed, throttle, dt) {
   if (speed * throttle < 0 && Math.abs(speed) < 0.05) speed = 0;

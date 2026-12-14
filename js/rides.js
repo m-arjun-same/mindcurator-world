@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=200';
-import { places } from './places.js?v=200';
-import { roadSD } from './city.js?v=200';
-import { stepSpeed } from './rides-logic.js?v=200';
+import { solids } from './solids.js?v=201';
+import { places } from './places.js?v=201';
+import { roadSD } from './city.js?v=201';
+import { stepSpeed } from './rides-logic.js?v=201';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -332,11 +332,11 @@ export function createRides(env) {
 
   const SPEC = {
     bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off \u00b7 B for the bell',
-      drive: { speed: 9.2, reverseSpeed: 1.6, acceleration: 2.6, powerSpeed: 6, rolling: 0.1, drag: 0.004, coast: 0.45, brake: 6 }, wheelbase: 1.04,
-      steerLim: (v) => 0.62 / (1 + Math.abs(v) * 0.16), leanK: 0.045, leanMax: 0.42, seatY: 0.98, seatBack: 0.3, cam: 5.4, radius: 0.38 },
+      drive: { speed: 7.5, reverseSpeed: 1.2, acceleration: 2.4, powerSpeed: 5, rolling: 0.25, drag: 0.004, coast: 1.5, brake: 7 }, wheelbase: 1.04,
+      steerLim: (v) => 0.62 / (1 + Math.abs(v) * 0.16), leanK: 0.045, leanMax: 0.42, seatY: 1.02, seatBack: -0.21, cam: 5.4, radius: 0.38 },   /* seatBack: the sit pose puts his hips 0.55 m behind the pin, so the pin sits ahead of the saddle (z -0.34) for his hips to land on it */
     moto: { label: 'Motorcycle', hint: 'Ride the motorcycle', off: 'Get off \u00b7 B for the horn',
-      drive: { speed: 34, reverseSpeed: 3, acceleration: 6.5, powerSpeed: 16, rolling: 0.18, drag: 0.0012, coast: 0.6, brake: 9 }, wheelbase: 1.36,
-      steerLim: (v) => 0.55 / (1 + Math.abs(v) * 0.055), leanK: 0.028, leanMax: 0.62, seatY: 0.94, seatBack: 0.42, cam: 6.4, radius: 0.42 },
+      drive: { speed: 22, reverseSpeed: 2, acceleration: 4.2, powerSpeed: 10, rolling: 0.3, drag: 0.0016, coast: 2.4, brake: 11 }, wheelbase: 1.36,
+      steerLim: (v) => 0.55 / (1 + Math.abs(v) * 0.055), leanK: 0.028, leanMax: 0.62, seatY: 0.98, seatBack: -0.07, cam: 6.4, radius: 0.42 },   /* hips 0.55 behind pin -> pin ahead of seat centre (z -0.48); capped 79 km/h, strong engine braking so letting go actually slows him */
     heli: { label: 'Helicopter', hint: 'Fly the helicopter', off: 'Get out \u00b7 Shift up, C down', seatY: 1.32, seatBack: -0.35, cam: 13 }
   };
   const rides = {
@@ -451,7 +451,11 @@ export function createRides(env) {
     if (!active) return;
     if (active === 'heli') { updateHeli(dt, o, night); return; }
     const r = rides[active], sp = SPEC[active], inp = o.input;
-    r.v = stepSpeed(sp.drive, r.v, inp.gas - inp.brake, dt);   /* Slop New York driveSpeed, ported (MIT) */
+    /* smoothed throttle, brake always wins: no lurch to full speed, and pressing
+       brake (or letting go) brings him to a proper stop */
+    r.gasS = damp(r.gasS || 0, inp.brake > 0.05 ? 0 : inp.gas, inp.gas > (r.gasS || 0) ? 3.2 : 9, dt);
+    r.brkS = damp(r.brkS || 0, inp.brake, 10, dt);
+    r.v = stepSpeed(sp.drive, r.v, r.gasS - r.brkS, dt);   /* Slop New York driveSpeed, ported (MIT) */
     r.steer = damp(r.steer, inp.steer * sp.steerLim(r.v), 7, dt);
     const yaw = r.v / sp.wheelbase * Math.tan(r.steer);
     r.th += yaw * dt;
