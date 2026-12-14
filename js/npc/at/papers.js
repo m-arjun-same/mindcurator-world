@@ -1,6 +1,6 @@
 /* Mind Curator World — the people of Papers (js/in/papers.js, same local metres). The manager stands where the passage
    opens into the long room; his tour is the four documents on the back wall, one by one. At the far table someone works. */
-import { hostScene } from './_host.js?v=192';
+import { hostScene } from './_host.js?v=193';
 
 const FY = 0.28;
 export default (ctx) => hostScene(ctx, { id: 'papers', far: 10, fy: FY, room: [-9.25, 10.45, -3.25, 0.9],

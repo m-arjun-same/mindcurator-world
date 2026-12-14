@@ -240,3 +240,29 @@ body.clean #tpmenu,body.clean #chat,body.clean #chatb,body.clean #micb,body.clea
   #tpmenu{grid-template-columns:1fr 1fr;width:calc(100vw - 20px)}
   #tpmenu button{padding:7px 9px;font-size:12.5px}
 }
+
+/* phone turned sideways / fullscreen landscape (v193): short height, so everything shrinks to fit */
+@media (orientation:landscape) and (max-height:500px){
+  #toolbar{top:8px;padding:4px;border-radius:14px;gap:2px}
+  #toolbar button{padding:6px 7px;gap:4px}
+  #toolbar button svg{width:18px;height:18px}
+  #toolbar button kbd{display:none}
+  #toolbar .tpill.on span{font-size:11.5px}
+  #tpmenu{top:56px}
+  #mapcluster{right:10px;top:52px;gap:4px}
+  #whereami{font-size:11.5px}
+  #signs span{font-size:10.5px;padding:2px 7px 2.5px;border-radius:6px}
+  #mapcluster .hd-mini{width:92px;height:92px;border-radius:11px}
+  .hd-next{top:52px}
+  #modebar{bottom:10px;padding:4px;border-radius:14px}
+  #modebar button{gap:5px;padding:7px 10px;font-size:12px;border-radius:10px}
+  #modebar button svg{width:18px;height:18px}
+  #modebar button kbd{display:none}
+  #modehints{display:none!important}
+  .touch .hd-act{bottom:64px;padding:9px 14px}
+  .touch .hd-alts{bottom:112px}
+  #tstick{left:14px;bottom:14px;width:92px;height:92px}
+  #tsteer{left:14px;bottom:14px;height:52px}
+  #tgas,#tbrake{bottom:14px;width:64px;height:52px}
+  .st-copy{bottom:150px}
+}

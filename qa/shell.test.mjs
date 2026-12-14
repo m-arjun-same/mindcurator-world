@@ -94,3 +94,16 @@ assert.deepEqual(toggleClean({ clean: false }), { clean: true });
 assert.deepEqual(toggleClean({ clean: true }), { clean: false });
 
 console.log('shell.test.mjs: all checks passed');
+
+/* quality tier follows the GPU (v193 laptop lag): integrated/unknown desktop = mid, discrete = high */
+import { gpuTier } from '../js/shell-logic.js';
+assert.equal(gpuTier('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)', { cores: 12 }), 1);
+assert.equal(gpuTier('ANGLE (Intel, Intel(R) UHD Graphics 620)', { cores: 8 }), 1);
+assert.equal(gpuTier('AMD Radeon(TM) Graphics', { cores: 16 }), 1);
+assert.equal(gpuTier('', { cores: 16 }), 1);
+assert.equal(gpuTier('ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU)', { cores: 8 }), 2);
+assert.equal(gpuTier('AMD Radeon RX 7800 XT', {}), 2);
+assert.equal(gpuTier('Apple M2', {}), 2);
+assert.equal(gpuTier('Google SwiftShader', { cores: 16 }), 0);
+assert.equal(gpuTier('Adreno (TM) 740', { mobile: true, mem: 8, cores: 8 }), 1);
+assert.equal(gpuTier('Mali-G57', { mobile: true, mem: 4, cores: 8 }), 0);

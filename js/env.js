@@ -2,7 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=192';
+import AVG from './texavg.js?v=193';
+import { gpuTier } from './shell-logic.js?v=193';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -22,7 +23,7 @@ export function pickQuality() {
   const soft = /swiftshader|llvmpipe|software|basic render/i.test(name);
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
-  let tier = soft ? 0 : mobile ? ((mem >= 6 && cores >= 8) ? 1 : 0) : (cores >= 6 ? 2 : 1);
+  let tier = gpuTier(name, { mobile, mem, cores });   /* v193: was cores>=6 => ultra, so integrated-graphics laptops lagged while phones ran well */
   if (force && { low: 0, mid: 1, high: 2 }[force] != null) tier = { low: 0, mid: 1, high: 2 }[force];
   const dpr = window.devicePixelRatio || 1;
   const q = { tier, soft, mobile, lock: !!force, gpu: name, maxAniso: gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 ? 16 : 4 };
@@ -30,8 +31,8 @@ export function pickQuality() {
 }
 function tierValues(tier, o) {
   const dpr = o.dpr;
-  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 2), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 2), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '4k', aniso: 16 };
+  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.5), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 1.5), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
   return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 8 };
 }
 
@@ -126,8 +127,9 @@ export async function createEnv(canvas, q, manager) {
   function stepDown() {
     if (q.lock) return false;
     if (q.ao && aoPass) { q.ao = false; aoPass.enabled = false; return true; }
+    if (q.shadow > 2048) { q.shadow = 2048; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; return true; }
     if (composer) { composer.dispose(); composer = null; q.composer = false; return true; }
-    if (q.dpr > 1.25) { q.dpr = Math.max(1.25, q.dpr - 0.25); resize(); return true; }
+    if (q.dpr > 1) { q.dpr = Math.max(1, q.dpr - 0.25); resize(); return true; }
     return false;
   }
 

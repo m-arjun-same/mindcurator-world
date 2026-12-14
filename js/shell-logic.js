@@ -136,3 +136,16 @@ export function writeMuted(storage, on) {
   return !!on;
 }
 export function toggleClean(state) { return { clean: !(state && state.clean) }; }
+
+/* ---------- quality tier from the GPU, not the core count (v193) ----------
+   A laptop with 8 cores and integrated graphics was given the ultra tier (GTAO, 4096 shadows,
+   DPR 2, 4k sky) and lagged, while his phone on low/mid ran well. Ultra is now only for a GPU
+   known to carry it: discrete NVIDIA/AMD/Intel Arc, or Apple silicon. Integrated and unknown
+   desktop GPUs start at mid; the frame-rate step-down still catches anything misjudged. */
+export function gpuTier(name, o = {}) {
+  const n = String(name || '');
+  if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 0;
+  if (o.mobile) return (o.mem >= 6 && o.cores >= 8) ? 1 : 0;
+  if (/geforce|nvidia|quadro|radeon (rx|pro)|firepro|intel.*arc|apple m\d/i.test(n)) return 2;
+  return 1;
+}
