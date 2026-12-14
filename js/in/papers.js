@@ -3,9 +3,9 @@
    a ledge of paper under each; benches to read them from; at one end the two ways to work, at the other a table with the list.
    Same local metres as js/lm/papers.js. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=199';
-import { furniture, fittings, roomMats, settle, room, note, cloth } from '../inkit.js?v=199';
-import { RM } from '../lm/papers.js?v=199';
+import { kit } from '../kit.js?v=200';
+import { furniture, fittings, roomMats, settle, room, note, cloth } from '../inkit.js?v=200';
+import { RM } from '../lm/papers.js?v=200';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, DOCS = MC.DOCS || [], DT = MC.DOCTEXT || [], STEPS = MC.STEPS || [];

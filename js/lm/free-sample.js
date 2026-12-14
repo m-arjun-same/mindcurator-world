@@ -1,8 +1,8 @@
 /* Mind Curator World — Free Sample: a slim board-marked concrete core with a clear glass vitrine cantilevered off it,
    and one of the studio's real sites hung inside like an exhibit. */
-import { makeLift } from '../lift.js?v=199';
-import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=199';
-import { swingDoors } from '../inkit.js?v=199';
+import { makeLift } from '../lift.js?v=200';
+import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=200';
+import { swingDoors } from '../inkit.js?v=200';
 const doors = [];
 /* it has an inside (js/in/free-sample.js): a lobby in the foot of the core, a stair, and the glass vitrine walked round in the air */
 export const inside = { yMax: 12, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };

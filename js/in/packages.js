@@ -4,9 +4,9 @@
    The glass cube is Premium: a tall hall you look out of, a wall of six live sites, a lounge, a table for eight, and the care plan.
    Same local metres as js/lm/packages.js. */
 import * as THREE from 'three';
-import { kit, workScreen } from '../kit.js?v=199';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=199';
-import { RM } from '../lm/packages.js?v=199';
+import { kit, workScreen } from '../kit.js?v=200';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=200';
+import { RM } from '../lm/packages.js?v=200';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, PK = MC.PACKAGES || [], CF = MC.CONFIG || {};

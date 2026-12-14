@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=199';
-import { places } from './places.js?v=199';
-import { roadSD } from './city.js?v=199';
-import { stepSpeed } from './rides-logic.js?v=199';
+import { solids } from './solids.js?v=200';
+import { places } from './places.js?v=200';
+import { roadSD } from './city.js?v=200';
+import { stepSpeed } from './rides-logic.js?v=200';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;

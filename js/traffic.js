@@ -1,13 +1,13 @@
-/* Mind Curator World — traffic: signal heads at the three roundabout entries and parked cars.
+/* Mind Curator World — traffic: signal heads at the three roundabout entries.
    Adapted from Slop New York's street signals and procedural car materials (MIT, mrdoob), rebuilt
    for our left-hand roundabout in WebGL. No ambient cars drive around (Jai, 2026-12-13); the only
    moving cars are the CEO car and taxi. Paint, glass, tyre tread and plates are procedural canvas
    textures; nothing is downloaded. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=199';
+import { merge as mergeGeometries } from './env.js?v=200';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { solids } from './solids.js?v=199';
-import { ARMS, signalState } from './traffic-logic.js?v=199';
+import { solids } from './solids.js?v=200';
+import { ARMS, signalState } from './traffic-logic.js?v=200';
 
 const ARM_TH = { S: 0, E: Math.PI / 2, W: -Math.PI / 2 };   // local +z = outbound, local x = -across
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -56,89 +56,6 @@ function textures(env) {
   }), true, 1, 1);
   shadow.wrapS = shadow.wrapT = THREE.ClampToEdgeWrapping;
   return { tread, hub, flake, plate, glow, shadow };
-}
-
-/* ---------- one parked car: extruded profile body, glass cabin, detailed wheels and lenses ---------- */
-const PAINTS = [0xd8d9db, 0x8f979f, 0x22262c, 0x7a1f1f, 0x1f3f6e, 0x2e5d4b, 0xb8b0a2, 0x4a4f57, 0x93392a, 0x274156, 0xc7c9cc, 0x5c4632];
-const PLATES = ['TS 09 MC 1742', 'TS 07 AB 2210', 'AP 31 CD 9081', 'TS 09 EF 5517', 'KA 05 GH 3345', 'TS 08 JK 7782'];
-function profileGeo(pts, width, bevel) {
-  const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) { const p = pts[i], q = pts[i - 1]; sh.quadraticCurveTo(q[0], q[1], (q[0] + p[0]) / 2, (q[1] + p[1]) / 2); }
-  sh.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); sh.closePath();
-  const g = new THREE.ExtrudeGeometry(sh, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.9, bevelSegments: 3, curveSegments: 10 });
-  g.rotateY(Math.PI / 2); g.translate(-(width - bevel * 2) / 2 - bevel, 0, 0);   // length -> z (front +z is profile -x), width -> x
-  g.scale(1, 1, -1); g.computeVertexNormals();
-  return g;
-}
-function buildParkedCar(env, T, kind, color, plateText) {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.25, roughness: 0.34, roughnessMap: T.flake, clearcoat: 0.9, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a1218, metalness: 0.3, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.4 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.6, metalness: 0.3 });
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.2, metalness: 1 });
-  const tall = kind === 'suv' ? 0.22 : kind === 'van' ? 0.34 : 0, len = kind === 'hatch' ? 0.88 : 1;
-  const lower = profileGeo([[-2.28, 0.3], [-2.32, 0.58], [-2.14, 0.76], [-1.3, 0.84], [0.9, 0.84], [1.75, 0.78], [2.2, 0.62], [2.32, 0.46], [2.28, 0.3]], 1.84, 0.09);
-  const shell = new THREE.Mesh(lower, paint); shell.castShadow = true; shell.scale.z = len; body.add(shell);
-  const cabinPts = kind === 'van' ? [[-1.95, 0.8], [-1.9, 1.62], [-0.4, 1.68], [0.75, 1.62], [1.25, 0.84]]
-    : kind === 'suv' ? [[-1.75, 0.8], [-1.55, 1.5], [-0.3, 1.58], [0.55, 1.5], [1.1, 0.84]]
-    : kind === 'hatch' ? [[-1.55, 0.8], [-1.25, 1.34], [-0.2, 1.42], [0.5, 1.36], [1.05, 0.84]]
-    : [[-1.45, 0.8], [-1.05, 1.34], [-0.15, 1.43], [0.55, 1.36], [1.12, 0.84]];
-  const cabin = new THREE.Mesh(profileGeo(cabinPts, 1.62, 0.08), glass); cabin.castShadow = true; cabin.scale.z = len; body.add(cabin);
-  const roofY = (kind === 'van' ? 1.68 : kind === 'suv' ? 1.58 : 1.43);
-  const roof = new THREE.Mesh(new RoundedBoxGeometry(1.34, 0.055, (kind === 'van' ? 2.5 : kind === 'suv' ? 2.1 : 1.55) * len, 2, 0.025), paint);
-  roof.position.set(0, roofY + 0.01, (kind === 'van' ? -0.55 : -0.28) * len); roof.castShadow = true; body.add(roof);
-  if (kind === 'suv' || kind === 'van') for (const sx of [-0.55, 0.55]) { const rail = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.045, 1.9 * len, 2, 0.02), chrome); rail.position.set(sx, roofY + 0.07, -0.3 * len); body.add(rail); }
-  /* grille, bumpers, crease, handles, mirrors */
-  const grille = new THREE.Mesh(new RoundedBoxGeometry(1.06, 0.2, 0.06, 2, 0.03), trim); grille.position.set(0, 0.55, 2.3 * len); body.add(grille);
-  for (const z of [2.31, -2.31]) { const b = new THREE.Mesh(new RoundedBoxGeometry(1.78, 0.17, 0.09, 2, 0.04), trim); b.position.set(0, 0.34, z * len); body.add(b); }
-  for (const sx of [-1, 1]) {
-    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.028, 3.1 * len), chrome); crease.position.set(sx * 0.925, 0.72, -0.1); body.add(crease);
-    for (const z of [-0.55, 0.45]) { const h = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.035, 0.2, 2, 0.015), trim); h.position.set(sx * 0.93, 0.88, z * len); body.add(h); }
-    const mir = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 12), paint); mir.scale.set(0.55, 0.5, 1.05); mir.position.set(sx * 0.99, 1.02 + tall * 0.5, 0.82 * len); mir.castShadow = true; body.add(mir);
-    const arch = new THREE.Mesh(new THREE.CircleGeometry(0.43, 28), new THREE.MeshBasicMaterial({ color: 0x060607 }));
-    for (const z of [1.43, -1.43]) { const a = arch.clone(); a.position.set(sx * 0.918, 0.36, z * len); a.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; body.add(a); }
-  }
-  /* lenses: headlights with DRL blades, full-width tail bar */
-  const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.34, 0.36) });
-  const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.02, 0.02) });
-  for (const sx of [-1, 1]) {
-    const hl = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.13, 0.07, 2, 0.03), headMat); hl.position.set(sx * 0.6, 0.7, 2.3 * len); hl.rotation.y = sx * -0.18; body.add(hl);
-    const tl = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.11, 0.06, 2, 0.03), tailMat); tl.position.set(sx * 0.58, 0.74, -2.31 * len); body.add(tl);
-  }
-  const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.045, 0.04), tailMat); tailBar.position.set(0, 0.74, -2.32 * len); body.add(tailBar);
-  const plateMat = new THREE.MeshStandardMaterial({ map: T.plate(plateText), roughness: 0.45, metalness: 0 });
-  for (const [z, ry] of [[2.36, 0], [-2.36, Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.13), plateMat); p.position.set(0, 0.47, z * len); p.rotation.y = ry; body.add(p); }
-  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.16, 14), chrome);
-  exhaust.rotation.x = Math.PI / 2; exhaust.position.set(-0.62, 0.24, -2.34 * len); body.add(exhaust);
-  /* wheels: treaded tyres, alloy faces */
-  const tyreSide = new THREE.MeshStandardMaterial({ map: T.tread, roughness: 0.92, metalness: 0 });
-  const hubMat = new THREE.MeshStandardMaterial({ map: T.hub, roughness: 0.32, metalness: 0.85 });
-  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 36); wheelGeo.rotateZ(Math.PI / 2);
-  const wheels = [];
-  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    const steer = new THREE.Group(); steer.position.set(sx * 0.82, 0.34, sz * 1.43 * len); g.add(steer);
-    const spin = new THREE.Group(); steer.add(spin);
-    const w = new THREE.Mesh(wheelGeo, [tyreSide, hubMat, hubMat]); w.castShadow = true; spin.add(w);
-    wheels.push({ steer, spin, front: sz > 0 });
-  }
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 5.5 * len), new THREE.MeshBasicMaterial({ map: T.shadow, transparent: true, depthWrite: false, opacity: 0.78, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
-  const glows = [];
-  for (const sx of [-1, 1]) for (const [z, col, sc] of [[2.42, 0xcfe0ff, 0.85], [-2.42, 0xff2a1e, 0.55]]) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.position.set(sx * 0.6, 0.7, z * len); sp.scale.setScalar(sc); body.add(sp); glows.push(sp);
-  }
-  let spin = 0;
-  return { group: g, headMat, tailMat, glows,
-    pose(v, steer, brake, night, dt) {
-      spin += v * dt / 0.34;
-      for (const w of wheels) { if (w.front) w.steer.rotation.y = steer; w.spin.rotation.x = spin; }
-      body.rotation.z = THREE.MathUtils.clamp(-steer * v * 0.006, -0.035, 0.035);
-      body.rotation.x = THREE.MathUtils.clamp((brake ? 0.012 : 0) - v * 0.0004, -0.01, 0.02);
-      headMat.color.setRGB(0.32, 0.34, 0.36).lerp(new THREE.Color(3.4, 3.5, 3.8), night);
-      tailMat.color.setRGB(0.3, 0.02, 0.02).lerp(brake ? new THREE.Color(4.6, 0.14, 0.09) : new THREE.Color(1.7, 0.05, 0.04), Math.max(night, brake ? 0.9 : 0));
-      for (const s of glows) s.material.opacity = night * 0.75;
-    } };
 }
 
 /* ---------- signal heads ---------- */
@@ -218,31 +135,17 @@ function buildSignals(env, T, root) {
   } };
 }
 
-/* ---------- the system: cycling signals + static parked cars ---------- */
+/* ---------- the system: cycling signals only. No extra cars anywhere (Jai,
+   2026-12-14): the only vehicles in the world are the CEO car, the taxi, the
+   motorcycle, the bicycle and the helicopter. ---------- */
 export function createTraffic(env, q) {
   const T = textures(env), root = new THREE.Group(); env.scene.add(root);
   const signals = buildSignals(env, T, root);
-  const tier = q ? q.tier : 1;
-  const kinds = ['sedan', 'hatch', 'suv', 'sedan', 'van', 'sedan', 'hatch', 'suv'];
-  /* parked cars along the entry-side kerb, clear of crossings and bays; they never move */
-  const parkedAt = [['S', 74], ['E', 96], ['W', 118], ['S', 168], ['E', 196], ['W', 222], ['S', 262], ['E', 288]];
-  const nPark = tier === 2 ? 8 : tier === 1 ? 6 : 4;
-  const parked = parkedAt.slice(0, nPark).map(([arm, a], i) => {
-    const car = buildParkedCar(env, T, kinds[(i + 3) % kinds.length], PAINTS[(i + 5) % PAINTS.length], PLATES[(i + 2) % PLATES.length]);
-    const f = { S: (a, c) => [-c, a], E: (a, c) => [a, c], W: (a, c) => [-a, -c] }[arm];
-    const p = f(a, 5.35), th = ARM_TH[arm] + Math.PI;   // facing the entry direction
-    car.group.position.set(p[0], 0, p[1]); car.group.rotation.y = th;
-    root.add(car.group); solids.box(p[0], p[1], 0.98, 2.4, th);
-    return { car, x: p[0], z: p[1], steer: i % 3 === 0 ? 0.32 : 0 };
-  });
   let clock = 4;   // start part-way into the cycle so the first green is not always south
   function update(dt, o) {
     clock += dt;
-    const night = o && o.night || 0;
-    signals.set(clock, night);
-    for (const p of parked) p.car.pose(0, p.steer, false, night, dt);   // static; only the lights follow the night
+    signals.set(clock, o && o.night || 0);
   }
   update(0.016, { night: 0 });
-  return { group: root, update, parked, get clock() { return clock; },
-    state: () => parked.map((p) => ({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), v: 0 })) };
+  return { group: root, update, parked: [], get clock() { return clock; }, state: () => [] };
 }
