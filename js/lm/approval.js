@@ -1,8 +1,8 @@
 /* Mind Curator World — Approval: a monumental square gate the road passes through.
    Basalt masonry feet, riveted weathering-steel plates above, a glazed office inside the top beam, a green line round every opening. */
-import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd, calm } from '../kit.js?v=198';
-import { makeLift } from '../lift.js?v=198';
-import { swingDoors } from '../inkit.js?v=198';
+import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd, calm } from '../kit.js?v=199';
+import { makeLift } from '../lift.js?v=199';
+import { swingDoors } from '../inkit.js?v=199';
 
 export const overRoad = true;
 export const plot = { w: 40, d: 16 };

@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=198';
-import { buildBlocks } from './blocks.js?v=198';
+import { merge as mergeGeometries } from './env.js?v=199';
+import { buildBlocks } from './blocks.js?v=199';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=198';
-import { solids } from './solids.js?v=198';
+import { boxM, materials } from './kit.js?v=199';
+import { solids } from './solids.js?v=199';
 export { boxM };
 
 export const SITE = {
@@ -21,25 +21,29 @@ export const SITE = {
    arm: which street; along: distance of the bay from the centre; w, d: the landmark's plot (along the street, away from it); step: index in MC.STEPS, or a named side place */
 const ARM = { W: { u: [-1, 0], th: -Math.PI / 2, rot: Math.PI }, E: { u: [1, 0], th: Math.PI / 2, rot: 0 }, S: { u: [0, 1], th: 0, rot: -Math.PI / 2 } };
 function stop(id, name, step, arm, along, w, d, o) {
-  const A = ARM[arm], u = A.u, l = [u[1], -u[0]], back = SITE.A + 5 + d / 2, s = { id, name, step, arm, along, lat: 4.9, th: A.th, x: u[0] * along + l[0] * 4.9, z: u[1] * along + l[1] * 4.9, w, d,
+  /* grow: the whole building (rooms, corridors, doors, stairs, screens' viewing distance) is built this much
+     wider and longer, height unchanged. The plot grows with it and the centre moves back, so the street
+     face, pavement and bay stay exactly where they were: space is taken from the empty land behind. */
+  const grow = (o && o.grow) || 1; w = Math.round(w * grow * 10) / 10; d = Math.round(d * grow * 10) / 10;
+  const A = ARM[arm], u = A.u, l = [u[1], -u[0]], back = SITE.A + 5 + d / 2, s = { id, name, step, arm, along, lat: 4.9, th: A.th, x: u[0] * along + l[0] * 4.9, z: u[1] * along + l[1] * 4.9, w, d, grow,
     lm: { x: u[0] * along + l[0] * back, z: u[1] * along + l[1] * back, rot: A.rot } };
   return Object.assign(s, o || {});
 }
 SITE.STOPS = [
   { id: 'studio', name: 'Studio', step: -1, x: 0, z: -52, th: Math.PI, arm: 'N', along: 52, lat: 0, turn: true, quiet: true },
-  stop('understand', 'Understand', 0, 'W', 80, 34, 26),
-  stop('free-sample', 'Free Sample', 1, 'W', 138, 36, 26),
-  stop('quote', 'Quote', 2, 'W', 198, 44, 30),
-  stop('papers', 'Papers', 'papers', 'W', 254, 32, 20),
-  stop('build', 'Build', 3, 'E', 80, 36, 26),
+  stop('understand', 'Understand', 0, 'W', 80, 34, 26, { grow: 1.2 }),
+  stop('free-sample', 'Free Sample', 1, 'W', 138, 36, 26, { grow: 1.2 }),
+  stop('quote', 'Quote', 2, 'W', 198, 44, 30, { grow: 1.16 }),
+  stop('papers', 'Papers', 'papers', 'W', 254, 32, 20, { grow: 1.28 }),
+  stop('build', 'Build', 3, 'E', 80, 36, 26, { grow: 1.2 }),
   /* Approval is a gate over the street: you park just short of it and drive on through */
-  stop('approval', 'Approval', 4, 'E', 124, 16, 40, { lm: { x: 150, z: 0, rot: -Math.PI / 2 }, gate: true }),
-  stop('showroom', 'Showroom', 'showroom', 'E', 206, 48, 22),
-  stop('packages', 'Packages', 'packages', 'E', 268, 42, 30),
-  stop('go-live', 'Go-Live', 5, 'S', 110, 74, 74),
-  stop('handover', 'Handover', 6, 'S', 196, 52, 30),
-  stop('after-care', 'After-Care', 7, 'S', 258, 42, 28),
-  stop('contact', 'Contact', 'contact', 'S', 310, 26, 20)
+  stop('approval', 'Approval', 4, 'E', 124, 16, 40, { lm: { x: 150, z: 0, rot: -Math.PI / 2 }, gate: true, grow: 1.12 }),
+  stop('showroom', 'Showroom', 'showroom', 'E', 206, 48, 22, { grow: 1.18 }),
+  stop('packages', 'Packages', 'packages', 'E', 268, 42, 30, { grow: 1.16 }),
+  stop('go-live', 'Go-Live', 5, 'S', 110, 74, 74, { grow: 1.1 }),
+  stop('handover', 'Handover', 6, 'S', 196, 52, 30, { grow: 1.14 }),
+  stop('after-care', 'After-Care', 7, 'S', 258, 42, 28, { grow: 1.16 }),
+  stop('contact', 'Contact', 'contact', 'S', 310, 26, 20, { grow: 1.3 })
 ];
 /* only the places whose building is finished are open; the rest join as they are built */
 SITE.OPEN = ['studio', 'understand', 'free-sample', 'quote', 'papers', 'build', 'approval', 'showroom', 'packages', 'go-live', 'handover', 'after-care', 'contact'];
