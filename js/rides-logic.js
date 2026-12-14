@@ -20,3 +20,11 @@ export function stepSpeed(drive, speed, throttle, dt) {
   if (drive.powerSpeed) acceleration *= drive.powerSpeed / Math.max(drive.powerSpeed, magnitude);
   return Math.sign(throttle) * Math.min(Math.max(limit, coasting), coasting + Math.abs(throttle) * acceleration * dt);
 }
+
+/* Helicopter spool + lift, pure so qa can prove it: rotors reach lift speed in
+   about a second, and holding Up OR Forward lifts (arcade-simple, Jai could not
+   get it off the ground with Shift-only). */
+export function heliLift(spool, up, gas, dt) {
+  const s = spool + (1 - spool) * (1 - Math.exp(-0.9 * dt));
+  return { spool: s, lift: s > 0.55 && !!(up || gas > 0.3) };
+}

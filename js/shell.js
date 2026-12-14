@@ -4,7 +4,7 @@
    teleport, map, sound, clean view) and the street-sign minimap cluster. Pure decisions live in
    js/shell-logic.js; this file owns the DOM and the switching itself. */
 import { MODES, HINTS, modeFor, keyMode, canSwitch, roadAt, safeRoadPoint, TIMES, nearestTime,
-  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD } from './shell-logic.js?v=201';
+  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD } from './shell-logic.js?v=202';
 
 const ICONS = {
   walk: '<circle cx="13" cy="4.6" r="2.1"/><path d="M13 8v5.2M13 10.2l-3.4 2M13 10.2l3.2 1.6M13 13.2l-3 6.3M13 13.2l3.4 5.6"/>',
@@ -122,7 +122,7 @@ export function createShell(ctx) {
     const h = rides.pos('heli');
     const bx = h.x + Math.cos(h.th) * 3.4, bz = h.z - Math.sin(h.th) * 3.4;
     foot.teleport(bx, bz, Math.atan2(h.x - bx, h.z - bz), h.y);
-    if (rides.mount('heli', foot)) flash('Helicopter · Shift to lift');
+    if (rides.mount('heli', foot)) flash('Helicopter · hold Up or Forward to lift');
   }
 
   function go(id) {

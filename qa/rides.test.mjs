@@ -31,3 +31,13 @@ assert.ok(stopTime(bike, 7.5, -1) < 1.5, 'cycle brakes to stop < 1.5 s');
 assert.ok(stopTime(bike, 7.5, 0) < 5, 'cycle coasts to stop < 5 s');
 assert.deepStrictEqual(rideInput({ mx: 0, my: 0, brake: true }), { gas: 0, brake: 1, steer: -0 });
 console.log('stop times: moto brake', stopTime(moto, 22, -1).toFixed(2), 's, moto coast', stopTime(moto, 22, 0).toFixed(2), 's, bike brake', stopTime(bike, 7.5, -1).toFixed(2), 's');
+
+/* helicopter: spool reaches lift quickly, Up or Forward lifts, neither = stays */
+import { heliLift } from '../js/rides-logic.js';
+let spool = 0, t = 0, lift = false;
+while (!lift && t < 5) { const h = heliLift(spool, 1, 0, 1 / 60); spool = h.spool; lift = h.lift; t += 1 / 60; }
+assert.ok(lift && t < 1.5, 'heli lifts within 1.5 s of holding Up');
+assert.equal(heliLift(0.9, 0, 1, 0.016).lift, true, 'Forward also lifts');
+assert.equal(heliLift(0.9, 0, 0, 0.016).lift, false, 'no input, no lift');
+assert.equal(heliLift(0.2, 1, 0, 0.016).lift, false, 'rotors must spool first');
+console.log('heli lift in', t.toFixed(2), 's');

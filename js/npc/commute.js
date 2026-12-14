@@ -3,12 +3,12 @@
    road and in at the cafe door; the other way in the evening. Where they are on the way is read from the clock, so anyone
    met half way is half way. Far from him nobody is drawn: the clock alone moves them. No mind is asked anything. */
 import * as THREE from 'three';
-import { CANCEL } from './people.js?v=201';
-import { roadSD } from '../city.js?v=201';
-import { days, FLATS } from './days.js?v=201';
-import { FL, FLS, B } from '../flats.js?v=201';
-import { team } from '../team.js?v=201';
-import { tags } from './tags.js?v=201';
+import { CANCEL } from './people.js?v=202';
+import { roadSD } from '../city.js?v=202';
+import { days, FLATS } from './days.js?v=202';
+import { FL, FLS, B } from '../flats.js?v=202';
+import { team } from '../team.js?v=202';
+import { tags } from './tags.js?v=202';
 
 const V = THREE.Vector3, SEE = 95, GONE = 130;
 

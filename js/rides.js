@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=201';
-import { places } from './places.js?v=201';
-import { roadSD } from './city.js?v=201';
-import { stepSpeed } from './rides-logic.js?v=201';
+import { solids } from './solids.js?v=202';
+import { places } from './places.js?v=202';
+import { roadSD } from './city.js?v=202';
+import { stepSpeed, heliLift } from './rides-logic.js?v=202';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -281,13 +281,10 @@ export function createRides(env) {
   const bike = buildBicycle(env, 0x1f6e5a);
   const bikeHome = { x: -3.55, z: -36, th: 0 };
   bike.group.position.set(bikeHome.x, 0.15, bikeHome.z); root.add(bike.group);
-  const spare = buildBicycle(env, 0x8c2f26);
-  spare.group.position.set(-4.15, 0.15, -36.4); spare.group.rotation.y = 0.06; spare.pose(0, 0.4, 0.1, 0, 0.016); root.add(spare.group);
   /* the stand: three hoops on the Studio forecourt */
   const hoopMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.3, metalness: 1 });
   for (let i = 0; i < 3; i++) { const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 10, 28, Math.PI), hoopMat);
     hoop.position.set(-3.55 - i * 0.62, 0.15, -36.9); hoop.castShadow = true; root.add(hoop); solids.circle(-3.55 - i * 0.62, -36.9, 0.12); }
-  solids.box(spare.group.position.x, spare.group.position.z, 0.3, 0.85, 0.06);
 
   const moto = buildMotorcycle(env, 0xb3231b);
   const motoHome = { x: 5.3, z: 57.5, th: Math.PI };   // at the kerb by the taxi, on its stand
@@ -337,7 +334,7 @@ export function createRides(env) {
     moto: { label: 'Motorcycle', hint: 'Ride the motorcycle', off: 'Get off \u00b7 B for the horn',
       drive: { speed: 22, reverseSpeed: 2, acceleration: 4.2, powerSpeed: 10, rolling: 0.3, drag: 0.0016, coast: 2.4, brake: 11 }, wheelbase: 1.36,
       steerLim: (v) => 0.55 / (1 + Math.abs(v) * 0.055), leanK: 0.028, leanMax: 0.62, seatY: 0.98, seatBack: -0.07, cam: 6.4, radius: 0.42 },   /* hips 0.55 behind pin -> pin ahead of seat centre (z -0.48); capped 79 km/h, strong engine braking so letting go actually slows him */
-    heli: { label: 'Helicopter', hint: 'Fly the helicopter', off: 'Get out \u00b7 Shift up, C down', seatY: 1.32, seatBack: -0.35, cam: 13 }
+    heli: { label: 'Helicopter', hint: 'Fly the helicopter', off: 'Get out \u00b7 Up/Forward to lift, Down to land', seatY: 1.32, seatBack: -0.35, cam: 13 }
   };
   const rides = {
     bike: { model: bike, x: bikeHome.x, z: bikeHome.z, y: 0.15, th: bikeHome.th, v: 0, steer: 0, lean: 0.07 },
@@ -391,19 +388,19 @@ export function createRides(env) {
   }
   function updateHeli(dt, o, night) {
     const r = rides.heli, inp = o.input, foot = o.foot;
-    r.spool = damp(r.spool, 1, 0.55, dt);
-    const up = o.shift ? 1 : 0, down = (heliKeys.KeyC || o.down) ? 1 : 0;
+    const up = (o.shift || heliKeys.Space) ? 1 : 0, down = (heliKeys.KeyC || o.down) ? 1 : 0;
+    const hl = heliLift(r.spool, up, inp.gas, dt); r.spool = hl.spool;
     const surf = surfaceY(r.x, r.z, r.y);
-    if (!r.air && r.spool > 0.72 && up) r.air = true;
+    if (!r.air && hl.lift) r.air = true;
     if (r.air) {
-      const vyT = up ? 4.6 : down ? -3.4 : 0;
+      const vyT = up ? 4.6 : down ? -3.4 : inp.gas > 0.3 && r.y - surf < 6 ? 2.2 : 0;
       r.vy = damp(r.vy, vyT, 1.6, dt);
       r.th += inp.steer * 0.85 * dt * (r.spool);
       const f = [Math.sin(r.th), Math.cos(r.th)], side = [Math.cos(r.th), -Math.sin(r.th)];
       const strafe = (heliKeys.KeyQ ? 1 : 0) - (heliKeys.KeyE ? 1 : 0);
       const ax = f[0] * (inp.gas * 7.5 - inp.brake * 5.5) + side[0] * strafe * 4.5 - r.vx * 0.16;
       const az = f[1] * (inp.gas * 7.5 - inp.brake * 5.5) + side[1] * strafe * 4.5 - r.vz * 0.16;
-      r.vx = clamp(r.vx + ax * dt, -34, 34); r.vz = clamp(r.vz + az * dt, -34, 34);
+      r.vx = clamp(r.vx + ax * dt, -26, 26); r.vz = clamp(r.vz + az * dt, -26, 26);
       const nx = r.x + r.vx * dt, nz = r.z + r.vz * dt;
       /* buildings are solid: the nose and tail may not pass through them */
       const nose = [nx + f[0] * 2.2, nz + f[1] * 2.2], tail = [nx - f[0] * 4.4, nz - f[1] * 4.4];

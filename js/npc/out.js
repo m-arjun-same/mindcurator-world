@@ -4,12 +4,12 @@
    he takes what was made, he leaves the cup. The page asks here, as it asks a room, for hint() (what the one key would
    do), act() and alts(). Everything is made in code on the spot: no files are fetched but the person's body. */
 import * as THREE from 'three';
-import { kit, materials, plaque, metreUV } from '../kit.js?v=201';
-import { CANCEL, armTo, holdIn, palmOf } from './people.js?v=201';
-import { menu as cards } from './menu.js?v=201';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from './brain.js?v=201';
-import { tags } from './tags.js?v=201';
-import { roadSD } from '../city.js?v=201';
+import { kit, materials, plaque, metreUV } from '../kit.js?v=202';
+import { CANCEL, armTo, holdIn, palmOf } from './people.js?v=202';
+import { menu as cards } from './menu.js?v=202';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from './brain.js?v=202';
+import { tags } from './tags.js?v=202';
+import { roadSD } from '../city.js?v=202';
 
 const V = THREE.Vector3, PI = Math.PI, NEAR = 62, FAR = 96;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -2,10 +2,10 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=201';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=201';
-import { solids } from './solids.js?v=201';
-import { cityLots } from './blocks.js?v=201';
+import { SITE } from './city.js?v=202';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=202';
+import { solids } from './solids.js?v=202';
+import { cityLots } from './blocks.js?v=202';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -52,18 +52,12 @@ export function buildStreet(env, M) {
     const foot = (x, z, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
     /* a box given in a street's own terms: along it from a0 to a1, across it from c0 to c1 */
     const strip = (f, k, a0, a1, c0, c1, h, yy) => { const p = f((a0 + a1) / 2, (c0 + c1) / 2), al = Math.abs(a1 - a0), ac = Math.abs(c1 - c0); if (k === 'lawn') lawnBox(K, p[2] ? ac : al, h, p[2] ? al : ac, p[0], yy + h / 2, p[1]); else K.box(k, p[2] ? ac : al, h, p[2] ? al : ac, p[0], yy + h / 2, p[1]); };
-    for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) {
-      const c = (v) => sd * v; let a = L0;
-      while (a < 334) { const b = Math.min(334, a + 14), pm = f((a + b) / 2, c((L0 + L1) / 2));
-        if ((pm[1] < 0 && Math.abs(pm[0]) < 52) || foot(pm[0], pm[1], 9)) { a = b; continue; }                       /* not through the Studio's ground or a deep plot */
-        strip(f, 'asphalt', a, b, c(L0), c(L1), 0.012, Y); strip(f, 'granite', a, b, c(L0 - 0.3), c(L0), 0.1, Y); strip(f, 'granite', a, b, c(L1), c(L1 + 0.3), 0.1, Y);
-        strip(f, 'line', a, b, c(PK - 0.05), c(PK + 0.05), 0.004, y); for (let t = a; t < b - 0.1; t += 2.8) strip(f, 'line', t - 0.05, t + 0.05, c(L0 + 0.3), c(PK), 0.004, y);
-        for (let t = a + 1; t < b - 2; t += 7) strip(f, 'line', t, t + 2.4, c((PK + L1) / 2 - 0.05), c((PK + L1) / 2 + 0.05), 0.004, y);
-        a = b; } }
-    /* beyond the lanes the city stands on streets, not on one endless pavement: asphalt between the blocks (each block brings its
+    /* no back lanes (Jai, 2026-12-14): unreachable extra roads with parking bays behind the
+       plots are removed; the ground there is lawn and city blocks, reached from the real streets */
+    /* beyond the plots the city ground is plain paving between the blocks (each block brings its
        own kerbed pavement, js/blocks.js) and a mown square here and there where no block stands */
     { const F = S.FAR, E = 65.3, yy = Y + 0.035, Q = rnd(5151), parks = [];
-      for (const [x0, x1, z0, z1] of [[-F, -E, E, F], [E, F, E, F], [-F, -70, -F, -E], [70, F, -F, -E], [-70, 70, -F, -335]]) K.box('asphalt', x1 - x0, 0.035, z1 - z0, (x0 + x1) / 2, Y + 0.0175, (z0 + z1) / 2);
+      for (const [x0, x1, z0, z1] of [[-F, -E, E, F], [E, F, E, F], [-F, -70, -F, -E], [70, F, -F, -E], [-70, 70, -F, -335]]) K.box('paving', x1 - x0, 0.035, z1 - z0, (x0 + x1) / 2, Y + 0.0175, (z0 + z1) / 2);
       for (let i = 0; i < 400 && parks.length < (lowTier ? 16 : 34); i++) { const x = (Q() * 2 - 1) * 380, z = (Q() * 2 - 1) * 380, w = 22 + Q() * 22, d = 22 + Q() * 22;
         if (Math.abs(x) - w / 2 < 74 || Math.abs(z) - d / 2 < 74) continue;
         if (cityLots.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 9 && Math.abs(k.z - z) < (k.d + d) / 2 + 9) || parks.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 8 && Math.abs(k.z - z) < (k.d + d) / 2 + 8)) continue;
