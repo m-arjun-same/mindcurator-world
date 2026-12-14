@@ -4,7 +4,7 @@
    Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { metreUV, V, screen, roundSeg, calm } from './kit.js?v=191';
+import { metreUV, V, screen, roundSeg, calm } from './kit.js?v=192';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
@@ -205,7 +205,7 @@ export function fittings(env, K, G, mk) {
   return {
     hang,
     /* a picture on a wall in a thin black frame; ry: the way it faces */
-    framed(s, w, h, x, y, z, ry = 0, k = 'steel') { const nx = Math.sin(ry), nz = Math.cos(ry); hang(s, x + nx * 0.03, y, z + nz * 0.03, ry); Math.abs(nz) > 0.5 ? K.box(k, w + 0.08, h + 0.08, 0.04, x, y, z) : K.box(k, 0.04, h + 0.08, w + 0.08, x, y, z); return s; },
+    framed(s, w, h, x, y, z, ry = 0, k = 'steel') { const nx = Math.sin(ry), nz = Math.cos(ry); hang(s, x + nx * 0.045, y, z + nz * 0.045, ry);   /* screen 25 mm proud of the frame's face (was 10): at grazing angles the two flickered against each other */ Math.abs(nz) > 0.5 ? K.box(k, w + 0.08, h + 0.08, 0.04, x, y, z) : K.box(k, 0.04, h + 0.08, w + 0.08, x, y, z); return s; },
     pool(x, y, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), glowM); m.rotation.x = -PI / 2; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); },
     wash(x, y, z, w, h, ry) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowM); m.rotation.y = ry || 0; m.position.set(x, y, z); m.renderOrder = 2; lights.add(m); },
     /* a pendant: a spun shade on a cord with a lit disc inside */

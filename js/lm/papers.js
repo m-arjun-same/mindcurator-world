@@ -1,6 +1,6 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=191';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=191';
+import { swingDoors } from '../inkit.js?v=192';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=192';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
@@ -105,8 +105,10 @@ export default async function ({ env, manager, M: M0 }, G) {
     /* inside: floor, plaster walls, a dark ceiling; the passage from the door */
     bx(KS, 'pFloor', RM.x0, RM.x1, DK, RM.Y, RM.z0, RM.z1); bx(KS, 'pFloor', RM.px0, RM.px1, DK, RM.Y, RM.z1, GZ);
     bx(KS, 'pCeil', RM.x0, RM.x1, RM.C, RM.C + 0.1, RM.z0, RM.z1); bx(KS, 'pCeil', RM.px0 - 0.1, RM.px1 + 0.1, DK + RM.PC, DK + RM.PC + 0.1, RM.z1, GZ);
-    bx(KS, 'pWall', RM.x0, RM.x1, DK, RM.C, RM.z0 - 0.04, RM.z0); bx(KS, 'pWall', RM.x0 - 0.04, RM.x0, DK, RM.C, RM.z0, RM.z1); bx(KS, 'pWall', RM.x1, RM.x1 + 0.04, DK, RM.C, RM.z0, RM.z1);
-    bx(KS, 'pWall', RM.x0, RM.px0, DK, RM.C, RM.z1, RM.z1 + 0.04); bx(KS, 'pWall', RM.px1, RM.x1, DK, RM.C, RM.z1, RM.z1 + 0.04); bx(KS, 'pWall', RM.px0, RM.px1, DK + RM.PC, RM.C, RM.z1, RM.z1 + 0.04);
+    /* the plaster lining stands 25 mm proud of the bronze shell's inner faces on every wall: laid flush, the two faces were
+       exactly coplanar and z-fought — the flashing diagonal hatch Jai saw on the end wall (v192) */
+    bx(KS, 'pWall', RM.x0, RM.x1, DK, RM.C, RM.z0 - 0.015, RM.z0 + 0.025); bx(KS, 'pWall', RM.x0 - 0.015, RM.x0 + 0.025, DK, RM.C, RM.z0, RM.z1); bx(KS, 'pWall', RM.x1 - 0.025, RM.x1 + 0.015, DK, RM.C, RM.z0, RM.z1);
+    bx(KS, 'pWall', RM.x0, RM.px0, DK, RM.C, RM.z1 - 0.025, RM.z1 + 0.015); bx(KS, 'pWall', RM.px1, RM.x1, DK, RM.C, RM.z1 - 0.025, RM.z1 + 0.015); bx(KS, 'pWall', RM.px0, RM.px1, DK + RM.PC, RM.C, RM.z1 - 0.025, RM.z1 + 0.015);
     bx(KS, 'pBack', RM.px0 - 0.08, RM.px0, DK, DK + RM.PC, RM.z1, GZ); bx(KS, 'pBack', RM.px1, RM.px1 + 0.08, DK, DK + RM.PC, RM.z1, GZ);
     bx(KS, 'pBack', RM.px0, RM.da - 0.03, DK, DK + RM.PC, GZ - 0.1, GZ - 0.03); bx(KS, 'pBack', RM.db + 0.03, RM.px1, DK, DK + RM.PC, GZ - 0.1, GZ - 0.03); } K.box('dark', 20.2, 0.14, 3.4, 0.6, DK + 5.47, CZ - 3.2);
   for (let x = -7.5; x <= 9; x += 3.2) K.box('glassDark', 1.6, 2.2, 0.05, x, 3.2, CZ - 4.82);

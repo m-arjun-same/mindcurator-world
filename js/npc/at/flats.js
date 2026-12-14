@@ -4,13 +4,13 @@
    know where they live and what their day is. When their hour comes they leave for work by the door.
    Only the people of the floor he is on are here at all. Nothing they do by themselves asks a mind anything. */
 import * as THREE from 'three';
-import { CANCEL } from '../people.js?v=191';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=191';
-import { B, level, flatAt, toB, BLOCKS } from '../../flats.js?v=191';
-import { gymLife } from './gym.js?v=191';
-import { T } from '../../in/flats.js?v=191';
-import { days } from '../days.js?v=191';
-import { team } from '../../team.js?v=191';
+import { CANCEL } from '../people.js?v=192';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=192';
+import { B, level, flatAt, toB, BLOCKS } from '../../flats.js?v=192';
+import { gymLife } from './gym.js?v=192';
+import { T } from '../../in/flats.js?v=192';
+import { days } from '../days.js?v=192';
+import { team } from '../../team.js?v=192';
 
 const V = THREE.Vector3, PI = Math.PI;
 
