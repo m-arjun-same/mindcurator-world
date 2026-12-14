@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=208';
-import { labelVisible } from './shell-logic.js?v=208';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=208';
+import { SITE } from './city.js?v=209';
+import { labelVisible } from './shell-logic.js?v=209';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=209';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +32,7 @@ function drawPlan(g, w, h, t, o) {
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.clearRect(0, 0, w, h);
   /* drafting grid */
-  g.strokeStyle = 'rgba(255,255,255,0.045)'; g.lineWidth = dpr; g.beginPath();
+  g.strokeStyle = 'rgba(20,22,26,0.05)'; g.lineWidth = dpr; g.beginPath();
   for (let x = -400; x <= 400; x += 20) { g.moveTo(X(x), 0); g.lineTo(X(x), h); } for (let z = -400; z <= 400; z += 20) { g.moveTo(0, Y(z)); g.lineTo(w, Y(z)); } g.stroke();
   g.lineCap = 'round'; g.lineJoin = 'round';
   const n = PLAN.length;
@@ -41,12 +41,12 @@ function drawPlan(g, w, h, t, o) {
     const p = pa.p; let len = 0; const seg = []; for (let j = 1; j < p.length; j++) { const l = Math.hypot(p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1]); seg.push(l); len += l; }
     let left = len * k; g.beginPath(); g.moveTo(X(p[0][0]), Y(p[0][1]));
     for (let j = 1; j < p.length && left > 0; j++) { const f = Math.min(1, left / seg[j - 1]); g.lineTo(X(p[j - 1][0] + (p[j][0] - p[j - 1][0]) * f), Y(p[j - 1][1] + (p[j][1] - p[j - 1][1]) * f)); left -= seg[j - 1]; }
-    g.setLineDash(pa.dash ? pa.dash.map(d => d * dpr) : []); g.strokeStyle = 'rgba(236,240,246,' + (pa.w >= 1 ? 0.9 : 0.5) + ')'; g.lineWidth = Math.max(1, pa.w * 1.1) * dpr; g.stroke();
+    g.setLineDash(pa.dash ? pa.dash.map(d => d * dpr) : []); g.strokeStyle = pa.dash ? 'rgba(242,106,27,0.75)' : 'rgba(20,22,26,' + (pa.w >= 1 ? 0.85 : 0.4) + ')'; g.lineWidth = Math.max(1, pa.w * 1.1) * dpr; g.stroke();
   });
   g.setLineDash([]);
   /* dimensions and notes, set in the drafting hand */
   const note = Math.max(0, Math.min(1, (t - 0.55) / 0.3)); if (note > 0) {
-    g.globalAlpha = note; g.fillStyle = 'rgba(236,240,246,0.72)'; g.strokeStyle = 'rgba(236,240,246,0.5)'; g.lineWidth = dpr; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
+    g.globalAlpha = note; g.fillStyle = 'rgba(20,22,26,0.72)'; g.strokeStyle = 'rgba(242,106,27,0.65)'; g.lineWidth = dpr; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
     const dim = (x1, z1, x2, z2, label, off) => { g.beginPath(); g.moveTo(X(x1), Y(z1)); g.lineTo(X(x2), Y(z2)); const tx = 4 * dpr; g.moveTo(X(x1) - tx, Y(z1) + tx); g.lineTo(X(x1) + tx, Y(z1) - tx); g.moveTo(X(x2) - tx, Y(z2) + tx); g.lineTo(X(x2) + tx, Y(z2) - tx); g.stroke(); g.fillText(label, (X(x1) + X(x2)) / 2 + (off ? off[0] : 6) * dpr, (Y(z1) + Y(z2)) / 2 + (off ? off[1] : -9) * dpr); };
     if (fine) { dim(-S.R_OUT, 34, S.R_OUT, 34, '\u00d8 46.0', [-18, 11]); dim(48, -81, 48, -115, '34.0', [8, 0]); dim(-23, -148, 23, -148, '46.0', [-12, 11]);
     g.fillText('MIND CURATOR STUDIO', X(-23), Y(-166)); g.fillText('H 74.6', X(-23), Y(-166) + 14 * dpr);
@@ -62,17 +62,17 @@ function drawPlan(g, w, h, t, o) {
     S.STOPS.forEach((s, i) => {
       const a = anchor(s), px = X(a.x), py = Y(a.z), next = o.target === i, seen = o.visited && o.visited[i];
       if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d, name = s.name.toUpperCase(), tw = g.measureText(name).width;
-        g.lineWidth = dpr; g.strokeStyle = 'rgba(236,240,246,0.75)'; g.strokeRect(px - ew / 2 * scale, py - ed / 2 * scale, ew * scale, ed * scale); g.beginPath(); g.moveTo(px - ew / 2 * scale, py - ed / 2 * scale); g.lineTo(px + ew / 2 * scale, py + ed / 2 * scale); g.globalAlpha = note * 0.35; g.stroke(); g.globalAlpha = note;
-        g.fillStyle = 'rgba(236,240,246,' + (next ? 1 : 0.72) + ')';
+        g.lineWidth = dpr; g.strokeStyle = 'rgba(20,22,26,0.55)'; g.strokeRect(px - ew / 2 * scale, py - ed / 2 * scale, ew * scale, ed * scale); g.beginPath(); g.moveTo(px - ew / 2 * scale, py - ed / 2 * scale); g.lineTo(px + ew / 2 * scale, py + ed / 2 * scale); g.globalAlpha = note * 0.35; g.stroke(); g.globalAlpha = note;
+        g.fillStyle = next ? '#f26a1b' : 'rgba(20,22,26,0.78)';
         if (s.arm === 'S') g.fillText(name, px + ew / 2 * scale + 6 * dpr, py);                                   /* beside the plot */
         else { const k = S.STOPS.filter(q => q.arm === s.arm && q.lm).indexOf(s), dir = s.arm === 'W' ? 1 : -1, row = (k % 2) * 13 * dpr, edge = s.gate ? -dir * (ed / 2 * scale) : dir * (ed / 2 * scale);
           g.fillText(name, Math.max(4 * dpr, Math.min(w - tw - 4 * dpr, px - tw / 2)), py + edge + dir * (11 * dpr + row) * (s.gate ? -1 : 1)); } }
-      if (next) { g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); }
-      else if (seen) { g.fillStyle = 'rgba(236,240,246,0.6)'; g.beginPath(); g.arc(px, py, 2.5 * dpr, 0, 7); g.fill(); }
+      if (next) { g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#f26a1b'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); }
+      else if (seen) { g.fillStyle = 'rgba(20,22,26,0.5)'; g.beginPath(); g.arc(px, py, 2.5 * dpr, 0, 7); g.fill(); }
     });
     g.globalAlpha = 1;
   }
-  if (o.car) { const c = o.car; g.save(); g.translate(X(c.x), Y(c.z)); g.rotate(-c.th + Math.PI); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -9 * dpr); g.lineTo(5.5 * dpr, 7 * dpr); g.lineTo(0, 3.5 * dpr); g.lineTo(-5.5 * dpr, 7 * dpr); g.closePath(); g.fill(); g.restore(); }
+  if (o.car) { const c = o.car; g.save(); g.translate(X(c.x), Y(c.z)); g.rotate(-c.th + Math.PI); g.fillStyle = '#f26a1b'; g.beginPath(); g.moveTo(0, -9 * dpr); g.lineTo(5.5 * dpr, 7 * dpr); g.lineTo(0, 3.5 * dpr); g.lineTo(-5.5 * dpr, 7 * dpr); g.closePath(); g.fill(); g.restore(); }
   return { cx, cy, scale };
 }
 const anchor = (s) => s.lm || S.STUDIO;

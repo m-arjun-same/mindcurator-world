@@ -60,7 +60,7 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
         const car = [foot.st.x, foot.st.z]; put(); if (s.carry) life.pending = s.carry;
         /* the place he was in is fetched as he arrives: he is held where he stood, behind a veil, until its floor is there */
         hold = { t: 0, ok: 0, n: 0, at: performance.now(), car }; veil = document.createElement('div'); veil.textContent = 'Back where you left off';
-        veil.style.cssText = 'position:fixed;inset:0;z-index:45;background:#0b0c10;display:flex;align-items:center;justify-content:center;color:#d9d5cc;font:300 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;transition:opacity .7s ease;pointer-events:none'; document.body.appendChild(veil);
+        veil.style.cssText = 'position:fixed;inset:0;z-index:45;background:#f7f5f0;display:flex;align-items:center;justify-content:center;color:#14161a;font:300 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;transition:opacity .7s ease;pointer-events:none'; document.body.appendChild(veil);
       }
     } catch (e) { console.error(e); (window.MCW && MCW.errors || []).push('resume: ' + (e && e.message || e)); }
     return true;

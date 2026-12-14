@@ -14,10 +14,10 @@ const V = () => 'v' + ((typeof window !== 'undefined' && window.MC && window.MC.
 export const who = {
   get dbgOn() { return qs.has('dbg'); }, ver: V,
   /* a line across the top; secs: how long it stays (0: until it is changed) */
-  note(t, secs) { try { if (!noteEl) { noteEl = document.createElement('div'); noteEl.id = 'whonote'; noteEl.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:86vw;padding:9px 14px;border-radius:8px;background:rgba(11,12,16,.82);color:#e9e5dc;font:400 13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(noteEl); }
+  note(t, secs) { try { if (!noteEl) { noteEl = document.createElement('div'); noteEl.id = 'whonote'; noteEl.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:86vw;padding:9px 14px;border-radius:999px;background:#fff;box-shadow:0 16px 42px rgba(20,16,10,.2);border:1px solid rgba(20,22,26,.12);font-weight:650;color:#14161a;font:400 13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(noteEl); }
     noteEl.textContent = t || ''; noteEl.hidden = !t; clearTimeout(noteT); if (t && secs) noteT = setTimeout(() => { if (noteEl.textContent === t) noteEl.hidden = true; }, secs * 1000); } catch (e) {} },
   /* ?dbg: one line, top left, for a check made by eye with no console to read. Returns the element (null without ?dbg) */
-  dbg(t) { try { if (!qs.has('dbg')) return null; if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.id = 'whodbg'; dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:61;padding:5px 8px;border-radius:6px;background:rgba(11,12,16,.8);color:#e9e5dc;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;max-width:92vw'; document.body.appendChild(dbgEl); }
+  dbg(t) { try { if (!qs.has('dbg')) return null; if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.id = 'whodbg'; dbgEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:61;padding:5px 8px;border-radius:6px;background:rgba(11,12,16,.8);color:#14161a;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;max-width:92vw'; document.body.appendChild(dbgEl); }
     if (t != null && dbgEl.textContent !== t) dbgEl.textContent = t; return dbgEl; } catch (e) { return null; } },
   get choose() { return qs.has('choose'); },
   /* the address itself names him, as against the choice merely marked on the start screen: only then are the client's files fetched before the start */
@@ -34,7 +34,7 @@ export const who = {
       const now = who.kind;
       for (const [k, name] of [['ceo', 'CEO'], ['client', 'Client']]) {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(k === now));
-        b.style.cssText = 'font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;border-bottom:1px solid ' + (k === now ? 'currentColor' : 'transparent') + ';min-height:44px;padding:12px 2px;cursor:pointer;opacity:' + (k === now ? 1 : 0.6);
+        b.style.cssText = 'font:inherit;letter-spacing:.18em;text-transform:uppercase;font-weight:800;padding:9px 18px;border-radius:999px;cursor:pointer;border:1px solid ' + (k === now ? '#f26a1b;background:#f26a1b;color:#fff' : 'rgba(20,22,26,.25);background:rgba(255,255,255,.9);color:#14161a') + ';min-height:44px;padding:12px 2px;cursor:pointer;opacity:' + (k === now ? 1 : 0.6);
         b.addEventListener('click', () => { if (k === who.kind) return; who.keep(k); if (qs.has('client') || qs.has('ceo')) { const q = new URLSearchParams(location.search); q.delete('client'); q.delete('ceo'); const t = q.toString().replace(/=(?=&|$)/g, ''); location.replace(location.pathname + (t ? '?' + t : '') + location.hash); } else location.reload(); });
         box.appendChild(b);
       }

@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete } from './tour-logic.js?v=208';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete } from './tour-logic.js?v=209';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -36,16 +36,16 @@ export function createTour(env, stops, onAdvance, hooks) {
   const beacon = new THREE.Group();
   const pillar = new THREE.Mesh(
     new THREE.CylinderGeometry(2.6, 3.6, 42, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.16,
+    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.16,
       side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   pillar.position.y = 21;
   const arrow = new THREE.Mesh(
     new THREE.ConeGeometry(2.2, 4.6, 4),
-    new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.92, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.92, depthWrite: false }));
   arrow.rotation.x = Math.PI; arrow.position.y = 15;
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(4.6, 5.6, 40),
-    new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.75,
+    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.75,
       side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.25;
   beacon.add(pillar, arrow, ring); beacon.renderOrder = 20;
