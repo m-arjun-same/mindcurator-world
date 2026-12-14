@@ -1,7 +1,7 @@
 /* Mind Curator World — Understand: a cedar pavilion under one long sweeping roof. A raised deck to sit and talk on,
    a glazed room beneath it, a second roof curving up over the reading room, wide timber steps down to the cobbles. */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, planter, shrubs, bikeRack, bench, lamp, tree, rnd } from '../kit.js?v=195';
-import { swingDoors } from '../inkit.js?v=195';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, planter, shrubs, bikeRack, bench, lamp, tree, rnd } from '../kit.js?v=196';
+import { swingDoors } from '../inkit.js?v=196';
 
 const doors = [];
 /* it has an inside (js/in/understand.js); the doors swing for whoever walks up */

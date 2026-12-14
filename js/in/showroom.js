@@ -4,10 +4,10 @@
    a long look-book table, a desk at the back glass where three sites can be tried on a tablet.
    Same local metres as js/lm/showroom.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=195';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=195';
-import { RM } from '../lm/showroom.js?v=195';
-import { ledScreen } from '../led.js?v=195';
+import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=196';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=196';
+import { RM } from '../lm/showroom.js?v=196';
+import { ledScreen } from '../led.js?v=196';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI;
