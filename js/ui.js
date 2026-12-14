@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=207';
-import { labelVisible } from './shell-logic.js?v=207';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=207';
+import { SITE } from './city.js?v=208';
+import { labelVisible } from './shell-logic.js?v=208';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=208';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -77,8 +77,8 @@ function drawPlan(g, w, h, t, o) {
 }
 const anchor = (s) => s.lm || S.STUDIO;
 
-/* ---------- the radar map: dark navy, muted footprints, darker roads with readable edges,
-   green lawns (adapted from Slop New York's minimap, MIT). One cached static layer of the whole
+/* ---------- the map, Sample D bright minimal: warm white ground, soft green lawns,
+   white roads with grey edges and an orange route, white building cards with black labels. One cached static layer of the whole
    site is drawn once; each redraw blits the window onto it and adds labels, the destination
    marker and the player arrow with its view cone. The full map (M) is the same drawing fitted
    to the screen. North is up: +z (Launch Road) is down the page. ---------- */
@@ -90,9 +90,9 @@ function radarLayer() {
   c.width = (MW.x1 - MW.x0) * MW.sc; c.height = (MW.z1 - MW.z0) * MW.sc;
   const g = c.getContext('2d');
   g.setTransform(MW.sc, 0, 0, MW.sc, -MW.x0 * MW.sc, -MW.z0 * MW.sc);
-  g.fillStyle = '#0c1524'; g.fillRect(MW.x0, MW.z0, MW.x1 - MW.x0, MW.z1 - MW.z0);
+  g.fillStyle = '#f3f0e7'; g.fillRect(MW.x0, MW.z0, MW.x1 - MW.x0, MW.z1 - MW.z0);
   /* lawns: the grounds behind the plots, the Studio garden, the roundabout island */
-  g.fillStyle = 'rgba(32,66,44,0.75)';
+  g.fillStyle = 'rgba(148,190,140,0.55)';
   const lawn = (x, z, w, d) => g.fillRect(x - w / 2, z - d / 2, w, d);
   lawn(0, -101, 92, 90); lawn(-58, -21.5, 26, 22); lawn(30, -40.5, 30, 30);
   lawn(182, 27, 318, 30); lawn(182, -27, 318, 30); lawn(-182, 27, 318, 30); lawn(-182, -27, 318, 30);
@@ -101,21 +101,21 @@ function radarLayer() {
   /* roads: a pale edge under a darker carriageway */
   const road = (draw, w) => {
     g.lineCap = 'butt';
-    g.strokeStyle = 'rgba(122,138,166,0.55)'; g.lineWidth = w + 0.8; g.beginPath(); draw(); g.stroke();
-    g.strokeStyle = '#0a0f1a'; g.lineWidth = w; g.beginPath(); draw(); g.stroke();
+    g.strokeStyle = 'rgba(120,116,104,0.5)'; g.lineWidth = w + 0.8; g.beginPath(); draw(); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = w; g.beginPath(); draw(); g.stroke();
   };
   road(() => { g.moveTo(16, 0); g.lineTo(400, 0); }, S.A * 2);
   road(() => { g.moveTo(-16, 0); g.lineTo(-400, 0); }, S.A * 2);
   road(() => { g.moveTo(0, 16); g.lineTo(0, 400); }, S.A * 2);
   road(() => { g.moveTo(0, -14); g.lineTo(0, S.FORE_END); }, S.F * 2);
   road(() => { g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); }, S.R_OUT - S.R_IN);
-  g.strokeStyle = 'rgba(230,226,214,0.4)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
+  g.strokeStyle = 'rgba(242,106,27,0.55)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
   for (const [x1, z1, x2, z2] of [[30, 0, 400, 0], [-30, 0, -400, 0], [0, 30, 0, 400], [0, -24, 0, -54]]) {
     g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke();
   }
   g.setLineDash([]);
   /* footprints */
-  g.fillStyle = '#46536b'; g.strokeStyle = 'rgba(140,156,184,0.7)'; g.lineWidth = 0.5;
+  g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(20,22,26,0.45)'; g.lineWidth = 0.5;
   S.STOPS.forEach((s) => {
     const a = anchor(s);
     if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d;
@@ -124,8 +124,8 @@ function radarLayer() {
       g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); g.stroke(); }
   });
   g.beginPath(); g.rect(-58 - 9, -21.5 - 7, 18, 14); g.fill(); g.stroke();          /* Home */
-  g.fillStyle = '#39445a'; g.beginPath(); g.arc(30, -40.5, 7, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(245,197,24,0.8)'; g.lineWidth = 0.6; g.beginPath(); g.arc(30, -40.5, 6.4, 0, 7); g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(30, -40.5, 7, 0, 7); g.fill();
+  g.strokeStyle = '#f26a1b'; g.lineWidth = 0.6; g.beginPath(); g.arc(30, -40.5, 6.4, 0, 7); g.stroke();
   mapLayer = c; return c;
 }
 const ROAD_LABELS = [[128, -9.5, 'SHOWROOM STREET'], [-128, -9.5, "MAKER'S ROW"], [10.5, 158, 'LAUNCH ROAD'],
@@ -135,10 +135,10 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
   const put = (text, x, y, strong) => {
     if (!full && drawn.some((q) => Math.abs(q[0] - x) < 44 * dpr && Math.abs(q[1] - y) < 13 * dpr)) return;
     drawn.push([x, y]);
-    g.font = (strong ? '600 ' : '500 ') + ((full ? 11 : 8.5) * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.font = (strong ? '700 ' : '600 ') + ((full ? 13 : 9.5) * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(6,10,18,0.85)'; g.strokeText(text, x, y);
-    g.fillStyle = strong ? '#f5c518' : 'rgba(226,232,242,0.88)'; g.fillText(text, x, y);
+    g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(255,255,255,0.92)'; g.strokeText(text, x, y);
+    g.fillStyle = strong ? '#e85d0c' : '#23262b'; g.fillText(text, x, y);
   };
   if (full || labelVisible(span, 'road')) for (const [x, z, name] of ROAD_LABELS) put(name, X(x), Y(z), false);
   if (full || labelVisible(span, 'place')) S.STOPS.forEach((s, i) => {
@@ -149,10 +149,10 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
 function radarArrow(g, x, y, th, dpr) {
   g.save(); g.translate(x, y); g.rotate(-th + Math.PI);
   const cone = g.createRadialGradient(0, 0, 2 * dpr, 0, 0, 34 * dpr);
-  cone.addColorStop(0, 'rgba(245,197,24,0.34)'); cone.addColorStop(1, 'rgba(245,197,24,0)');
+  cone.addColorStop(0, 'rgba(242,106,27,0.32)'); cone.addColorStop(1, 'rgba(242,106,27,0)');
   g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0);
   g.arc(0, 0, 34 * dpr, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.closePath(); g.fill();
-  g.fillStyle = '#fff'; g.strokeStyle = '#f5c518'; g.lineWidth = 1.6 * dpr;
+  g.fillStyle = '#f26a1b'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.6 * dpr;
   g.beginPath(); g.moveTo(0, -8 * dpr); g.lineTo(5 * dpr, 6 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-5 * dpr, 6 * dpr);
   g.closePath(); g.fill(); g.stroke(); g.restore();
 }
@@ -160,28 +160,31 @@ function drawMini(g, px, dpr, car, target, visited, t, span) {
   const layer = radarLayer(), sc = px / span;
   const X = (x) => px / 2 + (x - car.x) * sc, Y = (z) => px / 2 + (z - car.z) * sc;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px);
-  g.fillStyle = '#0c1524'; g.fillRect(0, 0, px, px);
+  g.fillStyle = '#f3f0e7'; g.fillRect(0, 0, px, px);
   g.drawImage(layer, (car.x - span / 2 - MW.x0) * MW.sc, (car.z - span / 2 - MW.z0) * MW.sc,
     span * MW.sc, span * MW.sc, 0, 0, px, px);
   /* the destination: a pulsing ring on it, or a pointer on the edge towards it */
   if (target >= 0 && S.STOPS[target]) {
     const a = anchor(S.STOPS[target]), x = X(a.x), y = Y(a.z), m = 11 * dpr;
     if (x > m && x < px - m && y > m && y < px - m) {
-      g.strokeStyle = 'rgba(245,197,24,' + (0.95 - 0.8 * ((t * 0.7) % 1)) + ')'; g.lineWidth = 1.6 * dpr;
+      g.strokeStyle = 'rgba(242,106,27,' + (0.95 - 0.8 * ((t * 0.7) % 1)) + ')'; g.lineWidth = 1.6 * dpr;
       g.beginPath(); g.arc(x, y, (7 + 11 * ((t * 0.7) % 1)) * dpr, 0, 7); g.stroke();
-      g.fillStyle = '#f5c518'; g.beginPath(); g.arc(x, y, 3 * dpr, 0, 7); g.fill();
+      g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(x, y, 3.4 * dpr, 0, 7); g.fill();
     } else {
       const dx = x - px / 2, dy = y - px / 2, k = (px / 2 - m) / Math.max(Math.abs(dx), Math.abs(dy));
       g.save(); g.translate(px / 2 + dx * k, px / 2 + dy * k); g.rotate(Math.atan2(dy, dx));
-      g.fillStyle = '#f5c518'; g.beginPath(); g.moveTo(6 * dpr, 0); g.lineTo(-4.5 * dpr, -5 * dpr); g.lineTo(-4.5 * dpr, 5 * dpr);
+      g.fillStyle = '#f26a1b'; g.beginPath(); g.moveTo(6 * dpr, 0); g.lineTo(-4.5 * dpr, -5 * dpr); g.lineTo(-4.5 * dpr, 5 * dpr);
       g.closePath(); g.fill(); g.restore();
     }
   }
+  if (target >= 0 && S.STOPS[target]) { const a = anchor(S.STOPS[target]);
+    g.strokeStyle = 'rgba(242,106,27,0.85)'; g.lineWidth = 2 * dpr; g.setLineDash([5 * dpr, 4 * dpr]);
+    g.beginPath(); g.moveTo(px / 2, px / 2); g.lineTo(X(a.x), Y(a.z)); g.stroke(); g.setLineDash([]); }
   radarLabels(g, X, Y, span, target, dpr, false);
   g.font = '700 ' + (11 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
   g.textAlign = 'left'; g.textBaseline = 'top';
-  g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(6,10,18,0.85)'; g.strokeText('N', 7 * dpr, 5 * dpr);
-  g.fillStyle = '#fff'; g.fillText('N', 7 * dpr, 5 * dpr);
+  g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(255,255,255,0.92)'; g.strokeText('N', 7 * dpr, 5 * dpr);
+  g.fillStyle = '#14161a'; g.fillText('N', 7 * dpr, 5 * dpr);
   radarArrow(g, px / 2, px / 2, car.th || 0, dpr);
 }
 /* the full map: the same radar drawing, the whole site fitted to the screen */
@@ -189,19 +192,24 @@ function drawMapRadar(g, w, h, dpr, car, info) {
   const scale = Math.min(w / 700, h / 580), cx = w / 2, cy = h / 2 - 74 * scale;
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-  g.fillStyle = '#0a1220'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f7f5f0'; g.fillRect(0, 0, w, h);
   g.drawImage(radarLayer(), X(MW.x0), Y(MW.z0), (MW.x1 - MW.x0) * scale, (MW.z1 - MW.z0) * scale);
   const target = info && info.target != null ? info.target : -1;
   if (target >= 0 && S.STOPS[target]) {
     const a = anchor(S.STOPS[target]);
-    g.strokeStyle = '#f5c518'; g.lineWidth = 2 * dpr;
+    g.strokeStyle = '#f26a1b'; g.lineWidth = 2.4 * dpr;
     g.beginPath(); g.arc(X(a.x), Y(a.z), 13 * dpr, 0, 7); g.stroke();
-    g.fillStyle = '#f5c518'; g.beginPath(); g.arc(X(a.x), Y(a.z), 3.5 * dpr, 0, 7); g.fill();
+    g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(X(a.x), Y(a.z), 4 * dpr, 0, 7); g.fill();
   }
+  if (car && target >= 0 && S.STOPS[target]) { const a = anchor(S.STOPS[target]);
+    g.strokeStyle = 'rgba(242,106,27,0.9)'; g.lineWidth = 2.6 * dpr; g.setLineDash([8 * dpr, 6 * dpr]);
+    g.beginPath(); g.moveTo(X(car.x), Y(car.z)); g.lineTo(X(a.x), Y(a.z)); g.stroke(); g.setLineDash([]); }
   radarLabels(g, X, Y, 0, target, dpr, true);
   g.font = '700 ' + (13 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
-  g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#fff';
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#14161a';
   g.fillText('N \u2191', 18 * dpr, 14 * dpr);
+  g.font = '700 ' + (30 * dpr) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillText('MAP', 18 * dpr, 40 * dpr);
+  g.fillStyle = '#f26a1b'; g.fillRect(19 * dpr, 78 * dpr, 54 * dpr, 4 * dpr);
   if (car) radarArrow(g, X(car.x), Y(car.z), car.th || 0, dpr);
   return { cx, cy, scale };
 }
