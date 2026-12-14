@@ -21,10 +21,10 @@
    No clip moves the root, so nothing in them travels: the controller moves him.
    Which clip plays, how far through and how much of each is js/client/motion.js; here they are only laid onto the joints. */
 import * as THREE from 'three';
-import { Character } from './rig.js?v=194';
-import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=194';
-import { shapeOf, reachLimb } from './shape.js?v=194';
-import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=194';
+import { Character } from './rig.js?v=195';
+import { makeLook, makeHull, setEyes, aimEyes } from './look.js?v=195';
+import { shapeOf, reachLimb } from './shape.js?v=195';
+import { createMotion, roll, turnRate, G, JUMPS } from './motion.js?v=195';
 
 const DIR = 'assets/client/';
 const HEIGHT = 1.77;      /* what the controller is told he measures (seats, camera) */
@@ -44,7 +44,7 @@ class Kept { constructor(v) { this.v = v; this.raw = v.clone(); this.mine = v.cl
 
 export async function createClient(env) {
   const v = '?v=' + ((window.MC && window.MC.V) || 1);
-  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('../../vendor/meshopt/meshopt_decoder.js?v=194')]);
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('../../vendor/meshopt/meshopt_decoder.js?v=195')]);
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const glb = (n) => loader.loadAsync(DIR + n + '.glb' + v);
   const tex = (n, srgb) => new Promise((res) => { new THREE.TextureLoader().load(DIR + n + v, (t) => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; res(t); }, undefined, () => res(null)); });
@@ -54,7 +54,7 @@ export async function createClient(env) {
   const C = {}; for (const n in NAMES) { const c = THREE.AnimationClip.findByName(pack.animations, NAMES[n]); if (c) C[n] = c; else if (NEED[n]) throw new Error('no clip "' + NAMES[n] + '"'); }
   let shape = shapeOf(D.shape);
   /* our own moves are made from the skeleton as it comes, before it is given his build */
-  let own = null, rest0 = null; try { own = await import('./actions.js?v=194' + v); rest0 = own.restFromScene(rider.scene); } catch (e) { console.info('client: no walk (' + (e && e.message || e) + ')'); }
+  let own = null, rest0 = null; try { own = await import('./actions.js?v=195' + v); rest0 = own.restFromScene(rider.scene); } catch (e) { console.info('client: no walk (' + (e && e.message || e) + ')'); }
   /* drawn: flat bands, print, visor and ink line. plain: the same colours on an ordinary material, if the prints did not arrive or a shader will not build */
   const look = logos && scratch ? makeLook({ logos, scratch }) : null; let drawn = !!look;
   const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.5 });

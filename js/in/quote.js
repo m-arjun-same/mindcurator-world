@@ -3,9 +3,9 @@
    agreement signed, six chairs, the papers laid out, three shades hung low. A bench by the door.
    Same local metres as js/lm/quote.js. */
 import * as THREE from 'three';
-import { kit, metreUV } from '../kit.js?v=194';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, sideboard, tableLamp, floorLamp, carafe, floorPlant, potPlant, cloth } from '../inkit.js?v=194';
-import { RM } from '../lm/quote.js?v=194';
+import { kit, metreUV } from '../kit.js?v=195';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, sideboard, tableLamp, floorLamp, carafe, floorPlant, potPlant, cloth } from '../inkit.js?v=195';
+import { RM } from '../lm/quote.js?v=195';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'quote') || {}, si = (MC.STEPS || []).indexOf(ST), D = MC.DOCS || [], DT = MC.DOCTEXT || [];

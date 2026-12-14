@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=194';
-import { labelVisible } from './shell-logic.js?v=194';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS } from './touch-logic.js?v=194';
+import { SITE } from './city.js?v=195';
+import { labelVisible } from './shell-logic.js?v=195';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=195';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -353,18 +353,37 @@ export function createUI() {
     addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName || '') && e.code !== 'Escape') return; if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); if (walk.mx || walk.my) { walk.lx = walk.mx; walk.ly = walk.my; walk.lat = 1; } e.preventDefault(); } });
     addEventListener('keyup', (e) => { keys[e.code] = 0; apply(); });
     addEventListener('blur', () => { for (const k in keys) keys[k] = 0; apply(); });
-    /* dragging on the view turns the camera when on foot */
-    { const gl = $('gl'); let id = null, px = 0, py = 0;
-      gl.addEventListener('pointerdown', (e) => { if (!body.classList.contains('onfoot')) return; id = e.pointerId; px = e.clientX; py = e.clientY; try { gl.setPointerCapture(id); } catch (_) {} });
-      gl.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; h.look(e.clientX - px, e.clientY - py); px = e.clientX; py = e.clientY; });
-      const up = (e) => { if (e.pointerId === id) id = null; }; gl.addEventListener('pointerup', up); gl.addEventListener('pointercancel', up); }
+    /* On foot: a touch on the left movement area spawns the floating walking
+       joystick under the thumb; a drag elsewhere (right side) turns the camera.
+       Separate pointerIds, so both work together multi-touch. Buttons/HUD are
+       their own elements above the canvas, so they never spawn the stick. */
+    { const gl = $('gl'), sk = $('tstick'), nb = $('tnub');
+      const coarse = matchMedia('(pointer:coarse)').matches;
+      let camId = null, px = 0, py = 0, joyId = null, jx = 0, jy = 0;
+      const joyMove = (e) => { const R = sk.offsetWidth / 2 - 14;
+        const v = joystickVector(e.clientX - jx, e.clientY - jy, R);
+        walk.mx = v.mx; walk.my = v.my; walk.run = v.run;
+        nb.style.transform = 'translate(' + (v.mx * R) + 'px,' + (-v.my * R) + 'px)'; };
+      const joyEnd = () => { joyId = null; walk.mx = walk.my = 0; walk.run = false;
+        nb.style.transform = ''; sk.classList.remove('on'); sk.style.left = sk.style.top = sk.style.bottom = ''; };
+      gl.addEventListener('pointerdown', (e) => { if (!body.classList.contains('onfoot') || body.classList.contains('driving')) return;
+        if (coarse && e.pointerType !== 'mouse' && joyId === null && e.clientX < innerWidth * 0.45 && e.clientY > 84) {
+          joyId = e.pointerId; const half = sk.offsetWidth / 2 || 56;
+          jx = Math.max(half + 6, Math.min(innerWidth - half - 6, e.clientX));
+          jy = Math.max(half + 6, Math.min(innerHeight - half - 6, e.clientY));
+          sk.style.left = (jx - half) + 'px'; sk.style.top = (jy - half) + 'px'; sk.style.bottom = 'auto';
+          sk.classList.add('on'); joyMove(e);
+        } else if (camId === null) { camId = e.pointerId; px = e.clientX; py = e.clientY; }
+        try { gl.setPointerCapture(e.pointerId); } catch (_) {} });
+      gl.addEventListener('pointermove', (e) => {
+        if (e.pointerId === joyId) joyMove(e);
+        else if (e.pointerId === camId) { h.look(e.clientX - px, e.clientY - py); px = e.clientX; py = e.clientY; } });
+      const up = (e) => { if (e.pointerId === joyId) joyEnd(); if (e.pointerId === camId) camId = null; };
+      gl.addEventListener('pointerup', up); gl.addEventListener('pointercancel', up);
+      addEventListener('blur', () => { if (joyId !== null) joyEnd(); camId = null; }); }
     $('fact').onclick = () => h.act();
     if (matchMedia('(pointer:coarse)').matches) {
-      /* the thumb stick for walking: push past three quarters to run */
-      { const sk = $('tstick'), nb = $('tnub'); let id = null;
-        const mv = (e) => { const r = sk.getBoundingClientRect(), R = r.width / 2 - 18; let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2); const l = Math.hypot(x, y) || 1, k = Math.min(1, l / R); x = x / l * k; y = y / l * k; walk.mx = x; walk.my = -y; walk.run = k > 0.78; nb.style.transform = 'translate(' + x * R + 'px,' + y * R + 'px)'; };
-        sk.addEventListener('pointerdown', (e) => { id = e.pointerId; sk.setPointerCapture(id); mv(e); e.preventDefault(); }); sk.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); });
-        const end = (e) => { if (e.pointerId === id) { id = null; walk.mx = walk.my = 0; walk.run = false; nb.style.transform = ''; } }; sk.addEventListener('pointerup', end); sk.addEventListener('pointercancel', end); }
+      /* walking stick is floating now: spawned by canvas touches, see above */
       $('touch').hidden = false; body.classList.add('touch');
       /* proper mobile driving: proportional steering wheel (drag, springs back to centre)
          plus large press-and-hold accelerator and brake pedals; each control tracks its

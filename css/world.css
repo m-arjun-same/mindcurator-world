@@ -64,7 +64,9 @@ a{color:inherit}
 .touch .hd-alts{bottom:160px;flex-wrap:wrap;justify-content:center;max-width:94vw}.touch .hd-alts kbd{display:none}.touch .hd-alts button{padding:12px 18px}
 .docked .hd-alts{display:none}
 .onfoot #hud .hd-speed{opacity:0;visibility:hidden}.onfoot #gl{cursor:grab;touch-action:none}
-#tstick{left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,11,13,.3);backdrop-filter:blur(6px);display:none}
+#tstick{position:fixed;left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(10,11,13,.3);backdrop-filter:blur(6px);display:none;opacity:.45;pointer-events:none;z-index:11;transition:opacity .15s}
+#touch>#tstick{pointer-events:none}
+#tstick.on{opacity:1;border-color:#f5c518;background:rgba(10,11,13,.42)}
 #tnub{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85)}
 .onfoot:not(.driving) #tstick{display:block}.onfoot #touch{height:150px}
 .touch .hd-keys{display:none}
@@ -287,7 +289,7 @@ body.clean #tpmenu,body.clean #chat,body.clean #chatb,body.clean #micb,body.clea
   #modehints{display:none!important}
   .touch .hd-act{bottom:64px;padding:9px 14px}
   .touch .hd-alts{bottom:112px}
-  #tstick{left:14px;bottom:14px;width:92px;height:92px}
+  #tstick{width:92px;height:92px}
   #twheel{left:14px;bottom:12px;width:104px;height:104px}
   #twheelrim{border-width:11px}
   #tgas{right:14px;bottom:12px;width:74px;height:104px}
