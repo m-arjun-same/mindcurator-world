@@ -3,9 +3,9 @@
    agreement signed, six chairs, the papers laid out, three shades hung low. A bench by the door.
    Same local metres as js/lm/quote.js. */
 import * as THREE from 'three';
-import { kit, metreUV } from '../kit.js?v=206';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, sideboard, tableLamp, floorLamp, carafe, floorPlant, potPlant, cloth } from '../inkit.js?v=206';
-import { RM } from '../lm/quote.js?v=206';
+import { kit, metreUV } from '../kit.js?v=207';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, sideboard, tableLamp, floorLamp, carafe, floorPlant, potPlant, cloth } from '../inkit.js?v=207';
+import { RM } from '../lm/quote.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'quote') || {}, si = (MC.STEPS || []).indexOf(ST), D = MC.DOCS || [], DT = MC.DOCTEXT || [];
@@ -63,9 +63,9 @@ export default async function ({ env, manager, M: M0 }, host) {
     for (const s of [-1, 1]) K.box('oakF', 0.07, 0.16, rd + 0.07, rx + s * rl / 2, ry, rz, 'z');
     for (let i = 0; i < 20; i++) K.box('oakW', 0.045, 0.1, rd - 0.07, rx - rl / 2 + 0.15 + i * 0.2, ry - 0.01, rz, 'z');
     L.pool(rx, ry + 0.2, rz, rl + 1.6, rd + 1.6); }
-  L.framed(board(env, 'step', 2.7, 1.7, { i: si }), 2.7, 1.7, 0.4, fy + 1.9, zb, 0); L.wash(0.4, fy + 2.4, zb + 0.04, 3.6, 4.6, 0);
+  L.framed(board(env, 'step', 2.7, 1.7, { tone: 'quote', i: si }), 2.7, 1.7, 0.4, fy + 1.9, zb, 0); L.wash(0.4, fy + 2.4, zb + 0.04, 3.6, 4.6, 0);
   [[0, -2.55], [1, 3.35]].forEach(([i, x]) => { const d = D[i] || {};
-    L.framed(note(env, 1.7, 2.3, { k: 'Document ' + (d.n || i + 1) + ' of 4', t: String(d.name || '').split(/ & | \/ /), ts: 9, body: DT[i], bs: 6 }), 1.7, 2.3, x, fy + 1.75, zb, 0, 'steelL'); L.wash(x, fy + 2.2, zb + 0.04, 2.4, 4.2, 0); });
+    L.framed(note(env, 1.7, 2.3, { tone: 'quote', k: 'Document ' + (d.n || i + 1) + ' of 4', t: String(d.name || '').split(/ & | \/ /), ts: 9, body: DT[i], bs: 6 }), 1.7, 2.3, x, fy + 1.75, zb, 0, 'steelL'); L.wash(x, fy + 2.2, zb + 0.04, 2.4, 4.2, 0); });
   K.box('brass', 8.6, 0.014, 0.014, 0.5, fy + 3.31, RM.zb + 0.045);
 
   /* the table: six chairs, the papers, a pen, three shades */

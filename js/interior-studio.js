@@ -7,29 +7,29 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=206';
-import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=206';
+import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=207';
+import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=207';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;
 /* the words on the walls: the studio's own, from data.js */
 const DRAW = {
-  livework: [10, 0.62, (g, W, H) => { g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#f2f0ea'; g.font = F(300, H * 0.62); g.textBaseline = 'middle'; g.fillText('Live work', 0, H / 2); g.fillStyle = '#8d939d'; g.font = F(400, H * 0.3); g.textAlign = 'right'; g.fillText(((window.MC || {}).WORK || []).length + ' real, working sites', W, H / 2); }, { px: 2048, glow: 0.8 }],
-  process: [11, 4.6, (g, W, H) => { const steps = (window.MC || {}).STEPS || []; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008));
-    g.fillStyle = '#8d939d'; g.font = F(500, 26); g.textBaseline = 'alphabetic'; g.fillText('THE PROCESS', 70, 96); g.fillStyle = '#f2f0ea'; g.font = F(300, 104); g.fillText('How a website gets made.', 64, 216);
-    steps.forEach((s, i) => { const cx = 70 + (i % 4) * 478, cy = 330 + Math.floor(i / 4) * 250; g.fillStyle = '#2a2d33'; g.fillRect(cx, cy, 430, 2); g.fillStyle = '#ff7d1f'; g.font = F(400, 30); g.fillText(String(i + 1).padStart(2, '0'), cx, cy + 56);
-      g.fillStyle = '#f2f0ea'; g.font = F(400, 44); g.fillText(s.name, cx, cy + 116, 430); g.fillStyle = '#8d939d'; g.font = F(400, 25); g.fillText(s.full, cx, cy + 160, 430); }); }, { px: 2048, glow: 0.75 }],
-  packages: [8.6, 4.6, (g, W, H) => { const pk = (window.MC || {}).PACKAGES || [], C = (window.MC || {}).CONFIG || {}; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008));
-    g.fillStyle = '#8d939d'; g.font = F(500, 26); g.textBaseline = 'alphabetic'; g.fillText('PACKAGES', 70, 96);
-    pk.forEach((p, i) => { const y = 170 + i * 222; g.fillStyle = '#2a2d33'; g.fillRect(70, y - 52, W - 140, 2); g.fillStyle = '#f2f0ea'; g.font = F(300, 76); g.fillText(p.name, 70, y + 44);
+  livework: [10, 0.62, (g, W, H) => { g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#fffdf8'); gr.addColorStop(0.55, '#faf5ea'); gr.addColorStop(1, '#f3ead9'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#191410'; g.font = F(300, H * 0.62); g.textBaseline = 'middle'; g.fillText('Live work', 0, H / 2); g.fillStyle = '#6f6252'; g.font = F(400, H * 0.3); g.textAlign = 'right'; g.fillText(((window.MC || {}).WORK || []).length + ' real, working sites', W, H / 2); }, { px: 2048, glow: 0.8 }],
+  process: [11, 4.6, (g, W, H) => { const steps = (window.MC || {}).STEPS || []; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#fffdf8'); gr.addColorStop(0.55, '#faf5ea'); gr.addColorStop(1, '#f3ead9'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008));
+    g.fillStyle = '#6f6252'; g.font = F(500, 26); g.textBaseline = 'alphabetic'; g.fillText('THE PROCESS', 70, 96); g.fillStyle = '#191410'; g.font = F(300, 104); g.fillText('How a website gets made.', 64, 216);
+    steps.forEach((s, i) => { const cx = 70 + (i % 4) * 478, cy = 330 + Math.floor(i / 4) * 250; g.fillStyle = 'rgba(90,64,32,0.18)'; g.fillRect(cx, cy, 430, 2); g.fillStyle = '#ff7d1f'; g.font = F(400, 30); g.fillText(String(i + 1).padStart(2, '0'), cx, cy + 56);
+      g.fillStyle = '#191410'; g.font = F(400, 44); g.fillText(s.name, cx, cy + 116, 430); g.fillStyle = '#6f6252'; g.font = F(400, 25); g.fillText(s.full, cx, cy + 160, 430); }); }, { px: 2048, glow: 0.75 }],
+  packages: [8.6, 4.6, (g, W, H) => { const pk = (window.MC || {}).PACKAGES || [], C = (window.MC || {}).CONFIG || {}; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#fffdf8'); gr.addColorStop(0.55, '#faf5ea'); gr.addColorStop(1, '#f3ead9'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008));
+    g.fillStyle = '#6f6252'; g.font = F(500, 26); g.textBaseline = 'alphabetic'; g.fillText('PACKAGES', 70, 96);
+    pk.forEach((p, i) => { const y = 170 + i * 222; g.fillStyle = 'rgba(90,64,32,0.18)'; g.fillRect(70, y - 52, W - 140, 2); g.fillStyle = '#191410'; g.font = F(300, 76); g.fillText(p.name, 70, y + 44);
       g.fillStyle = '#ff7d1f'; g.font = F(400, 50); g.textAlign = 'right'; g.fillText(C.SHOW_PRICES && p.inr ? p.inr + '  ' + p.usd : (p.quote || ''), W - 70, y + 40); g.textAlign = 'left';
-      g.fillStyle = '#8d939d'; g.font = F(400, 30); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), 70, y + 104, W - 140); }); }, { px: 2048, glow: 0.75 }],
+      g.fillStyle = '#6f6252'; g.font = F(400, 30); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), 70, y + 104, W - 140); }); }, { px: 2048, glow: 0.75 }],
   contact: [6.2, 4.6, (g, W, H) => { const C = (window.MC || {}).CONFIG || {}; g.fillStyle = '#eeece6'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#5a5e66'; g.font = F(500, 30); g.textBaseline = 'alphabetic'; g.fillText('START WITH A FREE SAMPLE', 80, 120); g.fillStyle = '#111317'; g.font = F(300, 132); g.fillText('Talk to', 74, 300); g.fillText('the studio.', 74, 440);
     g.fillStyle = '#111317'; g.font = F(400, 58); let y = 640; for (const [k, v] of [['WhatsApp', C.PHONE_LABEL], ['Email', C.EMAIL], ['Instagram', C.INSTAGRAM ? '@' + C.INSTAGRAM : '']]) { if (!v) continue; g.fillStyle = '#5a5e66'; g.font = F(500, 28); g.fillText(k.toUpperCase(), 80, y); g.fillStyle = '#111317'; g.font = F(400, 62); g.fillText(v, 80, y + 76, W - 160); y += 190; }
     g.fillStyle = '#5a5e66'; g.font = F(400, 34); g.fillText('Mind Curator Studio \u00b7 Hyderabad', 80, H - 80); }, { px: 1400, glow: 0.7 }],
-  facts: [8.2, 3.6, (g, W, H) => { g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#f2f0ea'; g.textBaseline = 'alphabetic'; g.font = F(300, 60);
-    ((window.MC || {}).FACTS || []).slice(1).forEach((t, i) => { g.fillStyle = '#ff7d1f'; g.fillRect(90, 136 + i * 122 - 22, 26, 3); g.fillStyle = '#f2f0ea'; g.fillText(t, 150, 136 + i * 122, W - 240); }); }, { px: 2048, glow: 0.7 }]
+  facts: [8.2, 3.6, (g, W, H) => { g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#fffdf8'); gr.addColorStop(0.55, '#faf5ea'); gr.addColorStop(1, '#f3ead9'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#191410'; g.textBaseline = 'alphabetic'; g.font = F(300, 60);
+    ((window.MC || {}).FACTS || []).slice(1).forEach((t, i) => { g.fillStyle = '#ff7d1f'; g.fillRect(90, 136 + i * 122 - 22, 26, 3); g.fillStyle = '#191410'; g.fillText(t, 150, 136 + i * 122, W - 240); }); }, { px: 2048, glow: 0.7 }]
 };
 
 const EDGE0 = -3.5;
@@ -162,10 +162,10 @@ export async function buildInterior(env, manager, o) {
   const hang = (m, x, y, z, ry, k = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(k); G.add(m); own.push(m.material); return m; };
   const board = (id, x, y, z, ry, k) => { const d = DRAW[id]; return hang(screen(env, d[0], d[1], d[2], d[3]), x, y, z, ry, k); };
   /* under the deck: live work, four real sites */
-  for (let i = 0; i < 4; i++) { const x = cx + (i - 1.5) * 7.6, s = await workScreen(env, manager, i, 5.4, 3.04, { px: 1024 }); hang(s, x, 1.95, R.z0 + 0.07, 0); K.box('steel', 5.52, 3.16, 0.05, x, 1.95, R.z0 + 0.03); }
+  for (let i = 0; i < 4; i++) { const x = cx + (i - 1.5) * 7.6, s = await workScreen(env, manager, i, 5.4, 3.04, { tone: 'studio', px: 1024 }); hang(s, x, 1.95, R.z0 + 0.07, 0); K.box('steel', 5.52, 3.16, 0.05, x, 1.95, R.z0 + 0.03); }
   board('livework', cx, 3.85, R.z0 + 0.07, 0, 1);
   /* on the deck: three more */
-  for (let i = 0; i < 3; i++) { const x = -5.5 + i * 7.2, s = await workScreen(env, manager, 4 + i, 5.6, 3.15, { px: 1024 }); hang(s, x, UP + 2.4, R.z0 + 0.1, 0); K.box('steel', 5.72, 3.27, 0.04, x, UP + 2.4, R.z0 + 0.075); }
+  for (let i = 0; i < 3; i++) { const x = -5.5 + i * 7.2, s = await workScreen(env, manager, 4 + i, 5.6, 3.15, { tone: 'studio', px: 1024 }); hang(s, x, UP + 2.4, R.z0 + 0.1, 0); K.box('steel', 5.72, 3.27, 0.04, x, UP + 2.4, R.z0 + 0.075); }
   board('process', R.x0 + 0.06, 7.1, 4.2, Math.PI / 2, 1);
   board('packages', R.x1 - 0.06, 2.2, -4.2, -Math.PI / 2, 0.72);
   board('contact', 15.3, 2.2, R.z1 - 0.06, Math.PI, 0.72);

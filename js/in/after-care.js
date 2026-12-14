@@ -4,9 +4,9 @@
    a stool at the bench and a bench by the door.
    Same local metres as js/lm/after-care.js. */
 import * as THREE from 'three';
-import { kit, V } from '../kit.js?v=206';
-import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=206';
-import { RM } from '../lm/after-care.js?v=206';
+import { kit, V } from '../kit.js?v=207';
+import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=207';
+import { RM } from '../lm/after-care.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'after-care') || {}, si = (MC.STEPS || []).indexOf(ST);
@@ -28,8 +28,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.cyl('terra', 0.11, 0.08, 0.16, cx + 0.1, y + 0.6, cz - 0.05, 14); K.add('green', new THREE.SphereGeometry(0.13, 10, 8).translate(cx + 0.1, y + 0.76, cz - 0.05)); L.books(cx - 0.14, y + 0.52, cz + 0.08, 2, 3);
     /* the stand at the back of the clearing: what the plan is, and what it covers */
     const zs = cz - RM.CR + 0.35; for (const x of [cx - 1.75, cx + 1.75, cx]) K.box('pine', 0.09, 2.3, 0.09, x, y + 1.15, zs - 0.06); K.box('pine', 3.6, 0.09, 0.09, cx, y + 2.3, zs - 0.06); K.box('pine', 3.6, 0.09, 0.09, cx, y + 0.5, zs - 0.06);
-    L.framed(note(env, 1.55, 1.6, { k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.55, 1.6, cx - 0.86, y + 1.4, zs, 0, 'dk');
-    L.framed(note(env, 1.55, 1.6, { k: 'The care plan covers', t: ['Optional.', 'Quoted per client.'], ts: 9.5, list: ST.stops, ls: 6.4 }), 1.55, 1.6, cx + 0.86, y + 1.4, zs, 0, 'dk');
+    L.framed(note(env, 1.55, 1.6, { tone: 'after-care', k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.55, 1.6, cx - 0.86, y + 1.4, zs, 0, 'dk');
+    L.framed(note(env, 1.55, 1.6, { tone: 'after-care', k: 'The care plan covers', t: ['Optional.', 'Quoted per client.'], ts: 9.5, list: ST.stops, ls: 6.4 }), 1.55, 1.6, cx + 0.86, y + 1.4, zs, 0, 'dk');
   }
 
   /* ---------- the shed ---------- */
@@ -53,7 +53,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       for (let i = 0; i < 9; i++) { const z = -2.5 + i * 0.52, q = (i + j * 2) % 4; if (q === 0) K.cyl('terra', 0.12, 0.09, 0.2, xb - 0.22, sy + 0.12, z, 12); else if (q === 1) K.cyl('zinc', 0.09, 0.09, 0.24, xb - 0.22, sy + 0.14, z, 12); else if (q === 2) K.box('sack', 0.3, 0.12, 0.36, xb - 0.22, sy + 0.08, z); } }
     for (const z of [-2.75, -0.4, 1.95]) K.box('dk', 0.42, 2.3, 0.06, xb - 0.22, y + 1.15, z);
     /* the left wall: the three parts of the plan */
-    (ST.papers || []).forEach((p, i) => { const z = -2.5 + i * 1.75; L.framed(note(env, 1.35, 1.5, { k: (ST.papersLabel || 'Covers') + '  ' + String(i + 1).padStart(2, '0'), t: String(p.name).replace(' & ', ' &\n').split('\n'), ts: 12, body: p.text, bs: 6.6 }), 1.35, 1.5, xa + 0.06, y + 1.65, z, PI / 2, 'dk'); });
+    (ST.papers || []).forEach((p, i) => { const z = -2.5 + i * 1.75; L.framed(note(env, 1.35, 1.5, { tone: 'after-care', k: (ST.papersLabel || 'Covers') + '  ' + String(i + 1).padStart(2, '0'), t: String(p.name).replace(' & ', ' &\n').split('\n'), ts: 12, body: p.text, bs: 6.6 }), 1.35, 1.5, xa + 0.06, y + 1.65, z, PI / 2, 'dk'); });
     L.wash(xa + 0.1, y + 1.7, -0.75, 5.4, 2.6, PI / 2);
     /* by the door: a bench; in the middle a potting table with a tray, a watering can */
     F.bench(mx + 1.6, y, zf - 0.4, 2.6, PI);

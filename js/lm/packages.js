@@ -1,6 +1,6 @@
 /* Mind Curator World — Packages: three cubes of rising size on one granite plinth — pale timber, brushed bronze, dark glass */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, tree, planter, bollard, lamp, rnd, calm } from '../kit.js?v=206';
-import { swingDoors } from '../inkit.js?v=206';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, tree, planter, bollard, lamp, rnd, calm } from '../kit.js?v=207';
+import { swingDoors } from '../inkit.js?v=207';
 
 export const plot = { w: 42, d: 30 };
 const doors = [];

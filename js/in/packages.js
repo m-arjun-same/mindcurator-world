@@ -4,9 +4,9 @@
    The glass cube is Premium: a tall hall you look out of, a wall of six live sites, a lounge, a table for eight, and the care plan.
    Same local metres as js/lm/packages.js. */
 import * as THREE from 'three';
-import { kit, workScreen } from '../kit.js?v=206';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=206';
-import { RM } from '../lm/packages.js?v=206';
+import { kit, workScreen } from '../kit.js?v=207';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=207';
+import { RM } from '../lm/packages.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, PK = MC.PACKAGES || [], CF = MC.CONFIG || {};
@@ -34,7 +34,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* the package on the back wall, on a birch panel */
     L.framed(pkBoard(pk('basic'), 2.5, 1.6), 2.5, 1.6, mx, fy + 1.75, r.z0 + 0.03, 0); L.wash(mx, fy + 1.8, r.z0 + 0.07, 3.4, 3.0, 0);
     /* two pages, framed, on the left wall: what "up to 2 pages" looks like */
-    const shots = await Promise.all([2, 11].map((i) => workScreen(env, manager, i, 1.3, 0.85, { px: 700 })));
+    const shots = await Promise.all([2, 11].map((i) => workScreen(env, manager, i, 1.3, 0.85, { tone: 'packages', px: 700 })));
     shots.forEach((s, i) => { const z = 6.1 + i * 1.9; L.framed(s, 1.3, 0.85, r.x0 + 0.03, fy + 1.6, z, PI / 2); L.spot(r.x0 + 1.0, cy - 0.02, z); L.wash(r.x0 + 0.07, fy + 1.7, z, 1.9, 2.6, PI / 2); });
     /* a table for two under one shade, a notebook and two cups */
     const tz = 6.4; K.box('rugL', 3.2, 0.012, 3.0, mx, fy + 0.006, tz);
@@ -50,7 +50,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   /* ================= Advance: the bronze cube ================= */
   { const r = RM.B, mx = (r.x0 + r.x1) / 2, cy = r.c;
     /* five pages in a row on the back wall, a brass line under them */
-    const shots = await Promise.all([4, 9, 13, 16, 20].map((i) => workScreen(env, manager, i, 1.45, 0.92, { px: 720 })));
+    const shots = await Promise.all([4, 9, 13, 16, 20].map((i) => workScreen(env, manager, i, 1.45, 0.92, { tone: 'packages', px: 720 })));
     shots.forEach((s, i) => { const x = mx + (i - 2) * 1.78; L.framed(s, 1.45, 0.92, x, fy + 1.75, r.z0 + 0.03, 0); L.spot(x, cy - 0.02, r.z0 + 1.2); L.wash(x, fy + 1.9, r.z0 + 0.07, 2.0, 3.2, 0); });
     K.box('steel', r.x1 - r.x0 - 1, 0.03, 0.04, mx, cy - 0.015, r.z0 + 1.2); K.box('brassI', r.x1 - r.x0 - 0.6, 0.012, 0.012, mx, fy + 1.05, r.z0 + 0.04);
     /* the package on the left wall, on walnut boards */
@@ -76,7 +76,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* a wall of six live sites on a dark stone slab that stands free of the glass */
     const wx = r.x0 + 1.5, wl = 9.4, wh = 5.0;
     K.box('stoneB', 0.4, wh, wl, wx, fy + wh / 2, mz); K.box('steel', 0.44, 0.04, wl + 0.04, wx, fy + wh + 0.02, mz);
-    const shots = await Promise.all([1, 6, 8, 15, 18, 22].map((i) => workScreen(env, manager, i, 2.7, 1.65, { px: 900 })));
+    const shots = await Promise.all([1, 6, 8, 15, 18, 22].map((i) => workScreen(env, manager, i, 2.7, 1.65, { tone: 'packages', px: 900 })));
     shots.forEach((s, i) => { const z = mz + ((i % 3) - 1) * 3.0, y = fy + 1.5 + Math.floor(i / 3) * 2.0; L.framed(s, 2.7, 1.65, wx + 0.2, y, z, PI / 2); });
     for (let i = 0; i < 4; i++) L.wash(wx + 0.26, fy + 2.6, mz + (i - 1.5) * 3.0, 1.0, 5.0, PI / 2);
     /* the lounge in front of it: a long sofa, two chairs, a low table, five shades hung at different heights */

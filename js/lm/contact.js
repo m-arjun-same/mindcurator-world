@@ -1,6 +1,6 @@
 /* Mind Curator World — Contact: a pale brick pavilion in the shape of a speech bubble, a round brass-framed window onto a lit reception */
-import { swingDoors, board } from '../inkit.js?v=206';
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=206';
+import { swingDoors, board } from '../inkit.js?v=207';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=207';
 
 export const plot = { w: 26, d: 20 };
 /* it is walked into (js/in/contact.js): the round window's doors open; a vaulted room with a bench along each side and the desk at the back */
@@ -132,8 +132,8 @@ export default async function ({ env, manager, M: M0 }, G) {
   K.box('white', 0.3, 0.05, 0.22, ox - 0.15, 1.16, dz + 0.1);                                                                              /* papers */
   K.cyl('cPot', 0.1, 0.075, 0.26, ox - 0.7, 1.26, dz + 0.05, 16); K.add('cLeaf', leafBlob(ox - 0.7, 1.7, dz + 0.05, 0.3, 0.3, 0.26, 40, 5, 0.12));
   K.cyl('black', 0.01, 0.01, 1.3, ox, 4.2, 0.9, 6); K.cyl('cBrass', 0.08, 0.4, 0.17, ox, 3.5, 0.9, 32); K.cyl('lit', 0.34, 0.34, 0.02, ox, 3.41, 0.9, 32);
-  { const b = board(env, 'contact', 2.3, 1.5, {}); b.position.set(ox, 2.75, ZB + 2.26); b.userData.ghost = true; G.add(b); K.box('cBrass', 2.38, 1.58, 0.03, ox, 2.75, ZB + 2.235); }
-  for (const [px, i] of [[-1.72, 3], [1.72, 8]]) { const s = await workScreen(env, manager, i, 0.62, 0.8, { caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, 2.5, ZB + 2.27); s.userData.ghost = true; G.add(s); K.box('cBrass', 0.7, 0.88, 0.03, ox + px, 2.5, ZB + 2.24); }
+  { const b = board(env, 'contact', 2.3, 1.5, { tone: 'contact',}); b.position.set(ox, 2.75, ZB + 2.26); b.userData.ghost = true; G.add(b); K.box('cBrass', 2.38, 1.58, 0.03, ox, 2.75, ZB + 2.235); }
+  for (const [px, i] of [[-1.72, 3], [1.72, 8]]) { const s = await workScreen(env, manager, i, 0.62, 0.8, { tone: 'contact', caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, 2.5, ZB + 2.27); s.userData.ghost = true; G.add(s); K.box('cBrass', 0.7, 0.88, 0.03, ox + px, 2.5, ZB + 2.24); }
 
   /* ---------- the plate, the mast, the ground ---------- */
   { const s = plaque(env, 'Contact', 1.5, 0.52, { bg: '#a5854a', fg: '#fffaf0', edge: 0x8a6d38, metal: 0.75, rough: 0.35, glow: 0.3, size: 0.6, weight: 500 }); s.position.set(x0 - 3.35, 2.95, ZF + 0.07); G.add(s);

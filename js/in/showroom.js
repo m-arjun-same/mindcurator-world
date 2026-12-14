@@ -4,10 +4,10 @@
    a long look-book table, a desk at the back glass where three sites can be tried on a tablet.
    Same local metres as js/lm/showroom.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=206';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=206';
-import { RM } from '../lm/showroom.js?v=206';
-import { ledScreen } from '../led.js?v=206';
+import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=207';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=207';
+import { RM } from '../lm/showroom.js?v=207';
+import { ledScreen } from '../led.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI;
@@ -36,7 +36,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   { const z = RM.wzb, xm = (RM.wx0 + RM.wx1) / 2;
     /* seven more live sites along the back of the wall, each in a black frame with its own name under it */
     const picks = [0, 3, 5, 10, 14, 17, 21], pitch = 3.2, pw = 2.2, ph = 1.3, x0 = xm - pitch * 3;
-    const shots = await Promise.all(picks.map((p) => workScreen(env, manager, p, pw, ph, { px: 880 })));
+    const shots = await Promise.all(picks.map((p) => workScreen(env, manager, p, pw, ph, { tone: 'showroom', px: 880 })));
     shots.forEach((s, i) => { const x = x0 + i * pitch; if (i === 3) L.hang(ledScreen(env, { name: 'showroom', w: 2.9, h: 1.63, src: 'assets/video/biscuit-and-bramble.mp4', range: 9, bezel: 0.05 }), x, fy + 1.62, z - 0.14, PI); else L.framed(s, pw, ph, x, fy + 1.62, z - 0.04, PI); L.wash(x, fy + 1.8, z - 0.075, 2.8, 3.2, PI); L.spot(x, cy - 0.03, z - 1.3); });
     K.box('steel', RM.wx1 - RM.wx0 - 1, 0.03, 0.04, xm, cy - 0.015, z - 1.3);
     /* a brass line at picture-rail height, the room's one bright edge */

@@ -4,7 +4,7 @@
    Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { metreUV, V, screen, roundSeg, calm } from './kit.js?v=206';
+import { metreUV, V, screen, roundSeg, calm, toneFor } from './kit.js?v=207';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
@@ -101,140 +101,106 @@ export function swingDoors(G, o) {
 }
 
 
-/* ---- screen design language (Jai's references, own content): translucent glass
-   panel, orange accent, icon rail down the left, arc gauges and big stat
-   numbers. board()/note() below are proper screens in this language. ---- */
-const ORANGE = '#ff7d1f';
-function glassPanel(g, W, H, dark) {
-  const u = H / 100, bg = g.createLinearGradient(0, 0, W, H);
-  if (dark) { bg.addColorStop(0, '#16324e'); bg.addColorStop(0.45, '#0d1d30'); bg.addColorStop(0.8, '#0a1624'); bg.addColorStop(1, '#2b1c0e'); }
-  else { bg.addColorStop(0, '#f7f4ee'); bg.addColorStop(0.6, '#ece7db'); bg.addColorStop(1, '#e3d9c6'); }
+/* ---- screen design language: Sample D bright minimal (Jai's pick), toned per
+   building so the screen suits its background. White premium face, huge black
+   title, orange rule/buttons, clean cards. board()/note() are proper screens. ---- */
+function panel(g, W, H, T) {
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, T.card); bg.addColorStop(0.55, T.bg); bg.addColorStop(1, T.bg);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  /* frosted sheen sweep + faint dot grid, the glass feel */
-  const sh = g.createLinearGradient(0, 0, W * 0.9, H);
-  sh.addColorStop(0, dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.5)');
-  sh.addColorStop(0.38, 'rgba(255,255,255,0.03)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)');
-  g.fillStyle = sh; g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.72, 0); g.lineTo(W * 0.3, H); g.lineTo(0, H); g.closePath(); g.fill();
-  g.fillStyle = dark ? 'rgba(255,255,255,0.05)' : 'rgba(17,19,23,0.05)';
-  for (let x = 4 * u; x < W; x += 4.5 * u) for (let y = 4 * u; y < H; y += 4.5 * u) { g.beginPath(); g.arc(x, y, Math.max(1, u * 0.16), 0, 7); g.fill(); }
-  /* orange arc rings bleeding off the top-right corner */
-  g.lineWidth = Math.max(1.5, u * 0.4);
-  g.strokeStyle = 'rgba(255,125,31,0.35)'; g.beginPath(); g.arc(W * 1.03, -H * 0.14, H * 0.44, 0, 7); g.stroke();
-  g.strokeStyle = dark ? 'rgba(255,255,255,0.13)' : 'rgba(17,19,23,0.12)';
-  g.beginPath(); g.arc(W * 1.03, -H * 0.14, H * 0.33, 0, 7); g.stroke();
-  g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(17,19,23,0.16)'; g.lineWidth = Math.max(1.2, u * 0.3);
-  g.strokeRect(u * 1.2, u * 1.2, W - 2.4 * u, H - 2.4 * u);
 }
-/* the icon rail: home / work grid / talk / done, active one lit orange.
-   Returns the x where content starts. */
-function iconRail(g, W, H, dark, active) {
-  const u = H / 100, rw = Math.min(12 * u, W * 0.15), cx = rw / 2;
-  g.fillStyle = dark ? 'rgba(255,255,255,0.055)' : 'rgba(17,19,23,0.05)'; g.fillRect(0, 0, rw, H);
-  g.fillStyle = 'rgba(255,125,31,0.55)'; g.fillRect(rw, 0, Math.max(1.5, u * 0.35), H);
-  const ink = dark ? 'rgba(242,240,234,0.75)' : 'rgba(17,19,23,0.65)', r = Math.min(3.4 * u, rw * 0.3);
-  for (let i = 0; i < 4; i++) { const cy = H * (0.2 + i * 0.2), on = i === active;
-    if (on) { g.fillStyle = 'rgba(255,125,31,0.2)'; g.beginPath(); g.arc(cx, cy, r * 1.65, 0, 7); g.fill();
-      g.strokeStyle = ORANGE; g.lineWidth = Math.max(1.4, u * 0.35); g.stroke(); }
-    g.strokeStyle = on ? ORANGE : ink; g.lineWidth = Math.max(1.6, u * 0.42); g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath();
-    if (i === 0) { g.moveTo(cx - r, cy + r * 0.15); g.lineTo(cx, cy - r); g.lineTo(cx + r, cy + r * 0.15);
-      g.moveTo(cx - r * 0.68, cy - r * 0.28); g.lineTo(cx - r * 0.68, cy + r); g.lineTo(cx + r * 0.68, cy + r); g.lineTo(cx + r * 0.68, cy - r * 0.28); }
-    else if (i === 1) { const q = r * 0.82; for (const [dx, dy] of [[-1, -1], [0.18, -1], [-1, 0.18], [0.18, 0.18]]) g.rect(cx + dx * q, cy + dy * q, q * 0.82, q * 0.82); }
-    else if (i === 2) { g.roundRect(cx - r, cy - r * 0.85, 2 * r, r * 1.35, r * 0.4);
-      g.moveTo(cx - r * 0.45, cy + r * 0.5); g.lineTo(cx - r * 0.45, cy + r); g.lineTo(cx + r * 0.25, cy + r * 0.5); }
-    else { g.arc(cx, cy, r, 0, 7); g.moveTo(cx - r * 0.5, cy + r * 0.05); g.lineTo(cx - r * 0.12, cy + r * 0.48); g.lineTo(cx + r * 0.55, cy - r * 0.42); }
-    g.stroke(); }
-  return rw + 6 * u;
+function card(g, x, y, w, h, T, u) {
+  g.save(); g.shadowColor = 'rgba(20,16,10,0.14)'; g.shadowBlur = 2.6 * u; g.shadowOffsetY = u;
+  g.fillStyle = T.card; g.beginPath(); g.roundRect(x, y, w, h, 2.6 * u); g.fill(); g.restore();
+  g.strokeStyle = T.line; g.lineWidth = Math.max(1, u * 0.25);
+  g.beginPath(); g.roundRect(x, y, w, h, 2.6 * u); g.stroke();
 }
-/* an arc gauge with a big number in the middle: frac of the ring lit orange */
-function arcGauge(g, cx, cy, r, frac, big, small, dark) {
-  const u = r / 13;
-  g.lineCap = 'round';
-  g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(17,19,23,0.14)'; g.lineWidth = Math.max(2.5, u * 1.5);
-  g.beginPath(); g.arc(cx, cy, r, Math.PI * 0.78, Math.PI * 2.22); g.stroke();
-  g.strokeStyle = ORANGE; g.beginPath(); g.arc(cx, cy, r, Math.PI * 0.78, Math.PI * (0.78 + 1.44 * Math.max(0.02, Math.min(1, frac)))); g.stroke();
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = dark ? '#f6f4ee' : '#111317'; g.font = FONT(300, r * 0.92); g.fillText(big, cx, cy - r * 0.12);
-  g.fillStyle = dark ? 'rgba(167,176,191,0.95)' : 'rgba(17,19,23,0.6)'; g.font = FONT(600, Math.max(9, r * 0.24));
-  g.fillText(small, cx, cy + r * 0.52, r * 2.1);
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+function pill(g, x, cy, label, T, u, filled) {
+  g.font = FONT(700, 4.3 * u); const w = g.measureText(label).width + 10 * u, h = 9 * u;
+  if (filled) { g.fillStyle = T.accent; g.beginPath(); g.roundRect(x, cy - h / 2, w, h, h / 2); g.fill(); g.fillStyle = '#ffffff'; }
+  else { g.strokeStyle = T.line; g.lineWidth = Math.max(1.2, u * 0.3); g.beginPath(); g.roundRect(x, cy - h / 2, w, h, h / 2); g.stroke(); g.fillStyle = T.ink; }
+  g.textBaseline = 'middle'; g.fillText(label, x + 5 * u, cy + 1); g.textBaseline = 'alphabetic';
+  return w;
 }
-/* a row of big stat numbers with small labels, hairline-separated */
-function statRow(g, x, y, w, u, stats, dark) {
-  const cw = w / stats.length;
-  g.fillStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(17,19,23,0.16)'; g.fillRect(x, y - 11.5 * u, w, Math.max(1.2, u * 0.3));
-  stats.forEach(([num, label], i) => { const sx = x + i * cw;
-    if (i) { g.fillStyle = dark ? 'rgba(255,255,255,0.13)' : 'rgba(17,19,23,0.13)'; g.fillRect(sx - 3 * u, y - 9 * u, Math.max(1, u * 0.25), 11 * u); }
-    g.fillStyle = i === 0 ? ORANGE : (dark ? '#f6f4ee' : '#111317'); g.font = FONT(300, 10.5 * u);
-    g.fillText(num, sx, y, cw - 4 * u);
-    g.fillStyle = dark ? 'rgba(167,176,191,0.95)' : 'rgba(17,19,23,0.6)'; g.font = FONT(600, 3.4 * u);
-    g.fillText(label.toUpperCase(), sx + 0.4 * u, y + 5.4 * u, cw - 4 * u); });
+function wrapLines(g, t, mw, max) {
+  const out = []; let line = '';
+  for (const wd of String(t || '').split(' ')) { const tt = line ? line + ' ' + wd : wd;
+    if (g.measureText(tt).width > mw && line) { out.push(line); line = wd; if (out.length >= max) return out; } else line = tt; }
+  if (line && out.length < max) out.push(line); return out;
+}
+/* kicker with orange dot, huge title, orange rule: the Sample D header.
+   Returns y below the rule. */
+function header(g, x, xw, u, T, kick, title, sub) {
+  let y = 15 * u;
+  g.fillStyle = T.accent; g.beginPath(); g.arc(x + 1.1 * u, y - 1.6 * u, 1.1 * u, 0, 7); g.fill();
+  g.font = FONT(700, 4.4 * u); g.fillStyle = T.dim; g.fillText(kick, x + 4 * u, y, xw - 4 * u); y += 5 * u;
+  let ts = 17 * u; g.font = FONT(700, ts);
+  while (g.measureText(title).width > xw && ts > 7 * u) { ts *= 0.92; g.font = FONT(700, ts); }
+  g.fillStyle = T.ink; y += ts * 0.92; g.fillText(title, x - 0.4 * u, y, xw); y += 4.5 * u;
+  if (sub) { g.font = FONT(500, 5.4 * u); g.fillStyle = T.dim;
+    for (const ln of wrapLines(g, sub, xw, 2)) { y += 7 * u; g.fillText(ln, x, y, xw); } y += 2 * u; }
+  y += 3.5 * u; g.fillStyle = T.accent; g.fillRect(x, y, xw * 0.3, Math.max(2, u * 0.7));
+  g.fillStyle = T.line; g.fillRect(x + xw * 0.3, y, xw * 0.7, Math.max(1.2, u * 0.3));
+  return y + 6 * u;
+}
+function statCards(g, x, y, w, u, stats, T) {
+  const gap = 3 * u, cw = (w - gap * (stats.length - 1)) / stats.length, ch = 20 * u;
+  stats.forEach(([num, label], i) => { const sx = x + i * (cw + gap); card(g, sx, y, cw, ch, T, u);
+    g.fillStyle = T.accent; g.beginPath(); g.arc(sx + 4.6 * u, y + 5.4 * u, 1.15 * u, 0, 7); g.fill();
+    g.fillStyle = T.ink; g.font = FONT(700, 10 * u); g.fillText(num, sx + 4 * u, y + 14.6 * u, cw - 7 * u);
+    g.fillStyle = T.dim; g.font = FONT(600, 3.5 * u); g.fillText(label.toUpperCase(), sx + 4.2 * u, y + 18.2 * u, cw - 7 * u); });
+  return y + ch;
 }
 
 /* a wall screen of the studio's own words. kind: 'step' (one of MC.STEPS by index i), 'packages', 'contact', 'facts'. w x h metres. */
 export function board(env, kind, w, h, o = {}) {
-  const MC = window.MC || {}, C = MC.CONFIG || {}, dark = o.dark !== false, ink = dark ? '#f2f0ea' : '#111317', dim = dark ? '#a7b0bf' : '#5a5e66';
-  const steps = MC.STEPS || [], sites = (MC.WORK || []).length || 39;
-  return screen(env, w, h, (g, W, H) => { const u = H / 100;
-    glassPanel(g, W, H, dark);
-    const active = kind === 'step' ? Math.min(3, Math.floor((o.i || 0) / Math.max(1, steps.length) * 4)) : kind === 'packages' ? 1 : kind === 'contact' ? 2 : 0;
-    const x0 = iconRail(g, W, H, dark, active), xw = W - x0 - 6 * u;
-    g.textBaseline = 'alphabetic';
-    const wrap = (t, x, y, mw, lh, max = 9) => { const words = String(t || '').split(' '); let line = '', n = 0; for (const wd of words) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, y + n * lh); n++; line = wd; if (n >= max) return n; } else line = tt; } if (line) { g.fillText(line, x, y + n * lh); n++; } return n; };
-    const kicker = (t, y) => { g.fillStyle = ORANGE; g.fillRect(x0, y - 4.6 * u, 6.5 * u, Math.max(2, u * 0.8));
-      g.font = FONT(700, 4.6 * u); g.fillStyle = dark ? '#ffb37a' : '#c85a08'; g.fillText(t, x0 + 9 * u, y, xw - 9 * u); };
-    if (kind === 'step') { const s = steps[o.i] || {}, i = o.i || 0, wide = W > H * 1.12;
-      kicker('STEP ' + String(i + 1).padStart(2, '0') + (s.nick ? '  \u00b7  ' + s.nick.toUpperCase() : ''), 15 * u);
-      g.fillStyle = ink; g.font = FONT(300, 16.5 * u); g.fillText(s.name || '', x0 - 0.5 * u, 34 * u, wide ? xw - 34 * u : xw);
-      if (wide) arcGauge(g, W - 20 * u, 25 * u, 12.5 * u, (i + 1) / Math.max(1, steps.length), String(i + 1), 'OF ' + steps.length + ' STEPS', dark);
-      g.fillStyle = dim; g.font = FONT(500, 6.2 * u); const n = wrap(s.full || '', x0, 44 * u, xw, 8 * u, 1);
-      g.fillStyle = ink; g.font = FONT(400, 5.1 * u);
-      let yy = 44 * u + n * 8 * u + 5 * u;
-      yy += wrap((s.about && s.about[0]) || '', x0, yy, xw, 7 * u, 2) * 7 * u;
-      if (s.about && s.about[1] && yy < H - 44 * u) { g.fillStyle = dim; yy += 2.5 * u + wrap(s.about[1], x0, yy + 2.5 * u, xw, 7 * u, 2) * 7 * u; }
-      if (yy < H - 34 * u) statRow(g, x0, H - 24 * u, xw, u,
-        [[String(sites), 'live websites'], [String(steps.length), 'steps'], [String((MC.DOCS || []).length || 4), 'documents']], dark);
-      const chips = (s.stops || []).slice(0, 4); let cx = x0; g.font = FONT(600, 4.5 * u);
-      for (const c of chips) { const cw = g.measureText(c).width + 9 * u; if (cx + cw > W - 6 * u) break;
-        g.fillStyle = dark ? 'rgba(255,125,31,0.14)' : 'rgba(255,125,31,0.12)';
-        g.beginPath(); g.roundRect(cx, H - 15.5 * u, cw, 9 * u, 4.5 * u); g.fill();
-        g.strokeStyle = 'rgba(255,125,31,0.7)'; g.lineWidth = Math.max(1, u * 0.3); g.stroke();
-        g.fillStyle = ink; g.fillText(c, cx + 4.5 * u, H - 9.2 * u); cx += cw + 3 * u; } }
+  const MC = window.MC || {}, C = MC.CONFIG || {}, steps = MC.STEPS || [], sites = (MC.WORK || []).length || 39;
+  const slug = o.tone || (kind === 'step' ? (steps[o.i] || {}).slug : kind === 'facts' ? 'studio' : kind);
+  const T = toneFor(slug);
+  return screen(env, w, h, (g, W, H) => { const u = Math.min(H, W * 0.82) / 100;
+    panel(g, W, H, T); g.textBaseline = 'alphabetic';
+    const x = Math.max(6.5 * u, W * 0.055), xw = W - 2 * x;
+    if (kind === 'step') { const s = steps[o.i] || {}, i = o.i || 0;
+      let y = header(g, x, xw, u, T, 'STEP ' + String(i + 1).padStart(2, '0') + ' / ' + steps.length + (s.nick ? '  \u00b7  ' + s.nick.toUpperCase() : ''), (s.name || '').toUpperCase(), s.full || '');
+      const about = (s.about || []).filter(Boolean);
+      if (about.length && y < H - 48 * u) { const ch = Math.min(30 * u, H - 46 * u - y);
+        if (ch > 13 * u) { card(g, x, y, xw, ch, T, u); g.font = FONT(500, 5.2 * u); g.fillStyle = T.ink;
+          let ty = y + 8.5 * u; for (const a of about) { for (const ln of wrapLines(g, a, xw - 9 * u, 2)) { if (ty > y + ch - 3 * u) break; g.fillText(ln, x + 4.5 * u, ty, xw - 9 * u); ty += 7 * u; } ty += 1.5 * u; }
+          y += ch + 4 * u; } }
+      if (y < H - 34 * u) y = statCards(g, x, y, xw, u,
+        [[String(sites), 'live websites'], [String(steps.length), 'steps'], [String((MC.DOCS || []).length || 4), 'documents']], T) + 5 * u;
+      let cx = x; const cy = Math.min(H - 8 * u, y + 4.5 * u);
+      cx += pill(g, cx, cy, 'Step ' + (i + 1) + ' of ' + steps.length + ' \u2192', T, u, true) + 3 * u;
+      for (const c of (s.stops || []).slice(0, 3)) { g.font = FONT(700, 4.3 * u);
+        if (cx + g.measureText(c).width + 10 * u > W - x) break; cx += pill(g, cx, cy, c, T, u, false) + 3 * u; } }
     else if (kind === 'packages') { const pk = MC.PACKAGES || [];
-      kicker('PACKAGES  \u00b7  FREE SAMPLE FIRST', 14 * u);
-      g.fillStyle = ink; g.font = FONT(300, 13 * u); g.fillText('Pick your build.', x0 - 0.5 * u, 29 * u, xw);
-      const top = 36 * u, rh = (H - top - 8 * u) / Math.max(1, pk.length);
-      pk.forEach((p, i) => { const y = top + i * rh;
-        g.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(17,19,23,0.045)';
-        g.beginPath(); g.roundRect(x0, y, xw, rh - 2.2 * u, 2.5 * u); g.fill();
-        g.fillStyle = ORANGE; g.font = FONT(300, rh * 0.52); g.fillText(String(i + 1).padStart(2, '0'), x0 + 3.5 * u, y + rh * 0.66);
-        g.fillStyle = ink; g.font = FONT(400, rh * 0.34); g.fillText(p.name, x0 + 15 * u, y + rh * 0.46, xw * 0.5);
-        g.fillStyle = dim; g.font = FONT(400, rh * 0.2); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), x0 + 15 * u, y + rh * 0.76, xw * 0.62);
-        g.fillStyle = ORANGE; g.font = FONT(600, rh * 0.3); g.textAlign = 'right';
-        g.fillText(C.SHOW_PRICES && p.inr ? p.inr : (p.quote || ''), x0 + xw - 4 * u, y + rh * 0.5, xw * 0.34);
-        if (C.SHOW_PRICES && p.usd) { g.fillStyle = dim; g.font = FONT(400, rh * 0.2); g.fillText(p.usd, x0 + xw - 4 * u, y + rh * 0.78); }
-        g.textAlign = 'left'; }); }
+      let y = header(g, x, xw, u, T, 'PACKAGES  \u00b7  FREE SAMPLE FIRST', 'PICK YOUR BUILD', '');
+      const rh = (H - y - 6 * u) / Math.max(1, pk.length);
+      pk.forEach((p, i) => { const ry = y + i * rh; card(g, x, ry, xw, rh - 2.4 * u, T, u);
+        g.fillStyle = T.accent; g.font = FONT(700, Math.min(9 * u, rh * 0.42)); g.fillText(String(i + 1).padStart(2, '0'), x + 4 * u, ry + rh * 0.6);
+        g.fillStyle = T.ink; g.font = FONT(700, Math.min(7.5 * u, rh * 0.34)); g.fillText(p.name, x + 15 * u, ry + rh * 0.44, xw * 0.52);
+        g.fillStyle = T.dim; g.font = FONT(500, Math.min(4.4 * u, rh * 0.2)); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), x + 15 * u, ry + rh * 0.74, xw * 0.6);
+        const price = C.SHOW_PRICES && p.inr ? p.inr : (p.quote || '');
+        if (price) { g.font = FONT(700, 4.3 * u); const pw = g.measureText(price).width + 10 * u;
+          pill(g, x + xw - pw - 3.5 * u, ry + (rh - 2.4 * u) / 2, price, T, u, true); } }); }
     else if (kind === 'contact') {
-      kicker('START WITH A FREE SAMPLE', 15 * u);
-      g.fillStyle = ink; g.font = FONT(300, 15 * u); g.fillText('Talk to the studio.', x0 - 0.5 * u, 33 * u, xw);
-      let y = 42 * u;
-      for (const [kk, v] of [['WhatsApp', C.PHONE_LABEL], ['Email', C.EMAIL], ['Instagram', C.INSTAGRAM ? '@' + C.INSTAGRAM : '']]) { if (!v) continue;
-        g.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(17,19,23,0.045)';
-        g.beginPath(); g.roundRect(x0, y, xw, 14.5 * u, 2.5 * u); g.fill();
-        g.fillStyle = ORANGE; g.beginPath(); g.arc(x0 + 6 * u, y + 7.25 * u, 1.7 * u, 0, 7); g.fill();
-        g.fillStyle = dim; g.font = FONT(600, 3.5 * u); g.fillText(kk.toUpperCase(), x0 + 11 * u, y + 5.6 * u);
-        g.fillStyle = ink; g.font = FONT(400, 6.4 * u); g.fillText(v, x0 + 11 * u, y + 12 * u, xw - 15 * u); y += 17.5 * u; }
-      if (y < H - 20 * u) statRow(g, x0, H - 12 * u, xw, u,
-        [[String(sites), 'live websites'], ['0', 'paid upfront'], ['7-day', 'handover support']], dark); }
+      let y = header(g, x, xw, u, T, 'START WITH A FREE SAMPLE', 'TALK TO THE STUDIO', '');
+      for (const [kk, v] of [['WhatsApp', C.PHONE_LABEL], ['Email', C.EMAIL], ['Instagram', C.INSTAGRAM ? '@' + C.INSTAGRAM : '']]) { if (!v || y > H - 40 * u) continue;
+        card(g, x, y, xw, 15 * u, T, u);
+        g.fillStyle = T.accent; g.beginPath(); g.arc(x + 5.5 * u, y + 7.5 * u, 1.5 * u, 0, 7); g.fill();
+        g.fillStyle = T.dim; g.font = FONT(700, 3.6 * u); g.fillText(kk.toUpperCase(), x + 10 * u, y + 6 * u);
+        g.fillStyle = T.ink; g.font = FONT(700, 6.2 * u); g.fillText(v, x + 10 * u, y + 12.4 * u, xw - 14 * u); y += 18 * u; }
+      if (y < H - 26 * u) statCards(g, x, y + 2 * u, xw, u,
+        [[String(sites), 'live websites'], ['0', 'paid upfront'], ['7-day', 'handover support']], T); }
     else { const f = (MC.FACTS || []).slice(o.from || 0, (o.from || 0) + (o.n || 6));
-      kicker('MIND CURATOR STUDIO  \u00b7  HYDERABAD', 14 * u);
-      const top = 22 * u, rh = (H - top - 8 * u) / Math.max(1, f.length);
-      f.forEach((t, i) => { const y = top + i * rh;
-        g.fillStyle = ORANGE; g.font = FONT(300, Math.min(11 * u, rh * 0.72));
-        g.fillText(String((o.from || 0) + i + 1).padStart(2, '0'), x0, y + rh * 0.68);
-        g.fillStyle = ink; g.font = FONT(400, Math.min(5.6 * u, rh * 0.34));
-        wrap(t, x0 + 14 * u, y + rh * 0.42, xw - 14 * u, Math.min(7 * u, rh * 0.42), 2); }); }
-  }, { px: o.px || 1600, glow: o.glow == null ? 0.74 : o.glow });
+      let y = header(g, x, xw, u, T, 'MIND CURATOR STUDIO  \u00b7  HYDERABAD', 'STUDIO FACTS', '');
+      const rh = (H - y - 6 * u) / Math.max(1, f.length);
+      f.forEach((t, i) => { const ry = y + i * rh; card(g, x, ry, xw, rh - 2.2 * u, T, u);
+        g.fillStyle = T.accent; g.font = FONT(700, Math.min(8 * u, rh * 0.4));
+        g.fillText(String((o.from || 0) + i + 1).padStart(2, '0'), x + 4 * u, ry + rh * 0.62);
+        g.fillStyle = T.ink; g.font = FONT(500, Math.min(5.4 * u, rh * 0.3));
+        let ty = ry + rh * 0.4; for (const ln of wrapLines(g, t, xw - 20 * u, 2)) { g.fillText(ln, x + 15 * u, ty, xw - 20 * u); ty += Math.min(7 * u, rh * 0.36); } }); }
+  }, { px: o.px || 1600, glow: o.glow == null ? 0.64 : o.glow, tone: slug });
 }
 
 /* a house plant in a pot: a rosette of stalked leaves, the inner ones upright, the outer ones arching over; (x, y, z) is the middle of the pot's rim */
@@ -351,27 +317,36 @@ export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const ou
 export function room(G, seats, own, fit, more) { return Object.assign({ group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); if (fit) fit.dispose(); own.forEach((m) => m.dispose()); } }, more || {}); }
 /* a glass screen of words for a wall or a stele: o = { k: small orange line, t: the title (string or lines), body: a paragraph, list: short lines with an orange tick } */
 export function note(env, w, h, o = {}) {
+  const T = toneFor(o.tone);
   return screen(env, w, h, (g, W, H) => { const u = Math.min(H, W * 0.85) / 100;
-    glassPanel(g, W, H, true);
-    const x0 = iconRail(g, W, H, true, o.icon == null ? 3 : o.icon), m = x0, xw = W - m - 7 * u;
-    g.textBaseline = 'alphabetic'; let y = 14 * u;
-    if (o.k) { g.fillStyle = ORANGE; g.fillRect(m, y - 4.6 * u, 6.5 * u, Math.max(2, u * 0.8));
-      g.fillStyle = '#ffb37a'; g.font = FONT(700, 4.4 * u); g.fillText(String(o.k).toUpperCase(), m + 9 * u, y, xw - 9 * u); y += 6 * u; }
-    const tl = [].concat(o.t || []), ts = o.ts || (tl.length > 2 ? 11.5 : 17);
-    g.fillStyle = '#f6f4ee'; g.font = FONT(300, ts * u);
-    for (const t of tl) { y += ts * u * 1.1; g.fillText(t, m - 0.5 * u, y, xw); }
-    y += 5 * u; g.fillStyle = ORANGE; g.fillRect(m, y, Math.min(xw, 26 * u), Math.max(2, u * 0.8));
-    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(m + Math.min(xw, 26 * u), y, xw - Math.min(xw, 26 * u), Math.max(1.2, u * 0.35)); y += 9 * u;
-    const wrap = (t, size, col) => { g.fillStyle = col; g.font = FONT(400, size * u); let line = ''; for (const wd of String(t).split(' ')) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > xw && line) { g.fillText(line, m, y); y += size * u * 1.42; line = wd; } else line = tt; } if (line) { g.fillText(line, m, y); y += size * u * 1.42; } };
-    for (const b of [].concat(o.body || [])) { wrap(b, o.bs || 5, '#c3cad6'); y += 2 * u; }
-    const ls = o.ls || 6.2; g.font = FONT(400, ls * u);
-    for (const t of o.list || []) { g.strokeStyle = ORANGE; g.lineWidth = Math.max(1.6, u * 0.5); g.lineCap = 'round';
-      g.beginPath(); g.moveTo(m, y - ls * u * 0.3); g.lineTo(m + 1.8 * u, y - ls * u * 0.02); g.lineTo(m + 4.4 * u, y - ls * u * 0.72); g.stroke();
-      g.fillStyle = '#f2f0ea'; g.fillText(t, m + 7 * u, y, xw - 7 * u); y += ls * u * 1.55; }
-    g.fillStyle = 'rgba(167,176,191,0.9)'; g.font = FONT(600, 3.7 * u);
-    g.fillText('MIND CURATOR STUDIO \u00b7 HYDERABAD', m, H - 6 * u, xw);
-    g.fillStyle = ORANGE; g.beginPath(); g.arc(W - 9 * u, H - 7.2 * u, 1.6 * u, 0, 7); g.fill();
-  }, { px: o.px || 1400, glow: o.glow == null ? 0.74 : o.glow });
+    panel(g, W, H, T); g.textBaseline = 'alphabetic';
+    const x = Math.max(6.5 * u, W * 0.06), xw = W - 2 * x; let y = 15 * u;
+    if (o.k) { g.fillStyle = T.accent; g.beginPath(); g.arc(x + 1.1 * u, y - 1.6 * u, 1.1 * u, 0, 7); g.fill();
+      g.font = FONT(700, 4.4 * u); g.fillStyle = T.dim; g.fillText(String(o.k).toUpperCase(), x + 4 * u, y, xw - 4 * u); y += 6 * u; }
+    const tl = [].concat(o.t || []); let ts = o.ts || (tl.length > 2 ? 11.5 : 16);
+    g.font = FONT(700, ts * u);
+    for (const t of tl) while (g.measureText(String(t).toUpperCase()).width > xw && ts > 6) { ts *= 0.92; g.font = FONT(700, ts * u); }
+    g.fillStyle = T.ink;
+    for (const t of tl) { y += ts * u * 1.08; g.fillText(String(t).toUpperCase(), x - 0.4 * u, y, xw); }
+    y += 5 * u; g.fillStyle = T.accent; g.fillRect(x, y, xw * 0.3, Math.max(2, u * 0.7));
+    g.fillStyle = T.line; g.fillRect(x + xw * 0.3, y, xw * 0.7, Math.max(1.2, u * 0.3)); y += 8 * u;
+    const body = [].concat(o.body || []).filter(Boolean);
+    if (body.length && y < H - 30 * u) { g.font = FONT(500, (o.bs || 5.2) * u);
+      const lines = []; for (const b of body) lines.push(...wrapLines(g, b, xw - 9 * u, 3));
+      const ch = Math.min(lines.length * 7.2 * u + 7 * u, H - 16 * u - y);
+      if (ch > 12 * u) { card(g, x, y, xw, ch, T, u); g.fillStyle = T.ink; let ty = y + 8 * u;
+        for (const ln of lines) { if (ty > y + ch - 3 * u) break; g.fillText(ln, x + 4.5 * u, ty, xw - 9 * u); ty += 7.2 * u; }
+        y += ch + 5 * u; } }
+    const ls = o.ls || 6.2;
+    for (const t of o.list || []) { if (y > H - 18 * u) break;
+      card(g, x, y - ls * u * 0.95, xw, ls * u * 1.5, T, u);
+      g.strokeStyle = T.accent; g.lineWidth = Math.max(1.8, u * 0.55); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x + 4 * u, y - ls * u * 0.18); g.lineTo(x + 5.8 * u, y + ls * u * 0.12); g.lineTo(x + 8.6 * u, y - ls * u * 0.55); g.stroke();
+      g.fillStyle = T.ink; g.font = FONT(600, ls * 0.82 * u); g.fillText(t, x + 12 * u, y + ls * u * 0.12, xw - 16 * u); y += ls * u * 1.85; }
+    g.fillStyle = T.dim; g.font = FONT(700, 3.7 * u);
+    g.fillText('MIND CURATOR STUDIO \u00b7 HYDERABAD', x, H - 6 * u, xw);
+    g.fillStyle = T.accent; g.beginPath(); g.arc(W - x - 1.4 * u, H - 7.2 * u, 1.4 * u, 0, 7); g.fill();
+  }, { px: o.px || 1500, glow: o.glow == null ? 0.64 : o.glow, tone: o.tone });
 }
 
 /* a tall interior taken apart by storey, so only the storeys a person can see are drawn. meshes: what settle() gave (in G's own

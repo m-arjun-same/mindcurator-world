@@ -5,10 +5,10 @@
    Level 3 (dark module): every screen: one site at three sizes, two sofas, a seat at the glass; doors to the deck and the terrace.
    Outside: tables on the level-2 balcony and under the pergola. Same local metres as js/lm/build.js (whose x is drawn at SX). */
 import * as THREE from 'three';
-import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=206';
-import { furniture, board, FONT, cloth } from '../inkit.js?v=206';
-import { SX, LV } from '../lm/build.js?v=206';
-import { ledScreen } from '../led.js?v=206';
+import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=207';
+import { furniture, board, FONT, cloth } from '../inkit.js?v=207';
+import { SX, LV } from '../lm/build.js?v=207';
+import { ledScreen } from '../led.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], own = [];
@@ -46,7 +46,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   { const fy = Y0 + 0.04, cy = y1 - 0.33, xl = X(-6.7), xr = X(3.6), zb = -4.2;
     /* the back wall: birch boards to door height, the step on them, a line of the five words above, concrete over */
     panelled('birch', xl + 0.02, 0.95, fy + 0.09, fy + 2.6, zb + 0.012); skirtX(xl, 0.95, fy, zb + 0.05); skirtZ(zb, 0.1, fy, xl + 0.01); skirtZ(zb, 3.05, fy, xr - 0.01);
-    framed(board(env, 'step', 3.0, 1.5, { i: 3 }), 3.0, 1.5, -3.55, fy + 1.5, zb + 0.07, 0);
+    framed(board(env, 'step', 3.0, 1.5, { tone: 'build', i: 3 }), 3.0, 1.5, -3.55, fy + 1.5, zb + 0.07, 0);
     hang(ledScreen(env, { name: 'build-cafe', w: 2.0, h: 1.125, src: 'assets/video/kapiloka-coffee.mp4', range: 8, bezel: 0.05 }), -0.45, fy + 1.5, zb + 0.17, 0);
     hang(text(6.2, 0.34, (g, W, H) => { g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#f2f0ea'; g.font = FONT(400, H * 0.36); g.textBaseline = 'middle'; const st = S.stops || []; st.forEach((t, i) => { g.textAlign = 'center'; g.fillText(t.toUpperCase(), W * (i + 0.5) / st.length, H / 2); }); g.fillStyle = '#ff7d1f'; for (let i = 1; i < st.length; i++) g.fillRect(W * i / st.length - 1, H * 0.3, 2, H * 0.4); }, { px: 2048, glow: 0.6 }), -2.25, fy + 3.0, zb + 0.03, 0);
     /* a track of spots washing the boards */
@@ -57,7 +57,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     /* the corner to sit: a sofa on the left wall, two chairs across a low table, a rug, the facts over the sofa */
     K.box('rug', 3.3, 0.014, 2.9, -3.75, fy + 0.007, -2.8);
     F.sofa(-4.95, fy, -2.8, 2.3, PI / 2); F.chair(-2.75, fy, -3.35, -PI / 2); F.chair(-2.75, fy, -2.25, -PI / 2); F.low(-3.85, fy, -2.8, 0.7, 1.3);
-    framed(board(env, 'facts', 2.3, 1.25, { from: 1, n: 3, px: 1100 }), 2.3, 1.25, xl + 0.05, fy + 1.95, -2.8, PI / 2);
+    framed(board(env, 'facts', 2.3, 1.25, { tone: 'build', from: 1, n: 3, px: 1100 }), 2.3, 1.25, xl + 0.05, fy + 1.95, -2.8, PI / 2);
     pendant(-3.85, cy, -2.8, 1.75, 0.26); pool(-3.85, fy + 0.4, -2.8, 2.2, 2.2);
 
     /* the counter: birch front on a black plinth, a dark stone top, the working side against the service core */
@@ -114,7 +114,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     const dx0 = 0.25, dx1 = 4.75, dm = (dx0 + dx1) / 2;
     K.rbox('birch', dx1 - dx0, 0.04, 0.72, dm, fy + 0.73, zb + 0.4, 0.012); for (const x of [dx0 + 0.05, dm, dx1 - 0.05]) K.box('steel', 0.04, 0.71, 0.6, x, fy + 0.355, zb + 0.38);
     K.box('birch', dx1 - dx0, 0.035, 0.24, dm, fy + 1.75, zb + 0.15, 'x'); K.box('lamp', dx1 - dx0 - 0.2, 0.012, 0.02, dm, fy + 1.728, zb + 0.24); wash(dm, fy + 1.25, zb + 0.05, dx1 - dx0 + 0.6, 1.3, 0);
-    for (let i = 0; i < 3; i++) { const x = dx0 + 0.75 + i * 1.5; hang(await workScreen(env, manager, 6 + i, 0.72, 0.43, { px: 640, caption: false }), x, fy + 1.1, zb + 0.34, 0);
+    for (let i = 0; i < 3; i++) { const x = dx0 + 0.75 + i * 1.5; hang(await workScreen(env, manager, 6 + i, 0.72, 0.43, { tone: 'build', px: 640, caption: false }), x, fy + 1.1, zb + 0.34, 0);
       K.box('steel', 0.75, 0.46, 0.02, x, fy + 1.1, zb + 0.325); K.box('steel', 0.05, 0.3, 0.03, x, fy + 0.9, zb + 0.3); K.box('steel', 0.24, 0.012, 0.16, x, fy + 0.756, zb + 0.3); K.box('gap', 0.42, 0.012, 0.14, x, fy + 0.756, zb + 0.6);
       F.seat(x, fy, zb + 1.05, PI); }
     for (let i = 0; i < 7; i++) K.box(i % 3 ? 'gap' : 'birch', 0.035 + (i % 2) * 0.02, 0.24, 0.17, dx0 + 0.3 + i * 0.06, fy + 1.89, zb + 0.14);

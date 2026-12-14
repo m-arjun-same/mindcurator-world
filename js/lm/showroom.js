@@ -1,6 +1,6 @@
 /* Mind Curator World — Showroom: a long glass gallery under a thin black roof, six screens of the studio's real work on a basalt wall */
-import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js?v=206';
-import { swingDoors } from '../inkit.js?v=206';
+import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js?v=207';
+import { swingDoors } from '../inkit.js?v=207';
 
 const doors = [];
 /* it has an inside (js/in/showroom.js): the gallery in front of the wall, the reading room behind it; the door swings for whoever walks up */
@@ -12,9 +12,9 @@ export const RM = { Y: 0.32, C: 5.07, x0: -12.6, x1: 15.8, zf: 4.4, zb: -5.4, wx
 async function siteScreen(env, manager, i, w, h, dark, glow) {
   const all = workItems(), it = all.length ? all[((i % all.length) + all.length) % all.length] : null, im = await workImg(i, manager);
   return screen(env, w, h, (g, W, H) => {
-    const F = (wt, px) => wt + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif', ink = dark ? '#f2f0ea' : '#14161a', sub = dark ? '#a9adb3' : '#5c6068', m = Math.round(W * 0.06);
-    g.fillStyle = dark ? '#16181c' : '#f6f4ef'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
-    g.fillStyle = ink; g.font = F(600, Math.round(W * 0.075)); g.fillText(((it && it.title) || '').toUpperCase(), m, Math.round(H * 0.085), W - 2 * m);
+    const F = (wt, px) => wt + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif', ink = '#101214', sub = '#5f6468', m = Math.round(W * 0.06);
+    g.fillStyle = '#f5f5f2'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+    g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(m + W * 0.02, Math.round(H * 0.045), W * 0.018, 0, 7); g.fill(); g.fillStyle = ink; g.font = F(700, Math.round(W * 0.082)); g.fillText(((it && it.title) || '').toUpperCase(), m, Math.round(H * 0.085), W - 2 * m);
     g.fillStyle = sub; g.font = F(400, Math.round(W * 0.036)); g.fillText(it && it.url ? it.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '', m, Math.round(H * 0.125), W - 2 * m);
     const ih = Math.round((W - 2 * m) * 0.625), y0 = Math.round(H * 0.16);
     if (im) g.drawImage(im, m, y0, W - 2 * m, ih); else { g.fillStyle = '#d9d7d1'; g.fillRect(m, y0, W - 2 * m, ih); }

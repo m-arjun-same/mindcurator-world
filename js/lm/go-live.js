@@ -1,9 +1,9 @@
 /* Mind Curator World — Go-Live: a white sculptural tower. Layered planted terraces rise from a flowing podium, broad white ribbons
    sweep up around them and gather into a rocket at the top. Stands on a round launch plaza. Built to the approved concept (mcw3-go-live). */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js?v=206';
-import { makeLift } from '../lift.js?v=206';
-import { ledScreen } from '../led.js?v=206';
-import { swingDoors } from '../inkit.js?v=206';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js?v=207';
+import { makeLift } from '../lift.js?v=207';
+import { ledScreen } from '../led.js?v=207';
+import { swingDoors } from '../inkit.js?v=207';
 
 /* one strip of a ribbon: a flattened tube that follows path(s) -> { c, B, N, k, hw, th } */
 function stripGeometry(path, off, NT, NP, o = {}) {
@@ -92,7 +92,7 @@ export default async function ({ env, manager, M }, G) {
     for (let i = 0; i < 4; i++) { const a = sx * (0.58 + i * 0.04) /* clear of the name on the rim: the white flags hung in front of it */, x = Math.sin(a) * 35.4, z = Math.cos(a) * 35.4; K.cyl('alu', 0.05, 0.075, 9.5, x, Y + 4.75, z, 12); K.add('alu', new THREE.SphereGeometry(0.1, 10, 8).translate(x, Y + 9.55, z));
       const f = boxM(1.5, 0.95, 0.025); f.rotateY(0.35 * sx + i * 0.12); f.translate(x + 0.78, Y + 8.9, z + 0.2 * sx); K.add('wh', f); } }
   { const tx = 7.2, tz = 33.6, ry = 0.2; const m = new THREE.Matrix4().makeRotationY(ry).setPosition(tx, Y, tz), b = metreUV(new THREE.BoxGeometry(1.7, 3.4, 0.28)); b.translate(0, 1.7, 0); b.applyMatrix4(m); K.add('black', b);
-    const s = await workScreen(env, manager, 5, 1.46, 2.5, { px: 512 }); s.position.set(tx + Math.sin(ry) * 0.15, Y + 1.95, tz + Math.cos(ry) * 0.15); s.rotation.y = ry; G.add(s); }
+    const s = await workScreen(env, manager, 5, 1.46, 2.5, { tone: 'go-live', px: 512 }); s.position.set(tx + Math.sin(ry) * 0.15, Y + 1.95, tz + Math.cos(ry) * 0.15); s.rotation.y = ry; G.add(s); }
 
   /* ---------- the podium: a low flowing white roof over a glazed arcade ---------- */
   const RP = 30, RG = 26.3;                              /* rim and glass-line radius */

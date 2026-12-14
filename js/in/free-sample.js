@@ -4,9 +4,9 @@
    exhibit carries the headline; a lounge in the side wing.
    Same local metres as js/lm/free-sample.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=206';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js?v=206';
-import { RM } from '../lm/free-sample.js?v=206';
+import { kit, V, workScreen } from '../kit.js?v=207';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js?v=207';
+import { RM } from '../lm/free-sample.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'free-sample') || {}, si = (MC.STEPS || []).indexOf(ST);
@@ -27,7 +27,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   KW.rail(V(RM.x0 + 0.1, y1, -1.82), V(-4.05, y1, -1.82), 1.05, 'steel');
 
   /* ---------- the lobby ---------- */
-  { L.framed(board(env, 'step', 2.3, 1.45, { i: si }), 2.3, 1.45, RM.x1 - 0.03, y0 + 1.7, -2.5, -PI / 2); L.wash(RM.x1 - 0.07, y0 + 1.8, -2.5, 3.0, 3.0, -PI / 2);
+  { L.framed(board(env, 'step', 2.3, 1.45, { tone: 'free-sample', i: si }), 2.3, 1.45, RM.x1 - 0.03, y0 + 1.7, -2.5, -PI / 2); L.wash(RM.x1 - 0.07, y0 + 1.8, -2.5, 3.0, 3.0, -PI / 2);
     Fd.bench(RM.sx + 0.34, y0, -3.3, 1.5, PI / 2);   /* against the stair, clear of the lift */ L.pendant(-1.3, y1 - 0.2, -3.2, 1.0, 0.24); L.pool(-1.3, y0 + 0.02, -3.2, 2.6, 2.6);
     L.spot(-1.3, y1 - 0.2, -1.2);
     /* a rug under the lamp; birch boarding to dado height along the right wall; against the back wall a console with a lamp, books
@@ -36,18 +36,18 @@ export default async function ({ env, manager, M: M0 }, host) {
     L.panelledZ('birch', RM.LIFT.z1 + 0.2, -0.75, y0 + 0.02, y0 + 0.95, RM.x1 - 0.012, 1.02, -1); K.box('steel', 0.03, 0.02, -0.75 - RM.LIFT.z1 - 0.2, RM.x1 - 0.03, y0 + 0.96, (RM.LIFT.z1 + 0.2 - 0.75) / 2);
     { const cx = -2.17, cz = RM.z0 + 0.24;   /* moved along: the lift stands in the corner */ K.rbox('birch', 1.5, 0.045, 0.38, cx, y0 + 0.8, cz, 0.015); for (const s of [-1, 1]) K.box('steel', 0.03, 0.78, 0.3, cx + s * 0.68, y0 + 0.39, cz); K.box('steel', 1.36, 0.03, 0.03, cx, y0 + 0.2, cz);
       tableLamp(K, cx - 0.52, y0 + 0.823, cz, 'steel'); L.books(cx + 0.05, y0 + 0.823, cz, 3, 5); K.cyl('pot', 0.07, 0.055, 0.12, cx + 0.52, y0 + 0.883, cz, 14); potPlant(K, cx + 0.52, y0 + 0.948, cz, 0.22, 4, 14); L.pool(cx - 0.52, y0 + 0.83, cz, 0.9, 0.45);
-      const w = await workScreen(env, manager, 12, 1.3, 0.82, { caption: false, glow: 0.6, px: 512 }); L.framed(w, 1.3, 0.82, cx, y0 + 1.75, RM.z0 + 0.03, 0); L.wash(cx, y0 + 1.8, RM.z0 + 0.07, 2.2, 2.2, 0); }
+      const w = await workScreen(env, manager, 12, 1.3, 0.82, { tone: 'free-sample', caption: false, glow: 0.6, px: 512 }); L.framed(w, 1.3, 0.82, cx, y0 + 1.75, RM.z0 + 0.03, 0); L.wash(cx, y0 + 1.8, RM.z0 + 0.07, 2.2, 2.2, 0); }
     floorPlant(K, RM.sx + 0.42, y0, -0.85, 0.5, 0.72, 7); }
 
   /* ---------- upstairs in the core ---------- */
-  { L.framed(note(env, 1.8, 1.5, { k: ST.nick, t: ST.aboutHead ? ['See it first.', 'Decide after.'] : [], body: ST.about, bs: 5.4 }), 1.8, 1.5, -0.75, y1 + 1.6, RM.z1 - 0.03, PI); L.wash(-0.75, y1 + 1.7, RM.z1 - 0.07, 2.4, 2.6, PI);
+  { L.framed(note(env, 1.8, 1.5, { tone: 'free-sample', k: ST.nick, t: ST.aboutHead ? ['See it first.', 'Decide after.'] : [], body: ST.about, bs: 5.4 }), 1.8, 1.5, -0.75, y1 + 1.6, RM.z1 - 0.03, PI); L.wash(-0.75, y1 + 1.7, RM.z1 - 0.07, 2.4, 2.6, PI);
     for (const z of [-4.6, -2.0]) L.spot(-1.35, RM.C, z); }
 
   /* ---------- in the glass ---------- */
   { /* the back of the exhibit: the headline, and the five things that happen */
     const bx = 1.4, bz = 1.9 - 0.075;
-    L.hang(note(env, 4.0, 3.0, { k: 'Step ' + String(si + 1).padStart(2, '0'), t: ST.headline || [], ts: 10, list: ST.stops, ls: 5 }), bx - 1.9, y1 + 3.1, bz, PI);
-    const more = await workScreen(env, manager, 10, 3.4, 2.1, { px: 900 }); L.hang(more, bx + 2.2, y1 + 3.1, bz, PI);
+    L.hang(note(env, 4.0, 3.0, { tone: 'free-sample', k: 'Step ' + String(si + 1).padStart(2, '0'), t: ST.headline || [], ts: 10, list: ST.stops, ls: 5 }), bx - 1.9, y1 + 3.1, bz, PI);
+    const more = await workScreen(env, manager, 10, 3.4, 2.1, { tone: 'free-sample', px: 900 }); L.hang(more, bx + 2.2, y1 + 3.1, bz, PI);
     /* the lounge in the side wing */
     const cx = 4.3, cz = -3.0; K.box('rug', 4.6, 0.014, 3.6, cx, y1 + 0.007, cz);
     F.sofa(cx, y1, cz - 1.5, 2.8, 0); Fd.chair(cx - 2.0, y1, cz + 0.3, PI / 2); Fd.chair(cx + 2.0, y1, cz + 0.3, -PI / 2);

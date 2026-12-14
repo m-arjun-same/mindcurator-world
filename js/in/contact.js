@@ -2,10 +2,10 @@
    a runner down the middle to the desk, a stool at the desk, plants by the door, the three ways to reach the studio on small brass plates by the benches.
    Same local metres as js/lm/contact.js. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=206';
+import { kit } from '../kit.js?v=207';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=206';
-import { RM } from '../lm/contact.js?v=206';
+import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=207';
+import { RM } from '../lm/contact.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = (window.MC || {}).CONFIG || {};
@@ -45,7 +45,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   /* by each bench, at eye level when seated: one way to reach the studio */
   const ways = [['WhatsApp', C.PHONE_LABEL], ['Email', C.EMAIL], ['Instagram', C.INSTAGRAM ? '@' + C.INSTAGRAM : '']].filter((w) => w[1]);
   ways.forEach(([k, v], i) => { const s = i % 2 ? 1 : -1, z = i === 2 ? 2.35 : 1.3, r = Math.sqrt(RM.IR * RM.IR - Math.pow(1.5 - RM.OY, 2)) - 0.06;
-    L.framed(note(env, 1.3, 0.5, { k, t: [v], ts: String(v).length > 20 ? 5.2 : 8, glow: 0.8 }), 1.3, 0.5, ox + s * r, 1.5, z, -s * PI / 2, 'brass'); });
+    L.framed(note(env, 1.3, 0.5, { tone: 'contact', k, t: [v], ts: String(v).length > 20 ? 5.2 : 8, glow: 0.8 }), 1.3, 0.5, ox + s * r, 1.5, z, -s * PI / 2, 'brass'); });
 
   settle(K, G, /^(lamp|rug|rugL|shade|lit|run)$/);
   return room(G, seats, own, L);

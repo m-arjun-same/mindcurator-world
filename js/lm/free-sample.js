@@ -1,8 +1,8 @@
 /* Mind Curator World — Free Sample: a slim board-marked concrete core with a clear glass vitrine cantilevered off it,
    and one of the studio's real sites hung inside like an exhibit. */
-import { makeLift } from '../lift.js?v=206';
-import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=206';
-import { swingDoors } from '../inkit.js?v=206';
+import { makeLift } from '../lift.js?v=207';
+import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=207';
+import { swingDoors } from '../inkit.js?v=207';
 const doors = [];
 /* it has an inside (js/in/free-sample.js): a lobby in the foot of the core, a stair, and the glass vitrine walked round in the air */
 export const inside = { yMax: 12, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
@@ -149,7 +149,7 @@ export default async function ({ env, manager, M }, G) {
   K.box('smooth', BX1 - x1 - 0.5, 0.34, -BZ0 - 0.4, (BX1 + x1) / 2 - 0.1, 10.32, (BZ0 + 0.4) / 2 + 0.01);
   K.box('lit', BX1 - BX0 - 1.6, 0.02, 0.1, (BX0 + BX1) / 2, 10.14, 2.5);                                   /* a wash light over the exhibit */
   const SW = 8.6, SHh = 5.375, sx = 1.4, sy = 7.15, sz = 1.9;
-  const scr = await workScreen(env, manager, 7, SW, SHh, { px: 2048, glow: 1.0, caption: false }); scr.position.set(sx, sy, sz + 0.075); G.add(scr);
+  const scr = await workScreen(env, manager, 7, SW, SHh, { tone: 'free-sample', px: 2048, glow: 1.0, caption: false }); scr.position.set(sx, sy, sz + 0.075); G.add(scr);
   K.box('black', SW + 0.12, SHh + 0.12, 0.14, sx, sy, sz);
   for (const s of [-1, 1]) { K.box('alu', 0.03, 10.15 - sy - SHh / 2, 0.03, sx + s * (SW / 2 - 0.6), (10.15 + sy + SHh / 2) / 2, sz); K.box('alu', 0.03, sy - SHh / 2 - BY0, 0.03, sx + s * (SW / 2 - 0.6), (sy - SHh / 2 + BY0) / 2, sz); }
   K.box('oakN', BX1 - BX0 - 0.3, 0.03, BZ1 - 0.3, (BX0 + BX1) / 2, BY0 + 0.015, BZ1 / 2, 'x');                /* pale floor inside */

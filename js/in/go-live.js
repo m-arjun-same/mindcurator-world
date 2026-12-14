@@ -5,9 +5,9 @@
    and a door out to the planted deck.
    Same local metres as js/lm/go-live.js. */
 import * as THREE from 'three';
-import { kit, workScreen, metreUV, boxM } from '../kit.js?v=206';
-import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js?v=206';
-import { RM } from '../lm/go-live.js?v=206';
+import { kit, workScreen, metreUV, boxM } from '../kit.js?v=207';
+import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js?v=207';
+import { RM } from '../lm/go-live.js?v=207';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'go-live') || {}, si = (MC.STEPS || []).indexOf(ST);
@@ -25,12 +25,12 @@ export default async function ({ env, manager, M: M0 }, host) {
 
   /* ================= the launch hall ================= */
   { const fy = RM.Y;
-    stele(board(env, 'step', 4.2, 2.6, { i: si }), 4.2, 2.6, 0, fy, 13, 0);
-    stele(note(env, 2.5, 2.5, { k: 'Document 3 of 4', t: 'Invoice', body: (ST.about || [])[0], list: (ST.stops || []).slice(0, 3) }), 2.5, 2.5, -8.6, fy, 15.5, 0);
-    stele(note(env, 2.5, 2.5, { k: ST.nick, t: ['Your domain.', 'Live site.'], body: (ST.about || [])[1], list: (ST.stops || []).slice(3) }), 2.5, 2.5, 8.6, fy, 15.5, 0);
+    stele(board(env, 'step', 4.2, 2.6, { tone: 'go-live', i: si }), 4.2, 2.6, 0, fy, 13, 0);
+    stele(note(env, 2.5, 2.5, { tone: 'go-live', k: 'Document 3 of 4', t: 'Invoice', body: (ST.about || [])[0], list: (ST.stops || []).slice(0, 3) }), 2.5, 2.5, -8.6, fy, 15.5, 0);
+    stele(note(env, 2.5, 2.5, { tone: 'go-live', k: ST.nick, t: ['Your domain.', 'Live site.'], body: (ST.about || [])[1], list: (ST.stops || []).slice(3) }), 2.5, 2.5, 8.6, fy, 15.5, 0);
     /* a wall of live sites on either side, a lounge in front of each */
     const picks = [[3, 7, 12], [14, 19, 23]];
-    for (const s of [-1, 1]) { const wx = s * 17.6, shots = await Promise.all(picks[s < 0 ? 0 : 1].map((i) => workScreen(env, manager, i, 2.7, 1.65, { px: 900 })));
+    for (const s of [-1, 1]) { const wx = s * 17.6, shots = await Promise.all(picks[s < 0 ? 0 : 1].map((i) => workScreen(env, manager, i, 2.7, 1.65, { tone: 'go-live', px: 900 })));
       K.box('stoneB', 0.4, 3.4, 10.4, wx, fy + 1.7, -0.5); K.box('steel', 0.44, 0.03, 10.44, wx, fy + 3.415, -0.5);
       shots.forEach((m, i) => L.framed(m, 2.7, 1.65, wx - s * 0.2, fy + 1.75, -0.5 + (i - 1) * 3.3, -s * PI / 2));
       for (let i = 0; i < 4; i++) L.wash(wx - s * 0.26, fy + 1.8, -0.5 + (i - 1.5) * 3.3, 0.9, 3.4, -s * PI / 2);
@@ -84,8 +84,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     { const tz = -11.5; K.box('rugL', 4.8, 0.012, 3.2, 0, fy + 0.006, tz);
       Fd.table(0, fy, tz, 3.4, 1.0); for (const dx of [-1.1, 0, 1.1]) { Fd.seat(dx, fy, tz - 0.85, 0); Fd.seat(dx, fy, tz + 0.85, PI); }
       for (const dx of [-0.9, 0.9]) L.pendant(dx, cy, tz, 1.2, 0.2); L.pool(0, fy + 0.76, tz, 4.0, 1.7); L.books(-1.1, fy + 0.74, tz, 3, 2); }
-    stele(note(env, 2.3, 2.1, { k: ST.nick, t: ST.headline || [], ts: 10.5 }), 2.3, 2.1, 10.5, fy, -8.2, -PI / 2);
-    stele(board(env, 'facts', 2.6, 2.1, { n: 7 }), 2.6, 2.1, -12.2, fy, -5.5, PI / 2);
+    stele(note(env, 2.3, 2.1, { tone: 'go-live', k: ST.nick, t: ST.headline || [], ts: 10.5 }), 2.3, 2.1, 10.5, fy, -8.2, -PI / 2);
+    stele(board(env, 'facts', 2.6, 2.1, { tone: 'go-live', n: 7 }), 2.6, 2.1, -12.2, fy, -5.5, PI / 2);
     /* a bench by the door to the deck */
     Fd.bench(3.0, fy, 15.4, 2.4, PI);
   }
@@ -150,7 +150,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       word(rel(PI), fy, { k: 'Level ' + n, t: [nm], ts: 11, body: i === 11 ? (ST.headline || []).join(' ') : FACTS[(i - 1) % Math.max(1, FACTS.length)], bs: 6.4, list: i === 11 ? stops : [], ls: 5.2 });
       dress(i, v);
       if (i === 1) { cafe(rel(0.75), 7.5, fy, ch); cafe(rel(-0.75), 7.5, fy, ch); work(7.2, -4.2, fy, ch, true); work(7.2, 4.6, fy, ch, true); work(-1.5, -8.6, fy, ch, false); lounge(1.5, 8.2, fy, ch); }
-      else if (i === 2) { for (const [x, z, ry, pk] of [[9.6, 0, -PI / 2, [2, 9]], [0.5, -9.6, 0, [13, 20]]]) { const ax = Math.abs(Math.sin(ry)) > 0.5, shots = await Promise.all(pk.map((p) => workScreen(env, manager, p, 2.7, 1.65, { px: 900 })));
+      else if (i === 2) { for (const [x, z, ry, pk] of [[9.6, 0, -PI / 2, [2, 9]], [0.5, -9.6, 0, [13, 20]]]) { const ax = Math.abs(Math.sin(ry)) > 0.5, shots = await Promise.all(pk.map((p) => workScreen(env, manager, p, 2.7, 1.65, { tone: 'go-live', px: 900 })));
           K.box('stoneB', ax ? 0.4 : 7.4, 3.0, ax ? 7.4 : 0.4, x, fy + 1.5, z); shots.forEach((m, j) => L.framed(m, 2.7, 1.65, x + (ax ? -0.21 : (j - 0.5) * 3.4), fy + 1.6, z + (ax ? (j - 0.5) * 3.4 : 0.21), ry));
           Fd.bench(x + (ax ? -3.2 : 0), fy, z + (ax ? 0 : 3.2), 3.2, ry + PI); L.wash(x + (ax ? -0.26 : 0), fy + 1.6, z + (ax ? 0 : 0.26), 7.2, 3.2, ry); }
         lounge(2.0, 7.6, fy, ch); cafe(rel(0.8), 7, fy, ch); cafe(rel(-0.8), 7, fy, ch); }
