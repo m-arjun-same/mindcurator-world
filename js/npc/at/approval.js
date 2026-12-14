@@ -1,7 +1,7 @@
 /* Mind Curator World — the people of Approval (js/in/approval.js, same local metres). They are up in the viewing room in
    the beam. The manager stands by the head of the stair; his tour: the step on the wall, what a revision round is, and
    the site that waits for a yes at the far end. Someone works at the middle desk. */
-import { hostScene } from './_host.js?v=196';
+import { hostScene } from './_host.js?v=197';
 
 const FY = 15.155;
 export default (ctx) => hostScene(ctx, { id: 'approval', far: 11, ask: 4, fy: FY, room: [-10.3, 10.3, -3.6, 3.6],

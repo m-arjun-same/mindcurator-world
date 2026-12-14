@@ -4,9 +4,9 @@
    chairs at the desks; at the far end the site that is waiting for a yes, with what the revision rounds are, and a sofa to see it from.
    Same local metres as js/lm/approval.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=196';
-import { furniture, fittings, roomMats, settle, room, board, note, cloth } from '../inkit.js?v=196';
-import { RM } from '../lm/approval.js?v=196';
+import { kit, V, workScreen } from '../kit.js?v=197';
+import { furniture, fittings, roomMats, settle, room, board, note, cloth } from '../inkit.js?v=197';
+import { RM } from '../lm/approval.js?v=197';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'approval') || {}, si = (MC.STEPS || []).indexOf(ST);
@@ -25,7 +25,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       KW.box('plateS', wd, 0.03, d, xm, y - 0.015, zc); KW.box('steel', wd, 0.16, 0.06, xm, y - 0.11, z + Math.sign(z) * 0.03); KW.box('steel', wd, 0.12, 0.05, xm, y - 0.09, zc);
       K.box('lit', wd - 1.0, 0.015, 0.05, xm, y - 0.2, z + Math.sign(z) * 0.5);          /* a line of light under each landing */
       /* the number of the floor you have reached, on the wall you face */
-      L.hang(L.text(0.9, 0.9, (g, W, H) => { g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9a36a'; g.font = '300 ' + H * 0.62 + 'px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), W / 2, H * 0.54); }, { px: 256, glow: 0.8 }),
+      L.hang(L.text(0.9, 0.9, (g, W, H) => { g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9a36a'; g.font = '300 ' + H * 0.62 + 'px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), W / 2, H * 0.54); }, { px: 256, glow: 0.8 }),
         odd ? RM.LB : RM.LA, y + 1.75, z > 0 ? RM.zb - 0.035 : RM.za + 0.035, z > 0 ? PI : 0); } }
   /* a slim green line climbs the middle of the shaft between the two lanes */
   K.box('green', 0.03, yT - y0 - 0.4, 0.03, xm, (yT + y0) / 2, zs + 0.6); K.box('green', 0.03, Y(N - 1) - y0 - 0.4, 0.03, xm, (Y(N - 1) + y0) / 2, -zs - 0.6);

@@ -4,7 +4,7 @@
    Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { metreUV, V, screen, roundSeg, calm } from './kit.js?v=196';
+import { metreUV, V, screen, roundSeg, calm } from './kit.js?v=197';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
@@ -102,11 +102,30 @@ export function swingDoors(G, o) {
 
 /* a wall board of the studio's own words. kind: 'step' (one of MC.STEPS by index i), 'packages', 'contact', 'facts'. w x h metres. dark: light text on black. */
 export function board(env, kind, w, h, o = {}) {
-  const MC = window.MC || {}, C = MC.CONFIG || {}, dark = o.dark !== false, ink = dark ? '#f2f0ea' : '#111317', dim = dark ? '#8d939d' : '#5a5e66', bg = dark ? '#0b0c0f' : '#eeece6', gold = '#c9a36a';
-  return screen(env, w, h, (g, W, H) => { const u = H / 100; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+  const MC = window.MC || {}, C = MC.CONFIG || {}, dark = o.dark !== false, ink = dark ? '#f2f0ea' : '#111317', dim = dark ? '#a7b0bf' : '#5a5e66', gold = '#f5c518';
+  return screen(env, w, h, (g, W, H) => { const u = H / 100;
+    const bgG = g.createLinearGradient(0, 0, W, H);
+    if (dark) { bgG.addColorStop(0, '#16283e'); bgG.addColorStop(0.55, '#0e1a2b'); bgG.addColorStop(1, '#2a2113'); }
+    else { bgG.addColorStop(0, '#f6f3ec'); bgG.addColorStop(1, '#e7e0cf'); }
+    g.fillStyle = bgG; g.fillRect(0, 0, W, H);
+    g.fillStyle = gold; g.fillRect(0, 0, Math.max(3, W * 0.008), H);
+    g.strokeStyle = dark ? 'rgba(245,197,24,0.22)' : 'rgba(17,19,23,0.18)'; g.lineWidth = Math.max(1.5, u * 0.35);
+    g.beginPath(); g.arc(W * 1.02, -H * 0.12, H * 0.42, 0, 7); g.stroke();
+    g.beginPath(); g.arc(W * 1.02, -H * 0.12, H * 0.3, 0, 7); g.stroke();
+    g.textBaseline = 'alphabetic';
     const wrap = (t, x, y, mw, lh, max = 9) => { const words = String(t || '').split(' '); let line = '', n = 0; for (const wd of words) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, y + n * lh); n++; line = wd; if (n >= max) return n; } else line = tt; } if (line) { g.fillText(line, x, y + n * lh); n++; } return n; };
     if (kind === 'step') { const s = (MC.STEPS || [])[o.i] || {}; g.fillStyle = gold; g.font = FONT(400, 7 * u); g.fillText('STEP ' + String((o.i || 0) + 1).padStart(2, '0'), 7 * u, 14 * u); g.fillStyle = ink; g.font = FONT(300, 17 * u); g.fillText(s.name || '', 6.5 * u, 36 * u, W - 13 * u);
-      g.fillStyle = dim; g.font = FONT(400, 6.4 * u); const n = wrap(s.full || '', 7 * u, 50 * u, W - 14 * u, 8.4 * u, 2); g.fillStyle = ink; g.font = FONT(400, 5.2 * u); wrap((s.about && s.about[0]) || '', 7 * u, 50 * u + n * 8.4 * u + 6 * u, W - 14 * u, 7.2 * u, 4); }
+      g.fillStyle = dim; g.font = FONT(400, 6.4 * u); const n = wrap(s.full || '', 7 * u, 50 * u, W - 14 * u, 8.4 * u, 2);
+      g.fillStyle = ink; g.font = FONT(400, 5.2 * u);
+      let yy = 50 * u + n * 8.4 * u + 6 * u + wrap((s.about && s.about[0]) || '', 7 * u, 50 * u + n * 8.4 * u + 6 * u, W - 14 * u, 7.2 * u, 3) * 7.2 * u;
+      if (s.about && s.about[1] && yy < H - 26 * u) { g.fillStyle = dim; yy += 3 * u + wrap(s.about[1], 7 * u, yy + 3 * u, W - 14 * u, 7.2 * u, 2) * 7.2 * u; }
+      /* what this step covers, as screen chips along the foot */
+      const chips = (s.stops || []).slice(0, 4); let cx = 7 * u; g.font = FONT(600, 4.6 * u);
+      for (const c of chips) { const cw = g.measureText(c).width + 9 * u; if (cx + cw > W - 6 * u) break;
+        g.fillStyle = dark ? 'rgba(245,197,24,0.16)' : 'rgba(17,19,23,0.08)';
+        g.beginPath(); g.roundRect(cx, H - 17 * u, cw, 9.5 * u, 4.75 * u); g.fill();
+        g.strokeStyle = gold; g.lineWidth = Math.max(1, u * 0.3); g.stroke();
+        g.fillStyle = ink; g.fillText(c, cx + 4.5 * u, H - 10.2 * u); cx += cw + 3 * u; } }
     else if (kind === 'packages') { const pk = MC.PACKAGES || []; g.fillStyle = dim; g.font = FONT(500, 4.4 * u); g.fillText('PACKAGES', 6 * u, 11 * u); const rh = 80 * u / Math.max(1, pk.length);
       pk.forEach((p, i) => { const y = 18 * u + i * rh; g.fillStyle = dark ? '#2a2d33' : '#cfccc4'; g.fillRect(6 * u, y, W - 12 * u, Math.max(1, 0.3 * u)); g.fillStyle = ink; g.font = FONT(300, rh * 0.36); g.fillText(p.name, 6 * u, y + rh * 0.5); g.fillStyle = gold; g.font = FONT(400, rh * 0.24); g.textAlign = 'right'; g.fillText(C.SHOW_PRICES && p.inr ? p.inr + '  ' + p.usd : (p.quote || ''), W - 6 * u, y + rh * 0.48); g.textAlign = 'left'; g.fillStyle = dim; g.font = FONT(400, rh * 0.15); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), 6 * u, y + rh * 0.8, W - 12 * u); }); }
     else if (kind === 'contact') { g.fillStyle = dim; g.font = FONT(500, 4.4 * u); g.fillText('START WITH A FREE SAMPLE', 6 * u, 12 * u); g.fillStyle = ink; g.font = FONT(300, 15 * u); g.fillText('Talk to the studio.', 5.6 * u, 31 * u, W - 12 * u); let y = 46 * u;
@@ -229,13 +248,22 @@ export function settle(K, G, ghost = /^(lamp|rug|rugL|shade|weave)$/) { const ou
 export function room(G, seats, own, fit, more) { return Object.assign({ group: G, seats, dispose() { G.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.emissiveMap && x.material.emissiveMap.isCanvasTexture) { x.material.emissiveMap.dispose(); x.material.dispose(); } }); if (fit) fit.dispose(); own.forEach((m) => m.dispose()); } }, more || {}); }
 /* a dark board of words for a wall or a stele: o = { k: small gold line, t: the title (string or lines), body: a paragraph, list: short lines with a gold tick } */
 export function note(env, w, h, o = {}) {
-  return screen(env, w, h, (g, W, H) => { const u = Math.min(H, W * 0.8) / 100, m = 7 * u; g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; let y = 13 * u;
-    if (o.k) { g.fillStyle = '#c9a36a'; g.font = FONT(500, 4.4 * u); g.fillText(String(o.k).toUpperCase(), m, y); y += 5 * u; }
+  return screen(env, w, h, (g, W, H) => { const u = Math.min(H, W * 0.8) / 100, m = 7 * u;
+    const bgG = g.createLinearGradient(0, 0, W, H); bgG.addColorStop(0, '#16283e'); bgG.addColorStop(0.55, '#0e1a2b'); bgG.addColorStop(1, '#2a2113');
+    g.fillStyle = bgG; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f5c518'; g.fillRect(0, 0, Math.max(3, W * 0.008), H);
+    g.strokeStyle = 'rgba(245,197,24,0.22)'; g.lineWidth = Math.max(1.5, u * 0.35);
+    g.beginPath(); g.arc(W * 1.02, -H * 0.1, H * 0.4, 0, 7); g.stroke();
+    g.textBaseline = 'alphabetic'; let y = 13 * u;
+    if (o.k) { g.fillStyle = '#f5c518'; g.font = FONT(600, 4.4 * u); g.fillText(String(o.k).toUpperCase(), m, y); y += 5 * u; }
     const tl = [].concat(o.t || []), ts = o.ts || (tl.length > 2 ? 11 : 17); g.fillStyle = '#f2f0ea'; g.font = FONT(300, ts * u); for (const t of tl) { y += ts * u * 1.08; g.fillText(t, m - 0.5 * u, y, W - 2 * m); }
-    y += 5 * u; g.fillStyle = '#2a2d33'; g.fillRect(m, y, W - 2 * m, Math.max(1, 0.3 * u)); y += 9 * u;
+    y += 5 * u; g.fillStyle = 'rgba(245,197,24,0.55)'; g.fillRect(m, y, W - 2 * m, Math.max(1.5, 0.45 * u)); y += 9 * u;
     const wrap = (t, size, col) => { g.fillStyle = col; g.font = FONT(400, size * u); let line = ''; for (const wd of String(t).split(' ')) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > W - 2 * m && line) { g.fillText(line, m, y); y += size * u * 1.42; line = wd; } else line = tt; } if (line) { g.fillText(line, m, y); y += size * u * 1.42; } };
     for (const b of [].concat(o.body || [])) { wrap(b, o.bs || 5, '#b9bcc2'); y += 2 * u; }
     const ls = o.ls || 6.2; g.font = FONT(400, ls * u); for (const t of o.list || []) { g.fillStyle = '#c9a36a'; g.fillRect(m, y - ls * u * 0.34, 2.6 * u, Math.max(1, 0.4 * u)); g.fillStyle = '#f2f0ea'; g.fillText(t, m + 5 * u, y, W - 2 * m - 5 * u); y += ls * u * 1.55; }
+    g.fillStyle = 'rgba(167,176,191,0.85)'; g.font = FONT(600, 3.8 * u);
+    g.fillText('MIND CURATOR STUDIO \u00b7 HYDERABAD', m, H - 6 * u);
+    g.fillStyle = '#f5c518'; g.beginPath(); g.arc(W - m - 2 * u, H - 7.4 * u, 1.6 * u, 0, 7); g.fill();
   }, { px: o.px || 1100, glow: o.glow == null ? 0.72 : o.glow });
 }
 

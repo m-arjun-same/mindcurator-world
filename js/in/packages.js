@@ -4,9 +4,9 @@
    The glass cube is Premium: a tall hall you look out of, a wall of six live sites, a lounge, a table for eight, and the care plan.
    Same local metres as js/lm/packages.js. */
 import * as THREE from 'three';
-import { kit, workScreen } from '../kit.js?v=196';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=196';
-import { RM } from '../lm/packages.js?v=196';
+import { kit, workScreen } from '../kit.js?v=197';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=197';
+import { RM } from '../lm/packages.js?v=197';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, PK = MC.PACKAGES || [], CF = MC.CONFIG || {};
@@ -19,7 +19,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   const F3 = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'oakD', leg: 'steel', hide: 'leather' });
 
   /* one package, written large: name, price, what it holds */
-  const pkBoard = (p, w, h, more) => L.text(w, h, (g, W, H) => { const u = H / 100; g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+  const pkBoard = (p, w, h, more) => L.text(w, h, (g, W, H) => { const u = H / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
     g.fillStyle = '#c9a36a'; g.font = FONT(500, 4.6 * u); g.fillText(p.quote ? 'AFTER LAUNCH' : 'PACKAGE', 7 * u, 13 * u);
     g.fillStyle = '#f2f0ea'; g.font = FONT(300, 24 * u); g.fillText(p.name || '', 6 * u, 40 * u, W - 12 * u);
     g.fillStyle = '#c9a36a'; g.font = FONT(400, 9 * u); g.fillText(p.quote ? p.quote : (CF.SHOW_PRICES && p.inr ? p.inr + '   ' + p.usd : ''), 7 * u, 55 * u, W - 14 * u);

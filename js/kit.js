@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=196';
+import { merge } from './env.js?v=197';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -88,10 +88,41 @@ export const loadImg = (src, manager) => new Promise(res => { const im = new Ima
 export const workItems = () => (window.MC && MC.WORK) || [];
 export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=' + (window.MC && MC.V || 1), manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
-export function cover(g, im, x, y, w, h) { if (!im) { g.fillStyle = '#d9d7d1'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height); g.drawImage(im, (im.width - w / s) / 2, 0, w / s, h / s, x, y, w, h); }
-/* a lit display: draw(g, W, H) paints the canvas; returns a mesh w x h metres facing +z */
+export function cover(g, im, x, y, w, h) { if (!im) { /* missing photo: a designed graphic, never a blank slab */
+    const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#173a4d'); gr.addColorStop(0.55, '#0e2438'); gr.addColorStop(1, '#3a2c14');
+    g.fillStyle = gr; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(245,197,24,0.5)'; g.lineWidth = Math.max(2, w * 0.004);
+    for (let i = -2; i < 6; i++) { g.beginPath(); g.moveTo(x + i * w * 0.22, y + h); g.lineTo(x + i * w * 0.22 + w * 0.3, y); g.stroke(); }
+    g.fillStyle = '#f5c518'; g.font = '600 ' + Math.round(h * 0.07) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIND CURATOR STUDIO', x + w / 2, y + h / 2); g.textAlign = 'left'; return; }
+  const s = Math.max(w / im.width, h / im.height); g.drawImage(im, (im.width - w / s) / 2, 0, w / s, h / s, x, y, w, h); }
+/* a proper lit display, not a black board: draw(g, W, H) paints the content,
+   which is set into a bezel with a status bar (dots, studio name, live light),
+   a glass sheen and an accent foot line. Every screen in the world goes
+   through here, so no plain black board surface remains. o.chrome=false opts out. */
 export function screen(env, w, h, draw, o = {}) {
-  const W = o.px || 1024, H = Math.round(W * h / w), c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), W, H);
+  const W = o.px || 1024, H = Math.round(W * h / w), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  if (o.chrome === false) draw(g, W, H);
+  else {
+    const bz = Math.max(6, Math.round(Math.min(W, H) * 0.018)), bar = Math.max(20, Math.round(H * 0.055));
+    g.fillStyle = '#050607'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.5; g.strokeRect(bz / 2, bz / 2, W - bz, H - bz);
+    /* status bar */
+    g.fillStyle = '#10151d'; g.fillRect(bz, bz, W - 2 * bz, bar);
+    ['#e5484d', '#f5c518', '#46a758'].forEach((col, i) => { g.fillStyle = col; g.beginPath();
+      g.arc(bz + bar * (0.55 + i * 0.62), bz + bar / 2, bar * 0.16, 0, 7); g.fill(); });
+    g.fillStyle = 'rgba(240,238,232,0.78)'; g.font = '600 ' + Math.round(bar * 0.42) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.textBaseline = 'middle'; g.fillText('MIND CURATOR STUDIO', bz + bar * 2.3, bz + bar / 2 + 1, W * 0.6);
+    g.fillStyle = '#46a758'; g.beginPath(); g.arc(W - bz - bar * 0.55, bz + bar / 2, bar * 0.14, 0, 7); g.fill();
+    /* content, inset inside the bezel under the status bar */
+    g.save(); g.beginPath(); g.rect(bz, bz + bar, W - 2 * bz, H - 2 * bz - bar); g.clip();
+    g.translate(bz, bz + bar); g.scale((W - 2 * bz) / W, (H - 2 * bz - bar) / H); draw(g, W, H); g.restore();
+    /* glass sheen + accent foot line */
+    const sh = g.createLinearGradient(0, 0, W, H);
+    sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.35, 'rgba(255,255,255,0.015)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(bz, bz + bar, W - 2 * bz, H - 2 * bz - bar);
+    g.fillStyle = '#f5c518'; g.fillRect(bz, H - bz - Math.max(2, H * 0.006), W - 2 * bz, Math.max(2, H * 0.006));
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.glow ?? 0.7, roughness: 0.15, metalness: 0 }));
   return m;
@@ -99,8 +130,12 @@ export function screen(env, w, h, draw, o = {}) {
 /* the standard picture for a screen: one real site from the studio's work, with its name under it */
 export async function workScreen(env, manager, i, w, h, o = {}) {
   const it = workItems()[((i % Math.max(1, workItems().length)) + workItems().length) % Math.max(1, workItems().length)], im = await workImg(i, manager);
-  return screen(env, w, h, (g, W, H) => { g.fillStyle = o.bg || '#f3f1ec'; g.fillRect(0, 0, W, H); const bar = o.caption === false ? 0 : Math.round(H * 0.1); cover(g, im, 0, 0, W, H - bar);
-    if (bar) { g.fillStyle = '#111317'; g.font = '500 ' + Math.round(bar * 0.46) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText(it ? it.title : '', W * 0.04, H - bar / 2, W * 0.92); } }, o);
+  return screen(env, w, h, (g, W, H) => { g.fillStyle = o.bg || '#f3f1ec'; g.fillRect(0, 0, W, H); const bar = o.caption === false ? 0 : Math.round(H * 0.11); cover(g, im, 0, 0, W, H - bar);
+    if (bar) { g.fillStyle = '#10151d'; g.fillRect(0, H - bar, W, bar); g.fillStyle = '#f5c518'; g.fillRect(0, H - bar, W, Math.max(2, bar * 0.05));
+      g.fillStyle = '#f2f0ea'; g.font = '600 ' + Math.round(bar * 0.4) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textBaseline = 'middle';
+      g.fillText(it ? it.title : '', W * 0.04, H - bar / 2, W * 0.58);
+      g.fillStyle = 'rgba(240,238,232,0.55)'; g.font = '400 ' + Math.round(bar * 0.3) + 'px ui-monospace, Menlo, monospace'; g.textAlign = 'right';
+      g.fillText(it ? it.url.replace('https://', '').replace(/\/$/, '') : '', W * 0.96, H - bar / 2, W * 0.36); g.textAlign = 'left'; } }, o);
 }
 
 /* ---------- the material library ---------- */
