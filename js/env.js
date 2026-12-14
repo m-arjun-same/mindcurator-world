@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=203';
-import { gpuTier } from './shell-logic.js?v=203';
+import AVG from './texavg.js?v=204';
+import { gpuTier } from './shell-logic.js?v=204';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -32,7 +32,7 @@ export function pickQuality() {
 function tierValues(tier, o) {
   const dpr = o.dpr;
   if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.5), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 1.5), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.5), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
   return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 8 };
 }
 

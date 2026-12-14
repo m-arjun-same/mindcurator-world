@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=203';
-import { labelVisible } from './shell-logic.js?v=203';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=203';
+import { SITE } from './city.js?v=204';
+import { labelVisible } from './shell-logic.js?v=204';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=204';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -209,16 +209,20 @@ function drawMapRadar(g, w, h, dpr, car, info) {
 export function createUI() {
   const body = document.body, bp = $('bp'), bg = bp.getContext('2d');
   let shown = 0, target = 0, revealed = false, bpOn = true;
-  function sizeBp() { const d = Math.min(2, devicePixelRatio || 1); bp.width = innerWidth * d; bp.height = innerHeight * d; return d; }
+  function sizeBp() { const d = Math.min(matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5, devicePixelRatio || 1); bp.width = innerWidth * d; bp.height = innerHeight * d; return d; }   /* capped: full-DPR blueprint redraws flashed and cost frames on phones */
   let bd = sizeBp(); addEventListener('resize', () => { bd = sizeBp(); });
   /* the loader runs on its own clock so it keeps drawing while the scene is being built */
-  let lt = performance.now();
+  let lt = performance.now(), lastDraw = 0, lastShown = -1;
   (function loop() {
     if (!bpOn) return;
     const now = performance.now(), dt = Math.min(0.25, (now - lt) / 1000); lt = now;
-    shown += (target - shown) * (1 - Math.exp(-dt * 3.2)) + (target > shown ? dt * 0.12 : 0); if (shown > target) shown = target;
-    drawPlan(bg, bp.width, bp.height, shown, { dpr: bd });
-    $('ldn').textContent = String(Math.round(shown * 100)).padStart(3, '0');
+    shown += (target - shown) * (1 - Math.exp(-dt * 2.4)) + (target > shown ? dt * 0.08 : 0); if (shown > target) shown = target;
+    /* calm loader: redraw at most 30x/s and only while progress actually moves — no flashing lights */
+    if (now - lastDraw > 33 && Math.abs(shown - lastShown) > 0.0008) {
+      lastDraw = now; lastShown = shown;
+      drawPlan(bg, bp.width, bp.height, shown, { dpr: bd });
+      $('ldn').textContent = String(Math.round(shown * 100)).padStart(3, '0');
+    }
     requestAnimationFrame(loop);
   })();
   const api = {};

@@ -4,7 +4,7 @@
    A person is a small machine: loops that blend (idle, walk, sit, talk), one-off moves laid over them (wave, point), and
    three things done by hand after the clips each frame: the head turns to what he is looking at, an arm reaches for a
    point (a cup, a keyboard, his mouth), and what he holds stays in his hand. Nothing here knows about any building. */
-import { calm, SIT_PACE } from '../still.js?v=203';
+import { calm, SIT_PACE } from '../still.js?v=204';
 import * as THREE from 'three';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;

@@ -6,7 +6,7 @@
    taxi, rides the cycle and motorcycle and flies the helicopter under the
    same controller as the CEO. Replaces the skater rig (retired v203). */
 import * as THREE from 'three';
-import { gait, stridePhase, clamp01 } from './coded-logic.js?v=203';
+import { gait, stridePhase, clamp01 } from './coded-logic.js?v=204';
 
 export async function createCodedClient(env) {
   const std = (color, rough = 0.85) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, envMapIntensity: 0.55 });

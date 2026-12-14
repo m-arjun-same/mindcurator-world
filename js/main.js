@@ -1,35 +1,35 @@
 /* Mind Curator World — entry point. Loads, builds the world in steps so the blueprint keeps drawing, then runs the one frame loop. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=203';
-import { leds } from './led.js?v=203';
-import { pickQuality, createEnv } from './env.js?v=203';
-import { buildCity, SITE, roadSD } from './city.js?v=203';
-import { buildStudio } from './studio.js?v=203';
-import { createVehicles } from './vehicles.js?v=203';
-import { buildLandmarks } from './landmarks.js?v=203';
-import { buildStreet } from './street.js?v=203';
-import { createDrive } from './drive.js?v=203';
-import { createUI } from './ui.js?v=203';
-import { createFoot } from './foot.js?v=203';
-import { who as WHO } from './who.js?v=203';
-import { places } from './places.js?v=203';
-import { solids } from './solids.js?v=203';
-import { createLife } from './npc/life.js?v=203';
-import { tags } from './npc/tags.js?v=203';
-import { mic } from './npc/mic.js?v=203';
-import { chat } from './npc/chat.js?v=203';
-import { brain, mountBrains } from './npc/brain.js?v=203';
-import { team } from './team.js?v=203';
-import { buildHome } from './home.js?v=203';
-import { buildFlats } from './flats.js?v=203';
-import { createResume } from './resume.js?v=203';
-import { createDay } from './daynight.js?v=203';
-import { createTraffic } from './traffic.js?v=203';
-import { createRides } from './rides.js?v=203';
-import { rideInput } from './rides-logic.js?v=203';
-import { lod } from './lod.js?v=203';
-import { createShell } from './shell.js?v=203';
-import { createTour } from './tour.js?v=203';
+import { lifts } from './lift.js?v=204';
+import { leds } from './led.js?v=204';
+import { pickQuality, createEnv } from './env.js?v=204';
+import { buildCity, SITE, roadSD } from './city.js?v=204';
+import { buildStudio } from './studio.js?v=204';
+import { createVehicles } from './vehicles.js?v=204';
+import { buildLandmarks } from './landmarks.js?v=204';
+import { buildStreet } from './street.js?v=204';
+import { createDrive } from './drive.js?v=204';
+import { createUI } from './ui.js?v=204';
+import { createFoot } from './foot.js?v=204';
+import { who as WHO } from './who.js?v=204';
+import { places } from './places.js?v=204';
+import { solids } from './solids.js?v=204';
+import { createLife } from './npc/life.js?v=204';
+import { tags } from './npc/tags.js?v=204';
+import { mic } from './npc/mic.js?v=204';
+import { chat } from './npc/chat.js?v=204';
+import { brain, mountBrains } from './npc/brain.js?v=204';
+import { team } from './team.js?v=204';
+import { buildHome } from './home.js?v=204';
+import { buildFlats } from './flats.js?v=204';
+import { createResume } from './resume.js?v=204';
+import { createDay } from './daynight.js?v=204';
+import { createTraffic } from './traffic.js?v=204';
+import { createRides } from './rides.js?v=204';
+import { rideInput } from './rides-logic.js?v=204';
+import { lod } from './lod.js?v=204';
+import { createShell } from './shell.js?v=204';
+import { createTour } from './tour.js?v=204';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -194,7 +194,7 @@ async function boot() {
   } catch (e) { console.error(e); } warm = true; W.__warm = true; })();
   ui.gate = () => warm;
   mountBrains(); mic.mount(); chat.mount();
-  const go = () => { W.state = 'driving'; driving = true; document.body.classList.add('started'); if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the client's own buttons (Skateboard, Jump): fetched only with him */ if (WHO.kind === 'client' && !foot.who.client) { console.warn('client:', 'asked for, and he is the CEO'); WHO.dbg(WHO.ver() + ' \u00b7 CEO in place of the client (see the note)'); } if (foot.who.client && foot.who.afoot && !W.pad) import('./client/pad.js?v=' + (window.MC && MC.V || 1)).then((m) => { W.pad = m.createPad(foot, WHO); }).catch((e) => { console.warn('client:', 'his buttons could not be loaded (' + (e && e.message || e) + ')'); WHO.note('The client\u2019s buttons could not be loaded. Reload to try again.', 20); WHO.dbg('v' + (window.MC && MC.V) + ' \u00b7 client \u00b7 no buttons: ' + (e && e.message || e)); }); }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
+  const go = () => { W.state = 'driving'; driving = true; document.body.classList.add('started'); if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the coded client needs no extra buttons or files */ if (WHO.kind === 'client' && !foot.who.client) { console.warn('client:', 'asked for, and he is the CEO'); WHO.dbg(WHO.ver() + ' \u00b7 CEO in place of the client (see the note)'); } }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
   ui.start(go, () => ui.page(true));
   WHO.mount();   /* CEO or Client, offered on the plain address too (js/who.js) */
@@ -205,7 +205,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=203'), M = materials(env), mod = await import('./lm/' + id + '.js?v=203'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=204'), M = materials(env), mod = await import('./lm/' + id + '.js?v=204'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
@@ -213,7 +213,7 @@ async function solo(env, manager, id, ready) {
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
   /* &in=1: with its inside, doors standing open */
-  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=203')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=204')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);
