@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=193';
-import { places } from './places.js?v=193';
-import { roadSD } from './city.js?v=193';
-import { stepSpeed } from './rides-logic.js?v=193';
+import { solids } from './solids.js?v=194';
+import { places } from './places.js?v=194';
+import { roadSD } from './city.js?v=194';
+import { stepSpeed } from './rides-logic.js?v=194';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -392,7 +392,7 @@ export function createRides(env) {
   function updateHeli(dt, o, night) {
     const r = rides.heli, inp = o.input, foot = o.foot;
     r.spool = damp(r.spool, 1, 0.55, dt);
-    const up = o.shift ? 1 : 0, down = heliKeys.KeyC ? 1 : 0;
+    const up = o.shift ? 1 : 0, down = (heliKeys.KeyC || o.down) ? 1 : 0;
     const surf = surfaceY(r.x, r.z, r.y);
     if (!r.air && r.spool > 0.72 && up) r.air = true;
     if (r.air) {

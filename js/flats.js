@@ -5,12 +5,12 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=193';
-import { faceMats } from './flats-face.js?v=193';
-import { furniture, swingDoors } from './inkit.js?v=193';
-import { places, plotBox } from './places.js?v=193';
-import { resLot, resLot2 } from './blocks.js?v=193';
-import { days, FLATS as ALL } from './npc/days.js?v=193';
+import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=194';
+import { faceMats } from './flats-face.js?v=194';
+import { furniture, swingDoors } from './inkit.js?v=194';
+import { places, plotBox } from './places.js?v=194';
+import { resLot, resLot2 } from './blocks.js?v=194';
+import { days, FLATS as ALL } from './npc/days.js?v=194';
 
 /* the block: half width, half depth, wall, the hall's half width, the corridor's half width, floors, storey */
 export const B = { X: 10, Z: 6, T: 0.24, C: 1.6, K: 0.9, N: 3, S: 3.0, F: 0.2 };

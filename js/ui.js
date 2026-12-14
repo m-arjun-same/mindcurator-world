@@ -1,7 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=193';
-import { labelVisible } from './shell-logic.js?v=193';
+import { SITE } from './city.js?v=194';
+import { labelVisible } from './shell-logic.js?v=194';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS } from './touch-logic.js?v=194';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -347,7 +348,8 @@ export function createUI() {
   api.bindInput = (input, h) => {
     const keys = {};
     const walk = api.walk = { mx: 0, my: 0, run: false };
-    const apply = api.applyKeys = () => { walk.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); walk.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); walk.run = !!(keys.ShiftLeft || keys.ShiftRight); input.steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0); input.gas = keys.KeyW || keys.ArrowUp ? 1 : 0; input.brake = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0; };
+    const touch = api.touchDrive = { steer: 0, gas: 0, brake: 0, up: 0, down: 0 };
+    const apply = api.applyKeys = () => { walk.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); walk.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); walk.run = !!(keys.ShiftLeft || keys.ShiftRight) || !!touch.up; const m = mergeDriveInput(keys, touch); input.steer = m.steer; input.gas = m.gas; input.brake = m.brake; };
     addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName || '') && e.code !== 'Escape') return; if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); if (walk.mx || walk.my) { walk.lx = walk.mx; walk.ly = walk.my; walk.lat = 1; } e.preventDefault(); } });
     addEventListener('keyup', (e) => { keys[e.code] = 0; apply(); });
     addEventListener('blur', () => { for (const k in keys) keys[k] = 0; apply(); });
@@ -364,12 +366,30 @@ export function createUI() {
         sk.addEventListener('pointerdown', (e) => { id = e.pointerId; sk.setPointerCapture(id); mv(e); e.preventDefault(); }); sk.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); });
         const end = (e) => { if (e.pointerId === id) { id = null; walk.mx = walk.my = 0; walk.run = false; nb.style.transform = ''; } }; sk.addEventListener('pointerup', end); sk.addEventListener('pointercancel', end); }
       $('touch').hidden = false; body.classList.add('touch');
-      const st = $('tsteer'), kn = $('tknob'); let sid = null;
-      const mv = (e) => { const r = st.getBoundingClientRect(), k = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2 - 14))); input.steer = -k; kn.style.transform = 'translateX(' + k * (r.width / 2 - 14) + 'px)'; };
-      st.addEventListener('pointerdown', (e) => { sid = e.pointerId; st.setPointerCapture(sid); mv(e); e.preventDefault(); }); st.addEventListener('pointermove', (e) => { if (e.pointerId === sid) mv(e); });
-      const end = (e) => { if (e.pointerId === sid) { sid = null; input.steer = 0; kn.style.transform = ''; } }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
-      const hold = (id, key) => { const b = $(id); b.addEventListener('pointerdown', (e) => { input[key] = 1; b.classList.add('on'); b.setPointerCapture(e.pointerId); e.preventDefault(); }); const up = () => { input[key] = 0; b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
-      hold('tgas', 'gas'); hold('tbrake', 'brake');
+      /* proper mobile driving: proportional steering wheel (drag, springs back to centre)
+         plus large press-and-hold accelerator and brake pedals; each control tracks its
+         own pointerId so steering and pedals work together multi-touch */
+      const wh = $('twheel'), rim = $('twheelrim'); let sid = null;
+      const mv = (e) => { const r = wh.getBoundingClientRect();
+        touch.steer = steerFromDrag(e.clientX, r.left + r.width / 2, r.width / 2 - 10);
+        rim.style.transform = 'rotate(' + (-touch.steer * 115) + 'deg)';
+        wh.classList.toggle('l', touch.steer > 0.08); wh.classList.toggle('r', touch.steer < -0.08); apply(); };
+      wh.addEventListener('pointerdown', (e) => { sid = e.pointerId; wh.setPointerCapture(sid); wh.classList.add('on'); mv(e); e.preventDefault(); });
+      wh.addEventListener('pointermove', (e) => { if (e.pointerId === sid) mv(e); });
+      const wend = (e) => { if (e.pointerId === sid) { sid = null; touch.steer = 0; rim.style.transform = ''; wh.classList.remove('on', 'l', 'r'); apply(); } };
+      wh.addEventListener('pointerup', wend); wh.addEventListener('pointercancel', wend);
+      const hold = (id, key) => { const b = $(id); let pid = null;
+        b.addEventListener('pointerdown', (e) => { pid = e.pointerId; touch[key] = 1; b.classList.add('on'); b.setPointerCapture(pid); apply(); e.preventDefault(); });
+        const up = (e) => { if (e.pointerId !== pid) return; pid = null; touch[key] = 0; b.classList.remove('on'); apply(); };
+        b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
+      hold('tgas', 'gas'); hold('tbrake', 'brake'); hold('tup', 'up'); hold('tdown', 'down');
+      /* which vehicle the pedals belong to: labels + heli Up/Down; hidden on foot */
+      let tmode = undefined;
+      api.touchMode = (kind) => { if (kind === tmode) return; tmode = kind;
+        body.classList.toggle('driving', !!kind); body.classList.toggle('flying', kind === 'heli');
+        if (kind && PEDAL_LABELS[kind]) { $('tgas').querySelector('span').textContent = PEDAL_LABELS[kind][0];
+          $('tbrake').querySelector('span').textContent = PEDAL_LABELS[kind][1]; }
+        if (!kind) { touch.steer = touch.gas = touch.brake = touch.up = touch.down = 0; apply(); } };
     }
     $('hmap').onclick = h.map; $('hpage').onclick = h.page; $('map').onclick = h.mapTap; $('nx').onclick = h.open; $('minib').onclick = h.map;
   };
