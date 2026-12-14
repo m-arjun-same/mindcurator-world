@@ -4,14 +4,14 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=205';
+import { tags } from '../tags.js?v=206';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=205';
-import { FULL } from '../life.js?v=205';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=205';
-import { embody } from '../mindbody.js?v=205';
-import { lifts } from '../../lift.js?v=205';
-import { days } from '../days.js?v=205';
+import { CANCEL, armTo } from '../people.js?v=206';
+import { FULL } from '../life.js?v=206';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=206';
+import { embody } from '../mindbody.js?v=206';
+import { lifts } from '../../lift.js?v=206';
+import { days } from '../days.js?v=206';
 
 const V = THREE.Vector3;
 
@@ -38,7 +38,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
   const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
   const speak = async (key) => { M.loop = Math.random() < 0.5 ? 'talk2' : 'talk'; M.talking = true; const ok = await voice.say(ID, 'manager', key, mc.name || 'Manager'); M.talking = false; M.loop = 'idle'; return ok; };
   const home = async () => { M.look = null; await M.go((cfg.back || []).map((p) => [p[0], fy, p[1]]).concat([POST])); await M.turn(doorYaw); };
-  let greeted = false, tourAsk = false, touring = false, scripted = false, awayT = 0, after = false;
+  let greeted = false, tourAsk = false, touring = false, scripted = false, awayT = 0, after = false, tourDone = false;   /* tourDone: a tour/walk-round finished this visit (the journey's speak gate) */
   /* with no mind to ask: the recorded greeting, and the recorded tour on your word */
   async function script() { scripted = true; try {
     M.look = null; await M.wait(0.5); M.look = eye; await face(); M.once('Wave'); await speak('hello'); greeted = true;
@@ -48,7 +48,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     for (const s of cfg.stops) { M.look = null; if (s.path.length) await M.go(s.path.map((p) => [p[0], fy, p[1]])); M.look = eye; await face();
       if (!(await M.until(() => dM() < (cfg.far || 7) && inRoom(), 9))) { await speak('wait'); if (!(await M.until(() => dM() < (cfg.far || 7) && inRoom(), 25))) { ok = false; break; } }
       M.look = new V(s.at[0], fy + (s.lookY || 1.6), s.at[1]); await M.turn(Math.atan2(s.at[0] - M.pos.x, s.at[1] - M.pos.z) + 0.5); M.once('Point'); await M.wait(0.9); M.look = eye; await speak(s.key); await M.wait(0.4); }
-    touring = false; tourAsk = false; if (ok) await speak('bye'); await home();
+    touring = false; tourAsk = false; if (ok) { tourDone = true; await speak('bye'); } await home();
     await M.until(() => !inRoom() || dM() > 5); await M.wait(4); } finally { scripted = false; greeted = false; touring = false; tourAsk = false; } }
 
   /* ---- a mind and a body of their own (js/npc/mindbody.js): told who they are and what is true of this step; the rest is theirs.
@@ -208,7 +208,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
         { const d = dM() || 1, ux = (M.pos.x - pl.x) / d, uz = (M.pos.z - pl.z) / d; if (d > 1.05 || d < 0.8) await M.go([[pl.x + ux * 0.92, M.pos.y, pl.z + uz * 0.92]], 0.9, true).catch(() => {}); await face(); }
         if (!ok() || dM() > 1.5) return;
         { const w = host.localToWorld(_w.set(pl.x, pl.y, pl.z)); if (foot && foot.active) foot.pin = { x: w.x, z: w.z, y: w.y, th: Math.atan2(M.pos.x - pl.x, M.pos.z - pl.z) + hostYaw, speed: 0, run: false }; }
-        shake = { t: 0, T: 2.9 }; tell('That is the whole of it, sir. Thank you for walking round with me.').catch(() => {}); await new Promise((r) => { shake.done = r; }); done = true; await nap(0.8);
+        shake = { t: 0, T: 2.9 }; tell('That is the whole of it, sir. Thank you for walking round with me.').catch(() => {}); await new Promise((r) => { shake.done = r; }); done = true; tourDone = true; await nap(0.8);
       } finally { E.firm = false; if (shake) { const r = shake.done; shake = null; M.drop('R'); if (r) r(); } if (foot && foot.pin && job.at === 'end') foot.pin = null; insp = null;
         if (alive) { if (!done && !wasOut && !job.quiet) { M.look = eye; bar.line(NAME, 'We can go on another time, sir.'); } M.look = null; if (!wasOut && !E.minded) { E.goHome(); await M.until(() => Math.hypot(M.pos.x - POST[0], M.pos.z - POST[2]) < 0.5 && Math.abs(M.pos.y - fy) < 0.5 || wasOut, 240).catch(() => {}); } }
         scripted = false; greeted = false; after = true; } }); }
@@ -219,11 +219,21 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     else if (foot && foot.who && foot.who.hold && e > 0.02) { host.localToWorld(_hp.copy(_hs)); _hp.y -= (1 - e) * 0.22; foot.who.hold(_hp, e); }   /* the client: his own hand comes up to meet it (js/client/client.js) */
     if (shake.t >= shake.T || !alive) { const r = shake.done; shake = null; M.drop('R'); if (foot) foot.pin = null; if (r) r(); } }
   return { dbg: { M, staff, G, E, typists, why: () => ({ room: inRoom(), pl: [pl.x, pl.y, pl.z].map((v) => +v.toFixed(2)), team: team().map((q) => q.name), free: freeSeats().length, think: E.thinking, m: [wasOut, M.seated, E.inLift, touring, +M.pos.y.toFixed(2), M.has('Sit down'), M.has('Stand up')], typ: typists.map((sx) => [!!sx.off, !!sx.d.stand, sx.d.fy, sx.P.has('Sit down'), !!sx.busy]), later: later.length }) },
-    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
+    tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); if (!inRoom()) tourDone = false; eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
       { const o = life.company.has(CID); if (o !== wasOut) { wasOut = o; M.show(!o); ring.off = o; if (!o) { M.look = null; M.loop = 'idle'; M.place(POST[0], fy, POST[2], doorYaw); after = true; } } if (!o) { managerTick(dt); if (!life.company.has(CID)) { E.tick(dt); M.tick(dt); } } } if (later.length) wake(); if (!left && !meet && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
       if (meet) for (const q of meet.who) if (q.E) q.E.tick(dt);
       shakeTick(dt); if (insp && (wasOut || E.minded)) { insp.stop = true; insp.quiet = true; }
       if (!wasOut) { _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; } deskTalk(); if (voice.busy) voice.volume(1.25 - dM() / 9); },
+    /* the guided journey's manager gate (js/tour.js): who runs this building, where he stands in the world,
+       whether the visitor can speak with him now, and whether a proper interaction has completed this visit
+       (the recorded tour, the walk round, or a spoken exchange with his mind) */
+    managerInfo() { if (wasOut) return null; const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z));
+      const canSpeak = inRoom() && (canInsp() || can() || (brain.ready && dM() < 6));
+      return { id: ID, name: NAME, x: w.x, y: w.y, z: w.z, dist: dM(), canSpeak,
+        busy: touring || !!insp || E.thinking || !!M.talking,
+        spoke: tourDone || (E.heard && E.talked && !E.thinking && !M.talking),
+        speak() { if (canInsp()) { inspect(); return true; } if (can()) { tourAsk = true; return true; }
+          if (brain.ready && inRoom() && dM() < 6) { E.hear('Hello ' + NAME + ', please show me round this building and tell me what happens here.'); return true; } return false; } }; },
     hint: () => !wasOut && can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
     alts() { if (meet) return meet.at === 'over' ? [] : [{ key: 'R', label: 'End the meeting', run: () => { meet.stop = true; } }]; if (canMeet()) return [{ key: 'R', label: 'Call ' + list(team().slice(0, Math.min(3, freeSeats().length)).map((q) => q.name)) + ' to a meeting', run: meeting }];
       if (insp) return insp.at === 'end' ? [] : [{ key: 'R', label: 'Tell ' + NAME + ' that is enough', run: () => { insp.stop = true; insp.quiet = true; bar.line(NAME, 'As you wish, sir.'); E.stop(); M.halt && M.halt(); } }]; return canInsp() ? [{ key: 'R', label: 'Ask ' + NAME + ' to walk you round the building', run: inspect }] : []; }, get insp() { return insp; }, get meet() { return meet; }, get shake() { return shake; },

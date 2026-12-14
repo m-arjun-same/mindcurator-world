@@ -3,18 +3,18 @@
    are they. One place at a time, so a phone only ever holds one room of people. What each place holds is in js/npc/at/<id>.js.
    This file also looks after what the player carries: a cup or a plate in his hand, the sips and bites, by hand over his clips.
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
-import { tags } from './tags.js?v=205';
-import { bar, hush } from './brain.js?v=205';
+import { tags } from './tags.js?v=206';
+import { bar, hush } from './brain.js?v=206';
 import * as THREE from 'three';
-import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL } from './people.js?v=205';
-import { mouthfuls, HOLD } from './acts.js?v=205';
+import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL } from './people.js?v=206';
+import { mouthfuls, HOLD } from './acts.js?v=206';
 export { mouthfuls };
-import { createVoice } from './voice.js?v=205';
-import { createCrowd } from './crowd.js?v=205';
-import { createCompany } from './company.js?v=205';
-import { createStaff } from './staff.js?v=205';
-import { createCommute } from './commute.js?v=205';
-import { team } from '../team.js?v=205';
+import { createVoice } from './voice.js?v=206';
+import { createCrowd } from './crowd.js?v=206';
+import { createCompany } from './company.js?v=206';
+import { createStaff } from './staff.js?v=206';
+import { createCommute } from './commute.js?v=206';
+import { team } from '../team.js?v=206';
 
 const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1, flats: 1, flats2: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
@@ -138,7 +138,9 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (f.active) { env.camera.getWorldDirection(_look); const l = Math.hypot(_look.x, _look.z); if (l > 0.05) bar.look(player.w.x, player.w.z, _look.x / l, _look.z / l); }
       bar.here(player.w.x, player.w.z, f.active && player.on, player.w.y); bar.tick();
     },
-    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, /* things in the room he is in that a person can work, by the label they have among things: { what(), use() } */ fixtures: {}, get carry() { return carry; }, give, takeBack,
+    get scene() { return scene && scene.live; }, get sceneId() { return scene ? scene.id : ''; },
+    /* whoever runs the building whose inside stands (the guided journey's speak gate), or null */
+    managerInfo() { return scene && scene.live && scene.live.managerInfo ? scene.live.managerInfo() : null; }, pending: null, /* a screen that is playing where he is: { x, y, z } in the world, or null */ watch: null, /* things in the room he is in that a person can work, by the label they have among things: { what(), use() } */ fixtures: {}, get carry() { return carry; }, give, takeBack,
     /* seated: the table in front of the player and where a cup or a plate would stand on it (world), or null */
     table(kind) { const f = ctx.foot; if (!f.active || f.mode !== 'sat') return null; const tb = tableAhead(), th = f.st.th, b = player.w, fx = Math.sin(th), fz = Math.cos(th), rx = -Math.cos(th), rz = Math.sin(th);
       return kind === 'coffee' ? { tab: tb.tab, x: b.x + rx * 0.25 + fx * tb.fwd, z: b.z + rz * 0.25 + fz * tb.fwd } : { tab: tb.tab, x: b.x - fx * 0.06, z: b.z - fz * 0.06 }; },

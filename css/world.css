@@ -318,6 +318,9 @@ body.started #tour{display:block}
 #tour .tr-restart{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(240,238,232,.65);
   padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.18);flex:none}
 #tour .tr-restart:hover{color:#fff;border-color:rgba(255,255,255,.45)}
+#tour .tr-speak{display:block;width:100%;margin-top:10px;padding:9px 12px;border-radius:10px;
+  background:#f5c518;color:#17130a;font-size:13px;font-weight:700;letter-spacing:.02em}
+#tour .tr-speak:disabled{background:rgba(245,197,24,.22);color:rgba(240,238,232,.55);cursor:default}
 #tour .tr-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:10px;overflow:hidden}
 #tour .tr-bar i{display:block;height:100%;width:0;border-radius:99px;background:#f5c518;transition:width .6s ease}
 #tour.done{border-color:rgba(120,220,140,.55)}

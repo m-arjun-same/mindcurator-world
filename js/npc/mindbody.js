@@ -15,9 +15,9 @@
          see(): more for the mind to know just now, gestures: { wave: 'Wave', point: 'Point' }, talkLoops: bool }
    All positions are in the metres of P's host. */
 import * as THREE from 'three';
-import { tags } from './tags.js?v=205';
-import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=205';
-import { lifts } from '../lift.js?v=205';
+import { tags } from './tags.js?v=206';
+import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=206';
+import { lifts } from '../lift.js?v=206';
 
 const V = THREE.Vector3, _a = new V(), _b = new V();
 const REMEMBER = new Map();   /* what was said with each of them earlier in this visit to the city */
@@ -323,11 +323,13 @@ export function embody(o) {
     to(w, opt = {}) { return new Promise((res) => { const q = toL(_a.set(w.x, w.y, w.z)), M = { x: q[0], y: q[1], z: q[2], name: opt.name || 'there', exact: !!opt.exact, faceHim: !!opt.faceHim, him: !!opt.faceHim, max: opt.max || 9000 }; const why = standAt(M, () => { tripW = null; res('ok'); }, 'errand'); if (why) res(why); else tripW = res; }); },
     tell(text) { ev.push(text); urgent = true; }, cannot, mean,
     get mode() { return mode; }, get cur() { return cur; }, get thinking() { return thinking; }, get minded() { return sessionOn; }, get failed() { return failed; }, ev, show: o.show, name: o.show,
+    /* for the guided journey's speak-with-the-manager gate: he has said something this visit, and the visitor has spoken to him */
+    get talked() { return said; }, get heard() { return lastHeard > 0; },
     /* the visitor's words reach them */
     hear(text) { lastHeard = t; idleN = 0; if (!brain.on || brain.badKey) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } /* spoken to while his mind was quiet (a key just put right, a pause over): it wakes */ if (!sessionOn && brain.ready) api.begin(); urgent = true; if (o.onHear) o.onHear(text); ev.push('The visitor says to you: "' + String(text).replace(/"/g, "'") + '"'); },
     tell(what) { ev.push(what); urgent = true; }, note(what) { notes.push(what); },
     /* a visit begins: from now until end() the mind is asked. first: what has just happened, or nothing for those who never speak first */
-    begin(first) { urgent = true; sessionOn = true; failed = false; said = false; spoke = false; idleN = 0; idleT = 45 + Math.random() * 25; wasHere = true; goneT = 0; ev.length = 0; if (first) ev.push(first); },
+    begin(first) { urgent = true; sessionOn = true; failed = false; said = false; spoke = false; lastHeard = -99; idleN = 0; idleT = 45 + Math.random() * 25; wasHere = true; goneT = 0; ev.length = 0; if (first) ev.push(first); },
     end() { if (!sessionOn) return; sessionOn = false; const l = bar.lines.filter((x) => x.me || x.name.toLowerCase() === o.show.toLowerCase()).slice(-6).map((x) => (x.me ? 'Visitor: ' : 'You: ') + x.text).join(' | '); if (l && said) REMEMBER.set(o.id, l.slice(0, 700)); if (m) m.forget(); ev.length = 0; },
     goHome, giveWay, stop() { stop(); if (mode !== 'sit') mode = 'stay'; },
     /* walked to a place they know with the visitor in tow, with no thought spent (the walk round the building): true if there is a way */
