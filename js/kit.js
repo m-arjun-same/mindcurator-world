@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=197';
+import { merge } from './env.js?v=198';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -88,54 +88,98 @@ export const loadImg = (src, manager) => new Promise(res => { const im = new Ima
 export const workItems = () => (window.MC && MC.WORK) || [];
 export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=' + (window.MC && MC.V || 1), manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
-export function cover(g, im, x, y, w, h) { if (!im) { /* missing photo: a designed graphic, never a blank slab */
-    const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#173a4d'); gr.addColorStop(0.55, '#0e2438'); gr.addColorStop(1, '#3a2c14');
-    g.fillStyle = gr; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(245,197,24,0.5)'; g.lineWidth = Math.max(2, w * 0.004);
-    for (let i = -2; i < 6; i++) { g.beginPath(); g.moveTo(x + i * w * 0.22, y + h); g.lineTo(x + i * w * 0.22 + w * 0.3, y); g.stroke(); }
-    g.fillStyle = '#f5c518'; g.font = '600 ' + Math.round(h * 0.07) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+export const ACCENT = '#ff7d1f';   /* the screens' orange: Jai's reference language, own content */
+export function cover(g, im, x, y, w, h) { if (!im) { /* missing photo: a designed glass graphic, never a blank slab */
+    const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#173a4d'); gr.addColorStop(0.55, '#0e2438'); gr.addColorStop(1, '#3a2410');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(255,125,31,0.75)'; g.lineWidth = Math.max(2, w * 0.005);
+    g.beginPath(); g.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.3, Math.PI * 0.75, Math.PI * 2.1); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.18)';
+    g.beginPath(); g.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.38, Math.PI * 0.9, Math.PI * 1.9); g.stroke();
+    g.fillStyle = '#f2f0ea'; g.font = '600 ' + Math.round(h * 0.07) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIND CURATOR STUDIO', x + w / 2, y + h / 2); g.textAlign = 'left'; return; }
   const s = Math.max(w / im.width, h / im.height); g.drawImage(im, (im.width - w / s) / 2, 0, w / s, h / s, x, y, w, h); }
-/* a proper lit display, not a black board: draw(g, W, H) paints the content,
-   which is set into a bezel with a status bar (dots, studio name, live light),
-   a glass sheen and an accent foot line. Every screen in the world goes
-   through here, so no plain black board surface remains. o.chrome=false opts out. */
+/* a proper lit display, not a black board: translucent-glass chrome (frosted top
+   bar, orange accent line, live pill) over the content, glass sheen across the
+   face. Every screen in the world goes through here. o.chrome=false opts out. */
 export function screen(env, w, h, draw, o = {}) {
-  const W = o.px || 1024, H = Math.round(W * h / w), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = o.px || 1280, H = Math.round(W * h / w), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   if (o.chrome === false) draw(g, W, H);
   else {
-    const bz = Math.max(6, Math.round(Math.min(W, H) * 0.018)), bar = Math.max(20, Math.round(H * 0.055));
-    g.fillStyle = '#050607'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.5; g.strokeRect(bz / 2, bz / 2, W - bz, H - bz);
-    /* status bar */
-    g.fillStyle = '#10151d'; g.fillRect(bz, bz, W - 2 * bz, bar);
+    const bz = Math.max(5, Math.round(Math.min(W, H) * 0.014)), bar = Math.max(22, Math.round(H * 0.052));
+    const bez = g.createLinearGradient(0, 0, W, H); bez.addColorStop(0, '#1a2531'); bez.addColorStop(0.5, '#0a0f16'); bez.addColorStop(1, '#141c26');
+    g.fillStyle = bez; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,0.20)'; g.lineWidth = 1.5; g.strokeRect(bz / 2, bz / 2, W - bz, H - bz);
+    /* content first, full face under the glass bar */
+    g.save(); g.beginPath(); g.rect(bz, bz, W - 2 * bz, H - 2 * bz); g.clip();
+    g.translate(bz, bz); g.scale((W - 2 * bz) / W, (H - 2 * bz) / H); draw(g, W, H); g.restore();
+    /* frosted glass top bar */
+    const gl = g.createLinearGradient(0, bz, 0, bz + bar);
+    gl.addColorStop(0, 'rgba(16,28,42,0.88)'); gl.addColorStop(1, 'rgba(16,28,42,0.55)');
+    g.fillStyle = gl; g.fillRect(bz, bz, W - 2 * bz, bar);
+    g.fillStyle = ACCENT; g.fillRect(bz, bz + bar, Math.min(W * 0.34, W - 2 * bz), Math.max(2, H * 0.005));
+    g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(bz + Math.min(W * 0.34, W - 2 * bz), bz + bar, W - 2 * bz - Math.min(W * 0.34, W - 2 * bz), 1);
     ['#e5484d', '#f5c518', '#46a758'].forEach((col, i) => { g.fillStyle = col; g.beginPath();
-      g.arc(bz + bar * (0.55 + i * 0.62), bz + bar / 2, bar * 0.16, 0, 7); g.fill(); });
-    g.fillStyle = 'rgba(240,238,232,0.78)'; g.font = '600 ' + Math.round(bar * 0.42) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    g.textBaseline = 'middle'; g.fillText('MIND CURATOR STUDIO', bz + bar * 2.3, bz + bar / 2 + 1, W * 0.6);
-    g.fillStyle = '#46a758'; g.beginPath(); g.arc(W - bz - bar * 0.55, bz + bar / 2, bar * 0.14, 0, 7); g.fill();
-    /* content, inset inside the bezel under the status bar */
-    g.save(); g.beginPath(); g.rect(bz, bz + bar, W - 2 * bz, H - 2 * bz - bar); g.clip();
-    g.translate(bz, bz + bar); g.scale((W - 2 * bz) / W, (H - 2 * bz - bar) / H); draw(g, W, H); g.restore();
-    /* glass sheen + accent foot line */
+      g.arc(bz + bar * (0.55 + i * 0.6), bz + bar / 2, bar * 0.15, 0, 7); g.fill(); });
+    g.fillStyle = 'rgba(242,240,234,0.92)'; g.font = '600 ' + Math.round(bar * 0.4) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.textBaseline = 'middle'; g.fillText('MIND CURATOR STUDIO', bz + bar * 2.25, bz + bar / 2 + 1, W * 0.58);
+    /* live pill, right */
+    const pw = bar * 2.1, px = W - bz - pw - bar * 0.35;
+    g.fillStyle = 'rgba(255,125,31,0.16)'; g.beginPath(); g.roundRect(px, bz + bar * 0.2, pw, bar * 0.6, bar * 0.3); g.fill();
+    g.strokeStyle = 'rgba(255,125,31,0.65)'; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = ACCENT; g.beginPath(); g.arc(px + bar * 0.42, bz + bar / 2, bar * 0.13, 0, 7); g.fill();
+    g.fillStyle = '#ffb37a'; g.font = '700 ' + Math.round(bar * 0.36) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.fillText('LIVE', px + bar * 0.72, bz + bar / 2 + 1);
+    /* glass sheen across the whole face */
     const sh = g.createLinearGradient(0, 0, W, H);
-    sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.35, 'rgba(255,255,255,0.015)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)');
-    g.fillStyle = sh; g.fillRect(bz, bz + bar, W - 2 * bz, H - 2 * bz - bar);
-    g.fillStyle = '#f5c518'; g.fillRect(bz, H - bz - Math.max(2, H * 0.006), W - 2 * bz, Math.max(2, H * 0.006));
+    sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.32, 'rgba(255,255,255,0.02)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(bz, bz, W - 2 * bz, H - 2 * bz);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.glow ?? 0.7, roughness: 0.15, metalness: 0 }));
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.glow ?? 0.72, roughness: 0.12, metalness: 0 }));
   return m;
 }
-/* the standard picture for a screen: one real site from the studio's work, with its name under it */
+/* cinematic full-bleed picture screen: one real site from the studio's work fills
+   the whole display, clean nav over a top scrim, big title over a bottom scrim,
+   prev/next chevrons and an orange progress line. o.caption=false: photo only. */
 export async function workScreen(env, manager, i, w, h, o = {}) {
-  const it = workItems()[((i % Math.max(1, workItems().length)) + workItems().length) % Math.max(1, workItems().length)], im = await workImg(i, manager);
-  return screen(env, w, h, (g, W, H) => { g.fillStyle = o.bg || '#f3f1ec'; g.fillRect(0, 0, W, H); const bar = o.caption === false ? 0 : Math.round(H * 0.11); cover(g, im, 0, 0, W, H - bar);
-    if (bar) { g.fillStyle = '#10151d'; g.fillRect(0, H - bar, W, bar); g.fillStyle = '#f5c518'; g.fillRect(0, H - bar, W, Math.max(2, bar * 0.05));
-      g.fillStyle = '#f2f0ea'; g.font = '600 ' + Math.round(bar * 0.4) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textBaseline = 'middle';
-      g.fillText(it ? it.title : '', W * 0.04, H - bar / 2, W * 0.58);
-      g.fillStyle = 'rgba(240,238,232,0.55)'; g.font = '400 ' + Math.round(bar * 0.3) + 'px ui-monospace, Menlo, monospace'; g.textAlign = 'right';
-      g.fillText(it ? it.url.replace('https://', '').replace(/\/$/, '') : '', W * 0.96, H - bar / 2, W * 0.36); g.textAlign = 'left'; } }, o);
+  const items = workItems(), n = Math.max(1, items.length), idx = ((i % n) + n) % n, it = items[idx], im = await workImg(i, manager);
+  return screen(env, w, h, (g, W, H) => {
+    cover(g, im, 0, 0, W, H);
+    if (o.caption === false) return;
+    const u = Math.min(H, W * 0.72) / 100;
+    let gr = g.createLinearGradient(0, 0, 0, H * 0.24); gr.addColorStop(0, 'rgba(5,10,17,0.72)'); gr.addColorStop(1, 'rgba(5,10,17,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.24);
+    gr = g.createLinearGradient(0, H * 0.52, 0, H); gr.addColorStop(0, 'rgba(5,10,17,0)'); gr.addColorStop(0.62, 'rgba(5,10,17,0.66)'); gr.addColorStop(1, 'rgba(5,10,17,0.92)');
+    g.fillStyle = gr; g.fillRect(0, H * 0.52, W, H * 0.48);
+    g.textBaseline = 'middle';
+    /* clean nav */
+    g.fillStyle = 'rgba(242,240,234,0.92)'; g.font = '600 ' + Math.round(3.4 * u) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.fillText('MIND CURATOR', W * 0.045, H * 0.085, W * 0.3);
+    g.font = '500 ' + Math.round(3 * u) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(242,240,234,0.66)';
+    g.textAlign = 'right'; g.fillText('WORK    PROCESS    CONTACT', W * 0.955, H * 0.085, W * 0.5); g.textAlign = 'left';
+    /* prev / next chevrons in glass circles */
+    for (const [cx, dir] of [[W * 0.055, -1], [W * 0.945, 1]]) { const cy = H * 0.5, r = 4.6 * u;
+      g.fillStyle = 'rgba(10,18,28,0.42)'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = Math.max(1.2, u * 0.28); g.stroke();
+      g.strokeStyle = '#f2f0ea'; g.lineWidth = Math.max(2, u * 0.55); g.lineCap = 'round'; g.beginPath();
+      g.moveTo(cx - dir * r * 0.32, cy - r * 0.42); g.lineTo(cx + dir * r * 0.34, cy); g.lineTo(cx - dir * r * 0.32, cy + r * 0.42); g.stroke(); }
+    /* kicker, big title, url */
+    g.fillStyle = ACCENT; g.fillRect(W * 0.045, H * 0.735, 7 * u, Math.max(2, u * 0.7));
+    g.font = '700 ' + Math.round(3.6 * u) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillStyle = '#ffb37a';
+    g.fillText('LIVE WEBSITE  \u00b7  ' + String(idx + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0'), W * 0.045 + 9.5 * u, H * 0.742, W * 0.7);
+    let ts = 11.5 * u; const title = it ? it.title : '';
+    g.font = '300 ' + Math.round(ts) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    while (g.measureText(title).width > W * 0.86 && ts > 5 * u) { ts *= 0.92; g.font = '300 ' + Math.round(ts) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; }
+    g.fillStyle = '#f6f4ee'; g.fillText(title, W * 0.043, H * 0.845, W * 0.9);
+    g.font = '400 ' + Math.round(3.4 * u) + 'px ui-monospace, Menlo, monospace'; g.fillStyle = 'rgba(242,240,234,0.72)';
+    g.fillText(it ? it.url.replace('https://', '').replace(/\/$/, '') : '', W * 0.045, H * 0.925, W * 0.8);
+    /* orange progress line along the foot */
+    g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(0, H - Math.max(3, u * 0.8), W, Math.max(3, u * 0.8));
+    g.fillStyle = ACCENT; g.fillRect(0, H - Math.max(3, u * 0.8), W * (idx + 1) / n, Math.max(3, u * 0.8));
+  }, Object.assign({ px: 1400 }, o));
 }
 
 /* ---------- the material library ---------- */

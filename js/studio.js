@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=197';
-import { SITE, boxM } from './city.js?v=197';
-import { places } from './places.js?v=197';
-import { ledScreen } from './led.js?v=197';
-import { makeLift } from './lift.js?v=197';
+import { merge as mergeGeometries } from './env.js?v=198';
+import { SITE, boxM } from './city.js?v=198';
+import { places } from './places.js?v=198';
+import { ledScreen } from './led.js?v=198';
+import { makeLift } from './lift.js?v=198';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -49,7 +49,7 @@ async function screenCanvas(manager) {
   const imgs = await Promise.all(work.map(w => loadImg(w.img + ver, manager)));
   const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
   const shot = (i, x, y, w, h) => { const im = imgs[i]; if (!im) { g.fillStyle = '#1b1d22'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) / 2, 0, sw, sh, x, y, w, h); };
-  g.fillStyle = '#101826'; g.fillRect(0, 0, W, H);
+  g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008));
   /* nav */
   g.fillStyle = '#f2f0ea'; g.font = F(600, 30); g.textBaseline = 'middle'; g.fillText('Mind Curator Studio', 56, 78);
   g.font = F(400, 22); g.fillStyle = '#9aa0aa'; ['Work', 'Process', 'Packages', 'Contact'].forEach((t, i) => g.fillText(t, 560 + i * 112, 78));

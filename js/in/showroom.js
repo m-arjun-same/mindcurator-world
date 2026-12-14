@@ -4,10 +4,10 @@
    a long look-book table, a desk at the back glass where three sites can be tried on a tablet.
    Same local metres as js/lm/showroom.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=197';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=197';
-import { RM } from '../lm/showroom.js?v=197';
-import { ledScreen } from '../led.js?v=197';
+import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=198';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=198';
+import { RM } from '../lm/showroom.js?v=198';
+import { ledScreen } from '../led.js?v=198';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI;
@@ -27,9 +27,9 @@ export default async function ({ env, manager, M: M0 }, host) {
     for (const x of [-4.5, 7.7]) { Fd.bench(x, fy, 3.5, 4.0, PI); L.pool(x, fy + 0.47, 3.5, 4.4, 1.2); }
     /* the name of the room and what it is, on a stele by the door */
     K.box('stoneB', 0.9, 2.3, 0.22, -10.66, fy + 1.15, 0.55); K.box('steel', 0.94, 0.03, 0.26, -10.66, fy + 2.315, 0.55);
-    L.hang(L.text(0.74, 1.9, (g, W, H) => { const u = W / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9a36a'; g.font = FONT(500, 6 * u); g.fillText('THE SHOWROOM', 8 * u, 18 * u); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 22 * u); g.fillText('Live', 7 * u, 52 * u); g.fillText('work', 7 * u, 76 * u);
+    L.hang(L.text(0.74, 1.9, (g, W, H) => { const u = W / 100; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#ff7d1f'; g.font = FONT(500, 6 * u); g.fillText('THE SHOWROOM', 8 * u, 18 * u); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 22 * u); g.fillText('Live', 7 * u, 52 * u); g.fillText('work', 7 * u, 76 * u);
       g.fillStyle = '#b9bcc2'; g.font = FONT(400, 7.2 * u); const words = 'Live websites from the studio. Open any of them and see the work for yourself.'.split(' '); let line = '', y = 104 * u; for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > W - 16 * u && line) { g.fillText(line, 8 * u, y); y += 10.4 * u; line = w; } else line = t; } g.fillText(line, 8 * u, y);
-      g.fillStyle = '#c9a36a'; g.fillRect(8 * u, H - 34 * u, 14 * u, Math.max(1, 0.6 * u)); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 15 * u); g.fillText(String(work.length), 8 * u, H - 14 * u); g.fillStyle = '#8d939d'; g.font = FONT(400, 5.6 * u); g.fillText('real, working sites', 34 * u, H - 15 * u); }, { px: 600, glow: 0.7 }), -10.66, fy + 1.2, 0.665, 0);
+      g.fillStyle = '#ff7d1f'; g.fillRect(8 * u, H - 34 * u, 14 * u, Math.max(1, 0.6 * u)); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 15 * u); g.fillText(String(work.length), 8 * u, H - 14 * u); g.fillStyle = '#8d939d'; g.font = FONT(400, 5.6 * u); g.fillText('real, working sites', 34 * u, H - 15 * u); }, { px: 600, glow: 0.7 }), -10.66, fy + 1.2, 0.665, 0);
   }
 
   /* ================= the reading room behind the wall ================= */

@@ -4,9 +4,9 @@
    The glass cube is Premium: a tall hall you look out of, a wall of six live sites, a lounge, a table for eight, and the care plan.
    Same local metres as js/lm/packages.js. */
 import * as THREE from 'three';
-import { kit, workScreen } from '../kit.js?v=197';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=197';
-import { RM } from '../lm/packages.js?v=197';
+import { kit, workScreen } from '../kit.js?v=198';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=198';
+import { RM } from '../lm/packages.js?v=198';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, PK = MC.PACKAGES || [], CF = MC.CONFIG || {};
@@ -19,13 +19,13 @@ export default async function ({ env, manager, M: M0 }, host) {
   const F3 = furniture(K, seats, { fabric: 'wool', base: 'steel', wood: 'oakD', leg: 'steel', hide: 'leather' });
 
   /* one package, written large: name, price, what it holds */
-  const pkBoard = (p, w, h, more) => L.text(w, h, (g, W, H) => { const u = H / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
-    g.fillStyle = '#c9a36a'; g.font = FONT(500, 4.6 * u); g.fillText(p.quote ? 'AFTER LAUNCH' : 'PACKAGE', 7 * u, 13 * u);
+  const pkBoard = (p, w, h, more) => L.text(w, h, (g, W, H) => { const u = H / 100; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.textBaseline = 'alphabetic';
+    g.fillStyle = '#ff7d1f'; g.font = FONT(500, 4.6 * u); g.fillText(p.quote ? 'AFTER LAUNCH' : 'PACKAGE', 7 * u, 13 * u);
     g.fillStyle = '#f2f0ea'; g.font = FONT(300, 24 * u); g.fillText(p.name || '', 6 * u, 40 * u, W - 12 * u);
-    g.fillStyle = '#c9a36a'; g.font = FONT(400, 9 * u); g.fillText(p.quote ? p.quote : (CF.SHOW_PRICES && p.inr ? p.inr + '   ' + p.usd : ''), 7 * u, 55 * u, W - 14 * u);
+    g.fillStyle = '#ff7d1f'; g.font = FONT(400, 9 * u); g.fillText(p.quote ? p.quote : (CF.SHOW_PRICES && p.inr ? p.inr + '   ' + p.usd : ''), 7 * u, 55 * u, W - 14 * u);
     g.fillStyle = '#2a2d33'; g.fillRect(7 * u, 61 * u, W - 14 * u, Math.max(1, 0.3 * u));
     if (more) { g.fillStyle = '#b9bcc2'; g.font = FONT(400, 5 * u); const words = String(more).split(' '); let line = '', y = 71 * u; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > W - 14 * u && line) { g.fillText(line, 7 * u, y); y += 7.2 * u; line = wd; } else line = t; } g.fillText(line, 7 * u, y); }
-    else { g.font = FONT(400, 6.6 * u); [p.sub, p.l, p.r].filter(Boolean).forEach((t, i) => { const y = 72 * u + i * 10 * u; g.fillStyle = '#c9a36a'; g.fillRect(7 * u, y - 2.2 * u, 2.6 * u, Math.max(1, 0.4 * u)); g.fillStyle = '#f2f0ea'; g.fillText(t, 12 * u, y, W - 19 * u); }); }
+    else { g.font = FONT(400, 6.6 * u); [p.sub, p.l, p.r].filter(Boolean).forEach((t, i) => { const y = 72 * u + i * 10 * u; g.fillStyle = '#ff7d1f'; g.fillRect(7 * u, y - 2.2 * u, 2.6 * u, Math.max(1, 0.4 * u)); g.fillStyle = '#f2f0ea'; g.fillText(t, 12 * u, y, W - 19 * u); }); }
   }, { px: 1100, glow: 0.72 });
   const pk = (id) => PK.find((p) => p.id === id) || {};
 

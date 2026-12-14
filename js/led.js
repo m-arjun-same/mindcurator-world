@@ -23,24 +23,40 @@ function pitch() { if (grid) return grid; const c = document.createElement('canv
 /* ---- the reels: draw(g, W, H, t, S) where S.im(i) gives a work capture (fetched the first time it is asked for) ---- */
 const REELS = {
   /* a showreel: each site held for a few seconds, drifting slowly down its page, cross-fading to the next; its name under it */
-  show(g, W, H, t, S) { const P = S.picks, D = 5.5, n = Math.floor(t / D), k = (t % D) / D, a = P[n % P.length], b = P[(n + 1) % P.length], bar = Math.round(H * 0.12);
-    g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); cover(g, S.im(a), 0, 0, W, H - bar, 0.5, k * 0.9, 1.12);
-    if (k > 0.86) { g.globalAlpha = (k - 0.86) / 0.14; cover(g, S.im(b), 0, 0, W, H - bar, 0.5, 0, 1.12); g.globalAlpha = 1; }
-    g.fillStyle = '#101826'; g.fillRect(0, H - bar, W, bar); g.fillStyle = '#f2f0ea'; g.font = F(500, bar * 0.4); g.textBaseline = 'middle'; g.textAlign = 'left'; const it = work()[a] || {}; g.fillText(it.title || '', W * 0.03, H - bar / 2, W * 0.62);
-    g.fillStyle = '#c9a36a'; g.font = F(500, bar * 0.26); g.textAlign = 'right'; g.fillText('LIVE WORK  ' + String((n % P.length) + 1).padStart(2, '0') + ' / ' + String(P.length).padStart(2, '0'), W * 0.97, H - bar / 2); g.textAlign = 'left'; },
+  show(g, W, H, t, S) { const P = S.picks, D = 5.5, n = Math.floor(t / D), k = (t % D) / D, a = P[n % P.length], b = P[(n + 1) % P.length];
+    /* cinematic full-bleed: the site fills the screen, title over a bottom scrim */
+    g.fillStyle = '#0d1d30'; g.fillRect(0, 0, W, H); cover(g, S.im(a), 0, 0, W, H, 0.5, k * 0.85, 1.1);
+    if (k > 0.86) { g.globalAlpha = (k - 0.86) / 0.14; cover(g, S.im(b), 0, 0, W, H, 0.5, 0, 1.1); g.globalAlpha = 1; }
+    let gr = g.createLinearGradient(0, H * 0.5, 0, H); gr.addColorStop(0, 'rgba(5,10,17,0)'); gr.addColorStop(0.65, 'rgba(5,10,17,0.62)'); gr.addColorStop(1, 'rgba(5,10,17,0.92)');
+    g.fillStyle = gr; g.fillRect(0, H * 0.5, W, H * 0.5);
+    gr = g.createLinearGradient(0, 0, 0, H * 0.2); gr.addColorStop(0, 'rgba(5,10,17,0.66)'); gr.addColorStop(1, 'rgba(5,10,17,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.2);
+    const it = work()[a] || {}, u = Math.min(H, W * 0.72) / 100;
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = 'rgba(242,240,234,0.92)'; g.font = F(600, 3.4 * u); g.fillText('MIND CURATOR', W * 0.04, H * 0.075, W * 0.34);
+    g.font = F(500, 3 * u); g.fillStyle = 'rgba(242,240,234,0.66)'; g.textAlign = 'right';
+    g.fillText('WORK    PROCESS    CONTACT', W * 0.96, H * 0.075, W * 0.5); g.textAlign = 'left';
+    g.fillStyle = '#ff7d1f'; g.fillRect(W * 0.04, H * 0.74, 7 * u, Math.max(2, u * 0.7));
+    g.font = F(700, 3.6 * u); g.fillStyle = '#ffb37a';
+    g.fillText('LIVE WEBSITE  \u00b7  ' + String((n % P.length) + 1).padStart(2, '0') + ' / ' + String(P.length).padStart(2, '0'), W * 0.04 + 9.5 * u, H * 0.747, W * 0.7);
+    let ts = 11 * u; g.font = F(300, ts);
+    while (g.measureText(it.title || '').width > W * 0.88 && ts > 5 * u) { ts *= 0.92; g.font = F(300, ts); }
+    g.fillStyle = '#f6f4ee'; g.fillText(it.title || '', W * 0.038, H * 0.855, W * 0.92);
+    g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(0, H - Math.max(3, u * 0.8), W, Math.max(3, u * 0.8));
+    g.fillStyle = '#ff7d1f'; g.fillRect(0, H - Math.max(3, u * 0.8), W * ((n % P.length) + k) / P.length, Math.max(3, u * 0.8)); },
   /* a long low band: the captures pass slowly, their names between them */
-  band(g, W, H, t, S) { const P = S.picks, cw = H * 1.7, gap = H * 0.5, step = cw + gap, off = (t * H * 0.11) % (step * P.length); g.fillStyle = '#101826'; g.fillRect(0, 0, W, H);
+  band(g, W, H, t, S) { const P = S.picks, cw = H * 1.7, gap = H * 0.5, step = cw + gap, off = (t * H * 0.11) % (step * P.length); g.fillStyle = '#0d1d30'; g.fillRect(0, 0, W, H);
     for (let i = -1; i < W / step + 2; i++) { const j = Math.floor(off / step) + i, x = i * step - (off % step), idx = P[((j % P.length) + P.length) % P.length]; cover(g, S.im(idx), x, H * 0.08, cw, H * 0.68, 0.5, 0, 1);
       g.fillStyle = '#f2f0ea'; g.font = F(500, H * 0.1); g.textBaseline = 'middle'; g.fillText(((work()[idx] || {}).title || '').slice(0, 30), x, H * 0.88, cw); } },
   /* the launch screen: the step's own words, one line at a time, over a site that has just gone live */
   live(g, W, H, t, S) { const P = S.picks, st = ((window.MC && MC.STEPS) || []).find((s) => s.slug === 'go-live') || {}, lines = [st.name || 'Go-Live'].concat(st.headline || [], st.stops || []), D = 3.2, n = Math.floor(t / D), k = (t % D) / D, im = S.im(P[Math.floor(t / (D * 3)) % P.length]);
-    g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); cover(g, im, 0, H * 0.42, W, H * 0.58, 0.5, ((t / (D * 3)) % 1) * 0.8, 1.05); const gr = g.createLinearGradient(0, H * 0.36, 0, H * 0.62); gr.addColorStop(0, '#101826'); gr.addColorStop(1, 'rgba(11,12,15,0)'); g.fillStyle = gr; g.fillRect(0, H * 0.36, W, H * 0.3);
-    g.fillStyle = '#c9a36a'; g.font = F(500, W * 0.05); g.textBaseline = 'middle'; g.fillText('STEP ' + String((((window.MC && MC.STEPS) || []).indexOf(st)) + 1).padStart(2, '0'), W * 0.08, H * 0.08);
+    g.fillStyle = '#0d1d30'; g.fillRect(0, 0, W, H); cover(g, im, 0, H * 0.42, W, H * 0.58, 0.5, ((t / (D * 3)) % 1) * 0.8, 1.05); const gr = g.createLinearGradient(0, H * 0.36, 0, H * 0.62); gr.addColorStop(0, '#0d1d30'); gr.addColorStop(1, 'rgba(11,12,15,0)'); g.fillStyle = gr; g.fillRect(0, H * 0.36, W, H * 0.3);
+    g.fillStyle = '#ff7d1f'; g.font = F(500, W * 0.05); g.textBaseline = 'middle'; g.fillText('STEP ' + String((((window.MC && MC.STEPS) || []).indexOf(st)) + 1).padStart(2, '0'), W * 0.08, H * 0.08);
     const e = Math.min(1, k / 0.25), o = k > 0.85 ? (1 - k) / 0.15 : e; g.globalAlpha = Math.max(0, o); g.fillStyle = '#f2f0ea'; g.font = F(300, W * 0.115); const words = String(lines[n % lines.length]).split(' '); let line = '', y = H * 0.19 + (1 - e) * H * 0.02;
     for (const w of words) { if (g.measureText(line + w).width > W * 0.84 && line) { g.fillText(line.trim(), W * 0.08, y); y += W * 0.13; line = ''; } line += w + ' '; } g.fillText(line.trim(), W * 0.08, y); g.globalAlpha = 1; },
   /* a phone: one site scrolling in a phone's shape */
-  phone(g, W, H, t, S) { const P = S.picks, D = 9, n = Math.floor(t / D), k = (t % D) / D, im = S.im(P[n % P.length]); g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); const top = H * 0.06;
-    cover(g, im, 0, top, W, H - top, 0.12 + 0.76 * (0.5 - 0.5 * Math.cos(k * Math.PI * 2)), 0, 1); g.fillStyle = '#101826'; g.fillRect(0, 0, W, top); g.fillStyle = '#f2f0ea'; g.font = F(500, top * 0.45); g.textBaseline = 'middle'; g.fillText(((work()[P[n % P.length]] || {}).title || '').slice(0, 22), W * 0.06, top / 2, W * 0.88);
+  phone(g, W, H, t, S) { const P = S.picks, D = 9, n = Math.floor(t / D), k = (t % D) / D, im = S.im(P[n % P.length]); g.fillStyle = '#0d1d30'; g.fillRect(0, 0, W, H); const top = H * 0.06;
+    cover(g, im, 0, top, W, H - top, 0.12 + 0.76 * (0.5 - 0.5 * Math.cos(k * Math.PI * 2)), 0, 1); g.fillStyle = '#0d1d30'; g.fillRect(0, 0, W, top); g.fillStyle = '#f2f0ea'; g.font = F(500, top * 0.45); g.textBaseline = 'middle'; g.fillText(((work()[P[n % P.length]] || {}).title || '').slice(0, 22), W * 0.06, top / 2, W * 0.88);
     if (k > 0.92) { g.globalAlpha = (k - 0.92) / 0.08; cover(g, S.im(P[(n + 1) % P.length]), 0, top, W, H - top, 0.12, 0, 1); g.globalAlpha = 1; } }
 };
 

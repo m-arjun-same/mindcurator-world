@@ -5,10 +5,10 @@
    Level 3 (dark module): every screen: one site at three sizes, two sofas, a seat at the glass; doors to the deck and the terrace.
    Outside: tables on the level-2 balcony and under the pergola. Same local metres as js/lm/build.js (whose x is drawn at SX). */
 import * as THREE from 'three';
-import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=197';
-import { furniture, board, FONT, cloth } from '../inkit.js?v=197';
-import { SX, LV } from '../lm/build.js?v=197';
-import { ledScreen } from '../led.js?v=197';
+import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=198';
+import { furniture, board, FONT, cloth } from '../inkit.js?v=198';
+import { SX, LV } from '../lm/build.js?v=198';
+import { ledScreen } from '../led.js?v=198';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], own = [];
@@ -48,7 +48,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     panelled('birch', xl + 0.02, 0.95, fy + 0.09, fy + 2.6, zb + 0.012); skirtX(xl, 0.95, fy, zb + 0.05); skirtZ(zb, 0.1, fy, xl + 0.01); skirtZ(zb, 3.05, fy, xr - 0.01);
     framed(board(env, 'step', 3.0, 1.5, { i: 3 }), 3.0, 1.5, -3.55, fy + 1.5, zb + 0.07, 0);
     hang(ledScreen(env, { name: 'build-cafe', w: 2.0, h: 1.125, src: 'assets/video/kapiloka-coffee.mp4', range: 8, bezel: 0.05 }), -0.45, fy + 1.5, zb + 0.17, 0);
-    hang(text(6.2, 0.34, (g, W, H) => { g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2f0ea'; g.font = FONT(400, H * 0.36); g.textBaseline = 'middle'; const st = S.stops || []; st.forEach((t, i) => { g.textAlign = 'center'; g.fillText(t.toUpperCase(), W * (i + 0.5) / st.length, H / 2); }); g.fillStyle = '#c9a36a'; for (let i = 1; i < st.length; i++) g.fillRect(W * i / st.length - 1, H * 0.3, 2, H * 0.4); }, { px: 2048, glow: 0.6 }), -2.25, fy + 3.0, zb + 0.03, 0);
+    hang(text(6.2, 0.34, (g, W, H) => { g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#f2f0ea'; g.font = FONT(400, H * 0.36); g.textBaseline = 'middle'; const st = S.stops || []; st.forEach((t, i) => { g.textAlign = 'center'; g.fillText(t.toUpperCase(), W * (i + 0.5) / st.length, H / 2); }); g.fillStyle = '#ff7d1f'; for (let i = 1; i < st.length; i++) g.fillRect(W * i / st.length - 1, H * 0.3, 2, H * 0.4); }, { px: 2048, glow: 0.6 }), -2.25, fy + 3.0, zb + 0.03, 0);
     /* a track of spots washing the boards */
     K.box('steel', 6.2, 0.03, 0.04, -2.25, cy - 0.015, zb + 1.0); for (let x = -5.0; x <= 0.6; x += 1.1) { spot(x, cy - 0.03, zb + 1.0); wash(x, fy + 1.9, zb + 0.06, 1.5, 2.6, 0); }
     /* steel beams under the slab, running front to back */
@@ -97,7 +97,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       spot(x, cy - 0.02, zb + 0.9); });
     K.box('steel', x1 - x0 - 0.8, 0.03, 0.04, cx, cy - 0.015, zb + 0.9); wash(cx, fy + 1.6, zb + 0.09, x1 - x0, 2.6, 0);
     /* the headline on the left wall */
-    framed(text(2.7, 1.5, (g, W, H) => { const u = H / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9a36a'; g.font = FONT(400, 5 * u); g.fillText('STEP 04  ·  ' + (S.nick || '').toUpperCase(), 7 * u, 13 * u); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 15.5 * u); (S.headline || []).forEach((t, i) => g.fillText(t, 6.4 * u, 31 * u + i * 15.4 * u, W - 13 * u)); }), 2.7, 1.5, x0 + 0.03, fy + 1.5, -1.6, PI / 2);
+    framed(text(2.7, 1.5, (g, W, H) => { const u = H / 100; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#ff7d1f'; g.font = FONT(400, 5 * u); g.fillText('STEP 04  ·  ' + (S.nick || '').toUpperCase(), 7 * u, 13 * u); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 15.5 * u); (S.headline || []).forEach((t, i) => g.fillText(t, 6.4 * u, 31 * u + i * 15.4 * u, W - 13 * u)); }), 2.7, 1.5, x0 + 0.03, fy + 1.5, -1.6, PI / 2);
     /* a bench to try them at: a long table, a bench either side, three phones on stands */
     K.box('rug', 3.0, 0.014, 2.5, cx + 0.3, fy + 0.007, -1.35);
     F.table(cx + 0.3, fy, -1.35, 2.4, 0.8); F.bench(cx + 0.3, fy, -2.1, 2.2, 0); F.bench(cx + 0.3, fy, -0.6, 2.2, PI);
@@ -144,7 +144,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     F.sofa(x0 + 0.62, fy, -1.9, 1.9, PI / 2); F.sofa(x1 - 0.62, fy, -1.9, 1.9, -PI / 2); F.low(cx, fy, -1.9, 0.5, 1.1);
     pendant(cx, cy, -1.9, 0.8, 0.3); pool(cx, fy + 0.4, -1.9, 2.4, 2.4);
     /* what the step says, between the two doors on the right wall */
-    framed(text(1.5, 1.1, (g, W, H) => { const u = H / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 8.4 * u); const words = ((S.about || [])[0] || '').split(' '); let line = '', y = 20 * u; for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > W - 16 * u && line) { g.fillText(line, 8 * u, y); y += 12 * u; line = w; } else line = t; } g.fillText(line, 8 * u, y); }, { px: 900 }), 1.5, 1.1, x1 - 0.03, fy + 1.5, 0.0, -PI / 2);
+    framed(text(1.5, 1.1, (g, W, H) => { const u = H / 100; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#f2f0ea'; g.font = FONT(300, 8.4 * u); const words = ((S.about || [])[0] || '').split(' '); let line = '', y = 20 * u; for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > W - 16 * u && line) { g.fillText(line, 8 * u, y); y += 12 * u; line = w; } else line = t; } g.fillText(line, 8 * u, y); }, { px: 900 }), 1.5, 1.1, x1 - 0.03, fy + 1.5, 0.0, -PI / 2);
     /* a bench at the front glass, looking out over the street */
     F.bench(cx, fy, 2.75, 2.4, 0);
     skirtX(x0, x1, fy, zb + 0.02);

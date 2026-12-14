@@ -2,8 +2,8 @@
    two sofas facing each other (the conversation), a window bench in the low end, and a listening loft at the tall end
    reached by an oak stair, looking out through the glazed corner over the deck. Same local metres as js/lm/understand.js. */
 import * as THREE from 'three';
-import { kit, V, screen, workScreen } from '../kit.js?v=197';
-import { furniture, board, FONT } from '../inkit.js?v=197';
+import { kit, V, screen, workScreen } from '../kit.js?v=198';
+import { furniture, board, FONT } from '../inkit.js?v=198';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], own = [];
@@ -43,10 +43,10 @@ export default async function ({ env, manager, M: M0 }, host) {
   const MC = window.MC || {}, S = (MC.STEPS || [])[0] || {};
   hang(board(env, 'step', 3.6, 1.8, { i: 0 }), 5.2, FL + 1.4, ZB + 0.35, 0);
   K.box('black', 3.7, 1.9, 0.04, 5.2, FL + 1.4, ZB + 0.32);
-  const paths = screen(env, 2.0, 1.4, (g, W, H) => { const u = H / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#8d939d'; g.font = FONT(500, 5 * u); g.fillText('TWO WAYS TO WORK', 7 * u, 13 * u);
+  const paths = screen(env, 2.0, 1.4, (g, W, H) => { const u = H / 100; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#8d939d'; g.font = FONT(500, 5 * u); g.fillText('TWO WAYS TO WORK', 7 * u, 13 * u);
     (MC.PATHS || []).forEach((p, i) => { let y = 30 * u + i * 40 * u; g.fillStyle = '#f2f0ea'; g.font = FONT(300, 10 * u); g.fillText(p.name, 7 * u, y); g.fillStyle = '#b9bcc2'; g.font = FONT(400, 4.6 * u); const words = p.text.split(' '); let line = ''; y += 8 * u; for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > W - 14 * u && line) { g.fillText(line, 7 * u, y); y += 6.2 * u; line = w; } else line = t; } g.fillText(line, 7 * u, y); }); }, { px: 1100, glow: 0.72 });
   hang(paths, 1.95, FL + 1.45, ZW - 0.36, Math.PI); K.box('black', 2.1, 1.5, 0.04, 1.95, FL + 1.45, ZW - 0.33);
-  const makes = screen(env, 3.0, 1.3, (g, W, H) => { const u = H / 100; g.fillStyle = '#101826'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9a36a'; g.font = FONT(500, 6 * u); g.fillText('WHAT THE STUDIO MAKES', 5 * u, 15 * u);
+  const makes = screen(env, 3.0, 1.3, (g, W, H) => { const u = H / 100; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#16324e'); gr.addColorStop(0.55, '#0d1d30'); gr.addColorStop(1, '#2b1c0e'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008)); g.fillStyle = '#ff7d1f'; g.font = FONT(500, 6 * u); g.fillText('WHAT THE STUDIO MAKES', 5 * u, 15 * u);
     const st = S.stops || []; g.fillStyle = '#f2f0ea'; g.font = FONT(300, 13 * u); st.forEach((t, i) => g.fillText(t, 5 * u + (i % 2) * W * 0.5, 40 * u + Math.floor(i / 2) * 22 * u, W * 0.45)); }, { px: 1200, glow: 0.72 });
   hang(makes, -4.2, MZ + 1.35, ZB + 0.35, 0);
   const ws = await workScreen(env, manager, 0, 2.5, 1.4, { px: 900 }); hang(ws, 9.9, FL + 1.12, ZB + 0.35, 0); K.box('black', 2.58, 1.48, 0.04, 9.9, FL + 1.12, ZB + 0.32);
