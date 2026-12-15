@@ -3,17 +3,17 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=210';
+import { tags } from '../tags.js?v=211';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=210';
-import { FULL } from '../life.js?v=210';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=210';
-import { LV } from '../../lm/build.js?v=210';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=210';
-import { embody } from '../mindbody.js?v=210';
-import { team } from '../../team.js?v=210';
-import { menu as cards } from '../menu.js?v=210';
-import { days } from '../days.js?v=210';
+import { CANCEL, palmOf } from '../people.js?v=211';
+import { FULL } from '../life.js?v=211';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=211';
+import { LV } from '../../lm/build.js?v=211';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=211';
+import { embody } from '../mindbody.js?v=211';
+import { team } from '../../team.js?v=211';
+import { menu as cards } from '../menu.js?v=211';
+import { days } from '../days.js?v=211';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
@@ -35,7 +35,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   async function managerOnly() {
     const M = await people.spawn({ model: WHO.manager, host: G, height: 1.78 }); if (!alive) { M.dispose(); return { tick() {}, hint: () => '', act: () => false, dispose() {} }; }
     const ring = solids.circle(0, 0, 0.3); M.blocked = near; const POST = [-0.25, fy, 1.6], door = Math.atan2(-1.39 - POST[0], 3.3 - POST[2]); M.place(POST[0], fy, POST[2], door);
-    let greeted = false, tourAsk = false, touring = false, tourDone = false; const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
+    let greeted = false, tourAsk = false, touring = false, tourDone = false, quick = null, gen = 0; const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
     const speak = async (key) => { M.loop = Math.random() < 0.5 ? 'talk2' : 'talk'; const ok = await voice.say(ID, 'manager', key, 'Manager'); M.loop = 'idle'; return ok; };
     const home = async () => { M.look = null; await M.go(M.pos.z < 1.0 ? [[0.35, fy, M.pos.z], [0.35, fy, 1.45], POST] : [POST]); await M.turn(door); };
     const STOPS = [{ key: 't1', path: [[0.35, fy, 1.5], [0.35, fy, -1.55], [-1.75, fy, -1.75]], at: [-3.55, -4.2], lookY: 2.0 }, { key: 't2', path: [[-0.75, fy, -2.45]], at: [-0.45, -4.2], lookY: 2.0 },
@@ -52,9 +52,17 @@ export default async function ({ env, host, place, people, voice, food, player, 
       touring = false; tourAsk = false; if (!ok) await home(); else { tourDone = true; await speak('bye'); }
       M.look = null; await M.turn(door); await M.until(() => !inRoom()); greeted = false; await M.wait(4); } });
     const can = () => greeted && !touring && !tourAsk && inRoom() && dM() < 2.4;
+    const canQuick = () => !quick && !touring && inRoom() && dM() < 6;
+    function finishQuick() { gen++; quick = null; touring = false; tourAsk = false; voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt(); tourDone = true; return true; }
+    function speakQuick(auto) { if (!canQuick()) return false; const g = ++gen, job = quick = { part: 0 }; voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = false; tourAsk = false; greeted = true;
+      const said = voice.lines ? voice.lines(ID, 'manager') : {}, lines = STOPS.map((st) => { const raw = String(said[st.key] || 'This is part of the build.'); const first = raw.split(/(?<=[.!?])\s+/)[0] || raw; return first.length > 96 ? first.slice(0, 93).trim() + '…' : first; });
+      const each = auto ? 3.4 : 8.5;
+      run(async () => { try { M.look = eye; await face().catch(() => {}); for (let i = 0; i < lines.length; i++) { if (g !== gen || quick !== job) return; job.part = i + 1; bar.line('Vikram', lines[i]); M.loop = 'talk'; M.talking = true;
+        await Promise.race([aloud('Vikram', lines[i], false), new Promise((r) => setTimeout(r, each * 1000))]); hush(); M.talking = false; M.loop = 'idle'; if (g !== gen || quick !== job) return; await new Promise((r) => setTimeout(r, 200)); }
+        if (g === gen && quick === job) { quick = null; tourDone = true; } } catch (e) { if (quick === job) { quick = null; tourDone = true; } } }); return true; }
     return { tick(dt) { pl.copy(player.w); host.worldToLocal(pl); if (!inRoom()) tourDone = false; eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
       managerInfo() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z));
-        return { id: ID, name: 'Vikram', x: w.x, y: w.y, z: w.z, dist: dM(), canSpeak: can(), busy: touring, spoke: tourDone,
+        return { id: ID, name: 'Vikram', x: w.x, y: w.y, z: w.z, dist: dM(), canSpeak: can() || canQuick(), parts: 4, busy: touring || !!quick, spoke: tourDone, speakQuick, finish: finishQuick,
           speak() { if (!can()) return false; tourAsk = true; return true; } }; },
       hint: () => can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
       dispose() { alive = false; voice.stop(); solids.remove([ring]); M.dispose(); host.remove(G); } };
@@ -134,7 +142,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   function guestTalk() { if (!brain.on || !player.on || Math.abs(pl.y - fy) > 0.7) return; for (const g of guests) { if (g.gone || g.out) continue; const P = g.P, x = P.pos.x - Math.sin(P.th) * 0.55, z = P.pos.z - Math.cos(P.th) * 0.55, d = Math.hypot(x - pl.x + (player.seated ? Math.sin(player.th - hostYaw) * 0.55 : 0), z - pl.z + (player.seated ? Math.cos(player.th - hostYaw) * 0.55 : 0)); if (d > 2.4) continue; host.localToWorld(_gw.set(x, fy, z)); bar.offer(g.who, d + 0.2, _gw.x, _gw.z); } }
 
   /* ---- the manager ---- */
-  let tourAsk = false, touring = false, tourDone = false;   /* a finished tour this visit: the journey's speak gate */
+  let tourAsk = false, touring = false, tourDone = false, quick = null, gen = 0;   /* a finished tour this visit: the journey's speak gate */
   M.pace = 1.3;
   const face = (P) => P.turn([pl.x, pl.z]), eyes = (P) => { P.look = eye; };
   const STOPS = [
@@ -386,6 +394,22 @@ export default async function ({ env, host, place, people, voice, food, player, 
     if ((brain.ready || brain.badKey) && inRoom() && dist(P) < 3.2) bar.offer(nk.who, dist(P), _w.x, _w.z); }
   function hours() { const v = days.there('Vikram', 'build') || life.company.has('build.manager'), m = days.there('Meera', 'build'), seen = inRoom() && t > 1.5;
     if (v !== vIn && (v || !seen)) { vIn = v; M.show(v); } if (m !== mIn && (m || !seen)) { mIn = m; W.show(m); } }
+
+  const canQuick = () => !quick && !touring && vIn && !life.company.has('build.manager') && inRoom() && dist(M) < 6;
+  function finishQuick() { gen++; quick = null; touring = false; tourAsk = false; voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt(); E.end(); E.stop(); tourDone = true; after = true; return true; }
+  function speakQuick(auto) { if (!canQuick()) return false; const g = ++gen, job = quick = { part: 0 }; E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = false; tourAsk = false; greeted = true;
+    const said = voice.lines ? voice.lines(ID, 'manager') : {}, lines = STOPS.map((st) => { const raw = String(said[st.key] || 'This is part of the build.'); const first = raw.split(/(?<=[.!?])\s+/)[0] || raw; return first.length > 96 ? first.slice(0, 93).trim() + '…' : first; });
+    const each = auto ? 3.4 : 8.5;
+    run(async () => { try { eyes(M); await face(M).catch(() => {}); for (let i = 0; i < lines.length; i++) { if (g !== gen || quick !== job) return; job.part = i + 1; eyes(M); bar.line('Vikram', lines[i]); M.loop = 'talk'; M.talking = true;
+      await Promise.race([aloud('Vikram', lines[i], false), new Promise((r) => setTimeout(r, each * 1000))]); hush(); M.talking = false; M.loop = 'idle'; if (g !== gen || quick !== job) return; await new Promise((r) => setTimeout(r, 200)); }
+      if (g === gen && quick === job) { quick = null; tourDone = true; after = true; } } catch (e) { if (quick === job) { quick = null; tourDone = true; } } }); return true; }
+  function speakQuickNight(auto) { const P = nk.P; if (!P || nk.quick || !inRoom() || dist(P) >= 6) return false; const job = nk.quick = { part: 0 }; nk.busy = true; hush();
+    const lines = ['This is Build, where your site is made mobile-first.', 'The cafe is on the ground floor; the workrooms are upstairs.', 'Every website is custom-made and responsive on every screen.', 'Vikram manages here by day. I keep the door at night.'];
+    const each = auto ? 3.4 : 8.5;
+    run(async () => { try { P.look = eye; await P.turn([pl.x, pl.z]).catch(() => {}); for (let i = 0; i < lines.length; i++) { if (nk.quick !== job || nk.P !== P) return; job.part = i + 1; bar.line('Raghav', lines[i]); P.loop = 'talk'; P.talking = true;
+      await Promise.race([aloud('Raghav', lines[i], false), new Promise((r) => setTimeout(r, each * 1000))]); hush(); P.talking = false; P.loop = 'idle'; if (nk.quick !== job) return; await new Promise((r) => setTimeout(r, 200)); }
+      if (nk.quick === job) { nk.quick = null; nk.busy = false; nk.spoke = true; } } catch (e) { if (nk.quick === job) { nk.quick = null; nk.busy = false; nk.spoke = true; } } }); return true; }
+  function finishNight() { nk.quick = null; nk.busy = false; hush(); if (nk.P) { nk.P.talking = false; nk.P.loop = 'idle'; nk.P.halt && nk.P.halt(); } nk.spoke = true; return true; }
   return {
     dbg: { nk, M, W, A, B, guests, eats, esp, grill, oven, G, E, get wiping() { return cloth.visible; }, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; }, set kind(k) { lastKind = k; } },
     tick(dt) {
@@ -416,17 +440,18 @@ export default async function ({ env, host, place, people, voice, food, player, 
     /* the guided journey's manager gate (js/tour.js): Vikram by day, Raghav the night manager after hours */
     managerInfo() {
       if (!vIn && nk.P) { const w = host.localToWorld(new V(nk.P.pos.x, nk.P.pos.y, nk.P.pos.z));
-        return { id: ID, name: 'Raghav', x: w.x, y: w.y, z: w.z, dist: dist(nk.P),
-          canSpeak: inRoom() && dist(nk.P) < 6 && !nk.busy, busy: nk.busy, spoke: !!nk.spoke,
+        return { id: ID, name: 'Raghav', x: w.x, y: w.y, z: w.z, dist: dist(nk.P), parts: 4,
+          canSpeak: inRoom() && dist(nk.P) < 6 && !nk.quick, busy: nk.busy || !!nk.quick, spoke: !!nk.spoke,
+          speakQuick: speakQuickNight, finish: finishNight,
           speak() { if (!inRoom() || dist(nk.P) >= 6 || nk.busy) return false;
             nk.who.hear('Hello Raghav, please tell me about this building and what happens here.'); return true; } }; }
       if (!vIn || life.company.has('build.manager')) return null;
       const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z));
       const canTour = vIn && greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4;
-      return { id: ID, name: 'Vikram', x: w.x, y: w.y, z: w.z, dist: dist(M),
-        canSpeak: inRoom() && (canTour || (brain.ready && dist(M) < 6)),
-        busy: touring || E.thinking || !!M.talking,
-        spoke: tourDone || (E.heard && E.talked && !E.thinking && !M.talking),
+      return { id: ID, name: 'Vikram', x: w.x, y: w.y, z: w.z, dist: dist(M), parts: 4,
+        canSpeak: inRoom() && (canQuick() || canTour || (brain.ready && dist(M) < 6)),
+        busy: touring || !!quick || E.thinking || !!M.talking,
+        spoke: tourDone, speakQuick, finish: finishQuick,
         speak() { if (canTour) { tourAsk = true; return true; }
           if (brain.ready && inRoom() && dist(M) < 6) { E.hear('Hello Vikram, please show me round this building and tell me what happens here.'); return true; } return false; } };
     },

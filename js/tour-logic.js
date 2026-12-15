@@ -38,7 +38,44 @@ export function cleanState(raw) {
   if (Array.isArray(raw)) return { done: cleanDone(raw), stage: 'go' };
   const done = cleanDone(raw && raw.done);
   const stage = raw && STAGES.includes(raw.stage) ? raw.stage : 'go';
-  return { done, stage: done.length >= TOUR_STEPS.length ? 'go' : stage };
+  const out = { done, stage: done.length >= TOUR_STEPS.length ? 'go' : stage };
+  /* a manager explanation in progress, kept across reloads so it can always
+     be finished or skipped; only valid at the speak gate of its own step */
+  const t = raw && raw.talk, cur = done.length < TOUR_STEPS.length ? TOUR_STEPS[done.length] : null;
+  if (out.stage === 'speak' && cur && t && t.id === cur.id && Number.isFinite(t.startedAt)) {
+    out.talk = { id: t.id, startedAt: t.startedAt,
+      cap: Math.min(40, Math.max(8, +t.cap || talkCap(t.id))),
+      parts: Math.min(4, Math.max(1, Math.round(+t.parts || 4))) };
+  }
+  return out;
+}
+/* journey-mode manager talk is short by design (Jai, 2026-12-15: Step 1 took
+   too long): Studio about 28 s, every other building about 38 s, hard-capped
+   by the objective card even if voice, brain or the manager's path stalls */
+export const talkCap = (id) => (id === 'studio' ? 28 : 38);
+export function startTalk(state, id, now, parts, capOverride) {
+  const s = cleanState(state), cur = currentStep(s);
+  if (!cur || cur.id !== id || s.stage !== 'speak') return { state: s, started: false };
+  if (s.talk && s.talk.id === id) return { state: s, started: true };
+  return { state: { done: s.done, stage: 'speak',
+    talk: { id, startedAt: now, cap: capOverride ? Math.min(40, Math.max(8, capOverride)) : talkCap(id), parts: Math.min(4, Math.max(1, Math.round(parts || 4))) } },
+    started: true };
+}
+export function talkStatus(state, now) {
+  const s = cleanState(state); if (!s.talk) return null;
+  const elapsed = Math.max(0, (now - s.talk.startedAt) / 1000);
+  const part = Math.min(s.talk.parts, 1 + Math.floor(elapsed / s.talk.cap * s.talk.parts));
+  return { id: s.talk.id, elapsed, cap: s.talk.cap, parts: s.talk.parts, part,
+    remaining: Math.max(0, Math.ceil(s.talk.cap - elapsed)), done: elapsed >= s.talk.cap };
+}
+/* finish/skip a started explanation, or let its cap finish it. A greeting
+   alone (no started talk) completes nothing. Advances exactly once: the
+   talk record is cleared with the step. */
+export function finishTalk(state, id, now, force) {
+  const s = cleanState(state), st = talkStatus(s, now);
+  if (!st || st.id !== id || (!force && !st.done))
+    return { state: s, advanced: false, stageChanged: false, complete: isComplete(s) };
+  return gate(s, 'speak', id);
 }
 export const currentStep = (state) => {
   const d = cleanState(state).done;
@@ -75,3 +112,26 @@ export function gate(state, kind, id) {
   }
   return no;
 }
+
+/* ---- Auto Tour (Client only): pure phase machine. Manual is the default;
+   auto is never persisted, so a reload always resumes in Manual. ---- */
+export const AUTO_PHASES = ['foot', 'travel', 'enter', 'manager', 'speak', 'exit', 'done'];
+export const createAuto = () => ({ on: false, phase: 'travel', stepId: null, stuck: 0, recoveries: 0 });
+export function autoEvent(auto, ev) {
+  const a = { ...createAuto(), ...(auto || {}) };
+  if (ev === 'start') return { ...a, on: true, phase: 'foot', stuck: 0, recoveries: 0 };
+  if (ev === 'cancel' || ev === 'manual-input' || ev === 'reload') return { ...a, on: false, phase: 'travel', stuck: 0 };
+  if (!a.on) return a;
+  if (ev === 'on-foot') return { ...a, phase: 'travel' };
+  if (ev === 'at-door') return { ...a, phase: 'enter' };
+  if (ev === 'inside') return { ...a, phase: 'manager' };
+  if (ev === 'at-manager') return { ...a, phase: 'speak' };
+  if (ev === 'step-done') return { ...a, phase: 'exit', stuck: 0 };
+  if (ev === 'exited') return a.stepId === 'contact'
+    ? { ...a, on: false, phase: 'done', stuck: 0 }
+    : { ...a, phase: 'travel', stuck: 0 };
+  if (ev === 'stuck') return { ...a, stuck: a.stuck + 1, recoveries: a.recoveries + 1 };
+  if (ev === 'moving') return { ...a, stuck: 0 };
+  return a;
+}
+export const AUTO_TALK_CAP = 15;   /* seconds per building in Auto Tour */

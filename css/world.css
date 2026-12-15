@@ -394,6 +394,10 @@ html,body{background:#f7f5f0;color:#14161a}
 #tour .tr-restart:hover{color:#f26a1b;border-color:#f26a1b}
 #tour .tr-speak{background:#f26a1b;color:#fff;border-radius:999px;padding:11px 14px}
 #tour .tr-speak:disabled{background:rgba(242,106,27,.18);color:#a8adb5}
+#tour .tr-finish{display:block;width:100%;margin-top:8px;padding:10px 14px;border-radius:999px;border:1.5px solid #f26a1b;background:#fff;color:#f26a1b;font-weight:800;cursor:pointer}
+#tour .tr-mode{display:flex;gap:6px;margin-top:8px}
+#tour .tr-mode button{flex:1;padding:9px 8px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:#5c6068;font-weight:800;cursor:pointer}
+#tour .tr-mode button.on{background:#f26a1b;border-color:#f26a1b;color:#fff}
 #tour .tr-bar{background:rgba(20,22,26,.1)}
 #tour .tr-bar i{background:#f26a1b}
 #tour.done{border-color:rgba(46,160,90,.5)}#tour.done .tr-k{color:#2ea05a}

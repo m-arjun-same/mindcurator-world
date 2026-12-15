@@ -11,7 +11,7 @@
    their own IK limb()). CEO unchanged; no model file. */
 import * as THREE from 'three';
 import { BONE, BIND, LIMB, SIDES, PART, TOP, SLEEVE_END, buildPersonGeometry, personAppearance, PersonRig }
-  from './person.js?v=210';
+  from './person.js?v=211';
 
 /* their packed colour (packColor) back to linear rgb, on the CPU */
 function unpackColor(f) {
