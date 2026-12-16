@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=212';
-import { gpuTier } from './shell-logic.js?v=212';
+import AVG from './texavg.js?v=213';
+import { gpuTier } from './shell-logic.js?v=213';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -27,13 +27,13 @@ export function pickQuality() {
   if (force && { low: 0, mid: 1, high: 2 }[force] != null) tier = { low: 0, mid: 1, high: 2 }[force];
   const dpr = window.devicePixelRatio || 1;
   const q = { tier, soft, mobile, lock: !!force, gpu: name, maxAniso: gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 ? 16 : 4 };
-  return Object.assign(q, tierValues(tier, { soft, mobile, dpr }));
+  Object.assign(q, tierValues(tier, { soft, mobile, dpr })); if (mobile) q.aniso = Math.min(q.aniso, 8); return q;
 }
 function tierValues(tier, o) {
   const dpr = o.dpr;
-  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.5), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.5), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
-  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 8 };
+  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.5), shadow: 4096, span: 132, composer: true, ao: true, sky: '4k', aniso: 16 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.5), shadow: 2048, span: 78 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
+  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 82, composer: false, ao: false, sky: '2k', aniso: 8 };
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -42,7 +42,7 @@ export async function createEnv(canvas, q, manager) {
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMappingExposure = 0.96;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
@@ -58,7 +58,7 @@ export async function createEnv(canvas, q, manager) {
   groundBounce(hdr);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromEquirectangular(hdr).texture;
-  scene.environmentIntensity = 0.85;
+  scene.environmentIntensity = 0.9;
   const sunDir = findSun(hdr);
   hdr.dispose(); pm.dispose();
   const bg = await new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V);
@@ -101,11 +101,13 @@ export async function createEnv(canvas, q, manager) {
           this.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && (o.material.alphaTest > 0 || o.material.transparent && o.material.depthWrite === false && o.userData.ghost)) {   /* nor steam, smoke, flames and stains: they have no body to shade and showed as dark squares */ o.visible = false; cache.push(o); } }); }; }
       composer.addPass(aoPass);
     }
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.55, 1.5 /* (was 1.15: white walls and road paint in the midday sun glowed like lamps) */));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.13, 0.5, 1.45 /* (was 1.15: white walls and road paint in the midday sun glowed like lamps) */));
     composer.addPass(new OutputPass());
   }
   if (q.composer) buildComposer();
 
+  const baseDpr = q.dpr; let scale = 1;
+  function setScale(s) { s = Math.max(0.7, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(0.75, baseDpr * scale); resize(); return scale; }
   function resize() {
     const w = innerWidth, h = innerHeight;
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -120,7 +122,7 @@ export async function createEnv(canvas, q, manager) {
      whoever walks, which is not seen, and the rest of the town stands still */
   /* (stir: someone is walking near him just now. Then it is drawn as often as every second frame, so their shadow keeps step) */
   const hold = { indoor: false, night: false, stir: false, t: 0 };
-  function render() { for (const f of pre) f(camera);
+  function render() { const lt = performance.now() / 1000; if (window.__mcwLeaf) for (const u of window.__mcwLeaf) u.value = lt; for (const f of pre) f(camera);
     if (hold.indoor || hold.night) { const now = performance.now(); sun.shadow.autoUpdate = false; if (now - hold.t > (hold.stir ? 30 : hold.indoor ? 1400 : 160)) { hold.t = now; sun.shadow.needsUpdate = true; } } else if (!sun.shadow.autoUpdate) { sun.shadow.autoUpdate = true; hold.t = 0; }
     if (composer) composer.render(); else renderer.render(scene, camera); }
   /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
@@ -140,7 +142,7 @@ export async function createEnv(canvas, q, manager) {
      and in the order asked: the start no longer waits for them. */
   const NEAR = /^(concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008)_/, wait = [], share = new Map(); let busy = 0;
   const pump = () => {
-    while (busy < 4 && wait.length) {
+    while (busy < (q.mobile ? 3 : 4) && wait.length) {
       const file = wait.shift(), list = share.get(file); busy++;
       const done = (img) => { busy--; if (img) for (const t of list) { t.dispose(); t.image = img; t.needsUpdate = true; } list.ready = img || null; pump(); };
       /* asked for at low priority, so on a slow line the files the start screen waits for come down first */
@@ -217,7 +219,7 @@ export async function createEnv(canvas, q, manager) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
+  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, setScale, get scale() { return scale; }, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

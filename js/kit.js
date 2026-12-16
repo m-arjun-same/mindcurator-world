@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=212';
+import { merge } from './env.js?v=213';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -251,15 +251,15 @@ export function materials(env) {
   if (_M) return _M;
   TIER = env.q && env.q.tier != null ? env.q.tier : 2;
   const std = (o) => new THREE.MeshStandardMaterial(o);
-  const glass = (c, bay, fl, r) => std({ color: c, metalness: 1, roughness: r || 0.06, envMapIntensity: 1.2, normalMap: paneNormals(env, bay, fl), normalScale: new THREE.Vector2(0.35, 0.35) });
+  const glass = (c, bay, fl, r) => std({ color: c, metalness: 1, roughness: r || 0.045, envMapIntensity: 1.45, normalMap: paneNormals(env, bay, fl), normalScale: new THREE.Vector2(0.35, 0.35) });
   /* wood: grain always along texture V. size = metres one tile covers. Scans whose boards run across the picture are turned. */
   const wood = (name, size, turn, tint) => { const m = env.pbr(name, size, { metalness: 0 }); if (turn) for (const k of ['map', 'normalMap', 'aoMap']) m[k].rotation = Math.PI / 2; if (tint) m.color.set(tint); return m; };
   const tinted = (name, size, tint, o) => { const m = env.pbr(name, size, Object.assign({ metalness: 0 }, o || {})); if (tint != null) m.color.set(tint); return m; };
   const M = {
     /* glass */
     glassA: glass(0x7d92a6, 1.5, 3.9), glassB: glass(0x8a9296, 1.8, 3.6), glassC: glass(0x8d877c, 1.35, 4.1), glassD: glass(0x6b7f8c, 3, 3.6, 0.09),
-    lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.05, envMapIntensity: 1.3 }),
-    glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.07, envMapIntensity: 1.2 }),
+    lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.04, envMapIntensity: 1.55 }),
+    glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.05, envMapIntensity: 1.45 }),
     glassDark: std({ color: 0x1b1f24, metalness: 1, roughness: 0.05, envMapIntensity: 1.35 }),                         /* dark tinted glazing */
     glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.38, envMapIntensity: 1.2 }), /* a window with a warm lit room behind */
     glassClear: std({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.22, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), /* see-through low-iron glass */
@@ -285,7 +285,7 @@ export function materials(env) {
     leaf: std({ map: leafTexture(env), alphaTest: 0.3, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
   };
   /* foliage is lit by its crown's outward normal on both faces: a card seen from behind is not turned to face inward and go black */
-  M.leaf.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));
+  M.leaf.onBeforeCompile = (sh) => { sh.uniforms.uLeafT = { value: 0 }; (window.__mcwLeaf = window.__mcwLeaf || []).push(sh.uniforms.uLeafT); sh.vertexShader = ('uniform float uLeafT;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 lp = modelMatrix * vec4(position, 1.0); float sw = sin(uLeafT * 1.4 + lp.x * 0.35 + lp.z * 0.27) + 0.5 * sin(uLeafT * 2.3 + lp.z * 0.8); transformed.x += sw * 0.018 * smoothstep(1.0, 7.0, lp.y); transformed.z += sw * 0.012 * smoothstep(1.0, 7.0, lp.y); }'); sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n\tnormal *= faceDirection;\n#endif')
     /* a card seen edge-on fades out (its crossed twin covers for it), and light coming through the leaves keeps the underside from going black */
     .replace('#include <map_fragment>', '#include <map_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); if ( abs( dot( fn, normalize( vViewPosition ) ) ) < 0.1 ) discard; }')

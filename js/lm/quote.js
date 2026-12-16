@@ -1,6 +1,6 @@
 /* Mind Curator World — Quote: folded sheets of white concrete, a letter standing on its edge. Every sheet is ruled with fine
    engraved lines; the fold opens into a tall glass slit where you walk in. */
-import { THREE, V, kit, plaque, roomGlass, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=212';
+import { THREE, V, kit, plaque, roomGlass, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=213';
 
 /* white concrete ruled like writing paper: an engraved line every 55 cm, a few faint lines of "writing" between them */
 function ruledCanvas(bump) {
@@ -52,7 +52,7 @@ function Plates() {
 /* a point on the quad a-b-c-d (a,b along the foot; d above a, c above b) */
 const onQ = (a, b, c, d, s, t) => a.clone().lerp(b, s).lerp(d.clone().lerp(c, s), t);
 
-import { swingDoors } from '../inkit.js?v=212';
+import { swingDoors } from '../inkit.js?v=213';
 const doors = [];
 /* it has an inside (js/in/quote.js): the tall room in the fold between the two bodies, behind the glass slit */
 export const inside = { yMax: 10, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };

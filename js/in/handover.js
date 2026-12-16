@@ -4,9 +4,9 @@
    beside a finished site, a stair down, and a quiet lobby with a door to the plaza.
    Same local metres as js/lm/handover.js; everything is drawn once in |x| and placed on both sides. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=212';
-import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall, cloth } from '../inkit.js?v=212';
-import { RM } from '../lm/handover.js?v=212';
+import { kit, V, workScreen } from '../kit.js?v=213';
+import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall, cloth } from '../inkit.js?v=213';
+import { RM } from '../lm/handover.js?v=213';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'handover') || {}, si = (MC.STEPS || []).indexOf(ST);
