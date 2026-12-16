@@ -3,7 +3,8 @@
    then the next building opens. Arrival alone completes nothing. */
 import assert from 'node:assert';
 import { TOUR_STEPS, STAGES, cleanDone, cleanState, currentStep, currentIndex, gate, isComplete,
-  talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoDriveInput, AUTO_PHASES, AUTO_TALK_CAP }
+  talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_PHASES, AUTO_TALK_CAP,
+  AUTO_PATHS, autoPathWorld, walkStep, autoRoute, createDriver, parkReady }
   from '../js/tour-logic.js';
 
 assert.equal(TOUR_STEPS.length, 13);
@@ -142,33 +143,87 @@ a = autoEvent({ ...a, stepId: 'contact' }, 'step-done');
 assert.equal(a.phase, 'exit');
 a = autoEvent(a, 'exited');
 assert.deepEqual([a.on, a.phase], [false, 'done']);
-/* car controller: straight ahead = gas, no steer; bay close = slow; fast = brake */
-let inp = autoDriveInput({ x: 0, z: 0, th: 0, v: 0 }, 0, 50, 80);
-assert.ok(inp.gas > 0 && Math.abs(inp.steer) < 0.01 && inp.targetSpeed === 11);
-inp = autoDriveInput({ x: 0, z: 0, th: 0, v: 10 }, 0, 5, 5);
-assert.ok(inp.brake > 0 && inp.targetSpeed < 2);
-inp = autoDriveInput({ x: 0, z: 0, th: 0, v: 0 }, 50, 0, 80);
-assert.ok(inp.steer > 0.9 && inp.targetSpeed <= 4);              /* sharp turn: slow, steer into it */
-/* simulated drive: pure pursuit + the drive.js steering model reaches a bay
-   round a corner and stops near it, never reversing */
-{
-  const car = { x: 0, z: 0, th: 0, v: 0 }, route = [{ x: 0, z: 60 }, { x: 0, z: 100 }, { x: -40, z: 100 }, { x: -80, z: 100 }];
-  const bay = route[route.length - 1]; let ri = 0, arrived = false;
-  for (let i = 0; i < 60 * 90 && !arrived; i++) {
-    const dt = 1 / 60, distEnd = Math.hypot(car.x - bay.x, car.z - bay.z);
-    while (ri < route.length - 1 && Math.hypot(car.x - route[ri].x, car.z - route[ri].z) < 4.5) ri++;
-    let target = bay;
-    for (let j = ri; j < route.length; j++)
-      if (Math.hypot(car.x - route[j].x, car.z - route[j].z) > 7) { target = route[j]; break; }
-    if (distEnd < 1.6 && Math.abs(car.v) < 1.2) { arrived = true; break; }
-    const c = autoDriveInput(car, target.x, target.z, distEnd);
-    let acc = c.gas * 6 - c.brake * 12 - car.v * 0.05;
-    car.v = Math.max(0, car.v + acc * dt);
-    const lim = 0.58 / (1 + Math.abs(car.v) * 0.075);
-    let yaw = car.v / 2.86 * Math.tan(c.steer * lim);
-    const grip = 9.5 / Math.max(Math.abs(car.v), 1); if (Math.abs(yaw) > grip) yaw = Math.sign(yaw) * grip;
-    car.th += yaw * dt; car.x += Math.sin(car.th) * car.v * dt; car.z += Math.cos(car.th) * car.v * dt;
+/* ---- v216: audited paths + simulated Auto Tour legs ---- */
+/* stops as in js/city.js (bay, arm, landmark transform) */
+const ARM = { W: { u: [-1, 0], th: -Math.PI / 2, rot: Math.PI },
+  E: { u: [1, 0], th: Math.PI / 2, rot: 0 }, S: { u: [0, 1], th: 0, rot: -Math.PI / 2 } };
+const mkStop = (id, arm, along, d, grow, lm) => { const u = ARM[arm].u, l = [u[1], -u[0]];
+  const back = 6.5 + 5 + Math.round(d * grow * 10) / 10 / 2;
+  return { id, arm, along, grow, th: ARM[arm].th, x: u[0] * along + l[0] * 4.9, z: u[1] * along + l[1] * 4.9,
+    lm: lm || { x: u[0] * along + l[0] * back, z: u[1] * along + l[1] * back, rot: ARM[arm].rot } }; };
+const STOPS = [{ id: 'studio', arm: 'N', along: 52, th: Math.PI, x: 0, z: -52 },
+  mkStop('understand', 'W', 80, 26, 1.2), mkStop('free-sample', 'W', 138, 26, 1.2),
+  mkStop('quote', 'W', 198, 30, 1.16), mkStop('papers', 'W', 254, 20, 1.28),
+  mkStop('build', 'E', 80, 26, 1.2), mkStop('approval', 'E', 124, 40, 1.12, { x: 150, z: 0, rot: -Math.PI / 2 }),
+  mkStop('showroom', 'E', 206, 22, 1.18), mkStop('packages', 'E', 268, 30, 1.16),
+  mkStop('go-live', 'S', 110, 74, 1.1), mkStop('handover', 'S', 196, 30, 1.14),
+  mkStop('after-care', 'S', 258, 28, 1.16), mkStop('contact', 'S', 310, 20, 1.3)];
+/* manager posts (js/npc/at/*.js): the path must end at a stand point by him */
+const POSTS = { studio: [3, 9.4], understand: [1.5, -3.4], 'free-sample': [-1.7, -1.9],
+  quote: [-2.3, 1.7], papers: [1, -1.35], build: [-0.25, 1.6], approval: [-5.9, 2.45],
+  showroom: [-9.4, 2.7], packages: [13.5, -9], 'go-live': [3.4, 21.4],
+  handover: [13.7, 1.7], 'after-care': [-2.3, 3.35], contact: [-0.9, -1.12] };
+for (const stop of STOPS) {
+  const path = AUTO_PATHS[stop.id];
+  assert.ok(path && path.length >= 4, stop.id + ' has an audited path');
+  const end = path[path.length - 1], post = POSTS[stop.id];
+  const dPost = Math.hypot(end[0] - post[0], end[1] - post[1]);
+  assert.ok(dPost > 0.7 && dPost < 2.3, stop.id + ' stand point by manager: ' + dPost.toFixed(2));
+  /* simulated walk street -> door -> manager: reaches every waypoint with
+     the slowing walk controller, no repositioning */
+  const world = autoPathWorld(stop);
+  const pos = { x: world[0].x + 6, z: world[0].z + 6 };
+  let wi = 0, steps = 0;
+  while (wi < world.length && steps < 60 * 180) {
+    const w = walkStep(pos, world[wi], wi === world.length - 1);
+    if (w.done) { wi++; continue; }
+    const sp = 1.75 * w.factor * (world[wi].tag === 'slow' ? 0.55 : 1);
+    pos.x += w.dir.x * sp / 60; pos.z += w.dir.z * sp / 60; steps++;
   }
-  assert.equal(arrived, true, 'auto car reaches and stops at the bay');
+  assert.equal(wi, world.length, stop.id + ' walk reaches the manager');
+}
+/* Approval path uses the lift; Understand path climbs the deck stair slowly */
+assert.ok(AUTO_PATHS.approval.some((p) => p[2] === 'lift1'));
+assert.ok(AUTO_PATHS.understand.some((p) => p[2] === 'slow'));
+/* simulated drive of every leg bay -> bay (start -> Studio first) with the
+   drive.js physics model: speed, lateral acceleration and steering rate
+   stay natural, parking ends aligned in the bay, never reversing */
+{
+  let car = { x: -3.25, z: 86, th: Math.PI, v: 0, steer: 0 };
+  for (const bay of STOPS) {
+    const drv = createDriver(autoRoute(bay, car.x, car.z, car.th), bay);
+    let maxv = 0, maxLat = 0, maxSteerRate = 0, prevSteer = 0, rev = 0, parked = false, t = 0;
+    for (let i = 0; i < 60 * 240 && !parked; i++) {
+      const dt = 1 / 60; t = i / 60;
+      const c = drv.update(car, dt);
+      maxSteerRate = Math.max(maxSteerRate, Math.abs(c.steer - prevSteer) / dt); prevSteer = c.steer;
+      if (c.parked) { parked = true; break; }
+      car.gasS = (car.gasS || 0) + (c.gas - (car.gasS || 0)) * (1 - Math.exp(-9 * dt));
+      car.brkS = (car.brkS || 0) + (c.brake - (car.brkS || 0)) * (1 - Math.exp(-14 * dt));
+      let acc = 0;
+      if (car.gasS > 0.01) acc += Math.min(7.6, 190 / (Math.abs(car.v) + 14)) *
+        (1 - Math.min(1, Math.max(car.v, 0) / 36)) * car.gasS;
+      if (car.brkS > 0.01) acc -= car.v > 0.4 ? 15 * car.brkS : 4.2 * car.brkS * (1 - Math.min(1, -car.v / 8));
+      acc -= car.v * 0.045 + Math.sign(car.v) * (Math.abs(car.v) > 0.05 ? 0.35 : 0);
+      car.v += acc * dt; if (car.v < -0.05) rev++;
+      maxv = Math.max(maxv, car.v);
+      const lim = 0.58 / (1 + Math.abs(car.v) * 0.075);
+      car.steer += (c.steer * lim - car.steer) * (1 - Math.exp(-8 * dt));
+      let yaw = car.v / 2.86 * Math.tan(car.steer);
+      const grip = 9.5 / Math.max(Math.abs(car.v), 1);
+      yaw = Math.max(-grip, Math.min(grip, yaw));
+      maxLat = Math.max(maxLat, Math.abs(yaw * car.v));
+      car.th += yaw * dt; car.x += Math.sin(car.th) * car.v * dt; car.z += Math.cos(car.th) * car.v * dt;
+    }
+    assert.ok(parked, bay.id + ' parks');
+    assert.ok(parkReady(car, bay), bay.id + ' parked aligned');
+    assert.ok(maxv <= 8.6, bay.id + ' speed cap ' + maxv.toFixed(1));
+    assert.ok(maxLat <= 2.9, bay.id + ' lateral ' + maxLat.toFixed(1));
+    assert.ok(maxSteerRate <= 2.01, bay.id + ' steering rate');
+    assert.equal(rev, 0, bay.id + ' never reverses in a normal leg');
+    assert.ok(t < 90, bay.id + ' leg time ' + t.toFixed(0) + 's');
+    /* Studio turntable leaves the car facing out (south) */
+    car = { x: bay.x, z: bay.z, th: bay.id === 'studio' ? 0 : bay.th, v: 0, steer: 0 };
+  }
 }
 console.log('tour tests pass');

@@ -2,7 +2,7 @@
    (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED light bars and working brake lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=215';
+import { merge as mergeGeometries } from './env.js?v=216';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */

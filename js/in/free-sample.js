@@ -4,9 +4,9 @@
    exhibit carries the headline; a lounge in the side wing.
    Same local metres as js/lm/free-sample.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=215';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js?v=215';
-import { RM } from '../lm/free-sample.js?v=215';
+import { kit, V, workScreen } from '../kit.js?v=216';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js?v=216';
+import { RM } from '../lm/free-sample.js?v=216';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'free-sample') || {}, si = (MC.STEPS || []).indexOf(ST);

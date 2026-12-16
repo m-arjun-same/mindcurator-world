@@ -4,11 +4,11 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=215';
-import { solids } from './solids.js?v=215';
-import { places } from './places.js?v=215';
-import { roadSD } from './city.js?v=215';
-import { createCharacter } from './character.js?v=215';
+import { lifts } from './lift.js?v=216';
+import { solids } from './solids.js?v=216';
+import { places } from './places.js?v=216';
+import { roadSD } from './city.js?v=216';
+import { createCharacter } from './character.js?v=216';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -21,7 +21,7 @@ export async function createFoot(env, drive, car) {
   const st = { x: 0, y: 0, z: 0, g: 0, th: 0, v: 0, run: false, pace: 0 }, input = { mx: 0, my: 0, run: false }, look = { yaw: 0, pitch: 0.2, dist: 3.4 };
   const ext = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 58, k: 3, aim: { x: 0, z: 0 } };
   const carBox = solids.box(0, 0, 1.02, 2.45, 0); carBox.off = true;
-  let ride = null, active = false, hint = '', mode = 'walk', T = 0, D = 1, seated = '', chair = null, roofY = 0, stair = 0; const from = { x: 0, z: 0, th: 0 };
+  let ride = null, camSmooth = false, active = false, hint = '', mode = 'walk', T = 0, D = 1, seated = '', chair = null, roofY = 0, stair = 0; const from = { x: 0, z: 0, th: 0 };
   const SEAT = { side: 0.38, back: 0.15, h: 0.45 };   /* where the driver sits in our car: metres left of centre, behind centre, hip height */
   const sun = Math.atan2(-env.sunDir.x, -env.sunDir.z), sunLen = Math.min(1.1, Math.hypot(env.sunDir.x, env.sunDir.z) / Math.max(0.2, env.sunDir.y));
 
@@ -237,7 +237,7 @@ export async function createFoot(env, drive, car) {
     const cx = hx + sx * d, cz = hz + sz * d; let cy = hy + sy * d + 0.25; const gy = places.ground(cx, cz, st.g);
     cy = Math.max((gy === gy ? gy : st.y) + 0.3, cy); if (roofY) cy = Math.min(roofY - 0.25, cy);
     ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6 - (cl ? 0.35 : 0), hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
-    ext.k = damp(ext.k, 16, 1.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
+    ext.k = damp(ext.k, camSmooth ? 6.5 : 16, 1.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
   }
   /* (the client) more: this is time made up within the same picture (js/main.js). A jump or a trick is given no more than SHOW seconds (a tenth) of itself to a picture, so that
      where pictures come one a second it is still seen: as it was (v171) the whole of a jump went by between two pictures (qa: c61/acts.mjs) */
@@ -277,6 +277,8 @@ export async function createFoot(env, drive, car) {
   function lie(x, y, z, th) { if (!active || mode !== 'walk') return false; bed.x = x; bed.y = y; bed.z = z; bed.th = th; bed.k = 0; mode = 'lie'; st.v = 0; return true; }
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
+    get camSmooth() { return camSmooth; }, set camSmooth(v) { camSmooth = !!v; },
+    pickLift(i) { return mode === 'lift' && ride ? ride.pick(i) : false; },
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
     takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, /* what he is in the middle of, by name (the ?dbg line) */ get doing() { return jp.ph ? (jp.kind === 'foot' ? 'jump' : jp.kind === 'kick' ? 'kickflip' : jp.kind === 'shuv' ? 'shove-it' : jp.kind) : mode === 'seq' ? 'car' : ''; }, /* how far he is from the car's body, in metres */ get carGap() { return carGap(); }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
