@@ -3,17 +3,17 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=213';
+import { tags } from '../tags.js?v=214';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=213';
-import { FULL } from '../life.js?v=213';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=213';
-import { LV } from '../../lm/build.js?v=213';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=213';
-import { embody } from '../mindbody.js?v=213';
-import { team } from '../../team.js?v=213';
-import { menu as cards } from '../menu.js?v=213';
-import { days } from '../days.js?v=213';
+import { CANCEL, palmOf } from '../people.js?v=214';
+import { FULL } from '../life.js?v=214';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=214';
+import { LV } from '../../lm/build.js?v=214';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=214';
+import { embody } from '../mindbody.js?v=214';
+import { team } from '../../team.js?v=214';
+import { menu as cards } from '../menu.js?v=214';
+import { days } from '../days.js?v=214';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
@@ -302,7 +302,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const atBar = () => player.on && Math.abs(pl.y - fy) < 0.7 && pl.x > 0.1 && pl.x < 1.25 && pl.z > -3.9 && pl.z < -0.6;
   let myCards = false;
   function openMenu() { myCards = true; cards.open({ closed() { myCards = false; }, title: 'Today at the counter', note: 'Choose one and Meera makes it. Take a seat and she brings it to your table.', items: CARDS, pick(k) { if (!alive || order || ready || life.carry) return; order = ZONES.find((z) => z.kind === k); lastKind = k; } }); }
-  let lastKind = 'coffee';
+  let lastKind = 'coffee', ambientAt = 40, ambientI = 0; const ambientDue = () => mIn && inRoom() && t > ambientAt && !order && !ready && !guestWants();
   /* whoever has come in with the visitor and sat down at a table is a guest too: she makes them a coffee and carries it over, and they drink it as they like */
   const guestWants = () => { const g = life.company.guest; if (!g) return null; const q = host.worldToLocal(_w.set(g.x, g.y, g.z)).clone(); return q.x > -5.5 && q.x < 1.3 && q.z > -4.2 && q.z < 3.3 && Math.abs(q.y - fy - 0.74) < 0.3 ? { g, q } : null; };
   async function makeCoffee() { await W.go([[AX, fy, -3.2]]); await W.turn(PI / 2); const cup = food.cup('coffee'); things.push(cup); cup.setLevel(0); G.add(cup.group);
@@ -333,11 +333,12 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const guestCups = [];
   async function worker() {
     for (;;) {
-      W.look = null; await W.until(() => !!order || called || bringable() || !!clearable() || !!guestWants() || (!hiSaid && !!zone() && !voice.busy));
+      W.look = null; await W.until(() => !!order || called || bringable() || !!clearable() || !!guestWants() || ambientDue() || (!hiSaid && !!zone() && !voice.busy));
       if (!order && called) { await visit(); continue; }
       if (!order && !bringable() && guestWants()) { await serveGuest(); continue; }
       if (!order && bringable()) { await bring(); continue; }
       if (!order && clearable()) { await clearUp(clearable()); continue; }
+      if (!order && ambientDue()) { ambientAt = t + 95; const z = ZONES[ambientI++ % 3]; z.ambient = true; order = z; }
       if (!order) { hiSaid = true; eyes(W); await W.turn(-PI / 2); await wsay('hi', 'A visitor has just come up to the counter.'); continue; }
       const z = order, kind = z.kind, forCo = !!z.forCo; z.forCo = false; eyes(W); if (!z.told) { W.loop = 'talk'; await wsay(kind, 'The visitor has ordered a ' + kind + ' at the counter. You are about to make it.'); W.loop = 'idle'; } z.told = false; W.look = null;
       await W.go([[AX, fy, z.mz]]); await W.turn(PI / 2);
@@ -362,7 +363,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
       if (!forCo && seatedHere() && await toTable({ kind, main, fd }, spec)) { order = null; await backBehind(); continue; }
       await W.go([[1.99, fy, z.pick]]); await W.turn(-PI / 2); eyes(W);
       await setDown(main.group, 1.43, TOP, z.pick, spec);
-      ready = { kind, main, fd, z: z.pick, co: forCo }; order = null; if (!forCo) await wsay('ready', 'You have just set the finished ' + kind + ' on the counter for the visitor.');
+      ready = { kind, main, fd, z: z.pick, co: forCo }; order = null; if (z.ambient) { z.ambient = false; left.push({ main: main.group, food: fd ? fd.group : null, kind, bar: true, t: -25 }); ready = null; } else if (!forCo) await wsay('ready', 'You have just set the finished ' + kind + ' on the counter for the visitor.');
       await W.wait(0.6); W.look = null; await W.go([[AX, fy, Math.max(-3.0, Math.min(-1.4, z.pick))]]); await W.turn(-PI / 2);
     }
   }

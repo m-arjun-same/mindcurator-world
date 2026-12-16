@@ -4,7 +4,7 @@
    heard is shown as it comes, with a small meter of how loud the room is. A finished sentence goes the way typed words go
    (js/npc/brain.js, bar.say): to the one whose name is in it, otherwise to whoever he is talking with.
    While one of the people is speaking aloud it does not listen, so they never hear themselves. */
-import { bar, caption } from './brain.js?v=213';
+import { bar, caption } from './brain.js?v=214';
 
 const KEY = 'mcw.mic.v1', MODES = ['off', 'on', 'hold'], LABEL = { off: 'Mic off', on: 'Mic on', hold: 'Hold V' };
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);

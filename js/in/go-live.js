@@ -5,9 +5,9 @@
    and a door out to the planted deck.
    Same local metres as js/lm/go-live.js. */
 import * as THREE from 'three';
-import { kit, workScreen, metreUV, boxM } from '../kit.js?v=213';
-import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js?v=213';
-import { RM } from '../lm/go-live.js?v=213';
+import { kit, workScreen, metreUV, boxM } from '../kit.js?v=214';
+import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js?v=214';
+import { RM } from '../lm/go-live.js?v=214';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'go-live') || {}, si = (MC.STEPS || []).indexOf(ST);

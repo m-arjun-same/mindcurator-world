@@ -1,6 +1,6 @@
 /* Mind Curator World — the people of Quote (js/in/quote.js, same local metres). The manager stands inside the door; her
    tour: the step on the back wall, the two documents signed here, the table. Two of the studio's people work at the table. */
-import { hostScene } from './_host.js?v=213';
+import { hostScene } from './_host.js?v=214';
 
 const FY = 0.1, TOP = FY + 0.742;
 export default (ctx) => hostScene(ctx, { id: 'quote', fy: FY, room: [-4.3, 4.6, -5.2, 3.6],
