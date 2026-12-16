@@ -4,7 +4,7 @@
    teleport, map, sound, clean view) and the street-sign minimap cluster. Pure decisions live in
    js/shell-logic.js; this file owns the DOM and the switching itself. */
 import { MODES, HINTS, modeFor, keyMode, canSwitch, roadAt, safeRoadPoint, TIMES, nearestTime,
-  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD } from './shell-logic.js?v=214';
+  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD } from './shell-logic.js?v=215';
 
 const ICONS = {
   walk: '<circle cx="13" cy="4.6" r="2.1"/><path d="M13 8v5.2M13 10.2l-3.4 2M13 10.2l3.2 1.6M13 13.2l-3 6.3M13 13.2l3.4 5.6"/>',
@@ -23,6 +23,7 @@ Object.assign(ICONS, {
   sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6M18.2 6.8a7.6 7.6 0 0 1 0 10.4"/>',
   soundOff: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
   eye: '<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3"/>',
+  rain: '<path d="M7 15a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.6 8 3.8 3.8 0 0 1 17.5 15Z"/><path d="m8 18-1 2.4M12.5 18l-1 2.4M17 18l-1 2.4"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'
 });
 const icon = (id) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[id] + '</svg>';
@@ -201,6 +202,8 @@ export function createShell(ctx) {
   }
   paintSound();
   let cleanState = { clean: false };
+  const rainBtn = mkTool(icon('rain'), 'Rain on/off', () => { if (ctx.weatherToggle) rainBtn.setAttribute('aria-pressed', ctx.weatherToggle() ? 'true' : 'false'); });
+  if (ctx.weatherOn) rainBtn.setAttribute('aria-pressed', ctx.weatherOn() ? 'true' : 'false');
   const eyeBtn = mkTool(icon('eye') + '<kbd>H</kbd>', 'Clean view (H)', () => setClean(!cleanState.clean));
   const cleanEye = document.createElement('button');
   cleanEye.id = 'cleaneye'; cleanEye.type = 'button'; cleanEye.innerHTML = icon('eye');

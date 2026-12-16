@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoDriveInput, AUTO_TALK_CAP } from './tour-logic.js?v=214';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoDriveInput, AUTO_TALK_CAP } from './tour-logic.js?v=215';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -26,6 +26,27 @@ export function createTour(env, stops, onAdvance, hooks) {
     '<button class="tr-manual" type="button">Manual</button></div>' +
     '<div class="tr-bar"><i></i></div>';
   document.body.appendChild(card);
+  /* completion / proposal screen (13/13): reward moment + summary + restart */
+  const fin = document.createElement('section'); fin.id = 'tourfinish'; fin.hidden = true;
+  fin.innerHTML = '<div class="tf-confetti" aria-hidden="true">' + '<i></i>'.repeat(36) + '</div>' +
+    '<div class="tf-card" role="dialog" aria-label="Journey complete">' +
+    '<p class="tf-k">Mind Curator Studio · Journey complete</p>' +
+    '<h2>All 13 places.<br>One road.</h2><div class="tf-rule"></div>' +
+    '<p class="tf-lead">You walked the whole studio — from first understanding to after-care. ' +
+    'Here is your proposal summary:</p>' +
+    '<ol class="tf-steps">' + TOUR_STEPS.map((s) => '<li><b>' + s.name + '</b><span>' + s.task + '</span></li>').join('') + '</ol>' +
+    '<div class="tf-badge">★ Founding Client — full tour completed</div>' +
+    '<p class="tf-next">Next step: tell us about your project at <b>Contact</b>, and we build your free sample first.</p>' +
+    '<div class="tf-btns"><button class="tf-free" type="button">Free roam</button>' +
+    '<button class="tf-again" type="button">Restart tour</button></div></div>';
+  document.body.appendChild(fin);
+  let finishShown = false;
+  const showFinish = () => { if (finishShown) return; finishShown = true; fin.hidden = false;
+    fin.querySelectorAll('.tf-confetti i').forEach((p, i) => { p.style.left = (i * 2.7 % 100) + '%';
+      p.style.animationDelay = (i % 12) * 0.14 + 's'; p.style.background = ['#f26a1b','#f5c518','#2ea05a','#14161a'][i % 4]; }); };
+  fin.querySelector('.tf-free').onclick = () => { fin.hidden = true; };
+  fin.querySelector('.tf-again').onclick = () => { fin.hidden = true; finishShown = false; el('.tr-restart').click(); };
+
   const el = (c) => card.querySelector(c);
   el('.tr-restart').onclick = () => { cancelAuto(); state = { done: [], stage: 'go' }; save(); lastPaint = ''; paint(); place();
     if (onAdvance) onAdvance(null, true); };
@@ -129,7 +150,7 @@ export function createTour(env, stops, onAdvance, hooks) {
       justDone && Date.now() - justDoneAt < 6000 ? justDone.id : '', auto.on ? auto.phase : 'manual',
       dist == null ? '' : Math.round(dist / 5)].join(':');
     if (key === lastPaint) return; lastPaint = key;
-    card.classList.toggle('done', !cur);
+    card.classList.toggle('done', !cur); if (!cur) showFinish(); else finishShown = false;
     el('.tr-k').textContent = auto.on && cur ? 'Auto Tour ON · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length + ' · ' + ({ getcar: 'Getting car', drive: 'Driving to ' + cur.name, park: 'Parking at ' + cur.name, enter: 'Entering ' + cur.name, manager: 'Going to the manager', speak: 'Speaking', exit: 'Exiting ' + (autoExitStep ? autoExitStep.name : cur.name), return: 'Returning to car' }[auto.phase] || auto.phase)
       : cur ? 'Your journey · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length
       : 'Your journey · Complete';

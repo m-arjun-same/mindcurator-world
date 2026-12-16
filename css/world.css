@@ -490,3 +490,23 @@ html,body{background:#f7f5f0;color:#14161a}
   #toolbar{top:52px}
   #tour{top:158px}
 }
+
+/* client finish / proposal screen — Sample D bright minimal */
+#tourfinish{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(20,22,26,.45);backdrop-filter:blur(6px);padding:16px}
+#tourfinish[hidden]{display:none}
+.tf-card{background:#fff;color:#14161a;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.35);width:min(560px,100%);max-height:92dvh;overflow:auto;padding:28px 30px}
+.tf-k{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#f26a1b;margin:0}
+.tf-card h2{font-size:clamp(34px,7vw,52px);line-height:1.02;letter-spacing:-.03em;margin:8px 0 0;font-weight:850}
+.tf-rule{height:5px;width:72px;background:#f26a1b;border-radius:99px;margin:16px 0}
+.tf-lead{color:#5c6068;line-height:1.5;margin:0 0 14px}
+.tf-steps{margin:0;padding:0 0 0 20px;display:grid;gap:7px}
+.tf-steps li{line-height:1.35}.tf-steps b{display:block}.tf-steps span{color:#5c6068;font-size:13px}
+.tf-badge{margin:18px 0 0;background:#fff4ec;border:1.5px solid #f26a1b;color:#c24e08;font-weight:800;border-radius:999px;padding:10px 16px;text-align:center}
+.tf-next{color:#5c6068;line-height:1.5}
+.tf-btns{display:flex;gap:10px;margin-top:16px}
+.tf-btns button{flex:1;padding:13px;border-radius:999px;font-weight:800;cursor:pointer;border:1.5px solid #14161a;background:#fff;color:#14161a}
+.tf-btns .tf-again{background:#f26a1b;border-color:#f26a1b;color:#fff}
+.tf-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tf-confetti i{position:absolute;top:-4%;width:9px;height:15px;border-radius:2px;opacity:.9;animation:tf-fall 3.4s ease-in forwards}
+@keyframes tf-fall{to{transform:translateY(112dvh) rotate(720deg)}}
+@media (max-width:640px){.tf-card{padding:20px}.tf-steps{grid-template-columns:1fr}}
