@@ -5,9 +5,9 @@
    Which place is his to choose in the Team panel; both it and who they are are kept with the team, so a reload finds
    them where they were. Their body is fetched only when he is near the place. */
 import * as THREE from 'three';
-import { embody } from './mindbody.js?v=211';
-import { palmOf } from './people.js?v=211';
-import { team, DESKS } from '../team.js?v=211';
+import { embody } from './mindbody.js?v=212';
+import { palmOf } from './people.js?v=212';
+import { team, DESKS } from '../team.js?v=212';
 
 const V = THREE.Vector3;
 /* each kind of work: the place, where they stand or go (the place's own metres), and for work indoors the tops they wipe down

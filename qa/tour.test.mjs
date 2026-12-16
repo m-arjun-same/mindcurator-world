@@ -3,7 +3,7 @@
    then the next building opens. Arrival alone completes nothing. */
 import assert from 'node:assert';
 import { TOUR_STEPS, STAGES, cleanDone, cleanState, currentStep, currentIndex, gate, isComplete,
-  talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_TALK_CAP }
+  talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoDriveInput, AUTO_PHASES, AUTO_TALK_CAP }
   from '../js/tour-logic.js';
 
 assert.equal(TOUR_STEPS.length, 13);
@@ -117,27 +117,58 @@ s = startTalk(atSpeak('studio'), 'studio', T0, 4, AUTO_TALK_CAP).state;
 assert.equal(talkStatus(s, T0).cap, 15);
 assert.equal(finishTalk(s, 'studio', T0 + 15000, false).advanced, true);
 
-/* ---- Auto Tour state machine ---- */
+/* ---- Auto Tour state machine: proper procedure by car, per building ---- */
+assert.deepEqual(AUTO_PHASES, ['getcar', 'drive', 'park', 'enter', 'manager', 'speak', 'exit', 'return', 'done']);
 let a = createAuto(); assert.equal(a.on, false);                 /* Manual default */
-a = autoEvent(a, 'start'); assert.deepEqual([a.on, a.phase], [true, 'foot']);
-a = autoEvent(a, 'on-foot'); assert.equal(a.phase, 'travel');
-a = autoEvent(a, 'at-door'); assert.equal(a.phase, 'enter');
-a = autoEvent(a, 'inside'); assert.equal(a.phase, 'manager');
-a = autoEvent(a, 'at-manager'); assert.equal(a.phase, 'speak');
-a = autoEvent({ ...a, stepId: 'studio' }, 'step-done'); assert.equal(a.phase, 'exit');
-a = autoEvent(a, 'exited'); assert.deepEqual([a.on, a.phase], [true, 'travel']);
+const seq = [];
+a = autoEvent(a, 'start'); seq.push(a.phase);
+for (const ev of ['in-car', 'at-parking', 'parked', 'inside', 'at-manager']) { a = autoEvent(a, ev); seq.push(a.phase); }
+a = autoEvent({ ...a, stepId: 'studio' }, 'step-done'); seq.push(a.phase);
+a = autoEvent(a, 'exited'); seq.push(a.phase);                   /* back to the car */
+a = autoEvent(a, 'in-car'); seq.push(a.phase);                   /* drive to next building */
+assert.deepEqual(seq, ['getcar', 'drive', 'park', 'enter', 'manager', 'speak', 'exit', 'return', 'drive']);
 /* stuck recovery counts, moving resets */
 a = autoEvent(a, 'stuck'); a = autoEvent(a, 'stuck');
 assert.deepEqual([a.stuck, a.recoveries], [2, 2]);
 a = autoEvent(a, 'moving'); assert.equal(a.stuck, 0);
-/* manual input cancels immediately; reload resumes Manual */
+/* manual input / cancel while driving / reload all return to Manual */
 assert.equal(autoEvent(a, 'manual-input').on, false);
 assert.equal(autoEvent(a, 'cancel').on, false);
 assert.equal(autoEvent(a, 'reload').on, false);
-/* final building: exit auto-cancels to Manual, tour complete */
+/* final building: task done + exit auto-cancels to Manual (no return leg) */
 a = autoEvent(createAuto(), 'start');
-a = autoEvent({ ...a, stepId: 'contact', phase: 'speak' }, 'step-done');
+for (const ev of ['in-car', 'at-parking', 'parked', 'inside', 'at-manager']) a = autoEvent(a, ev);
+a = autoEvent({ ...a, stepId: 'contact' }, 'step-done');
 assert.equal(a.phase, 'exit');
 a = autoEvent(a, 'exited');
 assert.deepEqual([a.on, a.phase], [false, 'done']);
+/* car controller: straight ahead = gas, no steer; bay close = slow; fast = brake */
+let inp = autoDriveInput({ x: 0, z: 0, th: 0, v: 0 }, 0, 50, 80);
+assert.ok(inp.gas > 0 && Math.abs(inp.steer) < 0.01 && inp.targetSpeed === 11);
+inp = autoDriveInput({ x: 0, z: 0, th: 0, v: 10 }, 0, 5, 5);
+assert.ok(inp.brake > 0 && inp.targetSpeed < 2);
+inp = autoDriveInput({ x: 0, z: 0, th: 0, v: 0 }, 50, 0, 80);
+assert.ok(inp.steer > 0.9 && inp.targetSpeed <= 4);              /* sharp turn: slow, steer into it */
+/* simulated drive: pure pursuit + the drive.js steering model reaches a bay
+   round a corner and stops near it, never reversing */
+{
+  const car = { x: 0, z: 0, th: 0, v: 0 }, route = [{ x: 0, z: 60 }, { x: 0, z: 100 }, { x: -40, z: 100 }, { x: -80, z: 100 }];
+  const bay = route[route.length - 1]; let ri = 0, arrived = false;
+  for (let i = 0; i < 60 * 90 && !arrived; i++) {
+    const dt = 1 / 60, distEnd = Math.hypot(car.x - bay.x, car.z - bay.z);
+    while (ri < route.length - 1 && Math.hypot(car.x - route[ri].x, car.z - route[ri].z) < 4.5) ri++;
+    let target = bay;
+    for (let j = ri; j < route.length; j++)
+      if (Math.hypot(car.x - route[j].x, car.z - route[j].z) > 7) { target = route[j]; break; }
+    if (distEnd < 1.6 && Math.abs(car.v) < 1.2) { arrived = true; break; }
+    const c = autoDriveInput(car, target.x, target.z, distEnd);
+    let acc = c.gas * 6 - c.brake * 12 - car.v * 0.05;
+    car.v = Math.max(0, car.v + acc * dt);
+    const lim = 0.58 / (1 + Math.abs(car.v) * 0.075);
+    let yaw = car.v / 2.86 * Math.tan(c.steer * lim);
+    const grip = 9.5 / Math.max(Math.abs(car.v), 1); if (Math.abs(yaw) > grip) yaw = Math.sign(yaw) * grip;
+    car.th += yaw * dt; car.x += Math.sin(car.th) * car.v * dt; car.z += Math.cos(car.th) * car.v * dt;
+  }
+  assert.equal(arrived, true, 'auto car reaches and stops at the bay');
+}
 console.log('tour tests pass');

@@ -1,35 +1,35 @@
 /* Mind Curator World — entry point. Loads, builds the world in steps so the blueprint keeps drawing, then runs the one frame loop. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=211';
-import { leds } from './led.js?v=211';
-import { pickQuality, createEnv } from './env.js?v=211';
-import { buildCity, SITE, roadSD } from './city.js?v=211';
-import { buildStudio } from './studio.js?v=211';
-import { createVehicles } from './vehicles.js?v=211';
-import { buildLandmarks } from './landmarks.js?v=211';
-import { buildStreet } from './street.js?v=211';
-import { createDrive } from './drive.js?v=211';
-import { createUI } from './ui.js?v=211';
-import { createFoot } from './foot.js?v=211';
-import { who as WHO } from './who.js?v=211';
-import { places } from './places.js?v=211';
-import { solids } from './solids.js?v=211';
-import { createLife } from './npc/life.js?v=211';
-import { tags } from './npc/tags.js?v=211';
-import { mic } from './npc/mic.js?v=211';
-import { chat } from './npc/chat.js?v=211';
-import { brain, mountBrains } from './npc/brain.js?v=211';
-import { team } from './team.js?v=211';
-import { buildHome } from './home.js?v=211';
-import { buildFlats } from './flats.js?v=211';
-import { createResume } from './resume.js?v=211';
-import { createDay } from './daynight.js?v=211';
-import { createTraffic } from './traffic.js?v=211';
-import { createRides } from './rides.js?v=211';
-import { rideInput } from './rides-logic.js?v=211';
-import { lod } from './lod.js?v=211';
-import { createShell } from './shell.js?v=211';
-import { createTour } from './tour.js?v=211';
+import { lifts } from './lift.js?v=212';
+import { leds } from './led.js?v=212';
+import { pickQuality, createEnv } from './env.js?v=212';
+import { buildCity, SITE, roadSD } from './city.js?v=212';
+import { buildStudio } from './studio.js?v=212';
+import { createVehicles } from './vehicles.js?v=212';
+import { buildLandmarks } from './landmarks.js?v=212';
+import { buildStreet } from './street.js?v=212';
+import { createDrive } from './drive.js?v=212';
+import { createUI } from './ui.js?v=212';
+import { createFoot } from './foot.js?v=212';
+import { who as WHO } from './who.js?v=212';
+import { places } from './places.js?v=212';
+import { solids } from './solids.js?v=212';
+import { createLife } from './npc/life.js?v=212';
+import { tags } from './npc/tags.js?v=212';
+import { mic } from './npc/mic.js?v=212';
+import { chat } from './npc/chat.js?v=212';
+import { brain, mountBrains } from './npc/brain.js?v=212';
+import { team } from './team.js?v=212';
+import { buildHome } from './home.js?v=212';
+import { buildFlats } from './flats.js?v=212';
+import { createResume } from './resume.js?v=212';
+import { createDay } from './daynight.js?v=212';
+import { createTraffic } from './traffic.js?v=212';
+import { createRides } from './rides.js?v=212';
+import { rideInput } from './rides-logic.js?v=212';
+import { lod } from './lod.js?v=212';
+import { createShell } from './shell.js?v=212';
+import { createTour } from './tour.js?v=212';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -104,14 +104,28 @@ async function boot() {
     else if (stage === 'speak' && cur) flash('Inside ' + cur.name + ' \u00b7 speak with the manager');
   }, { manager: () => life.managerInfo(), auto: {
     isClient: () => WHO.kind === 'client',
-    ensureFoot: () => { if (foot.board) foot.board = false;
-      if (rides.active || !foot.active) { shell.go('walk'); return false; }
-      if (foot.mode === 'sat') foot.rise();
-      return foot.mode === 'walk'; },
-    onFoot: () => foot.active && !rides.active && foot.mode === 'walk',
+    /* Auto Tour by car: state + the car controls the tour drives with */
+    state: () => ({ inCar: !foot.active && !rides.active && !foot.pass,
+      onFoot: foot.active && !rides.active, entering: foot.mode === 'seq',
+      riding: rides.active, pass: !!(foot.pass || foot.chauf), mode: foot.mode,
+      docked: drive.docked,
+      car: { x: drive.st.x, z: drive.st.z, th: drive.st.th, v: drive.st.v } }),
+    bringCar: () => { if (foot.board) foot.board = false; shell.go('drive'); },
+    toFoot: () => shell.go('walk'),
+    enterCar: () => { if (foot.board) foot.board = false; return foot.enter(); },
+    exitCar: () => foot.exit(),
+    parkCar: () => { drive.auto = null; drive.park(true); },
+    setDrive: (inp) => { drive.auto = inp; },
+    brakeCar: () => { drive.auto = { steer: 0, gas: 0, brake: 1 }; },
+    clearDrive: () => { drive.auto = null; },
+    route: (stop) => drive.routeTo(stop, drive.st.x, drive.st.z).map((q) => ({ x: q.x, z: q.z })),
+    placeCar: (x, z, th) => { drive.undock(); document.body.classList.remove('docked'); ui.closeDock(); drive.teleport(x, z, th); },
+    undock: () => { drive.undock(); document.body.classList.remove('docked'); ui.closeDock(); W.state = 'driving'; },
     teleport: (x, z, th) => foot.teleport(x, z, th),
     look: foot.look, flash } });
   syncTour();
+  document.addEventListener('click', (e) => {
+    if (tour.autoOn && e.target.closest && e.target.closest('#modebar button')) tour.cancelAuto(); }, true);
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const tEnd = performance.now() + 12000; const chk = () => (loaded >= total || performance.now() > tEnd ? res() : setTimeout(chk, 80)); chk(); });
@@ -140,15 +154,19 @@ async function boot() {
         drive.input.steer = ri.steer || td.steer || 0; }
       else { drive.input.steer = 0; drive.input.gas = 0; drive.input.brake = 0; }
       foot.input.mx = ui.walk.mx; foot.input.my = ui.walk.my; foot.input.run = ui.walk.run;
-      /* Auto Tour drives the stick; any manual movement input cancels it */
+      /* Auto Tour drives the stick on foot and the car on the road; any
+         manual movement input cancels it (braking first if driving) */
       if (tour.autoOn) {
-        if (Math.hypot(ui.walk.mx, ui.walk.my) > 0.12 || Math.abs(drive.input.gas) > 0.05 ||
-            Math.abs(drive.input.brake) > 0.05 || Math.abs(drive.input.steer) > 0.05) tour.cancelAuto();
+        if (Math.hypot(ui.walk.mx, ui.walk.my) > 0.12) tour.cancelAuto();
         else { const ai = tour.autoInput(); foot.input.mx = ai.mx; foot.input.my = ai.my; foot.input.run = ai.run; }
       }
       /* (the client) a key pressed and let go between two pictures is still a press: what it asked for is his for this one */
       if (foot.who.client && ui.walk.lat && !ui.walk.mx && !ui.walk.my) { foot.input.mx = ui.walk.lx || 0; foot.input.my = ui.walk.ly || 0; } }
     if (ui.walk) ui.walk.lat = 0;
+    if (tour.autoOn && !foot.active) { const td = ui.touchDrive || {};
+      if (Math.abs(drive.input.gas) > 0.05 || Math.abs(drive.input.brake) > 0.05 ||
+          Math.abs(drive.input.steer) > 0.05 || td.gas > 0.05 || td.brake > 0.05 || Math.abs(td.steer || 0) > 0.05)
+        tour.cancelAuto(); }
     if (drive.docked && drive.input.gas > 0 && (W.state === 'docked' || W.state === 'parked')) leave();
     if (driving) { foot.update(dt); life.update(dt); day.update(dt); resume.tick(dt);
       /* (the client, on foot) where pictures come slower than twenty a second the world's clock gives each only a twentieth of a second, so everything
@@ -221,7 +239,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=211'), M = materials(env), mod = await import('./lm/' + id + '.js?v=211'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=212'), M = materials(env), mod = await import('./lm/' + id + '.js?v=212'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
@@ -229,7 +247,7 @@ async function solo(env, manager, id, ready) {
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
   /* &in=1: with its inside, doors standing open */
-  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=211')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=212')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);

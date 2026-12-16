@@ -114,24 +114,43 @@ export function gate(state, kind, id) {
 }
 
 /* ---- Auto Tour (Client only): pure phase machine. Manual is the default;
-   auto is never persisted, so a reload always resumes in Manual. ---- */
-export const AUTO_PHASES = ['foot', 'travel', 'enter', 'manager', 'speak', 'exit', 'done'];
-export const createAuto = () => ({ on: false, phase: 'travel', stepId: null, stuck: 0, recoveries: 0 });
+   auto is never persisted, so a reload always resumes in Manual.
+   Proper procedure per building (Jai, 2026-12-16): get the car, drive on
+   the roads to its parking bay, park, get out, enter, speak with the
+   manager, exit, walk back to the car, drive to the next building. ---- */
+export const AUTO_PHASES = ['getcar', 'drive', 'park', 'enter', 'manager', 'speak', 'exit', 'return', 'done'];
+export const createAuto = () => ({ on: false, phase: 'getcar', stepId: null, stuck: 0, recoveries: 0 });
 export function autoEvent(auto, ev) {
   const a = { ...createAuto(), ...(auto || {}) };
-  if (ev === 'start') return { ...a, on: true, phase: 'foot', stuck: 0, recoveries: 0 };
-  if (ev === 'cancel' || ev === 'manual-input' || ev === 'reload') return { ...a, on: false, phase: 'travel', stuck: 0 };
+  if (ev === 'start') return { ...a, on: true, phase: 'getcar', stuck: 0, recoveries: 0 };
+  if (ev === 'cancel' || ev === 'manual-input' || ev === 'reload') return { ...a, on: false, phase: 'getcar', stuck: 0 };
   if (!a.on) return a;
-  if (ev === 'on-foot') return { ...a, phase: 'travel' };
-  if (ev === 'at-door') return { ...a, phase: 'enter' };
+  if (ev === 'in-car') return { ...a, phase: 'drive', stuck: 0 };
+  if (ev === 'at-parking') return { ...a, phase: 'park' };
+  if (ev === 'parked') return { ...a, phase: 'enter', stuck: 0 };
   if (ev === 'inside') return { ...a, phase: 'manager' };
   if (ev === 'at-manager') return { ...a, phase: 'speak' };
   if (ev === 'step-done') return { ...a, phase: 'exit', stuck: 0 };
   if (ev === 'exited') return a.stepId === 'contact'
     ? { ...a, on: false, phase: 'done', stuck: 0 }
-    : { ...a, phase: 'travel', stuck: 0 };
+    : { ...a, phase: 'return', stuck: 0 };
   if (ev === 'stuck') return { ...a, stuck: a.stuck + 1, recoveries: a.recoveries + 1 };
   if (ev === 'moving') return { ...a, stuck: 0 };
   return a;
+}
+/* pure-pursuit driving for the Auto Tour car legs: steer towards a route
+   point ahead, speed capped by the turn and by distance to the bay */
+export function autoDriveInput(car, tx, tz, distEnd) {
+  const dx = tx - car.x, dz = tz - car.z;
+  const want = Math.atan2(dx, dz);
+  let err = want - car.th; err = Math.atan2(Math.sin(err), Math.cos(err));
+  const steer = Math.max(-1, Math.min(1, err * 1.5));
+  let targetSpeed = distEnd < 13 ? Math.max(0.7, distEnd * 0.32) : distEnd < 25 ? 6 : 11;
+  if (Math.abs(err) > 0.7) targetSpeed = Math.min(targetSpeed, 4);
+  if (Math.abs(err) > 1.2) targetSpeed = Math.min(targetSpeed, 2);
+  const v = car.v || 0;
+  const gas = v < targetSpeed - 0.3 ? Math.min(1, (targetSpeed - v) / 4 + 0.25) : 0;
+  const brake = v > targetSpeed + 0.5 ? Math.min(1, (v - targetSpeed) / 5 + 0.2) : 0;
+  return { steer, gas, brake, targetSpeed, err };
 }
 export const AUTO_TALK_CAP = 15;   /* seconds per building in Auto Tour */

@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_TALK_CAP } from './tour-logic.js?v=211';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoDriveInput, AUTO_TALK_CAP } from './tour-logic.js?v=212';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -38,11 +38,18 @@ export function createTour(env, stops, onAdvance, hooks) {
   const AH = (hooks && hooks.auto) || {};
   let auto = createAuto(), autoWp = [], autoWi = 0, autoDir = null, autoRun = false;
   let autoLast = null, autoStuckAt = 0, autoPhaseAt = 0, autoExitStep = null;
+  let autoRoute = [], autoRi = 0, autoSub = '', autoTryAt = 0, autoBraking = false, autoBrakeAt = 0;
   const isClient = () => !AH.isClient || AH.isClient();
-  function cancelAuto() { if (!auto.on) return; auto = autoEvent(auto, 'cancel'); autoDir = null; autoWp = []; lastPaint = ''; paint(); }
+  function cancelAuto() { if (!auto.on) return;
+    /* cancelling while driving brakes the car to a stop first, then hands
+       the wheel back; the client stays seated in Manual */
+    const st = AH.state && AH.state();
+    if (st && st.inCar && Math.abs(st.car.v) > 0.3 && AH.brakeCar) { autoBraking = true; autoBrakeAt = Date.now(); AH.brakeCar(); }
+    else if (AH.clearDrive) AH.clearDrive();
+    auto = autoEvent(auto, 'cancel'); autoDir = null; autoWp = []; autoRoute = []; autoSub = ''; lastPaint = ''; paint(); }
   function startAuto() { if (!isClient() || isComplete(state)) return;
     auto = autoEvent(auto, 'start'); autoPhaseAt = Date.now(); autoLast = null; autoStuckAt = Date.now();
-    if (AH.ensureFoot) AH.ensureFoot(); lastPaint = ''; paint(); }
+    autoWp = []; autoRoute = []; autoSub = ''; autoTryAt = 0; lastPaint = ''; paint(); }
   el('.tr-auto').onclick = () => { if (auto.on) cancelAuto(); else startAuto(); };
   el('.tr-manual').onclick = () => cancelAuto();
   addEventListener('keydown', (e) => { if (!auto.on || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
@@ -123,7 +130,7 @@ export function createTour(env, stops, onAdvance, hooks) {
       dist == null ? '' : Math.round(dist / 5)].join(':');
     if (key === lastPaint) return; lastPaint = key;
     card.classList.toggle('done', !cur);
-    el('.tr-k').textContent = auto.on && cur ? 'Auto Tour ON · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length + ' · ' + ({ foot: 'Getting on foot', travel: 'Go to ' + cur.name, enter: 'Entering ' + cur.name, manager: 'Going to the manager', speak: 'Speaking', exit: 'Exiting ' + (autoExitStep ? autoExitStep.name : cur.name) }[auto.phase] || auto.phase)
+    el('.tr-k').textContent = auto.on && cur ? 'Auto Tour ON · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length + ' · ' + ({ getcar: 'Getting car', drive: 'Driving to ' + cur.name, park: 'Parking at ' + cur.name, enter: 'Entering ' + cur.name, manager: 'Going to the manager', speak: 'Speaking', exit: 'Exiting ' + (autoExitStep ? autoExitStep.name : cur.name), return: 'Returning to car' }[auto.phase] || auto.phase)
       : cur ? 'Your journey · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length
       : 'Your journey · Complete';
     el('.tr-name').textContent = !cur ? 'All 13 places visited'
@@ -167,10 +174,11 @@ export function createTour(env, stops, onAdvance, hooks) {
   paint(); place();
 
 
-  /* ---- Auto Tour runtime (Client only): road-network waypoints between
-     buildings, door -> manager -> short talk -> exit, through every
-     remaining step. Stuck detection repaths, then safely repositions to
-     the waypoint. Manual input cancels instantly (main.js + keydown). ---- */
+  /* ---- Auto Tour runtime (Client only), proper procedure by car (Jai,
+     2026-12-16): get the car, drive the roads to the building's parking
+     bay, park, get out, enter, manager, exit, walk back to the car, drive
+     to the next building. Stuck detection repaths, then safely repositions
+     as a last resort. Manual input cancels (braking first if driving). ---- */
   const stopById = (id) => stops.find((x) => x.id === id) || null;
   function pointsFor(step) {
     const stop = stopById(step.id); if (!stop) return null;
@@ -178,32 +186,6 @@ export function createTour(env, stops, onAdvance, hooks) {
     const dx = stop.lm.x - stop.x, dz = stop.lm.z - stop.z, d = Math.hypot(dx, dz) || 1, dir = { x: dx / d, z: dz / d };
     const at = (k) => ({ x: stop.x + dir.x * k, z: stop.z + dir.z * k });
     return { stop, entrance: at(3.6), doorOut: at(9), doorIn: at(13.5), dir };
-  }
-  const armOf = (x, z) => (z < -30 && Math.abs(x) < 24 ? 'N' : x < -24 ? 'W' : x > 24 ? 'E' : z > 24 ? 'S' : 'C');
-  const spine = (arm, along) => arm === 'W' ? { x: along, z: 4.9 } : arm === 'E' ? { x: along, z: -4.9 }
-    : arm === 'S' ? { x: 4.9, z: along } : { x: 0, z: along };
-  const ringPt = (arm) => arm === 'W' ? { x: -17.5, z: 4.9 } : arm === 'E' ? { x: 17.5, z: -4.9 }
-    : arm === 'S' ? { x: 4.9, z: 17.5 } : { x: 0, z: -17.5 };
-  function routeTo(pos, step) {
-    const pts = pointsFor(step); if (!pts) return [];
-    const fromArm = armOf(pos.x, pos.z), toArm = step.id === 'studio' ? 'N' : pts.stop.arm;
-    const out = [];
-    if (fromArm === toArm && fromArm !== 'C') {
-      const along = fromArm === 'W' || fromArm === 'E' ? pts.stop.x : step.id === 'studio' ? -63 : pts.stop.z;
-      out.push(spine(fromArm, along), pts.entrance); return out;
-    }
-    if (fromArm !== 'C') {
-      const along = fromArm === 'W' || fromArm === 'E' ? pos.x : pos.z;
-      out.push(spine(fromArm, Math.max(-320, Math.min(320, along))), ringPt(fromArm));
-    }
-    const a0 = Math.atan2((out.length ? out[out.length - 1] : pos).z, (out.length ? out[out.length - 1] : pos).x);
-    const rp = ringPt(toArm), a1 = Math.atan2(rp.z, rp.x);
-    let da = a1 - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
-    const stepsN = Math.max(1, Math.ceil(Math.abs(da) / 0.35));
-    for (let i = 1; i <= stepsN; i++) { const a = a0 + da * i / stepsN; out.push({ x: Math.cos(a) * 17.5, z: Math.sin(a) * 17.5 }); }
-    const along = toArm === 'W' || toArm === 'E' ? pts.stop.x : step.id === 'studio' ? -63 : pts.stop.z;
-    out.push(spine(toArm, along), pts.entrance);
-    return out;
   }
   function setRoute(wp) { autoWp = wp; autoWi = 0; autoLast = null; autoStuckAt = Date.now(); }
   function followRoute(pos, now, run) {
@@ -227,14 +209,45 @@ export function createTour(env, stops, onAdvance, hooks) {
     }
     return false;
   }
+  const carDoor = (car) => ({ x: car.x + Math.cos(car.th) * 1.6, z: car.z - Math.sin(car.th) * 1.6 });
+  function autoPhase(ev, now) { auto = autoEvent(auto, ev); autoPhaseAt = now; autoWp = []; autoWi = 0;
+    autoLast = null; autoStuckAt = now; autoSub = ''; lastPaint = ''; paint(); }
   function autoTick(now, pos, whereName, inside, mgr) {
+    if (autoBraking) { const st = AH.state && AH.state();
+      if (!st || !st.inCar || Math.abs(st.car.v) < 0.3 || now - autoBrakeAt > 4000) {
+        autoBraking = false; if (AH.clearDrive) AH.clearDrive(); } }
     if (!auto.on) { autoDir = null; return; }
     const cur = currentStep(state);
-    if (auto.phase === 'foot') {
-      if (AH.ensureFoot) AH.ensureFoot();
-      if (AH.onFoot && AH.onFoot()) { auto = autoEvent(auto, 'on-foot'); autoPhaseAt = now; setRoute([]); }
-      else if (now - autoPhaseAt > 8000 && AH.teleport && cur) { const pts = pointsFor(cur);
-        if (pts) AH.teleport(pts.entrance.x, pts.entrance.z, Math.atan2(pts.dir.x, pts.dir.z)); }
+    const st = AH.state ? AH.state() : null;
+    if (!st) { cancelAuto(); return; }
+    /* ---- getting the car: walk to it if it is near, have it brought beside
+       him if far, exit the building first if Auto starts indoors ---- */
+    if (auto.phase === 'getcar' || auto.phase === 'return') {
+      if (st.inCar) { if (st.docked && AH.undock) AH.undock(); autoRoute = []; autoPhase('in-car', now); return; }
+      if (!cur) { cancelAuto(); return; }
+      const pts = pointsFor(cur); if (!pts) { cancelAuto(); return; }
+      if (st.riding || st.pass) { if (AH.toFoot && now - autoTryAt > 1500) { autoTryAt = now; AH.toFoot(); }
+        if (now - autoPhaseAt > 12000 && AH.teleport) { AH.teleport(pts.entrance.x, pts.entrance.z, Math.atan2(pts.dir.x, pts.dir.z)); autoSub = 'bring'; autoPhaseAt = now; }
+        return; }
+      if (inside && auto.phase === 'getcar') {
+        const here = TOUR_STEPS.find((x) => x.name === whereName) || cur, hp = pointsFor(here);
+        if (!autoWp.length && hp) setRoute([hp.doorIn, hp.doorOut, hp.entrance]);
+        if (followRoute(pos, now, false) || (now - autoPhaseAt > 20000 && AH.teleport)) {
+          if (inside && AH.teleport && hp) AH.teleport(hp.entrance.x, hp.entrance.z, Math.atan2(-hp.dir.x, -hp.dir.z));
+          autoSub = 'bring'; autoWp = []; autoPhaseAt = now; }
+        return; }
+      if (st.mode === 'sat' && AH.toFoot) AH.toFoot();
+      const door = carDoor(st.car), distCar = Math.hypot(pos.x - door.x, pos.z - door.z);
+      if (autoSub === 'bring' || distCar > 28) {
+        autoDir = null;
+        if (AH.bringCar && now - autoTryAt > 2000) { autoTryAt = now; AH.bringCar(); }
+        if (now - autoPhaseAt > 14000 && AH.teleport) { AH.teleport(pts.entrance.x, pts.entrance.z, Math.atan2(pts.dir.x, pts.dir.z)); autoPhaseAt = now; autoTryAt = 0; }
+        return; }
+      if (!autoWp.length) setRoute([door]);
+      if (followRoute(pos, now, true)) {
+        autoDir = null;
+        if (AH.enterCar && now - autoTryAt > 2000) { autoTryAt = now; AH.enterCar(); }
+        if (now - autoPhaseAt > 12000) { autoSub = 'bring'; autoPhaseAt = now; autoTryAt = 0; } }
       return;
     }
     if (auto.phase === 'exit') {
@@ -245,8 +258,8 @@ export function createTour(env, stops, onAdvance, hooks) {
       const out = !inside || whereName !== step.name;
       if ((doneRoute && out) || (out && Math.hypot(pos.x - pts.entrance.x, pos.z - pts.entrance.z) < 5)) {
         autoDir = null; auto = autoEvent({ ...auto, stepId: step.id }, 'exited');
-        autoExitStep = null; autoWp = []; autoPhaseAt = now; lastPaint = ''; paint();
-        if (!auto.on && AH.flash) AH.flash('Tour complete · Auto Tour off');
+        autoExitStep = null; autoWp = []; autoPhaseAt = now; autoSub = ''; lastPaint = ''; paint();
+        if (!auto.on && AH.flash) AH.flash('Tour complete \u00b7 Auto Tour off');
       } else if (now - autoPhaseAt > 45000 && AH.teleport) {
         AH.teleport(pts.entrance.x, pts.entrance.z, Math.atan2(-pts.dir.x, -pts.dir.z)); autoPhaseAt = now;
       }
@@ -254,15 +267,62 @@ export function createTour(env, stops, onAdvance, hooks) {
     }
     if (!cur) { cancelAuto(); return; }
     const pts = pointsFor(cur); if (!pts) { cancelAuto(); return; }
-    if (auto.phase === 'travel') {
-      if (inside && whereName === cur.name) { auto = autoEvent(autoEvent(auto, 'at-door'), 'inside'); autoWp = []; return; }
-      if (!autoWp.length) setRoute(routeTo(pos, cur));
-      if (followRoute(pos, now, true)) { auto = autoEvent(auto, 'at-door'); setRoute([pts.doorOut, pts.doorIn]); autoPhaseAt = now; }
+    /* ---- driving the roads to the building's parking bay ---- */
+    if (auto.phase === 'drive') {
+      autoDir = null;
+      if (st.onFoot && !st.entering) { cancelAuto(); return; }   /* he got out himself */
+      if (!st.inCar) return;                                       /* still getting in */
+      const bay = pts.stop, distEnd = Math.hypot(st.car.x - bay.x, st.car.z - bay.z);
+      if (distEnd < 13) { autoPhase('at-parking', now); return; }
+      if (!autoRoute.length && AH.route) { autoRoute = AH.route(bay); autoRi = 0; }
+      while (autoRi < autoRoute.length - 1 &&
+             Math.hypot(st.car.x - autoRoute[autoRi].x, st.car.z - autoRoute[autoRi].z) < 4.5) autoRi++;
+      let target = autoRoute[autoRoute.length - 1] || bay;
+      for (let i = autoRi; i < autoRoute.length; i++)
+        if (Math.hypot(st.car.x - autoRoute[i].x, st.car.z - autoRoute[i].z) > 7) { target = autoRoute[i]; break; }
+      if (AH.setDrive) AH.setDrive(autoDriveInput(st.car, target.x, target.z, distEnd));
+      if (!autoLast) { autoLast = { x: st.car.x, z: st.car.z }; autoStuckAt = now; }
+      else if (now - autoStuckAt > 3000) {
+        const moved = Math.hypot(st.car.x - autoLast.x, st.car.z - autoLast.z);
+        autoLast = { x: st.car.x, z: st.car.z }; autoStuckAt = now;
+        if (moved < 1) { auto = autoEvent(auto, 'stuck');
+          if (auto.stuck >= 2 && AH.placeCar) { const q = autoRoute[Math.min(autoRi + 1, autoRoute.length - 1)] || bay;
+            AH.placeCar(q.x, q.z, Math.atan2(bay.x - q.x, bay.z - q.z)); auto = { ...auto, stuck: 0 }; autoRoute = []; }
+          else autoRoute = [];   /* repath from here */
+        } else auto = autoEvent(auto, 'moving');
+      }
+      if (now - autoPhaseAt > 100000 && AH.placeCar) {   /* never stall forever */
+        AH.placeCar(bay.x - Math.sin(bay.th) * 10, bay.z - Math.cos(bay.th) * 10, bay.th);
+        autoPhase('at-parking', now); }
+      return;
+    }
+    /* ---- parking in the bay, then getting out ---- */
+    if (auto.phase === 'park') {
+      autoDir = null;
+      const bay = pts.stop, distEnd = Math.hypot(st.car.x - bay.x, st.car.z - bay.z);
+      if (autoSub === 'exiting') {
+        if (st.onFoot && st.mode === 'walk') { setRoute([pts.entrance, pts.doorOut, pts.doorIn]); autoPhase('parked', now);
+          setRoute([pts.entrance, pts.doorOut, pts.doorIn]); }
+        else if (now - autoPhaseAt > 8000 && AH.teleport) {
+          AH.teleport(pts.entrance.x, pts.entrance.z, Math.atan2(pts.dir.x, pts.dir.z));
+          autoPhase('parked', now); setRoute([pts.entrance, pts.doorOut, pts.doorIn]); }
+        return; }
+      if (!st.inCar) { autoSub = 'exiting'; return; }
+      if (distEnd < 1.6 && Math.abs(st.car.v) < 1.2) {
+        if (AH.parkCar) AH.parkCar();
+        if (AH.exitCar) AH.exitCar();
+        autoSub = 'exiting'; autoPhaseAt = now; return; }
+      if (AH.setDrive) AH.setDrive(autoDriveInput(st.car, bay.x, bay.z, distEnd));
+      if (now - autoPhaseAt > 25000 && AH.placeCar) {
+        AH.placeCar(bay.x, bay.z, bay.th);
+        if (AH.parkCar) AH.parkCar();
+        if (AH.exitCar) AH.exitCar();
+        autoSub = 'exiting'; autoPhaseAt = now; }
       return;
     }
     if (auto.phase === 'enter') {
-      if (inside && whereName === cur.name) { auto = autoEvent(auto, 'inside'); autoWp = []; autoPhaseAt = now; return; }
-      if (!autoWp.length) setRoute([pts.doorOut, pts.doorIn]);
+      if (inside && whereName === cur.name) { autoPhase('inside', now); return; }
+      if (!autoWp.length) setRoute([pts.entrance, pts.doorOut, pts.doorIn]);
       if (followRoute(pos, now, false) && now - autoPhaseAt > 3000 && AH.teleport) {
         AH.teleport(pts.doorIn.x, pts.doorIn.z, Math.atan2(pts.dir.x, pts.dir.z)); autoPhaseAt = now;
       }
@@ -281,13 +341,13 @@ export function createTour(env, stops, onAdvance, hooks) {
         followRoute(pos, now, false); return; }
       autoDir = null;
       if (AH.look) AH.look.yaw = Math.atan2(-dx, -dz);
-      if (state.talk) { auto = autoEvent(auto, 'at-manager'); return; }
+      if (state.talk) { autoPhase('at-manager', now); return; }
       const started = mgr.speakQuick ? mgr.speakQuick(true) : mgr.canSpeak && mgr.speak();
       if (started) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
         if (r.started) { state = r.state; save(); }
-        auto = autoEvent(auto, 'at-manager'); lastPaint = ''; paint(); }
+        autoPhase('at-manager', now); }
       else if (now - autoPhaseAt > 8000) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
-        if (r.started) { state = r.state; save(); auto = autoEvent(auto, 'at-manager'); } }
+        if (r.started) { state = r.state; save(); autoPhase('at-manager', now); } }
       return;
     }
     if (auto.phase === 'speak') { autoDir = null; return; }

@@ -4,12 +4,12 @@
    belt, lift in front of the mirror, stretch on a mat and drink at the cooler; their moves are made by hand on the same
    rig as everything else they do. Called from js/npc/at/flats.js, which owns the tick. */
 import * as THREE from 'three';
-import { CANCEL, armTo, holdIn } from '../people.js?v=211';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=211';
-import { GY, ROOF } from '../../flats.js?v=211';
-import { GYM } from '../../in/gym.js?v=211';
-import { days, FLATS } from '../days.js?v=211';
-import { tags } from '../tags.js?v=211';
+import { CANCEL, armTo, holdIn } from '../people.js?v=212';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=212';
+import { GY, ROOF } from '../../flats.js?v=212';
+import { GYM } from '../../in/gym.js?v=212';
+import { days, FLATS } from '../days.js?v=212';
+import { tags } from '../tags.js?v=212';
 
 const V = THREE.Vector3, PI = Math.PI, UP = new V(0, 1, 0);
 const SPEEDS = [[1.3, 'a walk'], [2.3, 'a jog'], [3.3, 'a run']];
