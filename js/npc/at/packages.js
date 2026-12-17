@@ -1,7 +1,7 @@
 /* Mind Curator World — the people of Packages (js/in/packages.js, same local metres). The manager stands inside the door
    of the glass cube, the Premium room; his tour: the Premium package and the care plan on the two stone steles, then the
    wall of live sites, and a word on the two smaller rooms next door. Someone works at the long table by the glass. */
-import { hostScene } from './_host.js?v=217';
+import { hostScene } from './_host.js?v=218';
 
 const FY = 0.88;
 export default (ctx) => hostScene(ctx, { id: 'packages', far: 10, fy: FY, room: [1.8, 15.2, -13.9, -0.5],

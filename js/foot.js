@@ -4,11 +4,11 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=217';
-import { solids } from './solids.js?v=217';
-import { places } from './places.js?v=217';
-import { roadSD } from './city.js?v=217';
-import { createCharacter } from './character.js?v=217';
+import { lifts } from './lift.js?v=218';
+import { solids } from './solids.js?v=218';
+import { places } from './places.js?v=218';
+import { roadSD } from './city.js?v=218';
+import { createCharacter } from './character.js?v=218';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */

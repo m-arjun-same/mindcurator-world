@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=217';
-import { autoRoute } from './tour-logic.js?v=217';
+import { SITE, roadSD } from './city.js?v=218';
+import { autoRoute } from './tour-logic.js?v=218';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -85,7 +85,7 @@ export function createDrive(env, car, city, looks) {
     }
     const v0 = st.v; st.v += acc * dt; if (v0 * st.v < 0 && gas === 0 && brk === 0) st.v = 0; if (Math.abs(st.v) < 0.03 && gas === 0 && brk === 0) st.v = 0;
     /* steering: quick at parking speed, calm at speed, and the tyres' grip caps how fast the nose can swing */
-    const lim = 0.58 / (1 + Math.abs(st.v) * 0.075); st.steer = damp(st.steer, sIn * lim, sIn ? 8 : 10, dt);
+    const lim = 0.66 / (1 + Math.abs(st.v) * 0.075); st.steer = damp(st.steer, sIn * lim, sIn ? 8 : 10, dt);
     let yaw = st.v / 2.86 * Math.tan(st.steer);
     const grip = 9.5 / Math.max(Math.abs(st.v), 1); if (Math.abs(yaw) > grip) yaw = Math.sign(yaw) * grip;
     st.th += yaw * dt; st.x += Math.sin(st.th) * st.v * dt; st.z += Math.cos(st.th) * st.v * dt;

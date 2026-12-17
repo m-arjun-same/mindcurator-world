@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=217';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=218';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -60,7 +60,7 @@ export function createTour(env, stops, onAdvance, hooks) {
   let auto = createAuto(), autoWp = [], autoWi = 0, autoDir = null;
   let autoLast = null, autoStuckAt = 0, autoPhaseAt = 0, autoExitStep = null;
   let autoDriver = null, autoSub = '', autoTryAt = 0, autoBraking = false, autoBrakeAt = 0;
-  let autoTickAt = 0, autoTries = 0, autoLiftSeen = false, fadeBusy = false, lastSteer = 0;
+  let autoTickAt = 0, autoTries = 0, autoLiftSeen = false, fadeBusy = false, lastSteer = 0, lastCtx = null;
   const isClient = () => !AH.isClient || AH.isClient();
   function cancelAuto() { if (!auto.on) return;
     /* cancelling while driving brakes the car to a stop first, then hands
@@ -73,6 +73,14 @@ export function createTour(env, stops, onAdvance, hooks) {
   function startAuto() { if (!isClient() || isComplete(state)) return;
     auto = autoEvent(auto, 'start'); autoPhaseAt = Date.now(); autoLast = null; autoStuckAt = Date.now();
     autoWp = []; autoDriver = null; autoSub = ''; autoTryAt = 0; autoTries = 0;
+    /* resume from saved step + sub-gate + actual location: work finished
+       manually is never repeated (already inside -> manager, manager
+       done -> exit to car and next building, at the door -> walk in) */
+    const st = AH.state && AH.state(), ctx = lastCtx || {};
+    const resume = autoResume(state, { insideId: ctx.insideId || null, atId: ctx.atId || null,
+      inCar: !!(st && st.inCar), carAtBayId: ctx.carAtBayId || null });
+    auto = { ...auto, phase: resume.phase };
+    autoExitStep = resume.exitStepId ? TOUR_STEPS.find((x) => x.id === resume.exitStepId) : null;
     if (AH.camSmooth) AH.camSmooth(true);
     lastPaint = ''; paint(); }
   el('.tr-auto').onclick = () => { if (auto.on) cancelAuto(); else startAuto(); };
@@ -146,11 +154,11 @@ export function createTour(env, stops, onAdvance, hooks) {
     const talk = talkStatus(state, Date.now());
     const key = [n, stage, mgrName, mgrCan, mgrBusy, insideNow,
       talk ? talk.part + '/' + talk.parts + '/' + talk.remaining : '',
-      justDone && Date.now() - justDoneAt < 6000 ? justDone.id : '', auto.on ? auto.phase : 'manual',
+      justDone && Date.now() - justDoneAt < 6000 ? justDone.id : '', auto.on ? auto.phase + autoSub : 'manual',
       dist == null ? '' : Math.round(dist / 5)].join(':');
     if (key === lastPaint) return; lastPaint = key;
     card.classList.toggle('done', !cur); if (!cur) showFinish(); else finishShown = false;
-    el('.tr-k').textContent = auto.on && cur ? 'Auto Tour ON · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length + ' · ' + ({ getcar: 'Getting car', drive: 'Driving to ' + cur.name, park: 'Parking at ' + cur.name, enter: 'Entering ' + cur.name, manager: 'Going to the manager', speak: 'Speaking', exit: 'Exiting ' + (autoExitStep ? autoExitStep.name : cur.name), return: 'Returning to car' }[auto.phase] || auto.phase)
+    el('.tr-k').textContent = auto.on && cur ? 'Auto Tour ON · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length + ' · ' + ({ getcar: 'Getting car', drive: (autoSub.startsWith('rev') ? 'Reversing out, then driving to ' : 'Driving to ') + cur.name, park: 'Parking at ' + cur.name, enter: 'Entering ' + cur.name, manager: 'Going to the manager', speak: 'Speaking', exit: 'Exiting ' + (autoExitStep ? autoExitStep.name : cur.name), return: 'Returning to car' }[auto.phase] || auto.phase)
       : cur ? 'Your journey · Step ' + (n + 1) + ' of ' + TOUR_STEPS.length
       : 'Your journey · Complete';
     el('.tr-name').textContent = !cur ? 'All 13 places visited'
@@ -213,6 +221,11 @@ export function createTour(env, stops, onAdvance, hooks) {
     setTimeout(() => { try { fn(); } catch (e) {} fadeEl.style.opacity = '0';
       setTimeout(() => { fadeBusy = false; }, 200); }, 200); }
   function setRoute(wp) { autoWp = wp; autoWi = 0; autoLast = null; autoStuckAt = Date.now(); autoLiftSeen = false; }
+  /* start a walking route from the waypoint nearest where he already is,
+     so resuming inside a building never walks him back out to the street */
+  function setRouteFrom(wp, pos) { let bi = 0, bd = 1e18;
+    wp.forEach((p, i) => { const d = (p.x - pos.x) ** 2 + (p.z - pos.z) ** 2; if (d < bd) { bd = d; bi = i; } });
+    setRoute(wp.slice(bd < 1 && bi < wp.length - 1 ? bi + 1 : bi)); }
   const carDoor = (car) => ({ x: car.x + Math.cos(car.th) * 1.55 - Math.sin(car.th) * -0.15,
                                z: car.z - Math.sin(car.th) * 1.55 - Math.cos(car.th) * -0.15 });
   function followRoute(pos, now, dt, st) {
@@ -289,8 +302,8 @@ export function createTour(env, stops, onAdvance, hooks) {
       if (inside && auto.phase === 'getcar' && autoSub !== 'tocar') {
         const here = TOUR_STEPS.find((x) => x.name === whereName) || cur;
         const path = pathFor(here);
-        if (!autoWp.length && path) setRoute(path.slice().reverse().map((p) =>
-          p.tag && p.tag.startsWith('lift') ? { ...p, tag: p.tag === 'lift1' ? 'lift0' : 'lift1' } : p));
+        if (!autoWp.length && path) setRouteFrom(path.slice().reverse().map((p) =>
+          p.tag && p.tag.startsWith('lift') ? { ...p, tag: p.tag === 'lift1' ? 'lift0' : 'lift1' } : p), pos);
         if (followRoute(pos, now, dt, st)) { autoSub = 'tocar'; autoWp = []; autoPhaseAt = now; }
         return; }
       if (st.mode === 'sat') { if (AH.toFoot) AH.toFoot(); return; }
@@ -316,8 +329,8 @@ export function createTour(env, stops, onAdvance, hooks) {
     if (auto.phase === 'exit') {
       const step = autoExitStep || cur; if (!step) { cancelAuto(); return; }
       const path = pathFor(step); if (!path) { cancelAuto(); return; }
-      if (!autoWp.length) setRoute(path.slice().reverse().map((p) =>
-        p.tag && p.tag.startsWith('lift') ? { ...p, tag: p.tag === 'lift1' ? 'lift0' : 'lift1' } : p));
+      if (!autoWp.length) setRouteFrom(path.slice().reverse().map((p) =>
+        p.tag && p.tag.startsWith('lift') ? { ...p, tag: p.tag === 'lift1' ? 'lift0' : 'lift1' } : p), pos);
       if (followRoute(pos, now, dt, st)) {
         autoDir = null; auto = autoEvent({ ...auto, stepId: step.id }, 'exited');
         autoExitStep = null; autoWp = []; autoPhaseAt = now; autoSub = ''; lastPaint = ''; paint();
@@ -336,18 +349,14 @@ export function createTour(env, stops, onAdvance, hooks) {
       autoDir = null;
       if (auto.phase === 'drive' && st.onFoot && st.mode === 'walk') { cancelAuto(); return; }
       if (autoSub === 'exiting') {
-        if (st.onFoot && st.mode === 'walk') { autoPhase('parked', now); setRoute(path); }
+        if (st.onFoot && st.mode === 'walk') { autoPhase('parked', now); setRouteFrom(path, pos); }
         else if (now - autoPhaseAt > 10000) { autoPhaseAt = now;
           fadeTo(() => AH.teleport && AH.teleport(path[0].x, path[0].z, Math.atan2(path[1].x - path[0].x, path[1].z - path[0].z))); }
         return; }
       if (!st.inCar) return;   /* still getting in */
-      if (!autoDriver && AH.route) { autoDriver = createDriver(AH.route(stop), stop); autoPhaseAt = now; }
+      if (!autoDriver && AH.route) { autoDriver = createDriver(AH.route(stop), stop, { bays: stops }); autoPhaseAt = now; }
       if (!autoDriver) { cancelAuto(); return; }
-      if (autoSub === 'reverse') { /* stuck recovery: back up, repath */
-        if (AH.setDrive) AH.setDrive({ steer: -lastSteer, gas: 0, brake: 0.3 });
-        if (now - autoTryAt > 900) { autoSub = ''; autoDriver = null; autoStuckAt = now; autoLast = null; }
-        return; }
-      const c = autoDriver.update(st.car, dt); lastSteer = c.steer;
+      const c = autoDriver.update(st.car, dt); lastSteer = c.steer; autoSub = c.mode || '';
       if (AH.setDrive) AH.setDrive(c);
       if (auto.phase === 'drive' && c.remaining < 9) autoPhase('at-parking', now, true);
       if (auto.phase === 'park' && c.parked) {
@@ -357,16 +366,19 @@ export function createTour(env, stops, onAdvance, hooks) {
           autoDriver = null; autoSub = 'exiting'; autoPhaseAt = now;
           if (AH.exitCar) AH.exitCar(); }
         return; }
-      /* stuck: barely moving for 4 s -> reverse + repath; again -> fade */
+      /* stuck/blocked forward (nose to a kerb, wrong heading): the driver
+         brakes and reverses out in an arc / K-turn, then rejoins the same
+         route. Only a third failure fades. Checking every 3 s; a reversing
+         manoeuvre that is actually moving is progress, not stuck. */
       if (!autoLast) { autoLast = { x: st.car.x, z: st.car.z }; autoStuckAt = now; }
-      else if (now - autoStuckAt > 4000) {
+      else if (now - autoStuckAt > 3000) {
         const moved = Math.hypot(st.car.x - autoLast.x, st.car.z - autoLast.z);
         autoLast = { x: st.car.x, z: st.car.z }; autoStuckAt = now;
-        if (moved < 0.6) { auto = autoEvent(auto, 'stuck');
-          if (auto.stuck >= 2) { auto = { ...auto, stuck: 0 }; autoDriver = null;
+        if (moved < 0.6 && !c.parked) { auto = autoEvent(auto, 'stuck');
+          if (auto.stuck >= 3) { auto = { ...auto, stuck: 0 }; autoDriver = null;
             const fx = Math.sin(stop.th), fz = Math.cos(stop.th);
             fadeTo(() => AH.placeCar && AH.placeCar(stop.x - fx * 18, stop.z - fz * 18, stop.th)); }
-          else { autoSub = 'reverse'; autoTryAt = now; }
+          else if (autoDriver.recover) autoDriver.recover(st.car);
         } else auto = autoEvent(auto, 'moving');
       }
       if (now - autoPhaseAt > 180000) { autoPhaseAt = now; autoDriver = null;
@@ -378,7 +390,7 @@ export function createTour(env, stops, onAdvance, hooks) {
     if (auto.phase === 'enter' || auto.phase === 'manager') {
       if (inside && whereName === cur.name && auto.phase === 'enter')
         autoPhase('inside', now, true);   /* keep walking the same path */
-      if (!autoWp.length) setRoute(path);
+      if (!autoWp.length) setRouteFrom(path, pos);
       const doneRoute = followRoute(pos, now, dt, st);
       if (!doneRoute) {
         if (now - autoPhaseAt > 120000) { autoPhaseAt = now;
@@ -452,6 +464,14 @@ export function createTour(env, stops, onAdvance, hooks) {
       mgrBusy = !!(mgr && mgr.id === cur.id && mgr.busy);
       mgrSpoke = !!(mgr && mgr.id === cur.id && mgr.spoke);
       place(mgr);
+      { const hereStep = TOUR_STEPS.find((x) => x.name === whereName);
+        let atId = hereStep ? hereStep.id : null, bd = 22;
+        for (const sp of stops) { const d = Math.hypot(pos.x - sp.x, pos.z - sp.z);
+          if (d < bd) { bd = d; atId = sp.id; } }
+        const stc = AH.state && AH.state(); let carAtBayId = null;
+        if (stc) for (const sp of stops)
+          if (Math.hypot(stc.car.x - sp.x, stc.car.z - sp.z) < 8) carAtBayId = sp.id;
+        lastCtx = { insideId: inside && hereStep ? hereStep.id : null, atId, carAtBayId }; }
       autoTick(now, pos, whereName, inside, mgr);
       const t = targetFor(cur, stop, mgr);
       paint(Math.hypot(pos.x - t.x, pos.z - t.z));
@@ -470,7 +490,11 @@ export function createTour(env, stops, onAdvance, hooks) {
          its cap. This runs even if the client walked away, closed chat or
          reloaded mid-talk, so the speak gate can never stick. A greeting
          alone starts no talk record and completes nothing. */
-      if (state.stage === 'speak' && state.talk) {
+      if (state.stage === 'speak' && (state.talk || mgrSpoke)) {
+        /* mgrSpoke with no talk record = he spoke with the manager
+           manually (chat): that completes the gate and saves at once */
+        if (mgrSpoke && !state.talk) { const r = startTalk(state, cur.id, Date.now(), 4);
+          if (r.started) { state = r.state; save(); } }
         if (mgrSpoke || talkStatus(state, Date.now()).done) completeTalk(cur, mgrSpoke);
       }
     },

@@ -138,6 +138,28 @@ export function autoEvent(auto, ev) {
   if (ev === 'moving') return { ...a, stuck: 0 };
   return a;
 }
+/* Auto resume (Jai bug: Auto -> Manual, finish work manually, Auto again
+   drove back and repeated the same building). Auto must start from the
+   saved journey step + sub-gate and where the client actually is:
+   completed sub-gates never repeat. ctx: {insideId, atId, inCar,
+   carAtBayId} — inside a building, at a building on foot, seated, car
+   parked at a bay. Manual gate/talk completion saves state at once
+   (js/tour.js), so this also holds after reload. */
+export function autoResume(state,ctx){
+  const s=cleanState(state),cur=currentStep(s);
+  if(!cur)return{phase:'done'};
+  const c=ctx||{};
+  if(c.insideId&&s.done.includes(c.insideId))
+    return{phase:'exit',exitStepId:c.insideId};      /* manager done: exit -> car -> next */
+  if(c.insideId===cur.id)
+    return{phase:s.talk?'speak':'manager'};          /* already inside: no drive/park/enter */
+  if(s.stage==='speak'&&s.talk)return{phase:'speak'}; /* talk running: let it finish */
+  if(c.atId===cur.id&&!c.inCar)return{phase:'enter'}; /* at the door on foot: walk in */
+  if(c.inCar)return{phase:'drive'};                   /* seated (at its bay: just park) */
+  const prev=s.done[s.done.length-1];
+  if(prev&&c.atId===prev)return{phase:'return'};      /* outside finished building: to car */
+  return{phase:'getcar'};
+}
 /* ---- v216 Auto Tour controllers (pure, simulated in qa/tour.test.mjs).
    Root causes of "all bad" in v212: invented radial door points (walked at
    walls), 2.2 m waypoint acceptance (cut corners through doors), full-speed
@@ -211,30 +233,16 @@ function finishRoute(P,stop,x,z){
   return P;
 }
 export function autoRoute(stop,x,z,th){
-  /* facing back down the street he came from (next building is another
-     arm): a slow U-turn arc across the road first, ending in the inbound
-     lane, instead of pure-pursuit looping at the kerb */
-  if(th!=null&&Math.hypot(x,z)>26){
-    const arm=Math.abs(x)>Math.abs(z)?(x>0?'E':'W'):(z>0?'S':'N');
-    const u=ARMS[arm].u,along=x*u[0]+z*u[1];
-    const inbound=Math.atan2(-u[0],-u[1]);
-    const sameArmOut=arm===stop.arm&&along<stop.along-4;
-    if(!sameArmOut&&Math.abs(angDiff(th,inbound))>1.9){
-      const R=4.2,rx=Math.cos(th),rz=-Math.sin(th);
-      const side=(rx*-x+rz*-z)>=0?1:-1; /* turn towards the road centre */
-      const cx=x+rx*R*side,cz=z+rz*R*side;
-      const a0=Math.atan2(z-cz,x-cx),pts=[{x,z}];
-      for(let i=1;i<=12;i++){const a=a0-side*Math.PI*i/12;
-        pts.push({x:cx+R*Math.cos(a),z:cz+R*Math.sin(a)});}
-      const end=pts[pts.length-1];
-      return pts.concat(autoRoute(stop,end.x,end.z,inbound).slice(1));
-    }
-  }
+  /* No U-turn arc in the route: its 4.2 m radius is tighter than the
+     car's turning circle and crossed the far kerb. The driver K-turns
+     (createDriver planExit) when the route leaves back down the street. */
   const P=[{x,z}],r=Math.hypot(x,z);let a0;
   if(r>26){
     const arm=Math.abs(x)>Math.abs(z)?(x>0?'E':'W'):(z>0?'S':'N'),u=ARMS[arm].u,
       along=x*u[0]+z*u[1],side=x*u[1]-z*u[0];
-    if(arm===stop.arm&&along<stop.along-4&&(side>-0.5||arm==='N')){
+    const outbound=Math.atan2(u[0],u[1]);
+    if(arm===stop.arm&&along<stop.along-4&&(side>-0.5||arm==='N'||
+      (th!=null&&Math.abs(angDiff(th,outbound))<1.25))){ /* already facing out: keep going, merge to the lane */
       for(let d=along+6;d<stop.along-20;d+=8)P.push(lanePt(arm,d,laneOff(arm)));
       return finishRoute(P,stop,x,z);
     }
@@ -272,7 +280,7 @@ export function smoothRoute(raw){
     const a=pts[Math.max(0,i-2)],b=pts[Math.min(pts.length-1,i+2)];
     const h1=Math.atan2(pts[i].x-a.x,pts[i].z-a.z),h2=Math.atan2(b.x-pts[i].x,b.z-pts[i].z);
     const ds=Math.max(1.6,b.s-a.s),k=Math.abs(angDiff(h2,h1))/ds;
-    pts[i].vlim=clamp(Math.sqrt(1.75/Math.max(k,0.004)),3.0,8.33); /* 30 km/h cap */
+    pts[i].vlim=clamp(Math.sqrt(1.6/Math.max(k,0.004)),2.1,8.33); /* 30 km/h cap; tight U-turn arcs crawl */
   }
   pts[pts.length-1].vlim=0;pts[0].vlim=Math.min(pts[0].vlim,3.4);
   for(let i=pts.length-2;i>=0;i--){ /* brake in time */
@@ -289,19 +297,116 @@ export const parkReady=(car,bay)=>
   Math.hypot(car.x-bay.x,car.z-bay.z)<0.6&&
   Math.abs(angDiff(car.th,bay.th))<0.13&&Math.abs(car.v||0)<0.35;
 /* stateful driver: pure pursuit on the smoothed route, curvature speed,
-   rate-limited steering and pedals, aligned creep into the bay */
-export function createDriver(raw,bay){
-  const {pts,length}=smoothRoute(raw);
+   rate-limited steering and pedals, aligned creep into the bay.
+   v218 (Jai screenshot: nose to the kerb, Auto unable to reverse out;
+   turning not coming): the old stuck recovery reversed for 0.9 s on a
+   weak brake, then recreated the same forward route and drove into the
+   kerb again, forever. Steering was also capped twice (normalised cap
+   in here AND the wheel-angle limit in drive.js), leaving ~7 degrees of
+   wheel at speed. Now: full steering lock at low speed/reverse, one
+   cap only, shorter lookahead so corners are followed not cut, and a
+   real exit manoeuvre — if the car starts nose-in to the kerb or facing
+   the wrong way at a bay, it reverses straight out into the road, then
+   reverses in an arc (multi-point K-turn if needed) until the nose
+   points along the exit heading, brakes, and only then drives forward.
+   recover() runs the same manoeuvre when forward progress is blocked. */
+export function createDriver(raw,bay,opts){
+  let {pts,length}=smoothRoute(raw);
   let i=0;const prev={steer:0,gas:0,brake:0};
   const rate=(cur,want,maxStep)=>cur+clamp(want-cur,-maxStep,maxStep);
+  const bays=(opts&&opts.bays)||[];
+  /* exit manoeuvre state */
+  let mode='',segFrom=null,segDist=0,segT=0,turnSign=1,exitTh=null,kerbTh=null,checked=false,escalate=0,nextMode='';
+  const segLen=(car)=>segFrom?Math.max(segDist,Math.hypot(car.x-segFrom.x,car.z-segFrom.z)):0;
+  const startSeg=(car)=>{segFrom={x:car.x,z:car.z};segDist=0;segT=0;};
+  function planExit(car,force){
+    /* Desired nose heading = direction the route travels ~20 m ahead
+       (outbound lane, inbound lane, or south out of the Studio
+       forecourt). Kerb direction from the nearest bay, for choosing
+       reverse-straight first and K-turn swing direction. */
+    let near=null,nd=1e9;
+    for(const b of bays){const d=Math.hypot(car.x-b.x,car.z-b.z);if(d<nd){nd=d;near=b;}}
+    kerbTh=near&&nd<14?(near.id==='studio'?Math.PI:near.th+Math.PI/2):null;
+    let j=i;while(j<pts.length-1&&pts[j].s-pts[i].s<20)j++;
+    exitTh=Math.atan2(pts[j].x-pts[Math.max(0,j-4)].x,pts[j].z-pts[Math.max(0,j-4)].z);
+    const alpha=angDiff(exitTh,car.th);
+    if(!force&&Math.abs(alpha)<1.0)return false; /* already facing the route */
+    turnSign=Math.sign(alpha)||1;
+    if(force&&Math.abs(alpha)<0.6){turnSign=escalate%2?-1:1;exitTh=car.th+turnSign*0.85;}
+    const fwdKerb=kerbTh==null?0:Math.cos(angDiff(car.th,kerbTh));
+    if(fwdKerb>0.45)mode='rev-straight';
+    else if(Math.abs(alpha)>2.35&&kerbTh!=null){
+      /* facing opposite the route (parked outbound, route inbound, or
+         wrong-way at a bay): multi-point K-turn, forward swing towards
+         the road centre first. The old forward U-turn arc (r=4.2 m) is
+         tighter than the car's turning circle and crossed the kerb. */
+      turnSign=Math.sign(angDiff(kerbTh+Math.PI,car.th))||1;
+      mode='fwd-arc';
+    }else mode='rev-arc'; /* nose to kerb: reverse out first (above) */
+    startSeg(car);nextMode='';
+    return true;
+  }
+  function maneuver(car,dt){
+    const v=car.v||0,alpha=angDiff(exitTh,car.th);
+    const narrow=car.z<-26&&Math.abs(car.x)<6; /* Studio forecourt */
+    const arcMax=(narrow?3.4:7.0)+escalate*0.8; /* ~90deg swing across the road */
+    segDist+=Math.abs(v)*dt;segT+=dt;
+    let steer=0,gas=0,brake=0,targetSpeed=0;
+    if(mode==='brake'){
+      /* brake pedal reverses once stopped/slow: stop a reversing car
+         with the gas pedal, a forward car with the brake */
+      if(v<-0.15)gas=0.65;else if(v>0.15)brake=0.75;
+      targetSpeed=0;steer=prev.steer*0.8;
+      if(Math.abs(v)<0.15){const nx=nextMode;mode=nx;startSeg(car);nextMode='';
+        if(!nx){/* route was planned from old heading/position: replan
+           from here, then re-check exit (may start a K-turn) */
+          const r=smoothRoute(autoRoute(bay,car.x,car.z,car.th));
+          pts=r.pts;length=r.length;i=0;planExit(car,false);}}
+    }else if(mode==='rev-straight'){
+      targetSpeed=-1.7;steer=0;
+      if(v>-1.7)brake=0.42;else if(v<-2.0)gas=0.35;
+      if(segLen(car)>=(narrow?3.0:3.8)||segT>8){mode='rev-arc';startSeg(car);}
+    }else if(mode==='rev-arc'||mode==='fwd-arc'){
+      const rev=mode==='rev-arc';
+      /* reverse: steering opposite the wanted nose rotation (bicycle
+         model yaw flips with v); forward: steering with it. Full lock. */
+      const want=Math.abs(alpha)>2.4?turnSign*2.6:alpha;
+      steer=clamp((rev?-1:1)*want*1.5,-0.97,0.97);
+      if(Math.abs(steer)<0.55)steer=0.55*(rev?-turnSign:turnSign);
+      targetSpeed=rev?-1.8:1.9;
+      if(rev){if(v>-1.8)brake=0.45;else if(v<-2.1)gas=0.35;}
+      else{if(v<1.9)gas=0.4;else if(v>2.2)brake=0.4;}
+      if(Math.abs(alpha)<0.68&&segLen(car)>2.2){mode='brake';nextMode='';}
+      else if(segLen(car)>=arcMax||segT>12){mode='brake';nextMode=rev?'fwd-arc':'rev-arc';}
+    }
+    prev.steer=rate(prev.steer,steer,3.2*dt);
+    prev.gas=rate(prev.gas,gas,2.6*dt);
+    prev.brake=rate(prev.brake,brake,3.6*dt);
+    const lim=0.66/(1+Math.abs(v)*0.075);
+    return {steer:prev.steer,gas:prev.gas,brake:prev.brake,targetSpeed,
+      remaining:Math.max(0,length-pts[i].s),distEnd:Math.hypot(car.x-bay.x,car.z-bay.z),
+      headErr:angDiff(car.th,bay.th),parked:false,mode:mode||'exit',
+      reversing:v<-0.15,wheel:prev.steer*lim};
+  }
   return {
     length,
+    get mode(){return mode;},
+    /* forward progress blocked: brake, reverse out in an arc (K-turn if
+       needed), then rejoin the same route — never recreate it blindly */
+    recover(car){escalate++;if(!mode)planExit(car,true);
+      else{turnSign=-turnSign;mode='brake';nextMode='rev-arc';}
+      return mode;},
     update(car,dt){
       while(i<pts.length-2){
         const d0=(car.x-pts[i].x)**2+(car.z-pts[i].z)**2,
               d1=(car.x-pts[i+1].x)**2+(car.z-pts[i+1].z)**2;
-        if(d1<d0)i++;else break;
+        if(d1<d0&&d1<225)i++;else break; /* never skip ahead to a far segment */
       }
+      if(parkReady(car,bay))return{steer:prev.steer,gas:0,brake:0.6,targetSpeed:0,remaining:0,
+        distEnd:Math.hypot(car.x-bay.x,car.z-bay.z),headErr:angDiff(car.th,bay.th),
+        parked:true,mode:'parked',reversing:false,wheel:0};
+      if(!checked){checked=true;if(Math.abs(car.v||0)<1.2)planExit(car,false);}
+      if(mode)return maneuver(car,dt);
       const here=pts[i],remaining=Math.max(0,length-here.s);
       const distEnd=Math.hypot(car.x-bay.x,car.z-bay.z);
       const headErr=angDiff(car.th,bay.th);
@@ -312,11 +417,12 @@ export function createDriver(raw,bay){
       let steer,gas=0,brake=0,targetSpeed;
       if(along>0.55&&distEnd>0.6&&distEnd<6&&Math.abs(v)<0.6){
         targetSpeed=-0.9;
-        steer=clamp(headErr*1.8,-0.7,0.7);
-        brake=v>-0.9?0.25:0; /* brake pedal = reverse once stopped */
+        steer=clamp(headErr*1.8,-0.85,0.85);
+        brake=v>-0.9?0.3:0; /* brake pedal = reverse once stopped */
         if(v<-1.1)gas=0.3;
       }else{
-        const Ld=clamp(3.0+Math.abs(v)*0.65,3.4,9);
+        /* shorter lookahead: follow the corner arc, do not chord across it */
+        const Ld=clamp(2.8+Math.abs(v)*0.62,3.2,8.4);
         let j=i;while(j<pts.length-1&&pts[j].s-here.s<Ld)j++;
         let tx=pts[j].x,tz=pts[j].z;
         if(remaining<7){ /* final: aim through the bay so the nose aligns,
@@ -326,15 +432,22 @@ export function createDriver(raw,bay){
         }
         const dx=tx-car.x,dz=tz-car.z,dist=Math.hypot(dx,dz)||1;
         const alpha=angDiff(Math.atan2(dx,dz),car.th);
-        const delta=Math.atan2(2*2.86*Math.sin(alpha),Math.max(dist,remaining<7?1.2:2.2));
-        const lim=0.58/(1+Math.abs(v)*0.07);
+        const delta=Math.atan2(2*2.86*Math.sin(alpha),Math.max(dist,remaining<7?1.2:2.0));
+        const lim=0.66/(1+Math.abs(v)*0.075); /* same limit drive.js applies */
+        /* one cap only (the wheel-angle limit): full lock is available at
+           parking/reverse speed, easing naturally with speed; plus a
+           lateral-acceleration cap so a turn at 30 km/h stays smooth */
         steer=clamp(delta/lim+(remaining<7?-headErr*1.1:0),-1,1);
-        const steerCap=remaining<7?0.9:clamp(1.02-Math.abs(v)*0.085,0.36,0.9); steer=clamp(steer,-steerCap,steerCap);
+        const latCap=Math.atan(2.86*2.15/Math.max(v*v,1))/lim;
+        steer=clamp(steer,-Math.min(1,latCap),Math.min(1,latCap));
         targetSpeed=here.vlim;
         /* look ahead: never carry speed the next points forbid */
         for(let k=i;k<Math.min(pts.length,i+14);k++)
           targetSpeed=Math.min(targetSpeed,Math.sqrt(pts[k].vlim**2+2*2.0*Math.max(0,pts[k].s-here.s)));
         if(remaining<7)targetSpeed=Math.min(targetSpeed,Math.max(0.75,distEnd*0.65));
+        /* heading far off the route (missed turn): slow right down and
+           steer back, never carry 30 km/h across the road */
+        targetSpeed=Math.min(targetSpeed,clamp(8.33-Math.abs(alpha)*7.5,2.3,8.33));
         if(distEnd<0.42)targetSpeed=0;
         const err=targetSpeed-v;
         if(err>0.12)gas=clamp(err*0.34,0,0.82);
@@ -344,8 +457,11 @@ export function createDriver(raw,bay){
       prev.steer=rate(prev.steer,steer,2.4*dt);
       prev.gas=rate(prev.gas,gas,2.4*dt);
       prev.brake=rate(prev.brake,brake,3.4*dt);
+      const lim=0.66/(1+Math.abs(v)*0.075);
       return {steer:prev.steer,gas:prev.gas,brake:prev.brake,
-        targetSpeed,remaining,distEnd,headErr,parked:parkReady(car,bay)};
+        targetSpeed,remaining,distEnd,headErr,parked:parkReady(car,bay),
+        mode:along>0.55&&distEnd<6?'reverse':'drive',reversing:v<-0.15,
+        wheel:prev.steer*lim};
     },
   };
 }
