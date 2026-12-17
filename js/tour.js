@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=218';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=219';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -61,6 +61,7 @@ export function createTour(env, stops, onAdvance, hooks) {
   let autoLast = null, autoStuckAt = 0, autoPhaseAt = 0, autoExitStep = null;
   let autoDriver = null, autoSub = '', autoTryAt = 0, autoBraking = false, autoBrakeAt = 0;
   let autoTickAt = 0, autoTries = 0, autoLiftSeen = false, fadeBusy = false, lastSteer = 0, lastCtx = null;
+  let autoTourKey = '', autoTourSince = 0, tourStopLabel = '';
   const isClient = () => !AH.isClient || AH.isClient();
   function cancelAuto() { if (!auto.on) return;
     /* cancelling while driving brakes the car to a stop first, then hands
@@ -153,7 +154,7 @@ export function createTour(env, stops, onAdvance, hooks) {
     const cur = currentStep(state), n = state.done.length, stage = state.stage;
     const talk = talkStatus(state, Date.now());
     const key = [n, stage, mgrName, mgrCan, mgrBusy, insideNow,
-      talk ? talk.part + '/' + talk.parts + '/' + talk.remaining : '',
+      talk ? talk.part + '/' + talk.parts + '/' + talk.remaining + tourStopLabel : '',
       justDone && Date.now() - justDoneAt < 6000 ? justDone.id : '', auto.on ? auto.phase + autoSub : 'manual',
       dist == null ? '' : Math.round(dist / 5)].join(':');
     if (key === lastPaint) return; lastPaint = key;
@@ -166,7 +167,7 @@ export function createTour(env, stops, onAdvance, hooks) {
         ? 'Done · Next: ' + cur.name
       : stage === 'go' ? 'Go to ' + cur.name
       : stage === 'enter' ? 'Go inside ' + cur.name
-      : talk ? 'Manager explaining ' + talk.part + '/' + talk.parts
+      : talk ? (tourStopLabel || 'Manager explaining ' + talk.part + '/' + talk.parts)
       : 'Speak with the manager' + (mgrName ? ' · ' + mgrName : '');
     el('.tr-task').textContent = !cur
       ? 'You have seen the whole road, Studio to Contact. Free roam, or restart the journey.'
@@ -413,15 +414,40 @@ export function createTour(env, stops, onAdvance, hooks) {
         aligned = Math.abs(Math.atan2(Math.sin(want - AH.look.yaw), Math.cos(want - AH.look.yaw))) < 0.3; }
       if (state.talk) { autoPhase('at-manager', now); return; }
       if (!aligned && now - autoPhaseAt < 900) return;
-      const started = mgr.speakQuick ? mgr.speakQuick(true) : mgr.canSpeak && mgr.speak();
+      const started = mgr.speakTour ? mgr.speakTour() : mgr.speakQuick ? mgr.speakQuick(true) : mgr.canSpeak && mgr.speak();
       if (started) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
         if (r.started) { state = r.state; save(); }
         autoPhase('at-manager', now); }
-      else if (now - autoPhaseAt > 2500) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
+      else if (now - autoPhaseAt > 2500) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, 25);
         if (r.started) { state = r.state; save(); autoPhase('at-manager', now); } }
       return;
     }
-    if (auto.phase === 'speak') { autoDir = null;
+    if (auto.phase === 'speak') {
+      const ts = mgr && mgr.id === cur.id ? mgr.tourState : null;
+      if (ts && ts.target) {
+        tourStopLabel = ts.phase === 'greet' ? 'Manager greeting'
+          : 'Stop ' + ts.stop + ' of 3' + (ts.target.title ? ' · ' + ts.target.title : '');
+        const key = cur.id + ':' + ts.stop + ':' + ts.phase;
+        if (key !== autoTourKey) { autoTourKey = key; autoTourSince = now;
+          if (ts.phase === 'walk') setRouteFrom((ts.target.path || []).concat([ts.target.stand]), pos);
+          else autoWp = []; }
+        if (ts.phase === 'walk') { followRoute(pos, now, dt, st); return; }
+        autoDir = null;
+        if (AH.look) {
+          /* frame manager + screen + client: look at the screen while he
+             points/explains, easing toward the manager as he speaks.
+             Yaw/pitch only, eased — no snap, no wall clipping (camera
+             stays behind the client, foot.js caps distance indoors). */
+          const scr = ts.target.screen;
+          const blend = ts.phase === 'explain' ? clamp((now - autoTourSince) / 7000, 0, 0.55) : 0;
+          const tx = scr.x + (mgr.x - scr.x) * blend, tz = scr.z + (mgr.z - scr.z) * blend;
+          AH.look.yaw = easeAngle(AH.look.yaw, Math.atan2(-(tx - pos.x), -(tz - pos.z)), 2.6, dt);
+          const pitchWant = clamp(0.10 + ((scr.y || 1.6) - ((pos.y || 0) + 1.55)) * 0.06, 0.02, 0.34);
+          AH.look.pitch += (pitchWant - AH.look.pitch) * (1 - Math.exp(-2.6 * dt));
+        }
+        return;
+      }
+      autoDir = null; tourStopLabel = '';
       if (mgr && mgr.id === cur.id && AH.look) {
         AH.look.yaw = easeAngle(AH.look.yaw, Math.atan2(-(mgr.x - pos.x), -(mgr.z - pos.z)), 3, dt); }
       return; }

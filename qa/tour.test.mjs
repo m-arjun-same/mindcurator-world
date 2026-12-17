@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { TOUR_STEPS, STAGES, cleanDone, cleanState, currentStep, currentIndex, gate, isComplete,
   talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_PHASES, AUTO_TALK_CAP,
-  AUTO_PATHS, autoPathWorld, walkStep, autoRoute, createDriver, parkReady, autoResume, MANAGER_TALK, managerTalk }
+  AUTO_PATHS, autoPathWorld, walkStep, autoRoute, createDriver, parkReady, autoResume, MANAGER_TALK, managerTalk, MANAGER_TOUR, managerTour }
   from '../js/tour-logic.js';
 
 assert.equal(TOUR_STEPS.length, 13);
@@ -75,7 +75,7 @@ assert.equal(currentStep({ done: ['studio'], stage: 'speak' }).id, 'understand')
 /* ---- v211: short manager talk, progress, skip, cap, reload recovery ---- */
 assert.equal(talkCap('studio'), 25);
 assert.equal(talkCap('build'), 25);
-assert.equal(AUTO_TALK_CAP, 20);
+assert.equal(AUTO_TALK_CAP, 95); /* greet + 3-stop manager tour */
 const T0 = 1_700_000_000_000;
 const atSpeak = (id) => {
   let st = cleanState(null);
@@ -115,8 +115,8 @@ s = startTalk(s, 'studio', T0, 4).state;
 assert.equal(finishTalk(s, 'studio', T0, true).advanced, true);
 /* auto talk cap is short */
 s = startTalk(atSpeak('studio'), 'studio', T0, 4, AUTO_TALK_CAP).state;
-assert.equal(talkStatus(s, T0).cap, 20);
-assert.equal(finishTalk(s, 'studio', T0 + 20000, false).advanced, true);
+assert.equal(talkStatus(s, T0).cap, 95);
+assert.equal(finishTalk(s, 'studio', T0 + 95000, false).advanced, true);
 
 /* clear manager talk: 4 structured parts for all 13, simple short lines */
 for (const step of TOUR_STEPS) {
@@ -363,4 +363,16 @@ for(let k=0;k<STOPS.length;k++){
   /* complete journey */
   assert.equal(autoResume({done:TOUR_STEPS.map(x=>x.id),stage:'go'},{}).phase,'done');
 }
+
+/* Auto manager tour data: 3 real stops per building, client stand +
+   screen title + clear line at each */
+for (const step of TOUR_STEPS) {
+  const stops = managerTour(step.id);
+  assert.equal(stops.length, 3, step.id + ' three tour stops');
+  for (const st of stops) {
+    assert.ok(st.title && st.client.length === 2, step.id + ' stop title/stand');
+    assert.ok(st.line.split('.').filter(Boolean).length >= 2, step.id + ' clear stop line');
+  }
+}
+assert.deepEqual(Object.keys(MANAGER_TOUR).sort(), TOUR_STEPS.map((x) => x.id).sort());
 console.log('tour tests pass');

@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=218';
-import { autoRoute } from './tour-logic.js?v=218';
+import { SITE, roadSD } from './city.js?v=219';
+import { autoRoute } from './tour-logic.js?v=219';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -150,12 +150,21 @@ export function createDrive(env, car, city, looks) {
       _r.set(_l.x - _p.x, 0, _l.z - _p.z).normalize(); const rx = -_r.z, rz = _r.x;
       if (p) _l.y -= dd * 0.42; else { _l.x += rx * dd * 0.3; _l.z += rz * dd * 0.3; _l.y -= dd * 0.05; }
       fov = p ? 78 : 60; k = 1.7;
+    } else if (auto && st.v < -0.3) {
+      /* Auto reversing out: camera swings smoothly to the front-side so
+         the road behind the car and the turn are visible, never a snap
+         (position/look are damped below) */
+      const f = Math.sin(st.th), g = Math.cos(st.th), side = st.steer >= 0 ? 1 : -1;
+      _p.set(st.x + f * 7.5 + g * side * 3.2, 3.1, st.z + g * 7.5 - f * side * 3.2);
+      _l.set(st.x - f * 5, 1.0, st.z - g * 5);
+      fov = p ? 66 : 56; k = 3.2;
     } else {
       const sp = Math.abs(st.v), back = 6.6 + sp * 0.07, f = Math.sin(st.th), g = Math.cos(st.th);
-      /* the camera leans into the turn and looks where the car is heading, not only where it points */
-      const lat = st.steer * sp * 0.16;
+      /* behind the car showing road direction; leans into the turn and
+         looks where the car is heading, not only where it points */
+      const lat = st.steer * sp * 0.22;
       _p.set(st.x - f * back - g * lat, 2.25 + sp * 0.014, st.z - g * back + f * lat);
-      _l.set(st.x + f * (4 + sp * 0.22) + g * lat * 1.6, 1.25 + (p ? 1.2 : 0.6), st.z + g * (4 + sp * 0.22) - f * lat * 1.6);
+      _l.set(st.x + f * (4 + sp * 0.22) + g * lat * 1.9, 1.25 + (p ? 1.2 : 0.6), st.z + g * (4 + sp * 0.22) - f * lat * 1.9);
       fov = (p ? 64 : 52) + Math.min(9, sp * 0.32); k = auto ? 4.8 : 4.2;
     }
     if (cam.t < 0.02 && cam.mode === 'orbit') { cam.pos.copy(_p); cam.look.copy(_l); }

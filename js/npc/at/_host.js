@@ -4,15 +4,15 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=218';
+import { tags } from '../tags.js?v=219';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=218';
-import { FULL } from '../life.js?v=218';
-import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=218';
-import { embody } from '../mindbody.js?v=218';
-import { lifts } from '../../lift.js?v=218';
-import { days } from '../days.js?v=218';
-import { managerTalk } from '../../tour-logic.js?v=218';
+import { CANCEL, armTo } from '../people.js?v=219';
+import { FULL } from '../life.js?v=219';
+import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=219';
+import { embody } from '../mindbody.js?v=219';
+import { lifts } from '../../lift.js?v=219';
+import { days } from '../days.js?v=219';
+import { managerTalk, managerTour } from '../../tour-logic.js?v=219';
 
 const V = THREE.Vector3;
 
@@ -258,11 +258,92 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     });
     return true;
   }
+  /* ---- Auto manager tour: greet, then lead the client to three real
+     stops (main screen, work area, benefit/next step), point at the
+     screen with a Sample D highlight on it, explain clearly sentence by
+     sentence. job.target tells js/tour.js where the client stands and
+     what to frame; the objective card owns the cap/skip, so this can
+     never stall the journey. ---- */
+  let tourJob = null;
+  const hl = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 40),
+    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  hl.visible = false; hl.renderOrder = 15; G.add(hl); own.push(hl.geometry, hl.material);
+  const worldPt = (x, y, z) => { const w = host.localToWorld(new V(x, y, z)); return { x: w.x, y: w.y, z: w.z }; };
+  function speakTour() {
+    if (!canQuick() || tourJob) return false;
+    const stops = cfg.stops.slice(0, 3), data = managerTour(ID);
+    if (stops.length < 3 || data.length < 3) return false;
+    const g = ++gen, job = tourJob = { stop: 0, phase: 'greet', part: 1, t01: 0, target: null };
+    E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt();
+    touring = true; tourAsk = false; scripted = false; greeted = true;
+    const lines = managerTalk(ID);
+    const sayLine = async (line) => {
+      for (const sent of line.match(/[^.!?]+[.!?]/g) || [line]) {
+        if (g !== gen || tourJob !== job) return false;
+        bar.line(NAME, sent.trim()); M.loop = 'talk'; M.talking = true;
+        const secs = Math.min(5.2, Math.max(3.4, sent.length / 12));
+        const t0 = Date.now();
+        await Promise.race([aloud(NAME, sent.trim(), WOMAN),
+          new Promise((r) => setTimeout(r, secs * 1000))]);
+        job.t01 = Math.min(1, (Date.now() - t0) / (secs * 1000));
+        hush(); M.talking = false; M.loop = 'idle';
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      return g === gen && tourJob === job;
+    };
+    run(async () => {
+      try {
+        M.look = eye; await face().catch(() => {}); M.once('Wave').catch(() => {});
+        job.target = { stand: worldPt(pl.x, fy, pl.z), screen: worldPt(mc.door[0], fy + 1.6, mc.door[1]), path: [] };
+        if (!(await sayLine(lines[0]))) return;
+        for (let i = 0; i < 3; i++) {
+          if (g !== gen || tourJob !== job) return;
+          const st = stops[i], d = data[i];
+          job.stop = i + 1; job.part = i + 2; job.phase = 'walk'; job.t01 = 0;
+          const standW = worldPt(d.client[0], fy, d.client[1]);
+          const screenW = worldPt(st.at[0], fy + (st.lookY || 1.6), st.at[1]);
+          job.target = { stand: standW, screen: screenW, title: d.title,
+            path: st.path.map((q) => worldPt(q[0], fy, q[1])) };
+          bar.line(NAME, 'Please come with me. Stop ' + (i + 1) + ' of 3: ' + d.title + '.');
+          M.look = null;
+          if (st.path.length) await Promise.race([M.go(st.path.map((q) => [q[0], fy, q[1]])),
+            new Promise((r) => setTimeout(r, 20000))]);
+          if (g !== gen || tourJob !== job) return;
+          /* wait for the client to arrive beside him, capped */
+          await M.until(() => Math.hypot(pl.x - d.client[0], pl.z - d.client[1]) < 1.6, 14).catch(() => {});
+          if (g !== gen || tourJob !== job) return;
+          job.phase = 'explain';
+          hl.position.set(st.at[0], fy + (st.lookY || 1.6), st.at[1]);
+          hl.lookAt(host.localToWorld(new V(d.client[0], fy + 1.5, d.client[1])));
+          hl.visible = true;
+          M.look = new V(st.at[0], fy + (st.lookY || 1.6), st.at[1]);
+          await M.turn(Math.atan2(st.at[0] - M.pos.x, st.at[1] - M.pos.z) + 0.45).catch(() => {});
+          M.once('Point').catch(() => {});
+          await new Promise((r) => setTimeout(r, 700));
+          M.look = eye;
+          if (!(await sayLine(d.line))) return;
+          hl.visible = false;
+          await new Promise((r) => setTimeout(r, 350));
+        }
+        if (g === gen && tourJob === job) { job.phase = 'done'; tourJob = null; touring = false; tourDone = true; after = true;
+          run(async () => { await home().catch(() => {}); }); }
+      } catch (e) { if (tourJob === job) { tourJob = null; touring = false; tourDone = true; } hl.visible = false; }
+    });
+    return true;
+  }
+  function finishTour() {
+    if (!tourJob) return finishQuick();
+    gen++; tourJob = null; touring = false; hl.visible = false;
+    voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt();
+    E.end(); E.stop(); tourDone = true; after = true;
+    if (!wasOut) run(async () => { await home().catch(() => {}); });
+    return true;
+  }
   return { dbg: { M, staff, G, E, typists, why: () => ({ room: inRoom(), pl: [pl.x, pl.y, pl.z].map((v) => +v.toFixed(2)), team: team().map((q) => q.name), free: freeSeats().length, think: E.thinking, m: [wasOut, M.seated, E.inLift, touring, +M.pos.y.toFixed(2), M.has('Sit down'), M.has('Stand up')], typ: typists.map((sx) => [!!sx.off, !!sx.d.stand, sx.d.fy, sx.P.has('Sit down'), !!sx.busy]), later: later.length }) },
     tick(dt) { t += dt; pl.copy(player.w); host.worldToLocal(pl); if (!inRoom()) tourDone = false; eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
       { const o = life.company.has(CID); if (o !== wasOut) { wasOut = o; M.show(!o); ring.off = o; if (!o) { M.look = null; M.loop = 'idle'; M.place(POST[0], fy, POST[2], doorYaw); after = true; } } if (!o) { managerTick(dt); if (!life.company.has(CID)) { E.tick(dt); M.tick(dt); } } } if (later.length) wake(); if (!left && !meet && day && !day.work && typists.length) { left = true; typists.forEach(leave); } for (const s of typists) { s.tick(dt); s.P.tick(dt); }
       if (meet) for (const q of meet.who) if (q.E) q.E.tick(dt);
-      shakeTick(dt); if (insp && (wasOut || E.minded)) { insp.stop = true; insp.quiet = true; }
+      shakeTick(dt); if (hl.visible) { const k = 1 + 0.12 * Math.sin(t * 5); hl.scale.setScalar(k); } if (insp && (wasOut || E.minded)) { insp.stop = true; insp.quiet = true; }
       if (!wasOut) { _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; } deskTalk(); if (voice.busy) voice.volume(1.25 - dM() / 9); },
     /* the guided journey's manager gate (js/tour.js): who runs this building, where he stands in the world,
        whether the visitor can speak with him now, and whether a proper interaction has completed this visit
@@ -271,7 +352,8 @@ export async function hostScene({ env, host, place, people, voice, player, solid
       const canSpeak = inRoom() && (canQuick() || canInsp() || can() || (brain.ready && dM() < 6));
       return { id: ID, name: NAME, x: w.x, y: w.y, z: w.z, dist: dM(), canSpeak, parts: quickParts,
         busy: touring || !!insp || !!quick || E.thinking || !!M.talking,
-        spoke: tourDone, speakQuick, finish: finishQuick,
+        spoke: tourDone, speakQuick, speakTour, finish: finishTour,
+        tourState: tourJob ? { stop: tourJob.stop, phase: tourJob.phase, part: tourJob.part, t01: tourJob.t01, target: tourJob.target } : null,
         speak() { if (canInsp()) { inspect(); return true; } if (can()) { tourAsk = true; return true; }
           if (brain.ready && inRoom() && dM() < 6) { E.hear('Hello ' + NAME + ', please show me round this building and tell me what happens here.'); return true; } return false; } }; },
     hint: () => !wasOut && can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },

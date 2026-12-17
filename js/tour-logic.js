@@ -44,7 +44,7 @@ export function cleanState(raw) {
   const t = raw && raw.talk, cur = done.length < TOUR_STEPS.length ? TOUR_STEPS[done.length] : null;
   if (out.stage === 'speak' && cur && t && t.id === cur.id && Number.isFinite(t.startedAt)) {
     out.talk = { id: t.id, startedAt: t.startedAt,
-      cap: Math.min(40, Math.max(8, +t.cap || talkCap(t.id))),
+      cap: Math.min(120, Math.max(8, +t.cap || talkCap(t.id))),
       parts: Math.min(4, Math.max(1, Math.round(+t.parts || 4))) };
   }
   return out;
@@ -58,7 +58,7 @@ export function startTalk(state, id, now, parts, capOverride) {
   if (!cur || cur.id !== id || s.stage !== 'speak') return { state: s, started: false };
   if (s.talk && s.talk.id === id) return { state: s, started: true };
   return { state: { done: s.done, stage: 'speak',
-    talk: { id, startedAt: now, cap: capOverride ? Math.min(40, Math.max(8, capOverride)) : talkCap(id), parts: Math.min(4, Math.max(1, Math.round(parts || 4))) } },
+    talk: { id, startedAt: now, cap: capOverride ? Math.min(120, Math.max(8, capOverride)) : talkCap(id), parts: Math.min(4, Math.max(1, Math.round(parts || 4))) } },
     started: true };
 }
 export function talkStatus(state, now) {
@@ -465,7 +465,7 @@ export function createDriver(raw,bay,opts){
     },
   };
 }
-export const AUTO_TALK_CAP = 20;   /* clear manager talk in Auto Tour */
+export const AUTO_TALK_CAP = 95;   /* Auto manager tour: greet + 3 stops, timer-owned cap */
 
 /* Clear manager explanation for every building, used in Manual and Auto.
    Four parts in the same order: welcome/what this place is, what we do
@@ -539,3 +539,66 @@ export const MANAGER_TALK = {
     'Thank you for visiting. When you are ready, please say hello.'],
 };
 export const managerTalk = (id) => (MANAGER_TALK[id] || []).slice();
+
+/* Auto manager tour (Jai: managers must give a proper tour, showing
+   screens, not stand and talk). Three real stops per building — main
+   screen/display, work/feature area, benefit/next-step point — using
+   each building's audited manager paths (js/npc/at/*.js cfg.stops).
+   client: where the client stands at that stop (building local metres,
+   beside the manager, facing the screen). Lines are spoken sentence by
+   sentence as subtitles while the manager points at the screen. */
+export const MANAGER_TOUR = {
+  studio: [
+    { title: 'Live work screen', client: [2.6, -5.4], line: 'Look at this screen. These are real websites we have designed and built.' },
+    { title: 'Packages screen', client: [11.2, -3.2], line: 'This screen shows our packages. You choose only the work your business needs.' },
+    { title: 'Contact screen', client: [12.2, 8.2], line: 'And here is how to reach us. Next, we go to Understand and learn about your business.' }],
+  understand: [
+    { title: 'Step screen', client: [2.4, -5.6], line: 'Look at this screen. Understand is the first step of your project.' },
+    { title: 'Conversation sofas', client: [3.6, -3.9], line: 'Here we sit and listen. We learn about your business and your customers.' },
+    { title: 'Ways to work', client: [3.8, -2.6], line: 'This helps us build the right website for you. Next, you will see a free sample homepage.' }],
+  'free-sample': [
+    { title: 'Sample screen', client: [-1.7, -1.2], line: 'Look at this screen. This is a sample homepage, made before you pay anything.' },
+    { title: 'Free sample first', client: [-2.6, -1.6], line: 'You check the design first. You decide calmly, with no pressure.' },
+    { title: 'Glass above', client: [-1.2, -1.4], line: 'If you like the sample, we go to Quote. There the price is written clearly.' }],
+  quote: [
+    { title: 'Step screen', client: [-0.2, -2.8], line: 'Look at this screen. Quote is where we discuss the price clearly.' },
+    { title: 'Documents', client: [-2.4, -2.9], line: 'These documents write the full work and price. Everything is clear before work starts.' },
+    { title: 'Quote table', client: [-2.2, -0.6], line: 'So there are no surprises later. Next, we go to Papers and explain the four documents.' }],
+  papers: [
+    { title: 'Document one', client: [-4.6, -1.0], line: 'Look at this document. It is the project brief, what we will build for you.' },
+    { title: 'Document two', client: [-0.7, -1.0], line: 'This is the agreement. It protects you and the studio, in writing.' },
+    { title: 'Document three', client: [3.7, -1.0], line: 'The invoice and transfer papers follow here. Next, we go to Build and start your website.' }],
+  build: [
+    { title: 'Build panel', client: [-0.7, -1.2], line: 'Look at this panel. We build mobile-first, so your site works on every phone.' },
+    { title: 'Live site screen', client: [0.3, -1.8], line: 'This screen plays a live website we built. Your customers can enquire and contact you easily.' },
+    { title: 'Cafe counter', client: [-0.4, -0.7], line: 'And this is our cafe counter. Next, we go to Approval, where you review the finished website.' }],
+  approval: [
+    { title: 'Step screen', client: [-6.0, 1.1], line: 'Look at this screen. Approval is where you check the website before it goes live.' },
+    { title: 'Revision screen', client: [7.8, 1.2], line: 'You tell us what to change. We complete your revision rounds here.' },
+    { title: 'Site waiting for yes', client: [7.7, 0.9], line: 'The website goes live only after your yes. Next, the Showroom has more live websites.' }],
+  showroom: [
+    { title: 'Tall screens', client: [-2.8, 1.5], line: 'Look at these tall screens. Each one is a website we have already made.' },
+    { title: 'Framed sites', client: [-1.0, -0.2], line: 'Every website is custom-made for a different business. No two are the same.' },
+    { title: 'Look-book table', client: [5.2, -0.1], line: 'You can open real websites and check quality yourself. Next, we compare Packages.' }],
+  packages: [
+    { title: 'Premium stele', client: [14.3, -10.7], line: 'Look at this screen. Premium is our biggest package, with interactive features.' },
+    { title: 'Care plan stele', client: [10.4, -11.2], line: 'This one shows the care plan. Basic is simple, and Advance adds forms.' },
+    { title: 'Live sites wall', client: [6.3, -8.9], line: 'Choose only what your business needs. Next, Go-Live launches your approved website.' }],
+  'go-live': [
+    { title: 'Launch stele', client: [5.8, 20.6], line: 'Look at this screen. Go-Live is where your website becomes public.' },
+    { title: 'Invoice point', client: [-7.4, 19.3], line: 'Here the final payment is completed. The domain is connected in your name.' },
+    { title: 'Domain point', client: [7.4, 19.3], line: 'Then customers can open your website from anywhere. Next, Handover makes it fully yours.' }],
+  handover: [
+    { title: 'Step screen', client: [15.6, 2.3], line: 'Look at this screen. Handover gives you full control of your website.' },
+    { title: 'Handover note', client: [15.5, 2.2], line: 'You receive the files and access. The domain stays in your name.' },
+    { title: 'Stair to hall', client: [14.5, 2.1], line: 'You also get seven days of support. Next, After-Care explains optional long-term help.' }],
+  'after-care': [
+    { title: 'Care plan stand', client: [-2.2, 1.2], line: 'Look at this stand. After-Care is optional support after launch.' },
+    { title: 'Care details', client: [-0.4, 1.3], line: 'We help with edits and maintenance. Hosting, domain, and basic SEO are covered too.' },
+    { title: 'Glasshouse benches', client: [-1.3, 2.6], line: 'Your website stays updated without you managing it alone. Next is Contact, to start.' }],
+  contact: [
+    { title: 'Contact plate one', client: [-1.9, 1.6], line: 'Look at this plate. You can contact us on WhatsApp, email, or Instagram.' },
+    { title: 'Contact plate two', client: [0.1, 1.6], line: 'We first understand your business. Then we make a free sample homepage.' },
+    { title: 'Reception desk', client: [-0.9, 1.4], line: 'Thank you for visiting all thirteen places. When you are ready, please say hello.' }],
+};
+export const managerTour = (id) => (MANAGER_TOUR[id] || []).map((s) => ({ ...s, client: s.client.slice() }));
