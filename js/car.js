@@ -2,7 +2,7 @@
    (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED light bars and working brake lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=219';
+import { merge as mergeGeometries } from './env.js?v=220';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -115,8 +115,8 @@ function wheelGeometry() {
 
 export function buildCar(env, opts = {}) {
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
-  const paint = new THREE.MeshPhysicalMaterial({ color: opts.color != null ? opts.color : 0x1a2028, metalness: 0.8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x04070a, metalness: 0.2, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.35 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: opts.color != null ? opts.color : 0x10151d, metalness: 0.9, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 0.22, iridescenceIOR: 1.3, envMapIntensity: 1.3 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x05090e, metalness: 0.2, roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.015, envMapIntensity: 1.6 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: 0.2, roughness: 0.55 });
   const geo = bodyGeometry(), skin = new THREE.Mesh(geo.body, [paint, glass, trim]); skin.castShadow = true; body.add(skin);
   /* the driver's door, hinged at its front edge, with a lined inner face */
@@ -136,7 +136,29 @@ export function buildCar(env, opts = {}) {
       const h = new RoundedBoxGeometry(0.26, 0.2, 0.1, 3, 0.04); h.rotateX(-0.22); h.translate(sx, 1.16, -0.56); parts.push(h); }
     { const c = new RoundedBoxGeometry(0.2, 0.22, 1.0, 3, 0.04); c.translate(0, 0.36, 0.05); parts.push(c); const d = new RoundedBoxGeometry(1.7, 0.3, 0.34, 3, 0.08); d.translate(0, 0.82, 0.74); parts.push(d); }
     const sm = new THREE.Mesh(mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false), hide); cabin.add(sm);
-    const wh = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.017, 10, 40), trim); wh.position.set(0.38, 0.9, 0.5); wh.rotation.x = -0.42; cabin.add(wh); }
+    const wh = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.017, 10, 40), trim); wh.position.set(0.38, 0.9, 0.5); wh.rotation.x = -0.42; cabin.add(wh);
+    /* premium cabin: Sample D dash screen, orange ambient strip, stitched seats, rear bench */
+    const sc2 = document.createElement('canvas'); sc2.width = 512; sc2.height = 288; { const c = sc2.getContext('2d');
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, 512, 288); c.fillStyle = '#ff6a00'; c.fillRect(36, 34, 120, 10);
+      c.fillStyle = '#111111'; c.font = '700 54px Helvetica, Arial, sans-serif'; c.fillText('Mind Curator', 36, 112);
+      c.fillStyle = '#d8d8d8'; for (let i = 0; i < 3; i++) c.fillRect(36, 150 + i * 42, 300 - i * 60, 18);
+      c.fillStyle = '#ff6a00'; c.beginPath(); c.arc(430, 190, 44, 0, 7); c.fill(); }
+    const st3 = new THREE.CanvasTexture(sc2); st3.colorSpace = THREE.SRGBColorSpace; st3.anisotropy = env.aniso;
+    const scr = new THREE.Mesh(new RoundedBoxGeometry(0.64, 0.36, 0.02, 2, 0.01),
+      [trim, trim, trim, trim, trim, new THREE.MeshBasicMaterial({ map: st3 })]);
+    scr.position.set(0, 1.0, 0.62); scr.rotation.x = -0.16; scr.rotation.y = Math.PI; cabin.add(scr);
+    const amb = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.014, 0.014), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.75, 0.08) }));
+    amb.position.set(0, 0.9, 0.56); cabin.add(amb);
+    const stitch = new THREE.MeshStandardMaterial({ color: 0xc98a4b, roughness: 0.7 });
+    for (const sx of [0.38, -0.38]) for (const o of [-0.16, 0.16]) {
+      const ln = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.56, 0.012), stitch);
+      ln.position.set(sx + o, 0.78, -0.395); ln.rotation.x = -0.22; cabin.add(ln); }
+    const bench = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.16, 0.5, 3, 0.05), hide); bench.position.set(0, 0.42, -1.05); cabin.add(bench);
+    const benchB = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.6, 0.13, 3, 0.05), hide); benchB.position.set(0, 0.78, -1.32); benchB.rotation.x = -0.2; cabin.add(benchB);
+    const hub2 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 20), trim);
+    hub2.position.set(0.38, 0.9, 0.5); hub2.rotation.x = Math.PI / 2 - 0.42; cabin.add(hub2);
+    for (const a of [0.5, 2.6, 4.7]) { const sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.015), trim);
+      sp2.position.set(0.38 + Math.sin(a) * 0.085, 0.9 + Math.cos(a) * 0.085, 0.5); sp2.rotation.z = -a; sp2.rotation.x = -0.42; cabin.add(sp2); } }
   let doorK = 0, door2K = 0, seen = false;
   /* someone sits in the car: the glass lets the eye through to them (still dark, as tinted glass is) and the cabin is drawn */
   const seers = new Set();
@@ -170,6 +192,41 @@ export function buildCar(env, opts = {}) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.12, 8), trim); st.rotation.z = s * 1.2; st.position.set(s * (hw(0.78) + 0.0), 0.965, 0.78); if (s > 0) st.position.sub(HP); host.add(st); }
   { const b = new THREE.Mesh(beltLine(DOOR.z0, DOOR.z1), chrome); b.position.copy(HP).negate(); hinge.add(b); }
 
+  /* premium exterior details: segmented LED pods, intake, diffuser, spoiler,
+     flush handles, chrome skirt lines, shark fin, charge port, B-pillars */
+  const accent = new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.4, metalness: 0.2, emissive: 0x903c00, emissiveIntensity: 0.35 });
+  const RB = (w, h, d, r = 0.01) => new RoundedBoxGeometry(w, h, d, 2, r);
+  for (const sx of [-1, 1]) {
+    const pod = new THREE.Mesh(RB(0.54, 0.085, 0.06, 0.03), headMat);
+    pod.position.set(sx * 0.56, 0.68, 2.29); pod.rotation.y = -sx * 0.38; body.add(pod);
+    for (let i = 0; i < 3; i++) { const tick = new THREE.Mesh(RB(0.035, 0.1, 0.02, 0.008), trim);
+      tick.position.set(sx * (0.42 + i * 0.15), 0.68, 2.335 - i * 0.045); tick.rotation.y = -sx * 0.38; body.add(tick); }
+    const tp = new THREE.Mesh(RB(0.52, 0.07, 0.05, 0.025), tailMat);
+    tp.position.set(sx * 0.55, 0.875, -2.3); tp.rotation.y = sx * 0.36; body.add(tp);
+    const bp = new THREE.Mesh(RB(0.02, 0.44, 0.075, 0.008), trim);
+    bp.position.set(sx * 0.735, 1.16, -0.08); bp.rotation.z = -sx * 0.16; body.add(bp);
+    const skirt = (z0, z1) => { const pts = []; for (let i = 0; i <= 8; i++) { const z = z0 + (z1 - z0) * i / 8;
+      pts.push(new THREE.Vector3(sx * (hw(z) + 0.004), 0.27, z)); }
+      return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.011, 6, false), chrome); };
+    body.add(skirt(0.98, 1.78), skirt(-1.78, -0.58));
+    const hd = new THREE.Mesh(RB(0.018, 0.024, 0.19, 0.008), chrome);
+    hd.position.set(sx * 0.958, 0.885, -0.28); if (sx > 0) { hd.position.sub(HP); hinge.add(hd); } else body.add(hd);
+  }
+  { const intake = new THREE.Mesh(RB(1.28, 0.17, 0.05, 0.03), trim);
+    intake.position.set(0, 0.35, 2.35); intake.rotation.x = 0.18; body.add(intake);
+    for (let i = -2; i <= 2; i++) { const fin = new THREE.Mesh(RB(0.025, 0.13, 0.03, 0.008), chrome);
+      fin.position.set(i * 0.24, 0.35, 2.375); fin.rotation.x = 0.18; body.add(fin); }
+    const diff = new THREE.Mesh(RB(1.32, 0.15, 0.07, 0.03), trim);
+    diff.position.set(0, 0.31, -2.33); diff.rotation.x = -0.15; body.add(diff);
+    for (let i = -2; i <= 2; i++) { const fin = new THREE.Mesh(RB(0.02, 0.12, 0.09, 0.006), trim);
+      fin.position.set(i * 0.26, 0.3, -2.36); body.add(fin); }
+    const lip2 = new THREE.Mesh(RB(1.18, 0.032, 0.17, 0.012), paint);
+    lip2.position.set(0, 0.995, -2.16); lip2.rotation.x = -0.16; lip2.castShadow = true; body.add(lip2);
+    const fin2 = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 12), paint);
+    fin2.scale.set(0.45, 1, 1.9); fin2.position.set(0, 1.45, -0.92); body.add(fin2);
+    const port = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.009, 8, 24), chrome);
+    port.position.set(0.952, 0.79, -1.52); port.rotation.y = Math.PI / 2; body.add(port); }
+
   /* taxi livery: checker band and lettering down both flanks, a roof sign that lights at night */
   let signMat = null;
   if (opts.taxi) {
@@ -200,7 +257,7 @@ export function buildCar(env, opts = {}) {
   /* wheels */
   const wg = wheelGeometry();
   const rubber = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.88, metalness: 0 });
-  const alloy = new THREE.MeshStandardMaterial({ color: 0xaeb2b8, roughness: 0.24, metalness: 1 });
+  const alloy = new THREE.MeshStandardMaterial({ color: 0x9299a2, roughness: 0.17, metalness: 1 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x5a5d61, roughness: 0.4, metalness: 1 });
   const liner = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95, metalness: 0, side: THREE.BackSide });
   const wheels = [];
@@ -209,6 +266,9 @@ export function buildCar(env, opts = {}) {
     const flip = new THREE.Group(); flip.rotation.y = sx > 0 ? 0 : Math.PI; steer.add(flip);
     const spin = new THREE.Group(); flip.add(spin);
     const t = new THREE.Mesh(wg.tyre, rubber); t.castShadow = true; spin.add(t, new THREE.Mesh(wg.rim, alloy), new THREE.Mesh(wg.disc, iron));
+    const cal = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.15, 0.08, 2, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.45, metalness: 0.2 }));
+    cal.position.set(0.045, 0.1, 0.12); flip.add(cal);
     const lg = new THREE.CylinderGeometry(ARCH - 0.004, ARCH - 0.004, 0.36, 40, 1, true, 0, Math.PI); lg.rotateZ(Math.PI / 2);
     const l = new THREE.Mesh(lg, liner); l.position.set(sx * (TRACK - 0.07), WR, sz * WB); body.add(l);
     wheels.push({ steer, spin, front: sz > 0, dir: sx });

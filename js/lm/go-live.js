@@ -1,9 +1,9 @@
 /* Mind Curator World — Go-Live: a white sculptural tower. Layered planted terraces rise from a flowing podium, broad white ribbons
    sweep up around them and gather into a rocket at the top. Stands on a round launch plaza. Built to the approved concept (mcw3-go-live). */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js?v=219';
-import { makeLift } from '../lift.js?v=219';
-import { ledScreen } from '../led.js?v=219';
-import { swingDoors } from '../inkit.js?v=219';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js?v=220';
+import { makeLift } from '../lift.js?v=220';
+import { ledScreen } from '../led.js?v=220';
+import { swingDoors } from '../inkit.js?v=220';
 
 /* one strip of a ribbon: a flattened tube that follows path(s) -> { c, B, N, k, hw, th } */
 function stripGeometry(path, off, NT, NP, o = {}) {

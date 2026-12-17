@@ -1,6 +1,6 @@
 /* Mind Curator World — After-Care: a faceted glasshouse full of plants, standing in a still pool, with the workshop shed that keeps it going */
-import { swingDoors } from '../inkit.js?v=219';
-import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js?v=219';
+import { swingDoors } from '../inkit.js?v=220';
+import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js?v=220';
 
 /* a blade or a feathered frond: a curve leaving o in direction az, len long, rising then drooping.
    leaflets = 0 gives one tapering blade (agave, yucca); otherwise pairs of leaflets along the stem (palm, fern, cycad). */
@@ -112,7 +112,20 @@ export default async function ({ env, manager, M }, G) {
   for (const s of [-1, 1]) K.box('steelW', 0.24, PH, 0.34, dx + s * (DW / 2 + 0.12), FY + PH / 2, dz);
   K.box('steelW', DW + 0.48, PH - DH, 0.34, dx, FY + DH + (PH - DH) / 2, dz);
   doors.push(swingDoors(G, { x: dx, y: FY, z: dz, w: DW, h: DH, ry: 0, frame: M.steelW, glass: M.gDoor, pull: M.alu }));
-  { const s = plaque(env, 'After-Care', DW + 0.1, 0.72, { bg: '#e6e5e0', fg: '#1e2125', edge: 0xe4e2dc, glow: 0.04, size: 0.6, weight: 400, rough: 0.6, metal: 0 }); s.position.set(dx, FY + DH + 0.5, dz + 0.18); G.add(s); }
+  { const s = plaque(env, 'After-Care', DW + 0.1, 0.72, { bg: '#ffffff', fg: '#111111', edge: 0x111111, glow: 0.3, size: 0.62, weight: 700, rough: 0.4, metal: 0.1 }); s.position.set(dx, FY + DH + 0.5, dz + 0.18); G.add(s); }
+  /* v220 premium portal: orange rule, glass canopy over the bridge head,
+     brass handrail caps + lit post caps, pool edge light strips */
+  M.accent = std({ color: 0xff6a00, roughness: 0.4, metalness: 0.2, emissive: 0xa04000, emissiveIntensity: 0.5 });
+  M.bronze = std({ color: 0x8a6a3c, metalness: 1, roughness: 0.32 });
+  K.box('accent', DW + 0.1, 0.07, 0.04, dx, FY + DH + 0.1, dz + 0.19);
+  K.box('glassRoof', 3.1, 0.045, 1.25, dx, FY + PH + 0.28, dz + 0.72);
+  K.box('bronze', 3.14, 0.06, 0.06, dx, FY + PH + 0.28, dz + 1.34);
+  for (const sx of [-1, 1]) K.bar('bronze', V(dx + sx * 1.45, FY + PH + 0.3, dz + 1.28), V(dx + sx * 1.45, FY + PH + 0.85, dz + 0.1), 0.022);
+  for (const sx of [-1, 1]) { K.box('bronze', 0.07, 0.035, 4.6, dx + sx * 1.19, FY + 1.15, dz + 2.55, 'z');
+    for (let i = 0; i < 4; i++) { const sp = new THREE.SphereGeometry(0.045, 10, 8);
+      sp.translate(dx + sx * 1.19, FY + 1.16, dz + 0.42 + i * 1.42); K.add('lit', sp); } }
+  K.box('lit', 11.5, 0.03, 0.05, -11.6, 0.12, pz1 - 0.28);
+  K.box('lit', 5.4, 0.03, 0.05, 2.1, 0.12, pz1 - 0.28);
 
   /* ---------- the footbridge: timber deck, posts, handrails and braces ---------- */
   { const bw = 2.5, z0 = dz + 0.17, z1 = pz1 - 0.1, dy = FY, wood = 'pine';

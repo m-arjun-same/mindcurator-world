@@ -1,6 +1,6 @@
 /* Mind Curator World — Contact: a pale brick pavilion in the shape of a speech bubble, a round brass-framed window onto a lit reception */
-import { swingDoors, board } from '../inkit.js?v=219';
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=219';
+import { swingDoors, board } from '../inkit.js?v=220';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=220';
 
 export const plot = { w: 26, d: 20 };
 /* it is walked into (js/in/contact.js): the round window's doors open; a vaulted room with a bench along each side and the desk at the back */
@@ -136,7 +136,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   for (const [px, i] of [[-1.72, 3], [1.72, 8]]) { const s = await workScreen(env, manager, i, 0.62, 0.8, { tone: 'contact', caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, 2.5, ZB + 2.27); s.userData.ghost = true; G.add(s); K.box('cBrass', 0.7, 0.88, 0.03, ox + px, 2.5, ZB + 2.24); }
 
   /* ---------- the plate, the mast, the ground ---------- */
-  { const s = plaque(env, 'Contact', 1.5, 0.52, { bg: '#a5854a', fg: '#fffaf0', edge: 0x8a6d38, metal: 0.75, rough: 0.35, glow: 0.3, size: 0.6, weight: 500 }); s.position.set(x0 - 3.35, 2.95, ZF + 0.07); G.add(s);
+  { const s = plaque(env, 'Contact', 1.7, 0.58, { bg: '#ffffff', fg: '#111111', edge: 0x111111, metal: 0.1, rough: 0.4, glow: 0.35, size: 0.62, weight: 700 }); s.position.set(x0 - 3.35, 2.95, ZF + 0.07); G.add(s);
     K.box('lit', 1.1, 0.03, 0.06, x0 - 3.35, 3.31, ZF + 0.06); }
   { const mx = x0 + 3.55, mz = ZF + 1.5, H = 7.0; K.cyl('cMast', 0.085, 0.1, H, mx, H / 2, mz, 24); K.cyl('cMast', 0.2, 0.2, 0.04, mx, 0.02, mz, 24); K.cyl('cMast', 0.11, 0.11, 0.3, mx, 0.2, mz, 24);
     for (const y of [H - 0.25, H - 0.9]) K.cyl('dark', 0.1, 0.1, 0.07, mx, y, mz, 16);
@@ -148,6 +148,18 @@ export default async function ({ env, manager, M: M0 }, G) {
   bed(9.6, 6.2, 5.0, 2.6, 3, 0.55); bed(7.6, 0.6, 3.6, 2.4, 6, 0.5); 
   tree(K, 10.6, 0, -5.5, 6.5, 5); tree(K, -10.8, 0, -6.5, 7, 8);
   for (const x of [-9.5, -8.2]) bollard(K, x, 0.05, 7.6, 0.9); for (const x of [5.6, 7.2]) bollard(K, x, 0.05, 8.8, 0.9);
+  /* v220 premium entrance: Sample D orange ring, brass fins, glass canopy,
+     stone steps, base uplight strips — doors/paths untouched */
+  M.cAccent = new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.4, metalness: 0.2, emissive: 0xa04000, emissiveIntensity: 0.5 });
+  { const g = new THREE.TorusGeometry(OR + 0.24, 0.028, 10, 120); g.translate(ox, oy, ZF + 0.05); K.add('cAccent', g); }
+  for (const sx of [-1, 1]) [[2.85, 3.3], [3.18, 2.8], [3.5, 2.25]].forEach(([o, h]) =>
+    K.box('cBrass', 0.055, h, 0.06, ox + sx * o, h / 2, ZF + 0.04));
+  K.box('cGlass', 2.7, 0.045, 1.0, ox, 3.92, ZF + 0.48);
+  K.box('cBrass', 2.74, 0.06, 0.06, ox, 3.92, ZF + 0.97);
+  for (const sx of [-1, 1]) K.bar('cBrass', V(ox + sx * 1.25, 3.94, ZF + 0.92), V(ox + sx * 1.25, 4.45, ZF + 0.02), 0.022);
+  for (let i = 0; i < 3; i++) K.box('stone', 3.3 - i * 0.3, 0.055, 0.42, ox, 0.028 + i * 0.012, ZF + 0.62 - i * 0.3);
+  for (const sx of [-1, 1]) K.box('lit', 2.6, 0.035, 0.05, ox + sx * 2.55, 0.1, ZF + 0.07);
+  K.box('cAccent', 1.7, 0.07, 0.04, x0 - 3.35, 2.62, ZF + 0.07);
   K.done(G);
   return { x: ox, y: 3.3, z: ZF };
 }
