@@ -52,7 +52,7 @@ export function cleanState(raw) {
 /* journey-mode manager talk is short by design (Jai, 2026-12-15: Step 1 took
    too long): Studio about 28 s, every other building about 38 s, hard-capped
    by the objective card even if voice, brain or the manager's path stalls */
-export const talkCap = (id) => (id === 'studio' ? 28 : 38);
+export const talkCap = () => 25;
 export function startTalk(state, id, now, parts, capOverride) {
   const s = cleanState(state), cur = currentStep(s);
   if (!cur || cur.id !== id || s.stage !== 'speak') return { state: s, started: false };
@@ -186,8 +186,10 @@ export function autoPathWorld(stop){
 export function walkStep(pos,target,final){
   const dx=target.x-pos.x,dz=target.z-pos.z,dist=Math.hypot(dx,dz);
   const done=dist<(final?0.22:0.38);
-  const factor=done?0:final?clamp(dist/1.4,0.3,1):clamp(dist/2.4,0.55,1);
-  return {dir:dist>1e-6?{x:dx/dist,z:dz/dist}:{x:0,z:0},factor,dist,done};
+  /* brisk walk (not a run): up to about 2.55 m/s in the clear, easing to a
+     careful pace at doors and the manager. factor is speed / 1.75 m/s. */
+  const speed=done?0:final?clamp(0.55+dist*0.95,0.65,2.35):clamp(1.05+dist*0.72,1.3,2.55);
+  return {dir:dist>1e-6?{x:dx/dist,z:dz/dist}:{x:0,z:0},factor:speed/1.75,speed,dist,done};
 }
 
 /* the road route from where the car is to a stop (moved here from
@@ -270,16 +272,16 @@ export function smoothRoute(raw){
     const a=pts[Math.max(0,i-2)],b=pts[Math.min(pts.length-1,i+2)];
     const h1=Math.atan2(pts[i].x-a.x,pts[i].z-a.z),h2=Math.atan2(b.x-pts[i].x,b.z-pts[i].z);
     const ds=Math.max(1.6,b.s-a.s),k=Math.abs(angDiff(h2,h1))/ds;
-    pts[i].vlim=clamp(Math.sqrt(1.5/Math.max(k,0.004)),2.8,8.2);
+    pts[i].vlim=clamp(Math.sqrt(1.75/Math.max(k,0.004)),3.0,8.33); /* 30 km/h cap */
   }
-  pts[pts.length-1].vlim=0;pts[0].vlim=Math.min(pts[0].vlim,2.5);
+  pts[pts.length-1].vlim=0;pts[0].vlim=Math.min(pts[0].vlim,3.4);
   for(let i=pts.length-2;i>=0;i--){ /* brake in time */
     const ds=pts[i+1].s-pts[i].s;
-    pts[i].vlim=Math.min(pts[i].vlim,Math.sqrt(pts[i+1].vlim**2+2*1.0*ds));
+    pts[i].vlim=Math.min(pts[i].vlim,Math.sqrt(pts[i+1].vlim**2+2*2.0*ds));
   }
   for(let i=1;i<pts.length;i++){ /* pull away gently */
     const ds=pts[i].s-pts[i-1].s;
-    pts[i].vlim=Math.min(pts[i].vlim,Math.sqrt(pts[i-1].vlim**2+2*1.3*ds));
+    pts[i].vlim=Math.min(pts[i].vlim,Math.sqrt(pts[i-1].vlim**2+2*2.2*ds));
   }
   return {pts,length:s};
 }
@@ -309,12 +311,12 @@ export function createDriver(raw,bay){
       const along=(car.x-bay.x)*fx+(car.z-bay.z)*fz;
       let steer,gas=0,brake=0,targetSpeed;
       if(along>0.55&&distEnd>0.6&&distEnd<6&&Math.abs(v)<0.6){
-        targetSpeed=-0.7;
+        targetSpeed=-0.9;
         steer=clamp(headErr*1.8,-0.7,0.7);
-        brake=v>-0.7?0.2:0; /* brake pedal = reverse once stopped */
-        if(v<-0.9)gas=0.25;
+        brake=v>-0.9?0.25:0; /* brake pedal = reverse once stopped */
+        if(v<-1.1)gas=0.3;
       }else{
-        const Ld=clamp(2.6+Math.abs(v)*0.55,3,8.5);
+        const Ld=clamp(3.0+Math.abs(v)*0.65,3.4,9);
         let j=i;while(j<pts.length-1&&pts[j].s-here.s<Ld)j++;
         let tx=pts[j].x,tz=pts[j].z;
         if(remaining<7){ /* final: aim through the bay so the nose aligns,
@@ -325,25 +327,99 @@ export function createDriver(raw,bay){
         const dx=tx-car.x,dz=tz-car.z,dist=Math.hypot(dx,dz)||1;
         const alpha=angDiff(Math.atan2(dx,dz),car.th);
         const delta=Math.atan2(2*2.86*Math.sin(alpha),Math.max(dist,remaining<7?1.2:2.2));
-        const lim=0.58/(1+Math.abs(v)*0.075);
+        const lim=0.58/(1+Math.abs(v)*0.07);
         steer=clamp(delta/lim+(remaining<7?-headErr*1.1:0),-1,1);
+        const steerCap=remaining<7?0.9:clamp(1.02-Math.abs(v)*0.085,0.36,0.9); steer=clamp(steer,-steerCap,steerCap);
         targetSpeed=here.vlim;
         /* look ahead: never carry speed the next points forbid */
         for(let k=i;k<Math.min(pts.length,i+14);k++)
-          targetSpeed=Math.min(targetSpeed,Math.sqrt(pts[k].vlim**2+2*1.0*Math.max(0,pts[k].s-here.s)));
-        if(remaining<7)targetSpeed=Math.min(targetSpeed,Math.max(0.55,distEnd*0.5));
+          targetSpeed=Math.min(targetSpeed,Math.sqrt(pts[k].vlim**2+2*2.0*Math.max(0,pts[k].s-here.s)));
+        if(remaining<7)targetSpeed=Math.min(targetSpeed,Math.max(0.75,distEnd*0.65));
         if(distEnd<0.42)targetSpeed=0;
         const err=targetSpeed-v;
-        if(err>0.15)gas=clamp(err*0.26,0,0.58);
-        else if(err<-0.25)brake=clamp(-err*0.3,0,0.65);
+        if(err>0.12)gas=clamp(err*0.34,0,0.82);
+        else if(err<-0.2)brake=clamp(-err*0.38,0,0.82);
         if(targetSpeed===0&&v>0.25)brake=0.6;
       }
-      prev.steer=rate(prev.steer,steer,2.0*dt);
-      prev.gas=rate(prev.gas,gas,1.3*dt);
-      prev.brake=rate(prev.brake,brake,2.4*dt);
+      prev.steer=rate(prev.steer,steer,2.4*dt);
+      prev.gas=rate(prev.gas,gas,2.4*dt);
+      prev.brake=rate(prev.brake,brake,3.4*dt);
       return {steer:prev.steer,gas:prev.gas,brake:prev.brake,
         targetSpeed,remaining,distEnd,headErr,parked:parkReady(car,bay)};
     },
   };
 }
-export const AUTO_TALK_CAP = 15;   /* seconds per building in Auto Tour */
+export const AUTO_TALK_CAP = 20;   /* clear manager talk in Auto Tour */
+
+/* Clear manager explanation for every building, used in Manual and Auto.
+   Four parts in the same order: welcome/what this place is, what we do
+   here, the benefit to the client, and what happens next. Simple English,
+   short sentences, one idea per subtitle. */
+export const MANAGER_TALK = {
+  studio: [
+    'Welcome to Mind Curator Studio. This is our main studio building.',
+    'Here, we design and build custom websites for businesses.',
+    'You can see real websites we have made, so you can judge our work.',
+    'Next, we go to Understand, where we first learn about your business.'],
+  understand: [
+    'Welcome to Understand. This is the first step of your project.',
+    'Here, we listen to you and learn about your business and customers.',
+    'This helps us build the right website, not just a beautiful website.',
+    'Next, we go to Free Sample, where you see a first homepage.'],
+  'free-sample': [
+    'Welcome to Free Sample. Here, you see a sample homepage first.',
+    'We make this sample before you pay anything for the full website.',
+    'You can check the design and decide calmly, without pressure.',
+    'Next, we go to Quote, where the price and work are written clearly.'],
+  quote: [
+    'Welcome to Quote. This is where we discuss the price clearly.',
+    'Here, we write the full work, the price, and the agreement on paper.',
+    'You know everything before the work starts, so there are no surprises.',
+    'Next, we go to Papers, where we explain the four documents.'],
+  papers: [
+    'Welcome to Papers. This building explains the four project documents.',
+    'They cover the brief, the agreement, the invoice, and the final transfer.',
+    'These papers protect you and the studio, and everything stays clear.',
+    'Next, we go to Build, where we start making your website.'],
+  build: [
+    'Welcome to Build. This is where we make your website.',
+    'We build it mobile-first, so it works well on phones and computers.',
+    'Your customers can read, enquire, book, and contact you easily.',
+    'Next, we go to Approval, where you review the finished website.'],
+  approval: [
+    'Welcome to Approval. Here, you check the website before it goes live.',
+    'You tell us what to change, and we complete your revision rounds.',
+    'The website goes live only after you are happy and approve it.',
+    'Next, we go to Showroom, where you can see more live websites.'],
+  showroom: [
+    'Welcome to Showroom. Here, you can see websites we have already made.',
+    'Each website is custom-made for a different business and different customers.',
+    'You can open real websites and check the quality yourself.',
+    'Next, we go to Packages, where you compare the three choices.'],
+  packages: [
+    'Welcome to Packages. Here, you compare Basic, Advance, and Premium.',
+    'Basic is simple, Advance adds forms, and Premium adds interactive features.',
+    'You can choose only what your business needs, without paying for extra.',
+    'Next, we go to Go-Live, where your approved website is launched.'],
+  'go-live': [
+    'Welcome to Go-Live. This is where your website becomes public.',
+    'Here, the final payment is completed and the domain is connected.',
+    'Your customers can then open your website from anywhere.',
+    'Next, we go to Handover, where everything becomes fully yours.'],
+  handover: [
+    'Welcome to Handover. Here, we give you full control of your website.',
+    'You receive the files, the access, and the domain in your name.',
+    'You also get seven days of support after the handover.',
+    'Next, we go to After-Care, where we explain optional long-term support.'],
+  'after-care': [
+    'Welcome to After-Care. This support is optional after your website launches.',
+    'We can help with edits, maintenance, hosting, domain, and basic SEO.',
+    'Your website stays updated and working, without you managing everything alone.',
+    'Next, we go to Contact, where you can start your project.'],
+  contact: [
+    'Welcome to Contact. This is the final step of the tour.',
+    'Here, you can contact us on WhatsApp, email, or Instagram.',
+    'We will first understand your business and make a free sample homepage.',
+    'Thank you for visiting. When you are ready, please say hello.'],
+};
+export const managerTalk = (id) => (MANAGER_TALK[id] || []).slice();

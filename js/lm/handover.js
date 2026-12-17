@@ -1,9 +1,9 @@
 /* Mind Curator World — Handover: two volumes reaching toward each other across a plaza.
    Left: dark bronze, tall textured panels, upper storeys cantilevered. Right: pale limestone with deep punched windows,
    its upper part cantilevered over a chamfered soffit. One slender glass bridge with a timber soffit joins them. */
-import { swingDoors } from '../inkit.js?v=216';
-import { makeLift } from '../lift.js?v=216';
-import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd, calm } from '../kit.js?v=216';
+import { swingDoors } from '../inkit.js?v=217';
+import { makeLift } from '../lift.js?v=217';
+import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd, calm } from '../kit.js?v=217';
 
 export const plot = { w: 52, d: 30 };
 

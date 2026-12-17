@@ -10,10 +10,10 @@
 
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
-import { tags } from './tags.js?v=216';
-import { days } from './days.js?v=216';
-import { team, jobFrom, DESKS, NO_DESK } from '../team.js?v=216';
-import { subtitle } from './voice.js?v=216';
+import { tags } from './tags.js?v=217';
+import { days } from './days.js?v=217';
+import { team, jobFrom, DESKS, NO_DESK } from '../team.js?v=217';
+import { subtitle } from './voice.js?v=217';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 export const MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
@@ -94,7 +94,7 @@ export function caption(name, text, sec) {
 }
 /* speak it; resolves when it has been said (or after the time the words would take, where there is no voice) */
 export function speak(name, text, woman) {
-  const est = Math.max(1.6, text.length / 13); caption(name, text, est + 0.6); tags.state(name, 'speaking', est + 1.5);
+  const est = Math.max(1.6, text.length / 12); caption(name, text, est + 0.6); tags.state(name, 'speaking', est + 1.5);
   return new Promise((res) => {
     let done = false; const end = () => { if (!done) { done = true; res(); } }; setTimeout(end, (est + 1.5) * 1000);
     try {
@@ -102,7 +102,7 @@ export function speak(name, text, woman) {
       const u = new SpeechSynthesisUtterance(text), vs = S.getVoices() || [], pick = (re) => vs.filter((v) => re.test(v.lang));
       const pool = pick(/^en[-_]IN/i).concat(pick(/^en[-_]GB/i), pick(/^en/i)), sex = woman ? /female|woman|heera|veena|zira|susan|hazel|samantha|karen|moira|tessa|fiona/i : /\bmale|\bman\b|ravi|rishi|george|daniel|david|mark|oliver|arthur/i;
       const v = pool.find((x) => sex.test(x.name)) || pool[0]; if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
-      u.rate = 1; u.pitch = woman ? 1.1 : 0.85; u.onend = end; u.onerror = end; S.cancel(); S.speak(u);
+      u.rate = 0.92; u.pitch = woman ? 1.1 : 0.85; u.onend = end; u.onerror = end; S.cancel(); S.speak(u);
     } catch (e) { setTimeout(end, est * 1000); }
   });
 }

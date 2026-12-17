@@ -4,14 +4,15 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=216';
+import { tags } from '../tags.js?v=217';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=216';
-import { FULL } from '../life.js?v=216';
-import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=216';
-import { embody } from '../mindbody.js?v=216';
-import { lifts } from '../../lift.js?v=216';
-import { days } from '../days.js?v=216';
+import { CANCEL, armTo } from '../people.js?v=217';
+import { FULL } from '../life.js?v=217';
+import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=217';
+import { embody } from '../mindbody.js?v=217';
+import { lifts } from '../../lift.js?v=217';
+import { days } from '../days.js?v=217';
+import { managerTalk } from '../../tour-logic.js?v=217';
 
 const V = THREE.Vector3;
 
@@ -223,7 +224,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
      the first sentence of each stop, max four parts, each raced against a
      timer. No walking, no following, no brain wait. The objective card
      caps it too and can finish/skip it at any moment. */
-  const quickParts = Math.min(4, Math.max(1, cfg.stops.length));
+  const quickParts = 4;
   const canQuick = () => !quick && !insp && !touring && !wasOut && inRoom() && dM() < 6;
   function finishQuick() {
     gen++; quick = null; touring = false; tourAsk = false;
@@ -238,12 +239,8 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     const g = ++gen, job = quick = { part: 0 };
     E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt();
     touring = false; tourAsk = false; scripted = false; greeted = true;
-    const cap = auto ? 15 : ID === 'studio' ? 28 : 38, each = Math.max(2.8, (cap - 2) / quickParts);
-    const lines = cfg.stops.slice(0, quickParts).map((st) => {
-      const raw = String(said[st.key] || st.what || 'This is part of what happens here.');
-      const first = raw.split(/(?<=[.!?])\s+/)[0] || raw;
-      return first.length > 96 ? first.slice(0, 93).trim() + '…' : first;
-    });
+    const lines = managerTalk(ID);
+    const each = (line) => auto ? Math.min(5.4, Math.max(4.2, line.length / 11)) : Math.min(6.4, Math.max(5, line.length / 9.5));
     run(async () => {
       try {
         M.look = eye; await face().catch(() => {});
@@ -251,10 +248,10 @@ export async function hostScene({ env, host, place, people, voice, player, solid
           if (g !== gen || quick !== job) return;
           job.part = i + 1; M.look = eye; M.once('Point').catch(() => {});
           bar.line(NAME, lines[i]); M.loop = 'talk'; M.talking = true;
-          await Promise.race([aloud(NAME, lines[i], WOMAN), new Promise((r) => setTimeout(r, each * 1000))]);
+          await Promise.race([aloud(NAME, lines[i], WOMAN), new Promise((r) => setTimeout(r, each(lines[i]) * 1000))]);
           hush(); M.talking = false; M.loop = 'idle';
           if (g !== gen || quick !== job) return;
-          await new Promise((r) => setTimeout(r, 250));
+          await new Promise((r) => setTimeout(r, 300));
         }
         if (g === gen && quick === job) { quick = null; tourDone = true; after = true; }
       } catch (e) { if (quick === job) { quick = null; tourDone = true; } }

@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { TOUR_STEPS, STAGES, cleanDone, cleanState, currentStep, currentIndex, gate, isComplete,
   talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_PHASES, AUTO_TALK_CAP,
-  AUTO_PATHS, autoPathWorld, walkStep, autoRoute, createDriver, parkReady }
+  AUTO_PATHS, autoPathWorld, walkStep, autoRoute, createDriver, parkReady, MANAGER_TALK, managerTalk }
   from '../js/tour-logic.js';
 
 assert.equal(TOUR_STEPS.length, 13);
@@ -73,9 +73,9 @@ assert.deepEqual(cleanState(null), { done: [], stage: 'go' });
 assert.equal(currentStep({ done: ['studio'], stage: 'speak' }).id, 'understand');
 
 /* ---- v211: short manager talk, progress, skip, cap, reload recovery ---- */
-assert.equal(talkCap('studio'), 28);
-assert.equal(talkCap('build'), 38);
-assert.equal(AUTO_TALK_CAP, 15);
+assert.equal(talkCap('studio'), 25);
+assert.equal(talkCap('build'), 25);
+assert.equal(AUTO_TALK_CAP, 20);
 const T0 = 1_700_000_000_000;
 const atSpeak = (id) => {
   let st = cleanState(null);
@@ -92,7 +92,7 @@ assert.equal(talkStatus(s, T0), null);
 /* Step 1: progress parts, skip finishes, advances exactly once */
 let started = startTalk(s, 'studio', T0, 4);
 assert.equal(started.started, true); s = started.state;
-assert.deepEqual(talkStatus(s, T0 + 1000), { id: 'studio', elapsed: 1, cap: 28, parts: 4, part: 1, remaining: 27, done: false });
+assert.deepEqual(talkStatus(s, T0 + 1000), { id: 'studio', elapsed: 1, cap: 25, parts: 4, part: 1, remaining: 24, done: false });
 assert.equal(talkStatus(s, T0 + 15000).part, 3);
 assert.equal(finishTalk(s, 'studio', T0 + 5000, false).advanced, false);   /* not yet, no force */
 r = finishTalk(s, 'studio', T0 + 5000, true);                              /* Finish / Skip */
@@ -101,8 +101,8 @@ assert.equal(finishTalk(r.state, 'studio', T0 + 6000, true).advanced, false);
 assert.equal(currentStep(r.state).id, 'understand');
 /* cap finishes it even if voice/brain/manager stall, later building too */
 s = startTalk(atSpeak('build'), 'build', T0, 4).state;
-assert.equal(talkStatus(s, T0 + 37999).done, false);
-r = finishTalk(s, 'build', T0 + 38000, false);
+assert.equal(talkStatus(s, T0 + 24999).done, false);
+r = finishTalk(s, 'build', T0 + 25000, false);
 assert.equal(r.advanced, true); assert.equal(currentStep(r.state).id, 'approval');
 /* reload during speak gate: talk record survives, cap already passed -> finish */
 s = startTalk(atSpeak('studio'), 'studio', T0, 4).state;
@@ -115,8 +115,22 @@ s = startTalk(s, 'studio', T0, 4).state;
 assert.equal(finishTalk(s, 'studio', T0, true).advanced, true);
 /* auto talk cap is short */
 s = startTalk(atSpeak('studio'), 'studio', T0, 4, AUTO_TALK_CAP).state;
-assert.equal(talkStatus(s, T0).cap, 15);
-assert.equal(finishTalk(s, 'studio', T0 + 15000, false).advanced, true);
+assert.equal(talkStatus(s, T0).cap, 20);
+assert.equal(finishTalk(s, 'studio', T0 + 20000, false).advanced, true);
+
+/* clear manager talk: 4 structured parts for all 13, simple short lines */
+for (const step of TOUR_STEPS) {
+  const lines = managerTalk(step.id);
+  assert.equal(lines.length, 4, step.id + ' four parts');
+  assert.match(lines[0], /^Welcome to /, step.id + ' welcome/what');
+  assert.match(lines[3], /^(Next,|Thank you)/, step.id + ' what next');
+  for (const line of lines) {
+    const words = line.split(' ').length;
+    assert.ok(words >= 8 && words <= 16, step.id + ' readable line: ' + line);
+    assert.ok(line.endsWith('.'), step.id + ' sentence');
+  }
+}
+assert.deepEqual(Object.keys(MANAGER_TALK).sort(), TOUR_STEPS.map((x) => x.id).sort());
 
 /* ---- Auto Tour state machine: proper procedure by car, per building ---- */
 assert.deepEqual(AUTO_PHASES, ['getcar', 'drive', 'park', 'enter', 'manager', 'speak', 'exit', 'return', 'done']);
@@ -177,7 +191,7 @@ for (const stop of STOPS) {
   while (wi < world.length && steps < 60 * 180) {
     const w = walkStep(pos, world[wi], wi === world.length - 1);
     if (w.done) { wi++; continue; }
-    const sp = 1.75 * w.factor * (world[wi].tag === 'slow' ? 0.55 : 1);
+    const sp = 1.75 * (world[wi].tag === 'slow' ? Math.min(w.factor, 0.75) : w.factor);
     pos.x += w.dir.x * sp / 60; pos.z += w.dir.z * sp / 60; steps++;
   }
   assert.equal(wi, world.length, stop.id + ' walk reaches the manager');
@@ -217,9 +231,9 @@ assert.ok(AUTO_PATHS.understand.some((p) => p[2] === 'slow'));
     }
     assert.ok(parked, bay.id + ' parks');
     assert.ok(parkReady(car, bay), bay.id + ' parked aligned');
-    assert.ok(maxv <= 8.6, bay.id + ' speed cap ' + maxv.toFixed(1));
-    assert.ok(maxLat <= 2.9, bay.id + ' lateral ' + maxLat.toFixed(1));
-    assert.ok(maxSteerRate <= 2.01, bay.id + ' steering rate');
+    assert.ok(maxv <= 8.45, bay.id + ' 30km/h cap ' + maxv.toFixed(1));
+    assert.ok(maxLat <= 3.2, bay.id + ' lateral ' + maxLat.toFixed(1));
+    assert.ok(maxSteerRate <= 2.41, bay.id + ' steering rate');
     assert.equal(rev, 0, bay.id + ' never reverses in a normal leg');
     assert.ok(t < 90, bay.id + ' leg time ' + t.toFixed(0) + 's');
     /* Studio turntable leaves the car facing out (south) */

@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=216';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=217';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -51,7 +51,7 @@ export function createTour(env, stops, onAdvance, hooks) {
   el('.tr-restart').onclick = () => { cancelAuto(); state = { done: [], stage: 'go' }; save(); lastPaint = ''; paint(); place();
     if (onAdvance) onAdvance(null, true); };
   /* speak with the manager: starts the SHORT journey explanation (about
-     28 s at the Studio, 38 s elsewhere), never the long walk-round. The
+     about 25 s, clear four-part explanation), never the long walk-round. The
      objective card owns the cap, progress and Finish/Skip, so voice, brain
      or a blocked manager can never trap the client at this gate. */
   let justDone = null, justDoneAt = 0;
@@ -206,12 +206,12 @@ export function createTour(env, stops, onAdvance, hooks) {
   const pathFor = (step) => { const stop = stopById(step.id); return stop ? autoPathWorld(stop) : null; };
   /* fade overlay for emergency recovery only */
   const fadeEl = document.createElement('div');
-  fadeEl.style.cssText = 'position:fixed;inset:0;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .38s ease;z-index:90';
+  fadeEl.style.cssText = 'position:fixed;inset:0;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .18s ease;z-index:90';
   document.body.appendChild(fadeEl);
   function fadeTo(fn) { if (fadeBusy) return; fadeBusy = true; autoDir = null;
     fadeEl.style.opacity = '1';
     setTimeout(() => { try { fn(); } catch (e) {} fadeEl.style.opacity = '0';
-      setTimeout(() => { fadeBusy = false; }, 400); }, 400); }
+      setTimeout(() => { fadeBusy = false; }, 200); }, 200); }
   function setRoute(wp) { autoWp = wp; autoWi = 0; autoLast = null; autoStuckAt = Date.now(); autoLiftSeen = false; }
   const carDoor = (car) => ({ x: car.x + Math.cos(car.th) * 1.55 - Math.sin(car.th) * -0.15,
                                z: car.z - Math.sin(car.th) * 1.55 - Math.cos(car.th) * -0.15 });
@@ -224,10 +224,10 @@ export function createTour(env, stops, onAdvance, hooks) {
         /* board the lift here and ride to the tagged floor */
         autoDir = null;
         if (st && st.mode === 'lift') { autoLiftSeen = true;
-          if (AH.lift && now - autoTryAt > 600) { autoTryAt = now; AH.lift(+t.tag.slice(4)); }
+          if (AH.lift && now - autoTryAt > 250) { autoTryAt = now; AH.lift(+t.tag.slice(4)); }
           return false; }
         if (autoLiftSeen) { autoLiftSeen = false; autoWi++; autoLast = null; autoStuckAt = now; continue; }
-        if (AH.lift && now - autoTryAt > 600) { autoTryAt = now; AH.lift(+t.tag.slice(4)); }
+        if (AH.lift && now - autoTryAt > 250) { autoTryAt = now; AH.lift(+t.tag.slice(4)); }
         if (now - autoStuckAt > 25000) { /* lift never came: fade past it */
           const nx = autoWp[autoWi + 1] || t;
           fadeTo(() => AH.teleport && AH.teleport(nx.x, nx.z, Math.atan2(nx.x - t.x, nx.z - t.z)));
@@ -235,11 +235,14 @@ export function createTour(env, stops, onAdvance, hooks) {
         return false;
       }
       if (!w.done) {
-        const f = w.factor * (t.tag === 'slow' ? 0.55 : 1);
+        let f = t.tag === 'slow' ? Math.min(w.factor, 0.75) : w.factor;
+        const nx = autoWp[autoWi + 1];
+        if (nx && w.dist < 2.5) { const turn = Math.abs(Math.atan2(Math.sin(Math.atan2(nx.x - t.x, nx.z - t.z) - Math.atan2(t.x - pos.x, t.z - pos.z)), Math.cos(Math.atan2(nx.x - t.x, nx.z - t.z) - Math.atan2(t.x - pos.x, t.z - pos.z))));
+          if (turn > 1) f = Math.min(f, 0.75); else if (turn > 0.55) f = Math.min(f, 1.05); else if (turn > 0.3) f = Math.min(f, 1.3); }
         autoDir = { x: w.dir.x * f, z: w.dir.z * f };
         if (AH.look) { /* camera eases round behind him, never snaps */
-          AH.look.yaw = easeAngle(AH.look.yaw, Math.atan2(-w.dir.x, -w.dir.z), 2.4, dt);
-          AH.look.pitch += (0.18 - AH.look.pitch) * (1 - Math.exp(-2 * dt)); }
+          AH.look.yaw = easeAngle(AH.look.yaw, Math.atan2(-w.dir.x, -w.dir.z), 3.6, dt);
+          AH.look.pitch += (0.18 - AH.look.pitch) * (1 - Math.exp(-3 * dt)); }
         break;
       }
       autoWi++; autoLast = null; autoStuckAt = now;
@@ -280,7 +283,7 @@ export function createTour(env, stops, onAdvance, hooks) {
       if (!cur) { cancelAuto(); return; }
       const door = carDoor(st.car);
       if (st.riding || st.pass) { autoDir = null;
-        if (AH.toFoot && now - autoTryAt > 1500) { autoTryAt = now; AH.toFoot(); }
+        if (AH.toFoot && now - autoTryAt > 600) { autoTryAt = now; AH.toFoot(); }
         if (now - autoPhaseAt > 15000) fadeTo(() => AH.teleport && AH.teleport(door.x, door.z, st.car.th));
         return; }
       if (inside && auto.phase === 'getcar' && autoSub !== 'tocar') {
@@ -303,7 +306,7 @@ export function createTour(env, stops, onAdvance, hooks) {
       if (followRoute(pos, now, dt, st)) {
         autoDir = null;
         if (st.spinning) return;   /* Studio turntable still turning */
-        if (AH.enterCar && now - autoTryAt > 2500) { autoTryAt = now; autoTries++;
+        if (AH.enterCar && now - autoTryAt > 700) { autoTryAt = now; autoTries++;
           if (!AH.enterCar() && autoTries >= 2) { autoTries = 0;
             fadeTo(() => AH.teleport && AH.teleport(door.x, door.z, st.car.th)); } }
         if (now - autoPhaseAt > 30000) { autoPhaseAt = now;
@@ -342,7 +345,7 @@ export function createTour(env, stops, onAdvance, hooks) {
       if (!autoDriver) { cancelAuto(); return; }
       if (autoSub === 'reverse') { /* stuck recovery: back up, repath */
         if (AH.setDrive) AH.setDrive({ steer: -lastSteer, gas: 0, brake: 0.3 });
-        if (now - autoTryAt > 1400) { autoSub = ''; autoDriver = null; autoStuckAt = now; autoLast = null; }
+        if (now - autoTryAt > 900) { autoSub = ''; autoDriver = null; autoStuckAt = now; autoLast = null; }
         return; }
       const c = autoDriver.update(st.car, dt); lastSteer = c.steer;
       if (AH.setDrive) AH.setDrive(c);
@@ -386,29 +389,29 @@ export function createTour(env, stops, onAdvance, hooks) {
       autoDir = null;
       if (auto.phase === 'enter') autoPhase('inside', now, true);
       if (!mgr || mgr.id !== cur.id) {
-        if (now - autoPhaseAt > 12000 && !state.talk) {
+        if (now - autoPhaseAt > 4000 && !state.talk) {
           const r = startTalk(state, cur.id, Date.now(), 4, AUTO_TALK_CAP);
           if (r.started) { state = r.state; save(); autoPhase('at-manager', now); } }
         return; }
       const dx = mgr.x - pos.x, dz = mgr.z - pos.z;
       let aligned = true;
       if (AH.look) { const want = Math.atan2(-dx, -dz);
-        AH.look.yaw = easeAngle(AH.look.yaw, want, 3, dt);
-        AH.look.pitch += (0.12 - AH.look.pitch) * (1 - Math.exp(-2 * dt));
+        AH.look.yaw = easeAngle(AH.look.yaw, want, 4.5, dt);
+        AH.look.pitch += (0.12 - AH.look.pitch) * (1 - Math.exp(-3 * dt));
         aligned = Math.abs(Math.atan2(Math.sin(want - AH.look.yaw), Math.cos(want - AH.look.yaw))) < 0.3; }
       if (state.talk) { autoPhase('at-manager', now); return; }
-      if (!aligned && now - autoPhaseAt < 2500) return;
+      if (!aligned && now - autoPhaseAt < 900) return;
       const started = mgr.speakQuick ? mgr.speakQuick(true) : mgr.canSpeak && mgr.speak();
       if (started) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
         if (r.started) { state = r.state; save(); }
         autoPhase('at-manager', now); }
-      else if (now - autoPhaseAt > 8000) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
+      else if (now - autoPhaseAt > 2500) { const r = startTalk(state, cur.id, Date.now(), mgr.parts || 4, AUTO_TALK_CAP);
         if (r.started) { state = r.state; save(); autoPhase('at-manager', now); } }
       return;
     }
     if (auto.phase === 'speak') { autoDir = null;
       if (mgr && mgr.id === cur.id && AH.look) {
-        AH.look.yaw = easeAngle(AH.look.yaw, Math.atan2(-(mgr.x - pos.x), -(mgr.z - pos.z)), 2, dt); }
+        AH.look.yaw = easeAngle(AH.look.yaw, Math.atan2(-(mgr.x - pos.x), -(mgr.z - pos.z)), 3, dt); }
       return; }
   }
   let checkAt = 0;
@@ -431,7 +434,9 @@ export function createTour(env, stops, onAdvance, hooks) {
     autoInput() { if (!auto.on || !autoDir) return { mx: 0, my: 0, run: false };
       const yaw = AH.look ? AH.look.yaw : 0;
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
-      return { mx: autoDir.x * rx + autoDir.z * rz, my: autoDir.x * fx + autoDir.z * fz, run: false }; },
+      const mag = Math.hypot(autoDir.x, autoDir.z), brisk = mag > 1.05;
+      const scale = brisk ? 1.75 / 4.6 : 1;   /* run flag, scaled to a brisk walk */
+      return { mx: (autoDir.x * rx + autoDir.z * rz) * scale, my: (autoDir.x * fx + autoDir.z * fz) * scale, run: brisk }; },
     /* called each frame: player position, the place he is in, whether he is
        truly inside it (under a roof), and its manager (js/npc/life.js) */
     tick(now, pos, whereName, inside, mgr) {

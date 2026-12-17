@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=216';
-import { autoRoute } from './tour-logic.js?v=216';
+import { SITE, roadSD } from './city.js?v=217';
+import { autoRoute } from './tour-logic.js?v=217';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -156,7 +156,7 @@ export function createDrive(env, car, city, looks) {
       const lat = st.steer * sp * 0.16;
       _p.set(st.x - f * back - g * lat, 2.25 + sp * 0.014, st.z - g * back + f * lat);
       _l.set(st.x + f * (4 + sp * 0.22) + g * lat * 1.6, 1.25 + (p ? 1.2 : 0.6), st.z + g * (4 + sp * 0.22) - f * lat * 1.6);
-      fov = (p ? 64 : 52) + Math.min(9, sp * 0.32); k = auto ? 3.4 : 4.2;
+      fov = (p ? 64 : 52) + Math.min(9, sp * 0.32); k = auto ? 4.8 : 4.2;
     }
     if (cam.t < 0.02 && cam.mode === 'orbit') { cam.pos.copy(_p); cam.look.copy(_l); }
     cam.pos.x = damp(cam.pos.x, _p.x, k, dt); cam.pos.y = damp(cam.pos.y, _p.y, k, dt); cam.pos.z = damp(cam.pos.z, _p.z, k, dt);

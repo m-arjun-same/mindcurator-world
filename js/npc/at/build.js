@@ -3,17 +3,18 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=216';
+import { tags } from '../tags.js?v=217';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=216';
-import { FULL } from '../life.js?v=216';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=216';
-import { LV } from '../../lm/build.js?v=216';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=216';
-import { embody } from '../mindbody.js?v=216';
-import { team } from '../../team.js?v=216';
-import { menu as cards } from '../menu.js?v=216';
-import { days } from '../days.js?v=216';
+import { CANCEL, palmOf } from '../people.js?v=217';
+import { FULL } from '../life.js?v=217';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=217';
+import { LV } from '../../lm/build.js?v=217';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=217';
+import { embody } from '../mindbody.js?v=217';
+import { team } from '../../team.js?v=217';
+import { menu as cards } from '../menu.js?v=217';
+import { days } from '../days.js?v=217';
+import { managerTalk } from '../../tour-logic.js?v=217';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
@@ -55,10 +56,10 @@ export default async function ({ env, host, place, people, voice, food, player, 
     const canQuick = () => !quick && !touring && inRoom() && dM() < 6;
     function finishQuick() { gen++; quick = null; touring = false; tourAsk = false; voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt(); tourDone = true; return true; }
     function speakQuick(auto) { if (!canQuick()) return false; const g = ++gen, job = quick = { part: 0 }; voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = false; tourAsk = false; greeted = true;
-      const said = voice.lines ? voice.lines(ID, 'manager') : {}, lines = STOPS.map((st) => { const raw = String(said[st.key] || 'This is part of the build.'); const first = raw.split(/(?<=[.!?])\s+/)[0] || raw; return first.length > 96 ? first.slice(0, 93).trim() + '…' : first; });
-      const each = auto ? 3.4 : 8.5;
+      const lines = managerTalk(ID);
+      const each = (line) => auto ? Math.min(5.4, Math.max(4.2, line.length / 11)) : Math.min(6.4, Math.max(5, line.length / 9.5));
       run(async () => { try { M.look = eye; await face().catch(() => {}); for (let i = 0; i < lines.length; i++) { if (g !== gen || quick !== job) return; job.part = i + 1; bar.line('Vikram', lines[i]); M.loop = 'talk'; M.talking = true;
-        await Promise.race([aloud('Vikram', lines[i], false), new Promise((r) => setTimeout(r, each * 1000))]); hush(); M.talking = false; M.loop = 'idle'; if (g !== gen || quick !== job) return; await new Promise((r) => setTimeout(r, 200)); }
+        await Promise.race([aloud('Vikram', lines[i], false), new Promise((r) => setTimeout(r, each(lines[i]) * 1000))]); hush(); M.talking = false; M.loop = 'idle'; if (g !== gen || quick !== job) return; await new Promise((r) => setTimeout(r, 300)); }
         if (g === gen && quick === job) { quick = null; tourDone = true; } } catch (e) { if (quick === job) { quick = null; tourDone = true; } } }); return true; }
     return { tick(dt) { pl.copy(player.w); host.worldToLocal(pl); if (!inRoom()) tourDone = false; eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
       managerInfo() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z));
@@ -399,16 +400,16 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const canQuick = () => !quick && !touring && vIn && !life.company.has('build.manager') && inRoom() && dist(M) < 6;
   function finishQuick() { gen++; quick = null; touring = false; tourAsk = false; voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt(); E.end(); E.stop(); tourDone = true; after = true; return true; }
   function speakQuick(auto) { if (!canQuick()) return false; const g = ++gen, job = quick = { part: 0 }; E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = false; tourAsk = false; greeted = true;
-    const said = voice.lines ? voice.lines(ID, 'manager') : {}, lines = STOPS.map((st) => { const raw = String(said[st.key] || 'This is part of the build.'); const first = raw.split(/(?<=[.!?])\s+/)[0] || raw; return first.length > 96 ? first.slice(0, 93).trim() + '…' : first; });
-    const each = auto ? 3.4 : 8.5;
+    const lines = managerTalk(ID);
+    const each = (line) => auto ? Math.min(5.4, Math.max(4.2, line.length / 11)) : Math.min(6.4, Math.max(5, line.length / 9.5));
     run(async () => { try { eyes(M); await face(M).catch(() => {}); for (let i = 0; i < lines.length; i++) { if (g !== gen || quick !== job) return; job.part = i + 1; eyes(M); bar.line('Vikram', lines[i]); M.loop = 'talk'; M.talking = true;
-      await Promise.race([aloud('Vikram', lines[i], false), new Promise((r) => setTimeout(r, each * 1000))]); hush(); M.talking = false; M.loop = 'idle'; if (g !== gen || quick !== job) return; await new Promise((r) => setTimeout(r, 200)); }
+      await Promise.race([aloud('Vikram', lines[i], false), new Promise((r) => setTimeout(r, each(lines[i]) * 1000))]); hush(); M.talking = false; M.loop = 'idle'; if (g !== gen || quick !== job) return; await new Promise((r) => setTimeout(r, 300)); }
       if (g === gen && quick === job) { quick = null; tourDone = true; after = true; } } catch (e) { if (quick === job) { quick = null; tourDone = true; } } }); return true; }
   function speakQuickNight(auto) { const P = nk.P; if (!P || nk.quick || !inRoom() || dist(P) >= 6) return false; const job = nk.quick = { part: 0 }; nk.busy = true; hush();
-    const lines = ['This is Build, where your site is made mobile-first.', 'The cafe is on the ground floor; the workrooms are upstairs.', 'Every website is custom-made and responsive on every screen.', 'Vikram manages here by day. I keep the door at night.'];
-    const each = auto ? 3.4 : 8.5;
+    const lines = managerTalk(ID);
+    const each = (line) => auto ? Math.min(5.4, Math.max(4.2, line.length / 11)) : Math.min(6.4, Math.max(5, line.length / 9.5));
     run(async () => { try { P.look = eye; await P.turn([pl.x, pl.z]).catch(() => {}); for (let i = 0; i < lines.length; i++) { if (nk.quick !== job || nk.P !== P) return; job.part = i + 1; bar.line('Raghav', lines[i]); P.loop = 'talk'; P.talking = true;
-      await Promise.race([aloud('Raghav', lines[i], false), new Promise((r) => setTimeout(r, each * 1000))]); hush(); P.talking = false; P.loop = 'idle'; if (nk.quick !== job) return; await new Promise((r) => setTimeout(r, 200)); }
+      await Promise.race([aloud('Raghav', lines[i], false), new Promise((r) => setTimeout(r, each(lines[i]) * 1000))]); hush(); P.talking = false; P.loop = 'idle'; if (nk.quick !== job) return; await new Promise((r) => setTimeout(r, 300)); }
       if (nk.quick === job) { nk.quick = null; nk.busy = false; nk.spoke = true; } } catch (e) { if (nk.quick === job) { nk.quick = null; nk.busy = false; nk.spoke = true; } } }); return true; }
   function finishNight() { nk.quick = null; nk.busy = false; hush(); if (nk.P) { nk.P.talking = false; nk.P.loop = 'idle'; nk.P.halt && nk.P.halt(); } nk.spoke = true; return true; }
   return {

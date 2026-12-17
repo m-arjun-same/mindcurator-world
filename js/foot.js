@@ -4,11 +4,11 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=216';
-import { solids } from './solids.js?v=216';
-import { places } from './places.js?v=216';
-import { roadSD } from './city.js?v=216';
-import { createCharacter } from './character.js?v=216';
+import { lifts } from './lift.js?v=217';
+import { solids } from './solids.js?v=217';
+import { places } from './places.js?v=217';
+import { roadSD } from './city.js?v=217';
+import { createCharacter } from './character.js?v=217';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -70,8 +70,8 @@ export async function createFoot(env, drive, car) {
     active = true; who.group.visible = true; who.blob.visible = true; ext.k = 2.2; drive.cam.ext = ext; mode = 'walk';
     if (real) { let run; runSeq([
       { t: who.dur('alight', CLIP), on() { who.play('alight', CLIP); seated = 'alight'; }, run(k) { car.door(Math.min(1, k * D / 0.38)); } },
-      { t: 0.5, on() { seated = ''; run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
-      { t: 0.8, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(1 - sm(k * 0.8 / 0.46)); } }]); }
+      { t: 0.35, on() { seated = ''; run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
+      { t: 0.55, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(1 - sm(k * 0.55 / 0.4)); } }]); }
     place(0); return true;
   }
   function nearDoor() { const a = chauf ? beside2() : beside(), b = chauf ? atDoor2() : atDoor(); return Math.abs(st.g - baseY(st.x, st.z)) < 0.3 && Math.min(Math.hypot(st.x - a.x, st.z - a.z), Math.hypot(st.x - b.x, st.z - b.z)) < 1.6; }
@@ -86,7 +86,7 @@ export async function createFoot(env, drive, car) {
     if (c.x < 0.9 || Math.abs(c.z) > CARL + 0.15) { const e = c.z > 0.6 ? 1 : -1; if (c.x < -CARW && Math.abs(c.z) < CARL + R) pts.push(local(Math.min(c.x, -CARW - 0.45), e * Z)); if (c.x < X - 0.1) pts.push(local(X, e * Z)); }
     for (const q of pts) if (!free(q)) return null; return pts; }
   function nearCar() { if (nearDoor()) return true; if (chauf || !active || Math.abs(st.g - baseY(st.x, st.z)) >= 0.3 || carGap() > REACH) return false; return !!wayRound(); }
-  const walkTo = (pts) => { let run; return pts.map((q) => ({ t: 0.3, on() { const d = Math.hypot(q.x - st.x, q.z - st.z); T = D = Math.max(0.3, d / 1.9); run = slide(q, Math.atan2(q.x - st.x, q.z - st.z)); }, run(k) { run(k); } })); };
+  const walkTo = (pts) => { let run; return pts.map((q) => ({ t: 0.3, on() { const d = Math.hypot(q.x - st.x, q.z - st.z); T = D = Math.max(0.25, d / 2.4); run = slide(q, Math.atan2(q.x - st.x, q.z - st.z)); }, run(k) { run(k); } })); };
   /* getting in: he steps to the door, pulls it open, sits in, pulls it shut; only then is the car his to drive */
   function enter() {
     if (!active || mode !== 'walk' || !nearCar()) return false;
@@ -103,11 +103,11 @@ export async function createFoot(env, drive, car) {
     return true;
   }
   function boardSteps() { let run; return [
-      { t: 0.4, on() { run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
-      { t: 0.95, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(sm((k * 0.95 - 0.38) / 0.5)); } },
-      { t: 0.4, on() { run = slide(beside(), drive.st.th); }, run(k) { run(k); } },
+      { t: 0.3, on() { run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
+      { t: 0.7, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(sm((k * 0.7 - 0.25) / 0.4)); } },
+      { t: 0.3, on() { run = slide(beside(), drive.st.th); }, run(k) { run(k); } },
       { t: who.dur('board', CLIP), on() { st.pace = 0; who.play('board', CLIP); seated = 'board'; } },
-      { t: 0.36, run(k) { car.door(1 - k); }, on() {} },
+      { t: 0.25, run(k) { car.door(1 - k); }, on() {} },
       { t: 0.01, on() { seated = ''; seatIn(); } }]; }
   /* whoever was driving him has got out so that he can drive: he gets out of the passenger's door, walks round the back of the car and gets in
      at the wheel, of his own accord (he said he would drive: he is not made to walk it step by step) */
@@ -237,7 +237,7 @@ export async function createFoot(env, drive, car) {
     const cx = hx + sx * d, cz = hz + sz * d; let cy = hy + sy * d + 0.25; const gy = places.ground(cx, cz, st.g);
     cy = Math.max((gy === gy ? gy : st.y) + 0.3, cy); if (roofY) cy = Math.min(roofY - 0.25, cy);
     ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6 - (cl ? 0.35 : 0), hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
-    ext.k = damp(ext.k, camSmooth ? 6.5 : 16, 1.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
+    ext.k = damp(ext.k, camSmooth ? 9.5 : 16, 2.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
   }
   /* (the client) more: this is time made up within the same picture (js/main.js). A jump or a trick is given no more than SHOW seconds (a tenth) of itself to a picture, so that
      where pictures come one a second it is still seen: as it was (v171) the whole of a jump went by between two pictures (qa: c61/acts.mjs) */
