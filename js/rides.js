@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=222';
-import { places } from './places.js?v=222';
-import { roadSD } from './city.js?v=222';
-import { stepSpeed, heliLift } from './rides-logic.js?v=222';
+import { solids } from './solids.js?v=223';
+import { places } from './places.js?v=223';
+import { roadSD } from './city.js?v=223';
+import { stepSpeed, heliLift } from './rides-logic.js?v=223';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -241,7 +241,7 @@ function buildHelicopter(env) {
     const m = new THREE.MeshBasicMaterial({ color: col }); navMats.push({ m, col: new THREE.Color(col) });
     const s = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), m); s.position.set(x, y, z); body.add(s); }
   const regC = document.createElement('canvas'); regC.width = 512; regC.height = 96;
-  { const c = regC.getContext('2d'); c.clearRect(0, 0, 512, 96); c.fillStyle = '#22262c';
+  { const c = regC.getContext('2d'); c.clearRect(0, 0, 512, 96); c.fillStyle = '#22362c';
     c.font = '700 56px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('MC-HELI', 256, 66); }
   const regT = new THREE.CanvasTexture(regC); regT.colorSpace = THREE.SRGBColorSpace; regT.anisotropy = env.aniso;
   const regMat = new THREE.MeshStandardMaterial({ map: regT, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });

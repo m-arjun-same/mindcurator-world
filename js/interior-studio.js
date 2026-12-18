@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=222';
-import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=222';
+import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=223';
+import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=223';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;
@@ -21,7 +21,7 @@ const DRAW = {
       g.fillStyle = '#191410'; g.font = F(400, 44); g.fillText(s.name, cx, cy + 116, 430); g.fillStyle = '#6f6252'; g.font = F(400, 25); g.fillText(s.full, cx, cy + 160, 430); }); }, { px: 2048, glow: 0.75 }],
   packages: [8.6, 4.6, (g, W, H) => { const pk = (window.MC || {}).PACKAGES || [], C = (window.MC || {}).CONFIG || {}; g.fillStyle = (() => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#fffdf8'); gr.addColorStop(0.55, '#faf5ea'); gr.addColorStop(1, '#f3ead9'); return gr; })(); g.fillRect(0, 0, W, H); g.fillStyle = '#ff7d1f'; g.fillRect(0, 0, W * 0.34, Math.max(2, H * 0.008));
     g.fillStyle = '#6f6252'; g.font = F(500, 26); g.textBaseline = 'alphabetic'; g.fillText('PACKAGES', 70, 96);
-    pk.forEach((p, i) => { const y = 170 + i * 222; g.fillStyle = 'rgba(90,64,32,0.18)'; g.fillRect(70, y - 52, W - 140, 2); g.fillStyle = '#191410'; g.font = F(300, 76); g.fillText(p.name, 70, y + 44);
+    pk.forEach((p, i) => { const y = 170 + i * 223; g.fillStyle = 'rgba(90,64,32,0.18)'; g.fillRect(70, y - 52, W - 140, 2); g.fillStyle = '#191410'; g.font = F(300, 76); g.fillText(p.name, 70, y + 44);
       g.fillStyle = '#ff7d1f'; g.font = F(400, 50); g.textAlign = 'right'; g.fillText(C.SHOW_PRICES && p.inr ? p.inr + '  ' + p.usd : (p.quote || ''), W - 70, y + 40); g.textAlign = 'left';
       g.fillStyle = '#6f6252'; g.font = F(400, 30); g.fillText([p.sub, p.l, p.r].filter(Boolean).join('  \u00b7  '), 70, y + 104, W - 140); }); }, { px: 2048, glow: 0.75 }],
   contact: [6.2, 4.6, (g, W, H) => { const C = (window.MC || {}).CONFIG || {}; g.fillStyle = '#eeece6'; g.fillRect(0, 0, W, H);

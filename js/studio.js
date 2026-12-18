@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=222';
-import { SITE, boxM } from './city.js?v=222';
-import { places } from './places.js?v=222';
-import { ledScreen } from './led.js?v=222';
-import { makeLift } from './lift.js?v=222';
+import { merge as mergeGeometries } from './env.js?v=223';
+import { SITE, boxM } from './city.js?v=223';
+import { places } from './places.js?v=223';
+import { ledScreen } from './led.js?v=223';
+import { makeLift } from './lift.js?v=223';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -67,7 +67,7 @@ async function screenCanvas(manager) {
   g.fillStyle = '#111317'; g.fillRect(56, 1606, 220, 50); g.fillStyle = '#f2f0ea'; g.font = F(500, 21); g.fillText('See the showroom', 76, 1632);
   /* dark grid */
   for (let i = 0; i < 6; i++) { const x = 56 + (i % 3) * 310, y = 1740 + Math.floor(i / 3) * 236; shot(4 + i, x, y, 290, 190); }
-  g.fillStyle = '#9aa0aa'; g.font = F(400, 22); g.fillText('8 steps  \u00b7  4 documents  \u00b7  domain in your name', 56, 2222);
+  g.fillStyle = '#9aa0aa'; g.font = F(400, 22); g.fillText('8 steps  \u00b7  4 documents  \u00b7  domain in your name', 56, 2232);
   return cv;
 }
 
@@ -191,7 +191,7 @@ export async function buildStudio(env, manager, mats) {
     B.add(new THREE.Mesh(mergeGeometries(strips, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.5) })));
     const N = 1024, cc = document.createElement('canvas'); cc.width = N; cc.height = 320; const c = cc.getContext('2d');
     const gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#ffe2b8'); gr.addColorStop(0.55, '#c98f52'); gr.addColorStop(1, '#3a2613'); c.fillStyle = gr; c.fillRect(0, 0, N, 320);
-    c.fillStyle = 'rgba(255,244,222,0.9)'; for (let i = 0; i < 9; i++) c.fillRect(40 + i * 112, 26, 60, 7);
+    c.fillStyle = 'rgba(255,244,223,0.9)'; for (let i = 0; i < 9; i++) c.fillRect(40 + i * 112, 26, 60, 7);
     c.fillStyle = '#060607'; for (let i = 0; i <= 8; i++) c.fillRect(i * 128 - 4, 0, 8, 320); c.fillRect(0, 0, N, 8); c.fillRect(0, 96, N, 5);
     const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
     /* the glazed front: fixed lights either side, two leaves in the middle that slide apart */

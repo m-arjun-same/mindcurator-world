@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=222';
-import { gpuTier } from './shell-logic.js?v=222';
+import AVG from './texavg.js?v=223';
+import { gpuTier } from './shell-logic.js?v=223';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -42,7 +42,7 @@ export async function createEnv(canvas, q, manager) {
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.96;
+  renderer.toneMappingExposure = 0.99;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
@@ -50,7 +50,7 @@ export async function createEnv(canvas, q, manager) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.25, 2600);
   const HAZE = new THREE.Color(0x9fa6b6);
-  scene.fog = new THREE.Fog(HAZE, 260, 1500);
+  scene.fog = new THREE.Fog(HAZE, 320, 1650);
 
   /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ---- */
   const hdr = await new HDRLoader(manager).loadAsync('assets/sky_env.hdr' + V);
@@ -58,21 +58,21 @@ export async function createEnv(canvas, q, manager) {
   groundBounce(hdr);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromEquirectangular(hdr).texture;
-  scene.environmentIntensity = 0.9;
+  scene.environmentIntensity = 0.98;
   const sunDir = findSun(hdr);
   hdr.dispose(); pm.dispose();
   const bg = await new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V);
   bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.anisotropy = aniso;
   bg.minFilter = THREE.LinearFilter; bg.generateMipmaps = false;
-  scene.background = bg; scene.backgroundIntensity = 1.25;
+  scene.background = bg; scene.backgroundIntensity = 1.16;
 
   /* ---- sun: direction read from the HDR so cast shadows agree with the lighting ---- */
-  const sun = new THREE.DirectionalLight(0xfff1dc, 3.4);
+  const sun = new THREE.DirectionalLight(0xfff1dc, 3.55);
   sun.castShadow = true;
   sun.shadow.mapSize.set(q.shadow, q.shadow);
   const sc = sun.shadow.camera; sc.near = 20; sc.far = 760;
   sc.left = -q.span; sc.right = q.span; sc.top = q.span; sc.bottom = -q.span; sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.06 + (q.span * 2 / q.shadow) * 0.9; sun.shadow.radius = 2.2;
+  sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.06 + (q.span * 2 / q.shadow) * 0.9; sun.shadow.radius = 1.5;
   scene.add(sun, sun.target);
   const texel = q.span * 2 / q.shadow;
   const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -94,20 +94,20 @@ export async function createEnv(canvas, q, manager) {
     composer.addPass(new RenderPass(scene, camera));
     if (q.ao) {
       aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight);
-      aoPass.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
+      aoPass.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.28, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
       aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 2, rings: 2, samples: 12 });
       /* cut-out foliage stays out of the occlusion pass: there a leaf card is a whole square, and it came out as black squares in the crowns */
       { const ov = aoPass._overrideVisibility.bind(aoPass); aoPass._overrideVisibility = function () { ov(); const cache = this._visibilityCache;
           this.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && (o.material.alphaTest > 0 || o.material.transparent && o.material.depthWrite === false && o.userData.ghost)) {   /* nor steam, smoke, flames and stains: they have no body to shade and showed as dark squares */ o.visible = false; cache.push(o); } }); }; }
       composer.addPass(aoPass);
     }
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.13, 0.5, 1.45 /* (was 1.15: white walls and road paint in the midday sun glowed like lamps) */));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.17, 0.45, 1.32 /* (was 1.15: white walls and road paint in the midday sun glowed like lamps) */));
     composer.addPass(new OutputPass());
   }
   if (q.composer) buildComposer();
 
   const baseDpr = q.dpr; let scale = 1;
-  function setScale(s) { s = Math.max(0.7, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(0.75, baseDpr * scale); resize(); return scale; }
+  function setScale(s) { s = Math.max(0.62, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(0.75, baseDpr * scale); resize(); return scale; }
   function resize() {
     const w = innerWidth, h = innerHeight;
     camera.aspect = w / h; camera.updateProjectionMatrix();

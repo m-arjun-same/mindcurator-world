@@ -1,6 +1,6 @@
 /* Mind Curator World — Contact: a pale brick pavilion in the shape of a speech bubble, a round brass-framed window onto a lit reception */
-import { swingDoors, board } from '../inkit.js?v=222';
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=222';
+import { swingDoors, board } from '../inkit.js?v=223';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=223';
 
 export const plot = { w: 26, d: 20 };
 /* it is walked into (js/in/contact.js): the round window's doors open; a vaulted room with a bench along each side and the desk at the back */
@@ -90,7 +90,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   /* ---------- the reception inside: a small plastered vault. Its light is painted on the plaster: brass uplights along both
      sides, a picture light over the back wall, the shadow where the wall meets the floor ---------- */
   { const zR = RM.ZBK, zE = ZF - WT, RI = IR - 0.05, cv = (W, H, draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); draw(g, W, H); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.channel = 1; return t; };
-    const blob = (g, x, y, rx, ry, a, col = '255,222,180') => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, 'rgba(' + col + ',' + a + ')'); r.addColorStop(0.45, 'rgba(' + col + ',' + a * 0.42 + ')'); r.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    const blob = (g, x, y, rx, ry, a, col = '255,223,180') => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, 'rgba(' + col + ',' + a + ')'); r.addColorStop(0.45, 'rgba(' + col + ',' + a * 0.42 + ')'); r.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
     const plaster = (lm) => { const m = M0.white.clone(); m.color.set(0xd9c4a2); m.emissive = new THREE.Color(0xffd2a0); m.emissiveMap = lm; m.emissiveIntensity = 0.7; m.envMapIntensity = 0.2; return m; };
     const aS = Math.acos((oy - RM.LY) / RI) / TAU;                         /* how far round the wall the lights sit */
     /* the vault: u goes round from the floor up the right wall, over the top and down the left; v from the back wall to the front */

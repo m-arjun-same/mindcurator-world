@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=222';
+import { SITE } from './city.js?v=223';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -132,8 +132,8 @@ export function createDay(env, foot) {
     r.toneMappingExposure = lerp(lerp(base.exp, 1.0, night), 0.84, inside);
     pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.62 * lampsOn * lerp(0.35, 1, night);
     for (const h of heads) h.m.color.copy(h.c).multiplyScalar(lerp(0.22, 1.25, lampsOn));
-    for (const [m, v] of glow) m.emissiveIntensity = v * (1 + 1.65 * night);
-    for (const [m] of lit) m.emissiveIntensity = 1.55 * lampsOn * lerp(0.3, 1, night);
+    for (const [m, v] of glow) m.emissiveIntensity = v * (1 + 1.95 * night);
+    for (const [m] of lit) m.emissiveIntensity = 1.85 * lampsOn * lerp(0.3, 1, night);
     if (clk) { const t = api.time; if (t !== clkT) clk.textContent = clkT = t; }
   }
   const api = {

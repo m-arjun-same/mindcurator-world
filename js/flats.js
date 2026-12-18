@@ -5,12 +5,12 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=222';
-import { faceMats } from './flats-face.js?v=222';
-import { furniture, swingDoors } from './inkit.js?v=222';
-import { places, plotBox } from './places.js?v=222';
-import { resLot, resLot2 } from './blocks.js?v=222';
-import { days, FLATS as ALL } from './npc/days.js?v=222';
+import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=223';
+import { faceMats } from './flats-face.js?v=223';
+import { furniture, swingDoors } from './inkit.js?v=223';
+import { places, plotBox } from './places.js?v=223';
+import { resLot, resLot2 } from './blocks.js?v=223';
+import { days, FLATS as ALL } from './npc/days.js?v=223';
 
 /* the block: half width, half depth, wall, the hall's half width, the corridor's half width, floors, storey */
 export const B = { X: 10, Z: 6, T: 0.24, C: 1.6, K: 0.9, N: 3, S: 3.0, F: 0.2 };
@@ -90,7 +90,7 @@ async function buildBlock(env, D, lot) {
       for (const [p, q] of gap ? [[a, gap[0]], [gap[1], b]] : [[a, b]]) { put('frame', p, q, y + 0.03, y + 0.11, 0.07); put('frame', p, q, y + 1.0, y + 1.05, 0.05); put('pane', p, q, y + 0.11, yt - 0.08, 0.02); }
       put('frame', a, b, yt - 0.1, yt, 0.08); if (gap) { put('frame', gap[0] - 0.06, gap[0], y, y + 2.2, 0.1); put('frame', gap[1], gap[1] + 0.06, y, y + 2.2, 0.1); put('frame', gap[0], gap[1], y + 2.14, y + 2.2, 0.1); put('pane', gap[0], gap[1], y + 2.2, yt - 0.08, 0.02); } };
     side(true, g.z1 - 0.05, g.x0, g.x1); side(false, g.x1 - 0.05, g.z0 + 0.16, g.z1); side(false, g.x0 + 0.05, g.z0 + 0.16, g.z1, D);
-    { const p = plaque(env, 'Gym', 0.62, 0.2, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.6, depth: 0.012 }); p.position.set(g.x0 - 0.03, y + 2.42, (D[0] + D[1]) / 2); p.rotation.y = -Math.PI / 2; G.add(p); }}
+    { const p = plaque(env, 'Gym', 0.62, 0.2, { bg: '#22342a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.6, depth: 0.012 }); p.position.set(g.x0 - 0.03, y + 2.42, (D[0] + D[1]) / 2); p.rotation.y = -Math.PI / 2; G.add(p); }}
   for (const [w, d, x, z] of [[X * 2 + 0.5, 0.3, 0, Z + 0.1], [X * 2 + 0.5, 0.3, 0, -Z - 0.1], [0.3, Z * 2 + 0.5, X + 0.1, 0], [0.3, Z * 2 + 0.5, -X - 0.1, 0]]) { K.box('render', w, 0.6, d, x, top + 0.6, z); K.box('cope', w + 0.06, 0.04, d + 0.06, x, top + 0.92, z); }
 
   /* ---------- the outer walls: brick to the first floor on a stone plinth, stucco above. Every window is set back in the wall
@@ -164,7 +164,7 @@ async function buildBlock(env, D, lot) {
     for (const s of [-1, 1]) { K.box('frame', 0.14, 0.34, 0.05, s * 1.3, B.F + 1.95, zf + 0.025); K.box('lantern', 0.1, 0.24, 0.07, s * 1.3, B.F + 1.95, zf + 0.085); K.box('frame', 0.16, 0.03, 0.14, s * 1.3, B.F + 2.1, zf + 0.07); }
     const names = {}; for (const n in FLATS) names[n] = FLATS[n].name + (FLATS[n].with ? ' & ' + FLATS[n].with : ''); const bell = FACE.bells(names); bell.position.set(1.3, B.F + 1.38, zf + 0.04); G.add(bell);
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.4), FACE.pool); pool.rotation.x = -Math.PI / 2; pool.position.set(0, B.F + 0.02, zf + 1.1); pool.userData.ghost = true; pool.renderOrder = 2; G.add(pool); }
-  { const p = plaque(env, D.name, 2.6, 0.42, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.32, Z + 0.02); G.add(p); }
+  { const p = plaque(env, D.name, 2.6, 0.42, { bg: '#22342a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.12, size: 0.62, depth: 0.02 }); p.position.set(0, 3.32, Z + 0.02); G.add(p); }
   K.done(G); G.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.ghost && !(o.material && o.material.transparent); o.receiveShadow = true; } });
 
   /* the front door: one oak leaf that swings in for whoever walks up */

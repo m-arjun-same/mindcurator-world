@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=222';
+import { merge } from './env.js?v=223';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -261,7 +261,7 @@ export function materials(env) {
     lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.04, envMapIntensity: 1.55 }),
     glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.05, envMapIntensity: 1.45 }),
     glassDark: std({ color: 0x1b1f24, metalness: 1, roughness: 0.05, envMapIntensity: 1.35 }),                         /* dark tinted glazing */
-    glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.38, envMapIntensity: 1.2 }), /* a window with a warm lit room behind */
+    glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.38, envMapIntensity: 1.45 }), /* a window with a warm lit room behind */
     glassClear: std({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.22, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), /* see-through low-iron glass */
     /* metals */
     alu: std({ color: 0xb4b8bc, metalness: 1, roughness: 0.38 }), dark: std({ color: 0x3b3e44, metalness: 0.7, roughness: 0.45 }),
@@ -282,7 +282,7 @@ export function materials(env) {
     /* the rest */
     soil: std({ color: 0x2a2520, roughness: 1 }), cream: std({ color: 0xd9b98a, roughness: 0.7 }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
     water: new THREE.MeshPhysicalMaterial({ color: 0x0d1a1e, roughness: 0.03, metalness: 0.6, envMapIntensity: 1.3 }),
-    leaf: std({ map: leafTexture(env), alphaTest: 0.3, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
+    leaf: std({ map: leafTexture(env), alphaTest: 0.3, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
   };
   /* foliage is lit by its crown's outward normal on both faces: a card seen from behind is not turned to face inward and go black */
   M.leaf.onBeforeCompile = (sh) => { sh.uniforms.uLeafT = { value: 0 }; (window.__mcwLeaf = window.__mcwLeaf || []).push(sh.uniforms.uLeafT); sh.vertexShader = ('uniform float uLeafT;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 lp = modelMatrix * vec4(position, 1.0); float sw = sin(uLeafT * 1.4 + lp.x * 0.35 + lp.z * 0.27) + 0.5 * sin(uLeafT * 2.3 + lp.z * 0.8); transformed.x += sw * 0.018 * smoothstep(1.0, 7.0, lp.y); transformed.z += sw * 0.012 * smoothstep(1.0, 7.0, lp.y); }'); sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));

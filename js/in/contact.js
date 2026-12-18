@@ -2,10 +2,10 @@
    a runner down the middle to the desk, a stool at the desk, plants by the door, the three ways to reach the studio on small brass plates by the benches.
    Same local metres as js/lm/contact.js. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=222';
+import { kit } from '../kit.js?v=223';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=222';
-import { RM } from '../lm/contact.js?v=222';
+import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=223';
+import { RM } from '../lm/contact.js?v=223';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = (window.MC || {}).CONFIG || {};
@@ -13,7 +13,7 @@ export default async function ({ env, manager, M: M0 }, host) {
   const weave = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#5b4032'; g.fillRect(0, 0, 256, 1024);
     /* a flat weave: fine flecks, no ruled lines (ruled lines showed as bands along the runner) */
     for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? 'rgba(255,230,200,0.05)' : 'rgba(0,0,0,0.07)'; g.fillRect((i * 193) % 256, (i * 419) % 1024, 2, 1 + (i % 3)); }
-    g.fillStyle = '#33221a'; g.fillRect(0, 0, 22, 1024); g.fillRect(234, 0, 22, 1024); g.fillRect(0, 0, 256, 20); g.fillRect(0, 1004, 256, 20); g.fillStyle = '#b08d5a'; for (const x of [30, 222]) g.fillRect(x, 26, 4, 972); g.fillRect(30, 26, 196, 4); g.fillRect(30, 994, 196, 4);
+    g.fillStyle = '#33221a'; g.fillRect(0, 0, 22, 1024); g.fillRect(234, 0, 22, 1024); g.fillRect(0, 0, 256, 20); g.fillRect(0, 1004, 256, 20); g.fillStyle = '#b08d5a'; for (const x of [30, 223]) g.fillRect(x, 26, 4, 972); g.fillRect(30, 26, 196, 4); g.fillRect(30, 994, 196, 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso || 4; return t; })();
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
     oakW: (() => { const m = tint(M0.oak, 0xcdbfa8, 0.3); m.emissive = new THREE.Color(0xffe2c0); m.emissiveMap = m.map; m.emissiveIntensity = 0.3; return m; })(),

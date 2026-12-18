@@ -4,11 +4,11 @@
    a wardrobe, a bathroom off it. Each flat has its number on the door and its tenant's name beside it. The doors are
    shut: knock, and whoever is in opens (js/npc/at/flats.js). */
 import * as THREE from 'three';
-import { kit, plaque } from '../kit.js?v=222';
-import { furniture, fittings, roomMats, settle, room, storeys, cloth } from '../inkit.js?v=222';
-import { B, level, flatAt, toB, BLOCKS } from '../flats.js?v=222';
-import { gymMats, buildGym } from './gym.js?v=222';
-import { solids } from '../solids.js?v=222';
+import { kit, plaque } from '../kit.js?v=223';
+import { furniture, fittings, roomMats, settle, room, storeys, cloth } from '../inkit.js?v=223';
+import { B, level, flatAt, toB, BLOCKS } from '../flats.js?v=223';
+import { gymMats, buildGym } from './gym.js?v=223';
+import { solids } from '../solids.js?v=223';
 
 /* the one plan */
 export const T = { W: B.X - B.C, D: B.Z - B.K, door: [2.15, 3.25], part: 5.0, bath: 1.9,
@@ -87,8 +87,8 @@ export default async function ({ env, M: M0 }, host) {
     { const hinge = P(T.door[0] + 0.02, 0.06), piv = new THREE.Group(); piv.position.set(hinge[0], fy, hinge[1]); piv.userData.ghost = true; G.add(piv);
       const w = T.door[1] - T.door[0] - 0.04, g = new THREE.BoxGeometry(w, 2.06, 0.045); g.translate(f.sx * w / 2, 1.03, 0); const m = new THREE.Mesh(g, M.doorF); piv.add(m);
       for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.13, 10), M.pull); q.rotation.z = PI / 2; q.position.set(f.sx * (w - 0.1), 1.02, s * 0.05); piv.add(q); }
-      const num = plaque(env, String(n), 0.16, 0.16, { bg: '#22242a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.1, size: 0.62, depth: 0.008 }); num.position.set(f.sx * w / 2, 1.62, -f.sz * 0.03); num.rotation.y = f.sz > 0 ? PI : 0; piv.add(num);
-      if (who) { const nm = plaque(env, who.name + (who.with ? ' & ' + who.with : ''), who.with ? 0.42 : 0.3, 0.1, { bg: '#e9e4d8', fg: '#22242a', edge: 0x8d9195, metal: 0.3, rough: 0.6, glow: 0.06, size: 0.66, weight: 600, depth: 0.008 }); const p = P(T.door[1] + 0.3, -0.002); nm.position.set(p[0], fy + 1.42, p[1] - f.sz * 0.0); nm.rotation.y = f.sz > 0 ? PI : 0; nm.userData.ghost = true; G.add(nm); }
+      const num = plaque(env, String(n), 0.16, 0.16, { bg: '#22342a', fg: '#efe9dc', edge: 0x2a2c30, metal: 0.4, rough: 0.5, glow: 0.1, size: 0.62, depth: 0.008 }); num.position.set(f.sx * w / 2, 1.62, -f.sz * 0.03); num.rotation.y = f.sz > 0 ? PI : 0; piv.add(num);
+      if (who) { const nm = plaque(env, who.name + (who.with ? ' & ' + who.with : ''), who.with ? 0.42 : 0.3, 0.1, { bg: '#e9e4d8', fg: '#22342a', edge: 0x8d9195, metal: 0.3, rough: 0.6, glow: 0.06, size: 0.66, weight: 600, depth: 0.008 }); const p = P(T.door[1] + 0.3, -0.002); nm.position.set(p[0], fy + 1.42, p[1] - f.sz * 0.0); nm.rotation.y = f.sz > 0 ? PI : 0; nm.userData.ghost = true; G.add(nm); }
       const a = P(T.door[0], 0.06), b = P(T.door[1], 0.06), wa = FL.world(a[0], 0, a[1]), wb = FL.world(b[0], 0, b[1]);
       doors[n] = { n, k: f.k, piv, open: false, e: 0, dir: -f.sx * f.sz, seg: solids.seg(wa.x, wa.z, wb.x, wb.z, 0.1) }; }
   }

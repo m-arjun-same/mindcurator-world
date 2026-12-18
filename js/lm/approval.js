@@ -1,8 +1,8 @@
 /* Mind Curator World — Approval: a monumental square gate the road passes through.
    Basalt masonry feet, riveted weathering-steel plates above, a glazed office inside the top beam, a green line round every opening. */
-import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd, calm } from '../kit.js?v=222';
-import { makeLift } from '../lift.js?v=222';
-import { swingDoors } from '../inkit.js?v=222';
+import { THREE, TAU, V, boxM, kit, plaque, leafBlob, shrubs, bollard, bikeRack, rnd, calm } from '../kit.js?v=223';
+import { makeLift } from '../lift.js?v=223';
+import { swingDoors } from '../inkit.js?v=223';
 
 export const overRoad = true;
 export const plot = { w: 40, d: 16 };
@@ -203,7 +203,7 @@ export default async function ({ env, manager, M }, G) {
     for (const y of [GY0 + 0.05, GY1 - 0.05]) K.box('green', 2 * GX, t, t, 0, y, z); }
 
   /* ---------- the name plate, centred on the beam under the glass ---------- */
-  for (const fz of [-1, 1]) { const p = plaque(env, 'Approval', 3.9, 1.0, { bg: '#3b3f44', fg: '#f3f1ea', edge: 0x202226, size: 0.5, metal: 0.5, rough: 0.4, glow: 0.3, depth: 0.1 });
+  for (const fz of [-1, 1]) { const p = plaque(env, 'Approval', 3.9, 1.0, { bg: '#3b3f44', fg: '#f3f1ea', edge: 0x202236, size: 0.5, metal: 0.5, rough: 0.4, glow: 0.3, depth: 0.1 });
     p.position.set(0, YO + 1.15, fz * (ZD + 0.26)); if (fz < 0) p.rotation.y = Math.PI; G.add(p); }
 
   /* ---------- the basalt side wall ---------- */

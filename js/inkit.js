@@ -4,7 +4,7 @@
    Sizes follow the person: seat tops 0.44-0.47 m above the floor, risers no more than 0.18 m, treads no less than 0.28 m. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { metreUV, V, screen, roundSeg, calm, toneFor } from './kit.js?v=222';
+import { metreUV, V, screen, roundSeg, calm, toneFor } from './kit.js?v=223';
 
 export const FONT = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
@@ -63,7 +63,7 @@ export function furniture(K, seats, keys = {}) {
     /* a dining chair: seat, four legs, a back */
     seat(x, y, z, face = 0) { const g = [[k.wood, rb(0.41, 0.055, 0.41, 0, 0.405, 0)], [k.hide, rb(0.45, 0.05, 0.45, 0, 0.455, 0.005, 0.022)]];   /* the frame under the seat, and a pad on it */
       for (const sx of [-1, 1]) { g.push([k.leg, rb(0.038, 0.4, 0.038, sx * 0.185, 0.2, 0.185, 0.006)], [k.leg, rb(0.038, 0.44, 0.038, sx * 0.185, 0.22, -0.185, 0.006)], [k.leg, rb(0.02, 0.022, 0.34, sx * 0.185, 0.16, 0, 0.004)]);
-        const post = rb(0.036, 0.47, 0.034, 0, 0, 0, 0.006); post.rotateX(-0.15); post.translate(sx * 0.185, 0.665, -0.222); g.push([k.leg, post]); }
+        const post = rb(0.036, 0.47, 0.034, 0, 0, 0, 0.006); post.rotateX(-0.15); post.translate(sx * 0.185, 0.665, -0.223); g.push([k.leg, post]); }
       for (const [h, yy, zz, w] of [[0.15, 0.8, -0.243, 0.4], [0.045, 0.62, -0.214, 0.34]]) { const r = rb(w, h, 0.024, 0, 0, 0, 0.01); r.rotateX(-0.15); r.translate(0, yy, zz); g.push([k.wood, r]); }
       put(g, x, y, z, face); seats.push([x, y, z, face, 0, 'chair']); },
     /* a low table, and a table at working height on blade legs */

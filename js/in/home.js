@@ -3,11 +3,11 @@
    the right, the bathroom behind it. What is done here (cooking, washing, sleeping) is in js/npc/at/home.js; the spots it
    needs are in SPOT below. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=222';
-import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js?v=222';
-import { H } from '../home.js?v=222';
-import { OUTFITS } from '../outfits.js?v=222';
-import { RoundedBoxGeometry as RB } from '../kit.js?v=222';
+import { kit } from '../kit.js?v=223';
+import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js?v=223';
+import { H } from '../home.js?v=223';
+import { OUTFITS } from '../outfits.js?v=223';
+import { RoundedBoxGeometry as RB } from '../kit.js?v=223';
 
 const fy = H.F + 0.02;
 export const SPOT = { fy,
@@ -157,7 +157,7 @@ export default async function ({ env, manager, M: M0 }, host) {
     { const [bx, bz] = SPOT.basin, top = SPOT.basinTop; K.box('oakP', 1.0, 0.5, 0.46, bx, top - 0.29, zi - 0.06 - 0.23, 'x'); K.box('gap', 0.96, 0.006, 0.01, bx, top - 0.29, zi - 0.06 - 0.462); K.rbox('worktop', 1.04, 0.04, 0.5, bx, top - 0.02, zi - 0.06 - 0.25, 0.008);
       { const g = new THREE.CylinderGeometry(0.21, 0.15, 0.12, 32, 1, true); g.translate(bx, top + 0.06, bz); K.add('enamel', g);
         const g3 = new THREE.CircleGeometry(0.15, 32); g3.rotateX(-PI / 2); g3.translate(bx, top + 0.004, bz); K.add('enamel', g3); const g4 = new THREE.TorusGeometry(0.21, 0.008, 8, 40); g4.rotateX(PI / 2); g4.translate(bx, top + 0.12, bz); K.add('enamel', g4); K.cyl('chrome', 0.02, 0.02, 0.004, bx, top + 0.007, bz, 14); }
-      const [tx, tz] = SPOT.tap; K.cyl('chrome', 0.016, 0.02, 0.25, tx, top + 0.125, tz + 0.06, 12); { const g = new THREE.CylinderGeometry(0.011, 0.011, 0.17, 10); g.rotateX(PI / 2); g.translate(tx, top + 0.235, tz - 0.02); K.add('chrome', g); } K.cyl('chrome', 0.011, 0.011, 0.03, tx, top + 0.222, tz - 0.1, 10); K.box('chrome', 0.07, 0.012, 0.018, tx, top + 0.262, tz + 0.06);
+      const [tx, tz] = SPOT.tap; K.cyl('chrome', 0.016, 0.02, 0.25, tx, top + 0.125, tz + 0.06, 12); { const g = new THREE.CylinderGeometry(0.011, 0.011, 0.17, 10); g.rotateX(PI / 2); g.translate(tx, top + 0.235, tz - 0.02); K.add('chrome', g); } K.cyl('chrome', 0.011, 0.011, 0.03, tx, top + 0.223, tz - 0.1, 10); K.box('chrome', 0.07, 0.012, 0.018, tx, top + 0.262, tz + 0.06);
       K.cyl('cabL', 0.028, 0.028, 0.13, bx + 0.36, top + 0.065, zi - 0.2, 12); K.cyl('inox', 0.01, 0.026, 0.03, bx + 0.36, top + 0.145, zi - 0.2, 8);
       K.box('oakP', 0.84, 0.99, 0.006, bx, fy + 1.62, zi - 0.064); K.box('mirror', 0.8, 0.95, 0.008, bx, fy + 1.62, zi - 0.07);
       /* what the mirror shows: the tiled wall behind you, the ceiling and its light, the shower screen to one side, all a little soft */
