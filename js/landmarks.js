@@ -4,10 +4,10 @@
    It may also export `inside`: { yMax, tick?(dt, who, onFoot, G) } and the file js/in/<id>.js then holds its interior:
    export default async ({ env, manager, M }, G) => ({ group, seats, tick?, dispose }) built in the same local metres. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=221';
-import { materials } from './kit.js?v=221';
-import { places, plotBox, seatsOf } from './places.js?v=221';
-import { lod } from './lod.js?v=221';
+import { SITE } from './city.js?v=222';
+import { materials } from './kit.js?v=222';
+import { places, plotBox, seatsOf } from './places.js?v=222';
+import { lod } from './lod.js?v=222';
 
 /* Only the landmarks round the start are built before the start screen. The rest are set out as empty plots (their ground is
    held shut: nobody can step onto a plot whose building is not there yet) and built one at a time once the start screen is up,
@@ -24,7 +24,7 @@ export async function buildLandmarks(env, manager, _mats, near = 1e9) {
   const far = (e) => { if (e.lod || !e.L || !e.p) return; e.lod = lod.add([e.G, e.s.fore], e.p.box, e.s.id); };
   for (const s of SITE.STOPS) {
     if (!s.lm) continue;
-    const mod = await import('./lm/' + s.id + '.js?v=221');
+    const mod = await import('./lm/' + s.id + '.js?v=222');
     const G = new THREE.Group(); G.position.set(s.lm.x, 0.15, s.lm.z); G.rotation.y = s.lm.rot; G.scale.set(s.grow || 1, 1, s.grow || 1);   /* wider/longer rooms, same heights: doors, stairs, lifts and seat heights keep working */ env.scene.add(G);
     const e = { s, G, mod, L: null, p: null }; looks[s.id] = { x: s.lm.x, y: 8, z: s.lm.z }; made.push(e);
     if (Math.hypot(s.lm.x, s.lm.z) > near) wait.push(e); else await build(e);

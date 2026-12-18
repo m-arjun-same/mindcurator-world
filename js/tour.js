@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=221';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=222';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -26,6 +26,23 @@ export function createTour(env, stops, onAdvance, hooks) {
     '<button class="tr-manual" type="button">Manual</button></div>' +
     '<div class="tr-bar"><i></i></div>';
   document.body.appendChild(card);
+  /* screen card: title + 3 bullets for the manager-tour stop being
+     explained, matching his spoken sentences (Sample D) */
+  const scr = document.createElement('section'); scr.id = 'tourscreen'; scr.hidden = true;
+  scr.innerHTML = '<p class="ts-k"></p><h3 class="ts-title"></h3><div class="ts-rule"></div><ul class="ts-bullets"></ul>';
+  document.body.appendChild(scr);
+  let scrKey = '';
+  function showScreen(ts) {
+    const t = ts && ts.target;
+    if (!t || !t.title || ts.phase !== 'explain') { scr.hidden = true; scrKey = ''; return; }
+    const key = t.title + '|' + (t.bullets || []).join('|');
+    if (key !== scrKey) { scrKey = key;
+      scr.querySelector('.ts-k').textContent = 'Stop ' + ts.stop + ' of 3';
+      scr.querySelector('.ts-title').textContent = t.title;
+      scr.querySelector('.ts-bullets').innerHTML = (t.bullets || []).map((b) =>
+        '<li>' + b.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>').join(''); }
+    scr.hidden = false;
+  }
   /* completion / proposal screen (13/13): reward moment + summary + restart */
   const fin = document.createElement('section'); fin.id = 'tourfinish'; fin.hidden = true;
   fin.innerHTML = '<div class="tf-confetti" aria-hidden="true">' + '<i></i>'.repeat(36) + '</div>' +
@@ -70,7 +87,7 @@ export function createTour(env, stops, onAdvance, hooks) {
     if (st && st.inCar && Math.abs(st.car.v) > 0.3 && AH.brakeCar) { autoBraking = true; autoBrakeAt = Date.now(); AH.brakeCar(lastSteer); }
     else if (AH.clearDrive) AH.clearDrive();
     if (AH.camSmooth) AH.camSmooth(false);
-    auto = autoEvent(auto, 'cancel'); autoDir = null; autoWp = []; autoDriver = null; autoSub = ''; lastPaint = ''; paint(); }
+    scr.hidden = true; scrKey = ''; auto = autoEvent(auto, 'cancel'); autoDir = null; autoWp = []; autoDriver = null; autoSub = ''; lastPaint = ''; paint(); }
   function startAuto() { if (!isClient() || isComplete(state)) return;
     auto = autoEvent(auto, 'start'); autoPhaseAt = Date.now(); autoLast = null; autoStuckAt = Date.now();
     autoWp = []; autoDriver = null; autoSub = ''; autoTryAt = 0; autoTries = 0;
@@ -286,7 +303,8 @@ export function createTour(env, stops, onAdvance, hooks) {
     if (autoBraking) { const st = AH.state && AH.state();
       if (!st || !st.inCar || Math.abs(st.car.v) < 0.25 || now - autoBrakeAt > 5000) {
         autoBraking = false; if (AH.clearDrive) AH.clearDrive(); } }
-    if (!auto.on) { autoDir = null; return; }
+    if (!auto.on) { autoDir = null; scr.hidden = true; return; }
+    if (auto.phase !== 'speak') scr.hidden = true;
     const cur = currentStep(state);
     const st = AH.state ? AH.state() : null;
     if (!st) { cancelAuto(); return; }
@@ -424,6 +442,7 @@ export function createTour(env, stops, onAdvance, hooks) {
     }
     if (auto.phase === 'speak') {
       const ts = mgr && mgr.id === cur.id ? mgr.tourState : null;
+      showScreen(ts);
       if (ts && ts.target) {
         tourStopLabel = ts.phase === 'greet' ? 'Manager greeting'
           : 'Stop ' + ts.stop + ' of 3' + (ts.target.title ? ' · ' + ts.target.title : '');

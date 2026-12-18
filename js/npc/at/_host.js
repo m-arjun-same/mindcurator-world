@@ -4,15 +4,15 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=221';
+import { tags } from '../tags.js?v=222';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=221';
-import { FULL } from '../life.js?v=221';
-import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=221';
-import { embody } from '../mindbody.js?v=221';
-import { lifts } from '../../lift.js?v=221';
-import { days } from '../days.js?v=221';
-import { managerTalk, managerTour } from '../../tour-logic.js?v=221';
+import { CANCEL, armTo } from '../people.js?v=222';
+import { FULL } from '../life.js?v=222';
+import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=222';
+import { embody } from '../mindbody.js?v=222';
+import { lifts } from '../../lift.js?v=222';
+import { days } from '../days.js?v=222';
+import { managerTalk, managerTour } from '../../tour-logic.js?v=222';
 
 const V = THREE.Vector3;
 
@@ -240,18 +240,19 @@ export async function hostScene({ env, host, place, people, voice, player, solid
     E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt();
     touring = false; tourAsk = false; scripted = false; greeted = true;
     const lines = managerTalk(ID);
-    const each = (line) => auto ? Math.min(5.4, Math.max(4.2, line.length / 11)) : Math.min(6.4, Math.max(5, line.length / 9.5));
     run(async () => {
       try {
         M.look = eye; await face().catch(() => {});
         for (let i = 0; i < lines.length; i++) {
-          if (g !== gen || quick !== job) return;
           job.part = i + 1; M.look = eye; M.once('Point').catch(() => {});
-          bar.line(NAME, lines[i]); M.loop = 'talk'; M.talking = true;
-          await Promise.race([aloud(NAME, lines[i], WOMAN), new Promise((r) => setTimeout(r, each(lines[i]) * 1000))]);
-          hush(); M.talking = false; M.loop = 'idle';
-          if (g !== gen || quick !== job) return;
-          await new Promise((r) => setTimeout(r, 300));
+          for (const sent of lines[i].match(/[^.!?]+[.!?]/g) || [lines[i]]) {
+            if (g !== gen || quick !== job) return;
+            bar.line(NAME, sent.trim()); M.loop = 'talk'; M.talking = true;
+            const secs = Math.min(7, Math.max(3.6, sent.length / 11));
+            await Promise.race([aloud(NAME, sent.trim(), WOMAN), new Promise((r) => setTimeout(r, secs * 1000))]);
+            hush(); M.talking = false; M.loop = 'idle';
+            await new Promise((r) => setTimeout(r, 400));
+          }
         }
         if (g === gen && quick === job) { quick = null; tourDone = true; after = true; }
       } catch (e) { if (quick === job) { quick = null; tourDone = true; } }
@@ -281,13 +282,13 @@ export async function hostScene({ env, host, place, people, voice, player, solid
       for (const sent of line.match(/[^.!?]+[.!?]/g) || [line]) {
         if (g !== gen || tourJob !== job) return false;
         bar.line(NAME, sent.trim()); M.loop = 'talk'; M.talking = true;
-        const secs = Math.min(5.2, Math.max(3.4, sent.length / 12));
+        const secs = Math.min(7, Math.max(3.6, sent.length / 11));
         const t0 = Date.now();
         await Promise.race([aloud(NAME, sent.trim(), WOMAN),
           new Promise((r) => setTimeout(r, secs * 1000))]);
         job.t01 = Math.min(1, (Date.now() - t0) / (secs * 1000));
         hush(); M.talking = false; M.loop = 'idle';
-        await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 400));
       }
       return g === gen && tourJob === job;
     };
@@ -302,7 +303,7 @@ export async function hostScene({ env, host, place, people, voice, player, solid
           job.stop = i + 1; job.part = i + 2; job.phase = 'walk'; job.t01 = 0;
           const standW = worldPt(d.client[0], fy, d.client[1]);
           const screenW = worldPt(st.at[0], fy + (st.lookY || 1.6), st.at[1]);
-          job.target = { stand: standW, screen: screenW, title: d.title,
+          job.target = { stand: standW, screen: screenW, title: d.title, bullets: d.bullets,
             path: st.path.map((q) => worldPt(q[0], fy, q[1])) };
           bar.line(NAME, 'Please come with me. Stop ' + (i + 1) + ' of 3: ' + d.title + '.');
           M.look = null;

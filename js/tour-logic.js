@@ -52,7 +52,7 @@ export function cleanState(raw) {
 /* journey-mode manager talk is short by design (Jai, 2026-12-15: Step 1 took
    too long): Studio about 28 s, every other building about 38 s, hard-capped
    by the objective card even if voice, brain or the manager's path stalls */
-export const talkCap = () => 25;
+export const talkCap = () => 55;
 export function startTalk(state, id, now, parts, capOverride) {
   const s = cleanState(state), cur = currentStep(s);
   if (!cur || cur.id !== id || s.stage !== 'speak') return { state: s, started: false };
@@ -465,140 +465,223 @@ export function createDriver(raw,bay,opts){
     },
   };
 }
-export const AUTO_TALK_CAP = 95;   /* Auto manager tour: greet + 3 stops, timer-owned cap */
+export const AUTO_TALK_CAP = 120;   /* Auto manager tour: greet + 3 stops, timer-owned cap */
 
-/* Clear manager explanation for every building, used in Manual and Auto.
-   Four parts in the same order: welcome/what this place is, what we do
-   here, the benefit to the client, and what happens next. Simple English,
-   short sentences, one idea per subtitle. */
+/* Manager explanations (Jai, 2026-12-18: not good — rewrite proper).
+   Every building tells one connected story in the same three beats:
+   Stop 1 screen: what this stage is + the problem it solves.
+   Stop 2 work area/screen: exactly what the team does, the process
+   steps, and what the client gives or approves.
+   Stop 3 screen: the result and benefit, cost clarity where a real
+   number exists (js/data.js), and the next building and why.
+   Simple clear English, short sentences, no generic filler. The screen
+   title + 3 bullets shown at each stop match the spoken sentences.
+   Manual talk (MANAGER_TALK) is the same quality in four parts. */
 export const MANAGER_TALK = {
   studio: [
-    'Welcome to Mind Curator Studio. This is our main studio building.',
-    'Here, we design and build custom websites for businesses.',
-    'You can see real websites we have made, so you can judge our work.',
-    'Next, we go to Understand, where we first learn about your business.'],
+    'Welcome to Mind Curator Studio, our web studio in Hyderabad. This building is the start of the road: here you see who we are before you trust us with your website.',
+    'We make custom websites for businesses: landing pages, portfolio sites, business sites and interactive sites. Every project starts the same safe way, with a free sample homepage.',
+    'On the screens here you can open real websites we have built and judge the quality yourself. Nothing is asked from you at this stage: no payment, no commitment.',
+    'Next, we go to Understand. That is where we first learn about your business, because the design must fit your customers, not the other way round.'],
   understand: [
-    'Welcome to Understand. This is the first step of your project.',
-    'Here, we listen to you and learn about your business and customers.',
-    'This helps us build the right website, not just a beautiful website.',
-    'Next, we go to Free Sample, where you see a first homepage.'],
+    'Welcome to Understand, the first real step of your project. Most bad websites fail here: they are built before anyone asks what the business actually needs.',
+    'We sit with you and ask simple questions: what you sell, who your customers are, and what the website must make them do. You only talk; we take the notes and shape the plan.',
+    'Because of this, your website is made for one business only: yours. The pages, the words and the buttons all point at your customers and your goal.',
+    'Next, we go to Free Sample. There you will see a first homepage for your business, made from what we learn here, before any bill.'],
   'free-sample': [
-    'Welcome to Free Sample. Here, you see a sample homepage first.',
-    'We make this sample before you pay anything for the full website.',
-    'You can check the design and decide calmly, without pressure.',
-    'Next, we go to Quote, where the price and work are written clearly.'],
+    'Welcome to Free Sample. The problem this step solves is trust: you should not pay for a website you have never seen.',
+    'From the Understand conversation, we design a sample homepage for your business. We build it only after your reply or your yes, never cold, and nothing is asked upfront.',
+    'You receive the sample and look at it calmly on your own phone. If you do not love it, you simply stop, and it has cost you nothing.',
+    'Next, we go to Quote. Only if you like the sample do we write the price and the agreement on paper.'],
   quote: [
-    'Welcome to Quote. This is where we discuss the price clearly.',
-    'Here, we write the full work, the price, and the agreement on paper.',
-    'You know everything before the work starts, so there are no surprises.',
-    'Next, we go to Papers, where we explain the four documents.'],
+    'Welcome to Quote. This step solves the oldest problem in website work: a price spoken today and changed tomorrow.',
+    'Here the quote comes in writing, with the work listed clearly. Two documents belong to this step: the Project Brief and Proposal Acceptance, and the Sales Agreement.',
+    'You read exactly what will be built and what it costs, then you accept it in writing. Nothing is left to memory, for you or for us.',
+    'Next, we go to Papers. There we explain all four project documents, so you know what protects you at every stage.'],
   papers: [
-    'Welcome to Papers. This building explains the four project documents.',
-    'They cover the brief, the agreement, the invoice, and the final transfer.',
-    'These papers protect you and the studio, and everything stays clear.',
-    'Next, we go to Build, where we start making your website.'],
+    'Welcome to Papers. Four documents carry your whole project, and this building explains each one before you sign anything.',
+    'Document one is the brief: what will be built, accepted by you. Document two is the agreement between you and the studio for the work.',
+    'Document three is the invoice at Go-Live, itemised, fifty percent advance and fifty percent balance. Document four is the transfer at Handover, with files, access and your domain.',
+    'Next, we go to Build. With the papers clear, the team starts making your website, phone first.'],
   build: [
-    'Welcome to Build. This is where we make your website.',
-    'We build it mobile-first, so it works well on phones and computers.',
-    'Your customers can read, enquire, book, and contact you easily.',
-    'Next, we go to Approval, where you review the finished website.'],
+    'Welcome to Build, where your website is actually made. The problem we solve here is simple: most of your customers will open your site on a phone, not a computer.',
+    'So we build mobile-first and responsive, custom-made for your business, not copied from a template. You give us your text, photos and details, and we shape them into pages.',
+    'The result opens fast and reads clearly on every screen. Your customers can read, enquire, book and contact you without struggling.',
+    'Next, we go to Approval. There you review the finished website and ask for changes before anything goes public.'],
   approval: [
-    'Welcome to Approval. Here, you check the website before it goes live.',
-    'You tell us what to change, and we complete your revision rounds.',
-    'The website goes live only after you are happy and approve it.',
-    'Next, we go to Showroom, where you can see more live websites.'],
+    'Welcome to Approval. This step protects you from the biggest fear: a website going live before you are happy with it.',
+    'You review the finished website page by page and tell us what to change. Revision rounds are part of your package: one in Basic, two in Advance.',
+    'We revise, you review again, and only your final yes moves the project forward. The website cannot go live without your approval.',
+    'Next, we go to Showroom. There you can open more live websites we have shipped, and check the standard with your own eyes.'],
   showroom: [
-    'Welcome to Showroom. Here, you can see websites we have already made.',
-    'Each website is custom-made for a different business and different customers.',
-    'You can open real websites and check the quality yourself.',
-    'Next, we go to Packages, where you compare the three choices.'],
+    'Welcome to Showroom. Words are easy, so this building shows proof: real websites, live on the internet, built by this studio.',
+    'Each screen is a different business with different customers, so no two websites look or work the same. Open any of them on your phone and test them like a customer.',
+    'This is the quality your website will be judged against. If a site here feels slow or confusing, you can ask us why before you spend anything.',
+    'Next, we go to Packages. There you compare Basic, Advance and Premium, with the prices written clearly.'],
   packages: [
-    'Welcome to Packages. Here, you compare Basic, Advance, and Premium.',
-    'Basic is simple, Advance adds forms, and Premium adds interactive features.',
-    'You can choose only what your business needs, without paying for extra.',
-    'Next, we go to Go-Live, where your approved website is launched.'],
+    'Welcome to Packages. The problem here is paying for features your business does not need, so the three choices are kept simple and separate.',
+    'Basic is a static website up to two pages, with one revision, for five thousand rupees. Advance adds an enquiry or booking form, up to five pages and two revisions, for ten thousand rupees.',
+    'Premium is the interactive website, pages as required with a booking system, for twenty thousand rupees. You choose only the size your business needs today.',
+    'Next, we go to Go-Live. That is where your approved website is launched and becomes public.'],
   'go-live': [
-    'Welcome to Go-Live. This is where your website becomes public.',
-    'Here, the final payment is completed and the domain is connected.',
-    'Your customers can then open your website from anywhere.',
-    'Next, we go to Handover, where everything becomes fully yours.'],
+    'Welcome to Go-Live, launch day. This step solves the last technical worry: payment, domain and launch all handled in the open, in order.',
+    'First the itemised invoice: fifty percent advance and fifty percent balance, by bank transfer or UPI in India. Then we connect your domain, registered in your name at actual cost.',
+    'After that, your website is public and customers can open it from anywhere. The domain is yours, not ours, so nobody can hold your website hostage.',
+    'Next, we go to Handover. There the files, the access and full control pass to you, in writing.'],
   handover: [
-    'Welcome to Handover. Here, we give you full control of your website.',
-    'You receive the files, the access, and the domain in your name.',
-    'You also get seven days of support after the handover.',
-    'Next, we go to After-Care, where we explain optional long-term support.'],
+    'Welcome to Handover. Many studios keep the keys to a client website; this step exists so that never happens to you.',
+    'You receive the website files and the access, and the domain stays registered in your name. It is all recorded in the Transfer Document, document four of four.',
+    'From this day the website is fully yours, and seven days of support follow the handover. If anything small troubles you in that week, we fix it with you.',
+    'Next, we go to After-Care. There we explain the optional care plan, only if you want long-term help.'],
   'after-care': [
-    'Welcome to After-Care. This support is optional after your website launches.',
-    'We can help with edits, maintenance, hosting, domain, and basic SEO.',
-    'Your website stays updated and working, without you managing everything alone.',
-    'Next, we go to Contact, where you can start your project.'],
+    'Welcome to After-Care. A launched website still needs small edits and care, and this step is for owners who do not want to manage that alone.',
+    'The care plan covers edits, maintenance, SEO, hosting, and domain control and management. It is optional, separate from the build price, and quoted for each client.',
+    'With it, your website stays updated and working while you run your business. Without it, the website is still fully yours; you simply manage it yourself.',
+    'Next, we go to Contact, the final building. There you can start your project with one message.'],
   contact: [
-    'Welcome to Contact. This is the final step of the tour.',
-    'Here, you can contact us on WhatsApp, email, or Instagram.',
-    'We will first understand your business and make a free sample homepage.',
-    'Thank you for visiting. When you are ready, please say hello.'],
+    'Welcome to Contact, the final step of the tour. You have seen the whole road, so this building answers one question: how you actually start.',
+    'Message us on WhatsApp, email or Instagram and tell us about your business. We first understand your business, then we make your free sample homepage.',
+    'You pay nothing to begin, and the sample decides everything. Only after you receive it and love it do we talk about quote and build.',
+    'Thank you for visiting all thirteen places. When you are ready, please say hello, and we will start with your free sample.'],
 };
 export const managerTalk = (id) => (MANAGER_TALK[id] || []).slice();
 
-/* Auto manager tour (Jai: managers must give a proper tour, showing
-   screens, not stand and talk). Three real stops per building — main
-   screen/display, work/feature area, benefit/next-step point — using
-   each building's audited manager paths (js/npc/at/*.js cfg.stops).
-   client: where the client stands at that stop (building local metres,
-   beside the manager, facing the screen). Lines are spoken sentence by
-   sentence as subtitles while the manager points at the screen. */
+/* Auto manager tour: three real stops per building (screen, work area,
+   benefit/next step) on each building's audited manager paths
+   (js/npc/at/*.js cfg.stops). client: where the client stands at that
+   stop (building local metres, beside the manager, facing the screen).
+   title + bullets are the screen card shown while the manager points
+   and speaks the matching three sentences. */
 export const MANAGER_TOUR = {
   studio: [
-    { title: 'Live work screen', client: [2.6, -5.4], line: 'Look at this screen. These are real websites we have designed and built.' },
-    { title: 'Packages screen', client: [11.2, -3.2], line: 'This screen shows our packages. You choose only the work your business needs.' },
-    { title: 'Contact screen', client: [12.2, 8.2], line: 'And here is how to reach us. Next, we go to Understand and learn about your business.' }],
+    { title: 'Studio: start of the road', client: [2.6, -5.4],
+      bullets: ['Web studio in Hyderabad', 'Custom websites for businesses', 'Every project starts with a free sample'],
+      line: 'Look at this screen: this is Mind Curator Studio, our web studio in Hyderabad. We design and build custom websites for businesses like yours. And every project here starts safely, with a free sample homepage.' },
+    { title: 'What we build', client: [11.2, -3.2],
+      bullets: ['Landing pages and portfolio sites', 'Business and interactive sites', 'Mobile-first, made for your customers'],
+      line: 'This screen shows what we build: landing pages, portfolio sites, business sites and interactive sites. Each one is custom-made, not copied from a template. And each is built mobile-first, because your customers will come on their phones.' },
+    { title: 'Judge our work yourself', client: [12.2, 8.2],
+      bullets: ['Open real live websites', 'No payment, no commitment here', 'Next: Understand your business'],
+      line: 'These are real websites we have built, and you can open them and judge the quality yourself. Nothing is asked from you in this building: no payment and no commitment. Next, we go to Understand, where we first learn about your business.' }],
   understand: [
-    { title: 'Step screen', client: [2.4, -5.6], line: 'Look at this screen. Understand is the first step of your project.' },
-    { title: 'Conversation sofas', client: [3.6, -3.9], line: 'Here we sit and listen. We learn about your business and your customers.' },
-    { title: 'Ways to work', client: [3.8, -2.6], line: 'This helps us build the right website for you. Next, you will see a free sample homepage.' }],
+    { title: 'Understand: step one', client: [2.4, -5.6],
+      bullets: ['First step of your project', 'Your business before any design', 'Stops the wrong website being built'],
+      line: 'Look at this screen: Understand is the first step of your project. Your business comes before any design is drawn. This step stops the common failure: a beautiful website built for the wrong customers.' },
+    { title: 'The first conversation', client: [3.6, -3.9],
+      bullets: ['What do you sell?', 'Who are your customers?', 'What must the website make them do?'],
+      line: 'Here we sit and talk, and I ask three simple questions. What do you sell, and who are your customers? And what must the website make those customers do: call, enquire, or book?' },
+    { title: 'Made for one business: yours', client: [3.8, -2.6],
+      bullets: ['Pages and words fit your goal', 'You only talk; we take notes', 'Next: your free sample homepage'],
+      line: 'From your answers, the pages, words and buttons are shaped for your goal only. You just talk; we take the notes and make the plan. Next, at Free Sample, you will see a first homepage made from this conversation.' }],
   'free-sample': [
-    { title: 'Sample screen', client: [-1.7, -1.2], line: 'Look at this screen. This is a sample homepage, made before you pay anything.' },
-    { title: 'Free sample first', client: [-2.6, -1.6], line: 'You check the design first. You decide calmly, with no pressure.' },
-    { title: 'Glass above', client: [-1.2, -1.4], line: 'If you like the sample, we go to Quote. There the price is written clearly.' }],
+    { title: 'Free sample first', client: [-1.7, -1.2],
+      bullets: ['Sample homepage before any bill', 'See the design with your own eyes', 'Solves the trust problem'],
+      line: 'Look at this screen: this is a sample homepage, made before any bill. You see the design with your own eyes first. This step solves the trust problem: never pay for a website you have not seen.' },
+    { title: 'How the sample is made', client: [-2.6, -1.6],
+      bullets: ['Built only after your yes', 'Nothing asked upfront', 'Made from your Understand talk'],
+      line: 'We build the sample only after your reply or your yes, never cold. Nothing is asked from you upfront. And it is made from your Understand conversation, so it already speaks to your customers.' },
+    { title: 'Decide calmly', client: [-1.2, -1.4],
+      bullets: ['Check it on your own phone', 'Do not love it? Stop, free', 'Next: Quote, only if you like it'],
+      line: 'You receive the sample and check it calmly on your own phone. If you do not love it, you simply stop, and it has cost you nothing. Only if you like it do we go to Quote and write the price on paper.' }],
   quote: [
-    { title: 'Step screen', client: [-0.2, -2.8], line: 'Look at this screen. Quote is where we discuss the price clearly.' },
-    { title: 'Documents', client: [-2.4, -2.9], line: 'These documents write the full work and price. Everything is clear before work starts.' },
-    { title: 'Quote table', client: [-2.2, -0.6], line: 'So there are no surprises later. Next, we go to Papers and explain the four documents.' }],
+    { title: 'Quote: everything in writing', client: [-0.2, -2.8],
+      bullets: ['Written quote, clear price', 'Work listed before it starts', 'No price changes later'],
+      line: 'Look at this screen: Quote is where everything goes in writing. The price and the work are listed clearly before anything starts. So the price spoken today cannot quietly change tomorrow.' },
+    { title: 'Two documents here', client: [-2.4, -2.9],
+      bullets: ['Document 1: brief and acceptance', 'Document 2: service agreement', 'You read, then you accept'],
+      line: 'Two of the four documents belong to this step. Document one is the project brief: what will be built, accepted by you. Document two is the service agreement between you and the studio.' },
+    { title: 'Nothing left to memory', client: [-2.2, -0.6],
+      bullets: ['You know cost before build', 'We know the work agreed', 'Next: Papers, all four documents'],
+      line: 'You know the full cost before the build begins, so there are no surprises later. And we know exactly the work we promised you. Next, at Papers, I will explain all four documents that protect both sides.' }],
   papers: [
-    { title: 'Document one', client: [-4.6, -1.0], line: 'Look at this document. It is the project brief, what we will build for you.' },
-    { title: 'Document two', client: [-0.7, -1.0], line: 'This is the agreement. It protects you and the studio, in writing.' },
-    { title: 'Document three', client: [3.7, -1.0], line: 'The invoice and transfer papers follow here. Next, we go to Build and start your website.' }],
+    { title: 'Document 1: the brief', client: [-4.6, -1.0],
+      bullets: ['What will be built', 'Written down in full', 'Accepted by you first'],
+      line: 'Look at this document: it is the project brief, document one of four. It writes down exactly what will be built for you. And the build begins only after you accept it.' },
+    { title: 'Document 2: the agreement', client: [-0.7, -1.0],
+      bullets: ['Agreement between you and studio', 'Work and price in writing', 'Protects both sides'],
+      line: 'This is document two, the service agreement. It records the work and the price between you and the studio. If anything is ever questioned, this paper answers, not memory.' },
+    { title: 'Documents 3 and 4', client: [3.7, -1.0],
+      bullets: ['Invoice: 50% advance, 50% balance', 'Transfer: files, access, your domain', 'Next: Build, phone first'],
+      line: 'Document three is the invoice at Go-Live: itemised, fifty percent advance and fifty percent balance. Document four is the transfer at Handover: files, access and the domain in your name. Next, at Build, the team starts making your website, phone first.' }],
   build: [
-    { title: 'Build panel', client: [-0.7, -1.2], line: 'Look at this panel. We build mobile-first, so your site works on every phone.' },
-    { title: 'Live site screen', client: [0.3, -1.8], line: 'This screen plays a live website we built. Your customers can enquire and contact you easily.' },
-    { title: 'Cafe counter', client: [-0.4, -0.7], line: 'And this is our cafe counter. Next, we go to Approval, where you review the finished website.' }],
+    { title: 'Build: phone comes first', client: [-0.7, -1.2],
+      bullets: ['Most customers open on a phone', 'Mobile-first, then every screen', 'Fast and clear to read'],
+      line: 'Look at this panel: Build is where your website is actually made. Most of your customers will open it on a phone, so we build for the phone first. Then it grows to tablet and computer, fast and clear on every screen.' },
+    { title: 'Custom-made, not a template', client: [0.3, -1.8],
+      bullets: ['Design-led, responsive pages', 'You give text, photos, details', 'We shape them into your site'],
+      line: 'This screen plays a live website we built, custom-made for that business. You give us your text, photos and details. We shape them into pages that sound like you and sell like you.' },
+    { title: 'Customers can act easily', client: [-0.4, -0.7],
+      bullets: ['Read, enquire, book, contact', 'No struggling on small screens', 'Next: Approval, your review'],
+      line: 'The result is simple: your customers can read, enquire, book and contact you without struggling. That is the whole point of building phone first. Next, at Approval, you review the finished website before it goes public.' }],
   approval: [
-    { title: 'Step screen', client: [-6.0, 1.1], line: 'Look at this screen. Approval is where you check the website before it goes live.' },
-    { title: 'Revision screen', client: [7.8, 1.2], line: 'You tell us what to change. We complete your revision rounds here.' },
-    { title: 'Site waiting for yes', client: [7.7, 0.9], line: 'The website goes live only after your yes. Next, the Showroom has more live websites.' }],
+    { title: 'Approval: your say', client: [-6.0, 1.1],
+      bullets: ['You review the finished site', 'Nothing public without your yes', 'Your protection step'],
+      line: 'Look at this screen: Approval is where you check the finished website. Nothing goes public before your yes. This step protects you from ever seeing a half-ready site with your name on it.' },
+    { title: 'Revision rounds included', client: [7.8, 1.2],
+      bullets: ['Basic: 1 revision round', 'Advance: 2 revision rounds', 'You list changes; we revise'],
+      line: 'You go page by page and tell us what to change. Revision rounds are part of your package: one in Basic, two in Advance. We revise, and then you review the changes again.' },
+    { title: 'Live only after your yes', client: [7.7, 0.9],
+      bullets: ['Final changes completed', 'You approve in your own time', 'Next: Showroom, live proof'],
+      line: 'Only your final approval moves the project forward, in your own time. There is no pressure to say yes early. Next, the Showroom shows live websites we have shipped, so you can check our standard yourself.' }],
   showroom: [
-    { title: 'Tall screens', client: [-2.8, 1.5], line: 'Look at these tall screens. Each one is a website we have already made.' },
-    { title: 'Framed sites', client: [-1.0, -0.2], line: 'Every website is custom-made for a different business. No two are the same.' },
-    { title: 'Look-book table', client: [5.2, -0.1], line: 'You can open real websites and check quality yourself. Next, we compare Packages.' }],
+    { title: 'Showroom: live proof', client: [-2.8, 1.5],
+      bullets: ['Real websites, live now', 'Built by this studio', 'Proof, not promises'],
+      line: 'Look at these tall screens: each one is a real website, live on the internet. Every one was built by this studio. This building is proof, not promises.' },
+    { title: 'Every business is different', client: [-1.0, -0.2],
+      bullets: ['Different customers, different design', 'No two sites the same', 'Custom-made each time'],
+      line: 'Each website serves a different business with different customers. So no two look or work the same. That is what custom-made means in practice.' },
+    { title: 'Test like a customer', client: [5.2, -0.1],
+      bullets: ['Open sites on your phone', 'Check speed and clarity', 'Next: Packages and prices'],
+      line: 'Open any of these on your phone and test them like a customer would. If one feels slow or confusing, ask us why before you spend anything. Next, at Packages, you compare the three choices with prices written clearly.' }],
   packages: [
-    { title: 'Premium stele', client: [14.3, -10.7], line: 'Look at this screen. Premium is our biggest package, with interactive features.' },
-    { title: 'Care plan stele', client: [10.4, -11.2], line: 'This one shows the care plan. Basic is simple, and Advance adds forms.' },
-    { title: 'Live sites wall', client: [6.3, -8.9], line: 'Choose only what your business needs. Next, Go-Live launches your approved website.' }],
+    { title: 'Premium: interactive site', client: [14.3, -10.7],
+      bullets: ['Premium: ₹20,000 / $300', 'Pages as required', 'Booking system included'],
+      line: 'Look at this screen: Premium is our biggest package, twenty thousand rupees. It is the interactive website, with pages as required. A booking system is included for businesses that take bookings.' },
+    { title: 'Basic and Advance', client: [10.4, -11.2],
+      bullets: ['Basic: ₹5,000, up to 2 pages, 1 revision', 'Advance: ₹10,000, up to 5 pages, 2 revisions', 'Advance adds enquiry / booking form'],
+      line: 'Basic is the static website up to two pages with one revision, for five thousand rupees. Advance is ten thousand rupees: up to five pages, two revisions, and an enquiry or booking form. The care plan beside it is optional and quoted per client.' },
+    { title: 'Pay only for what you need', client: [6.3, -8.9],
+      bullets: ['Choose your size today', 'No forced extra features', 'Next: Go-Live, launch day'],
+      line: 'Choose only the size your business needs today, with no forced extras. You can always grow later. Next, at Go-Live, your approved website is launched and becomes public.' }],
   'go-live': [
-    { title: 'Launch stele', client: [5.8, 20.6], line: 'Look at this screen. Go-Live is where your website becomes public.' },
-    { title: 'Invoice point', client: [-7.4, 19.3], line: 'Here the final payment is completed. The domain is connected in your name.' },
-    { title: 'Domain point', client: [7.4, 19.3], line: 'Then customers can open your website from anywhere. Next, Handover makes it fully yours.' }],
+    { title: 'Go-Live: launch day', client: [5.8, 20.6],
+      bullets: ['Your website becomes public', 'Payment, domain, launch in order', 'Handled in the open'],
+      line: 'Look at this screen: Go-Live is launch day, when your website becomes public. Payment, domain and launch happen in order, in the open. Nothing technical is hidden from you.' },
+    { title: 'Invoice: 50 / 50', client: [-7.4, 19.3],
+      bullets: ['Itemised invoice, document 3', '50% advance, 50% balance', 'Bank transfer or UPI in India'],
+      line: 'Here is the invoice, document three of four, fully itemised. It is split fifty percent advance and fifty percent balance. In India, payment is by bank transfer or UPI.' },
+    { title: 'Domain in your name', client: [7.4, 19.3],
+      bullets: ['Registered in your name', 'Charged at actual cost', 'Next: Handover, full control'],
+      line: 'Your domain is registered in your name, at actual cost, never in ours. So nobody can hold your website hostage later. Next, at Handover, the files, access and full control pass to you.' }],
   handover: [
-    { title: 'Step screen', client: [15.6, 2.3], line: 'Look at this screen. Handover gives you full control of your website.' },
-    { title: 'Handover note', client: [15.5, 2.2], line: 'You receive the files and access. The domain stays in your name.' },
-    { title: 'Stair to hall', client: [14.5, 2.1], line: 'You also get seven days of support. Next, After-Care explains optional long-term help.' }],
+    { title: 'Handover: it is yours', client: [15.6, 2.3],
+      bullets: ['Full control passes to you', 'No studio lock-in', 'Recorded in writing'],
+      line: 'Look at this screen: Handover is where full control passes to you. Many studios keep the keys to a client website; we do the opposite. And it is recorded in writing, not just promised.' },
+    { title: 'Files, access, domain', client: [15.5, 2.2],
+      bullets: ['Website files handed over', 'Access handed over', 'Domain stays in your name'],
+      line: 'You receive the website files and the access to everything. The domain stays registered in your name. This is document four, the Transfer Document.' },
+    { title: 'Seven days of support', client: [14.5, 2.1],
+      bullets: ['7-day support after handover', 'Small troubles fixed with you', 'Next: After-Care, optional help'],
+      line: 'Seven days of support follow the handover, so small troubles get fixed with you. After that, the website is simply yours to run. Next, After-Care explains optional long-term help, only if you want it.' }],
   'after-care': [
-    { title: 'Care plan stand', client: [-2.2, 1.2], line: 'Look at this stand. After-Care is optional support after launch.' },
-    { title: 'Care details', client: [-0.4, 1.3], line: 'We help with edits and maintenance. Hosting, domain, and basic SEO are covered too.' },
-    { title: 'Glasshouse benches', client: [-1.3, 2.6], line: 'Your website stays updated without you managing it alone. Next is Contact, to start.' }],
+    { title: 'After-Care: optional help', client: [-2.2, 1.2],
+      bullets: ['Only if you want it', 'Separate from the build price', 'Quoted for each client'],
+      line: 'Look at this stand: After-Care is optional support after launch. It is separate from the build price. And the amount is quoted for each client, because every website needs different care.' },
+    { title: 'What the care plan covers', client: [-0.4, 1.3],
+      bullets: ['Edits and maintenance', 'SEO for search', 'Hosting and domain management'],
+      line: 'The care plan covers edits and maintenance as your business changes. It includes SEO, so customers can find you on search. Hosting and domain control and management are handled too.' },
+    { title: 'You run the business', client: [-1.3, 2.6],
+      bullets: ['Site stays updated and working', 'No managing it alone', 'Next: Contact, start today'],
+      line: 'With the care plan, your website stays updated while you run your business. Without it, the site is still fully yours; you manage it yourself. Next is Contact, where you can start your project with one message.' }],
   contact: [
-    { title: 'Contact plate one', client: [-1.9, 1.6], line: 'Look at this plate. You can contact us on WhatsApp, email, or Instagram.' },
-    { title: 'Contact plate two', client: [0.1, 1.6], line: 'We first understand your business. Then we make a free sample homepage.' },
-    { title: 'Reception desk', client: [-0.9, 1.4], line: 'Thank you for visiting all thirteen places. When you are ready, please say hello.' }],
+    { title: 'Contact: say hello', client: [-1.9, 1.6],
+      bullets: ['WhatsApp, email, Instagram', 'Tell us about your business', 'One message starts it'],
+      line: 'Look at this plate: you can contact us on WhatsApp, email or Instagram. Tell us a little about your business. One message is enough to start.' },
+    { title: 'Free sample decides', client: [0.1, 1.6],
+      bullets: ['First we understand', 'Then free sample homepage', 'You pay nothing to begin'],
+      line: 'We first understand your business, like you saw at step one. Then we make your free sample homepage. You pay nothing to begin, and the sample decides everything.' },
+    { title: 'Thank you for visiting', client: [-0.9, 1.4],
+      bullets: ['All 13 places, one road', 'Sample first, quote after', 'Ready? Please say hello'],
+      line: 'Thank you for visiting all thirteen places and walking the whole road. Remember the order: sample first, quote only after you love it. When you are ready, please say hello, and we will start.' }],
 };
-export const managerTour = (id) => (MANAGER_TOUR[id] || []).map((s) => ({ ...s, client: s.client.slice() }));
+export const managerTour = (id) => (MANAGER_TOUR[id] || []).map((s) => ({ ...s, client: s.client.slice(), bullets: (s.bullets || []).slice() }));

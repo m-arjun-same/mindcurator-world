@@ -73,9 +73,9 @@ assert.deepEqual(cleanState(null), { done: [], stage: 'go' });
 assert.equal(currentStep({ done: ['studio'], stage: 'speak' }).id, 'understand');
 
 /* ---- v211: short manager talk, progress, skip, cap, reload recovery ---- */
-assert.equal(talkCap('studio'), 25);
-assert.equal(talkCap('build'), 25);
-assert.equal(AUTO_TALK_CAP, 95); /* greet + 3-stop manager tour */
+assert.equal(talkCap('studio'), 55);
+assert.equal(talkCap('build'), 55);
+assert.equal(AUTO_TALK_CAP, 120); /* greet + 3-stop manager tour */
 const T0 = 1_700_000_000_000;
 const atSpeak = (id) => {
   let st = cleanState(null);
@@ -92,8 +92,8 @@ assert.equal(talkStatus(s, T0), null);
 /* Step 1: progress parts, skip finishes, advances exactly once */
 let started = startTalk(s, 'studio', T0, 4);
 assert.equal(started.started, true); s = started.state;
-assert.deepEqual(talkStatus(s, T0 + 1000), { id: 'studio', elapsed: 1, cap: 25, parts: 4, part: 1, remaining: 24, done: false });
-assert.equal(talkStatus(s, T0 + 15000).part, 3);
+assert.deepEqual(talkStatus(s, T0 + 1000), { id: 'studio', elapsed: 1, cap: 55, parts: 4, part: 1, remaining: 54, done: false });
+assert.equal(talkStatus(s, T0 + 15000).part, 2);
 assert.equal(finishTalk(s, 'studio', T0 + 5000, false).advanced, false);   /* not yet, no force */
 r = finishTalk(s, 'studio', T0 + 5000, true);                              /* Finish / Skip */
 assert.equal(r.advanced, true); assert.deepEqual(r.state, { done: ['studio'], stage: 'go' });
@@ -102,7 +102,7 @@ assert.equal(currentStep(r.state).id, 'understand');
 /* cap finishes it even if voice/brain/manager stall, later building too */
 s = startTalk(atSpeak('build'), 'build', T0, 4).state;
 assert.equal(talkStatus(s, T0 + 24999).done, false);
-r = finishTalk(s, 'build', T0 + 25000, false);
+r = finishTalk(s, 'build', T0 + 55000, false);
 assert.equal(r.advanced, true); assert.equal(currentStep(r.state).id, 'approval');
 /* reload during speak gate: talk record survives, cap already passed -> finish */
 s = startTalk(atSpeak('studio'), 'studio', T0, 4).state;
@@ -115,8 +115,8 @@ s = startTalk(s, 'studio', T0, 4).state;
 assert.equal(finishTalk(s, 'studio', T0, true).advanced, true);
 /* auto talk cap is short */
 s = startTalk(atSpeak('studio'), 'studio', T0, 4, AUTO_TALK_CAP).state;
-assert.equal(talkStatus(s, T0).cap, 95);
-assert.equal(finishTalk(s, 'studio', T0 + 95000, false).advanced, true);
+assert.equal(talkStatus(s, T0).cap, 120);
+assert.equal(finishTalk(s, 'studio', T0 + 120000, false).advanced, true);
 
 /* clear manager talk: 4 structured parts for all 13, simple short lines */
 for (const step of TOUR_STEPS) {
@@ -126,7 +126,8 @@ for (const step of TOUR_STEPS) {
   assert.match(lines[3], /^(Next,|Thank you)/, step.id + ' what next');
   for (const line of lines) {
     const words = line.split(' ').length;
-    assert.ok(words >= 8 && words <= 16, step.id + ' readable line: ' + line);
+    assert.ok(words >= 14 && words <= 42, step.id + ' proper part: ' + line);
+    assert.equal(line.split('.').filter(Boolean).length, 2, step.id + ' two clear sentences');
     assert.ok(line.endsWith('.'), step.id + ' sentence');
   }
 }
@@ -371,7 +372,9 @@ for (const step of TOUR_STEPS) {
   assert.equal(stops.length, 3, step.id + ' three tour stops');
   for (const st of stops) {
     assert.ok(st.title && st.client.length === 2, step.id + ' stop title/stand');
-    assert.ok(st.line.split('.').filter(Boolean).length >= 2, step.id + ' clear stop line');
+    assert.equal(st.bullets.length, 3, step.id + ' screen 3 bullets');
+    assert.ok(st.bullets.every((b) => b.length > 8 && b.length < 60), step.id + ' readable bullets');
+    assert.equal((st.line.match(/[^.!?]+[.!?]/g) || []).length, 3, step.id + ' three spoken sentences');
   }
 }
 assert.deepEqual(Object.keys(MANAGER_TOUR).sort(), TOUR_STEPS.map((x) => x.id).sort());

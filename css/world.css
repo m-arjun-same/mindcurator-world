@@ -510,3 +510,13 @@ html,body{background:#f7f5f0;color:#14161a}
 .tf-confetti i{position:absolute;top:-4%;width:9px;height:15px;border-radius:2px;opacity:.9;animation:tf-fall 3.4s ease-in forwards}
 @keyframes tf-fall{to{transform:translateY(112dvh) rotate(720deg)}}
 @media (max-width:640px){.tf-card{padding:20px}.tf-steps{grid-template-columns:1fr}}
+#tourscreen{position:fixed;right:24px;top:104px;z-index:13;width:min(300px,calc(100vw - 150px));background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);color:#14161a;padding:16px 18px 14px}
+#tourscreen[hidden]{display:none}
+#tourscreen .ts-k{font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#f26a1b;margin:0}
+#tourscreen .ts-title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:4px 0 8px;line-height:1.15}
+#tourscreen .ts-rule{height:3px;width:44px;background:#f26a1b;border-radius:99px;margin-bottom:10px}
+#tourscreen .ts-bullets{margin:0;padding:0;list-style:none}
+#tourscreen .ts-bullets li{font-size:14.5px;line-height:1.45;color:#33373d;padding:5px 0 5px 18px;position:relative}
+#tourscreen .ts-bullets li::before{content:'';position:absolute;left:0;top:13px;width:8px;height:8px;border-radius:99px;background:#f26a1b}
+@media (max-width:700px){#tourscreen{right:10px;top:64px;width:min(212px,calc(100vw - 150px));padding:11px 13px 10px;border-radius:14px}#tourscreen .ts-title{font-size:16px}#tourscreen .ts-bullets li{font-size:12.5px;padding:3px 0 3px 15px}}
+body.clean #tourscreen{display:none!important}
