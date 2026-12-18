@@ -1,8 +1,8 @@
 /* Mind Curator World — the car. One modern fastback, modelled in code as a single smooth lofted skin
-   (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED light bars and working brake lights.
+   (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED headlights and working tail lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=220';
+import { merge as mergeGeometries } from './env.js?v=221';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -175,11 +175,11 @@ export function buildCar(env, opts = {}) {
   { const t2 = beltLine(-1.9, 0.96); t2.scale(-1, 1, 1); const m2 = new THREE.Mesh(t2, chrome.clone()); m2.material.side = THREE.BackSide;
     body.add(new THREE.Mesh(beltLine(-1.9, DOOR.z0), chrome), new THREE.Mesh(beltLine(DOOR.z1, 0.96), chrome), m2); }
 
-  /* light bars: a full-width white blade at the nose, a full-width red blade at the tail */
+  /* lights: a full-width white blade at the nose; at the tail only two
+     separate, subtle tail-light pods (below) — no strip across the rear */
   const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.26, 0.28) });
   const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.01, 0.01) });
   body.add(new THREE.Mesh(wrapLine(1.86, 2.385, 0.672, 34, 0.013, 0.006), headMat));
-  body.add(new THREE.Mesh(wrapLine(-1.98, -2.385, 0.868, 30, 0.014, 0.006), tailMat));
   /* number plates and the lower intake blade */
   const pc = document.createElement('canvas'); pc.width = 512; pc.height = 128; { const c = pc.getContext('2d'); c.fillStyle = '#e9e9e4'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#15171a'; c.lineWidth = 5; c.strokeRect(7, 7, 498, 114); c.fillStyle = '#15171a'; c.font = '600 62px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(opts.plate || 'MIND CURATOR', 256, 68, 460); }
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = env.aniso;
@@ -201,8 +201,8 @@ export function buildCar(env, opts = {}) {
     pod.position.set(sx * 0.56, 0.68, 2.29); pod.rotation.y = -sx * 0.38; body.add(pod);
     for (let i = 0; i < 3; i++) { const tick = new THREE.Mesh(RB(0.035, 0.1, 0.02, 0.008), trim);
       tick.position.set(sx * (0.42 + i * 0.15), 0.68, 2.335 - i * 0.045); tick.rotation.y = -sx * 0.38; body.add(tick); }
-    const tp = new THREE.Mesh(RB(0.52, 0.07, 0.05, 0.025), tailMat);
-    tp.position.set(sx * 0.55, 0.875, -2.3); tp.rotation.y = sx * 0.36; body.add(tp);
+    const tp = new THREE.Mesh(RB(0.44, 0.055, 0.045, 0.02), tailMat);
+    tp.position.set(sx * 0.58, 0.875, -2.3); tp.rotation.y = sx * 0.36; body.add(tp);
     const bp = new THREE.Mesh(RB(0.02, 0.44, 0.075, 0.008), trim);
     bp.position.set(sx * 0.735, 1.16, -0.08); bp.rotation.z = -sx * 0.16; body.add(bp);
     const skirt = (z0, z1) => { const pts = []; for (let i = 0; i <= 8; i++) { const z = z0 + (z1 - z0) * i / 8;
@@ -280,7 +280,7 @@ export function buildCar(env, opts = {}) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.022; car.add(sh); }
 
-  const HEAD_ON = new THREE.Color(3.2, 3.3, 3.6), HEAD_OFF = new THREE.Color(0.25, 0.26, 0.28), TAIL_RUN = new THREE.Color(1.3, 0.04, 0.03), TAIL_BRAKE = new THREE.Color(4.5, 0.12, 0.08), TAIL_OFF = new THREE.Color(0.22, 0.01, 0.01);
+  const HEAD_ON = new THREE.Color(3.2, 3.3, 3.6), HEAD_OFF = new THREE.Color(0.25, 0.26, 0.28), TAIL_RUN = new THREE.Color(0.8, 0.03, 0.02), TAIL_BRAKE = new THREE.Color(2.4, 0.08, 0.05), TAIL_OFF = new THREE.Color(0.22, 0.01, 0.01);
   let lit = 0;
   /* per frame: lights on/off, brake, steering angle, wheel spin, body pitch and roll */
   function pose(o, dt) {
