@@ -23,10 +23,30 @@ export function passportState(done = []) {
     count: TOUR_STEPS.filter((s) => set.has(s.id)).length, total: TOUR_STEPS.length,
     complete: TOUR_STEPS.every((s) => set.has(s.id)) };
 }
+export const EVENTS = [
+  { id:'gym-am', name:'Morning gym', place:'Residences roof gym', from:6.25, to:7.5 },
+  { id:'cafe-am', name:'Café breakfast rush', place:'Build café — Meera serving', from:9, to:11.5 },
+  { id:'meeting', name:'Staff stand-up', place:'Studio — team at work', from:11.5, to:12.5 },
+  { id:'cafe-pm', name:'Café coffee hour', place:'Build café — burgers & pizza', from:15, to:17.5 },
+  { id:'gym-pm', name:'Evening gym', place:'Residences roof gym', from:18.5, to:20 },
+  { id:'street', name:'Evening street life', place:'Chai cart & pavements', from:17.5, to:21 },
+];
+export function eventAt(hour) {
+  const now = EVENTS.find((e) => hour >= e.from && hour < e.to) || null;
+  const next = EVENTS.filter((e) => e.from > hour).sort((a,b)=>a.from-b.from)[0] || EVENTS[0];
+  return { now, next };
+}
 const inr = (n) => '₹' + n.toLocaleString('en-IN');
 const CSS = `
 #featbar{position:fixed;right:16px;top:104px;z-index:15;display:none;flex-direction:column;gap:8px}
-body.started #featbar{display:flex}body.clean #featbar{display:none}
+body.started #featbar{display:flex}body.clean #featbar,body.photo #featbar{display:none}
+body.photo #tour,body.photo #toolbar,body.photo #modebar,body.photo #modehints,body.photo .hd-brand,body.photo .hd-next,body.photo .hd-nav,body.photo .hd-mini,body.photo .hd-speed,body.photo .hd-keys{display:none!important}
+#photobar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:25;display:none;gap:8px;background:rgba(13,15,19,.85);padding:8px;border-radius:999px}
+body.photo #photobar{display:flex}
+#photobar button{border:0;border-radius:999px;padding:9px 15px;background:#fff;color:#14161a;font:600 13px system-ui;cursor:pointer}
+#photobar button.shot{background:#f26a1b;color:#fff}
+body.photo:before,body.photo:after{content:'';position:fixed;left:0;right:0;height:7vh;background:#000;z-index:24;pointer-events:none}
+body.photo:before{top:0}body.photo:after{bottom:0}
 #featbar button{padding:9px 14px;border-radius:999px;background:#fff;color:#14161a;font:600 13px system-ui;border:0;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;text-align:left}
 #featbar button b{color:#f26a1b}
 .featpanel{position:fixed;right:16px;top:104px;z-index:16;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto;background:#fff;color:#14161a;border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:system-ui}
@@ -55,7 +75,9 @@ export function createFeatures(ctx) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const bar = document.createElement('nav'); bar.id = 'featbar';
   bar.innerHTML = '<button type="button" data-f="passport">Passport <b class="pp-n">0/13</b></button>' +
-    '<button type="button" data-f="proposal">Proposal Builder</button>';
+    '<button type="button" data-f="proposal">Proposal Builder</button>' +
+    '<button type="button" data-f="photo">Photo mode</button>' +
+    '<button type="button" data-f="event" class="ev-chip">● World event</button>';
   document.body.appendChild(bar);
   const toast = document.createElement('div'); toast.id = 'stampToast'; document.body.appendChild(toast);
 
@@ -101,9 +123,34 @@ export function createFeatures(ctx) {
   }
 
   bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    if (b.dataset.f === 'photo') return setPhoto(true);
+    if (b.dataset.f === 'event') { const ev = eventAt(ctx.day ? ctx.day.hour : 10);
+      if (ctx.flash) ctx.flash(ev.now ? '● ' + ev.now.name + ' — ' + ev.now.place : 'Next: ' + ev.next.name + ' — ' + ev.next.place); return; }
     if (open === b.dataset.f) return close();
     (b.dataset.f === 'passport' ? showPassport : showProposal)();
   });
+
+  /* Photo / Cinematic mode: letterbox, UI hidden, angle presets, capture */
+  const photobar = document.createElement('nav'); photobar.id = 'photobar';
+  photobar.innerHTML = '<button type="button" data-a="0">Front</button><button type="button" data-a="1.57">Side</button>' +
+    '<button type="button" data-a="3.14">Back</button><button type="button" class="shot">● Capture</button>' +
+    '<button type="button" data-a="exit">Exit</button>';
+  document.body.appendChild(photobar);
+  let savedLook = null;
+  const setPhoto = (on) => { document.body.classList.toggle('photo', on); close();
+    if (on && ctx.foot) savedLook = { yaw: ctx.foot.look.yaw, pitch: ctx.foot.look.pitch };
+    if (!on && savedLook && ctx.foot) { ctx.foot.look.yaw = savedLook.yaw; ctx.foot.look.pitch = savedLook.pitch; } };
+  photobar.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    if (b.classList.contains('shot')) {
+      try { ctx.env.render(); ctx.env.renderer.domElement.toBlob((blob) => {
+        if (!blob) return; const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'mindcurator-world.png'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); } catch (e) {}
+      return; }
+    if (b.dataset.a === 'exit') return setPhoto(false);
+    if (ctx.foot && savedLook) { ctx.foot.look.yaw = savedLook.yaw + (+b.dataset.a); ctx.foot.look.pitch = 0.08; }
+  });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && document.body.classList.contains('photo')) setPhoto(false); });
 
   /* stamp moment when a building completes */
   let lastCount = passportState(ctx.tour.done).count, toastT = 0;
@@ -118,6 +165,14 @@ export function createFeatures(ctx) {
       if (open === 'passport') showPassport();
     }
     lastCount = p.count;
+    const ev = eventAt(ctx.day ? ctx.day.hour : 10), chip = bar.querySelector('.ev-chip');
+    if (chip) chip.textContent = ev.now ? '● ' + ev.now.name : '○ Next: ' + ev.next.name;
+    if (ev.now && tick._ev !== ev.now.id) { if (tick._ev && ctx.flash) ctx.flash('● ' + ev.now.name + ' — ' + ev.now.place); tick._ev = ev.now.id; }
+    if (!ev.now) tick._ev = null;
+    const mgr = ctx.life && ctx.life.managerInfo && ctx.life.managerInfo();
+    if (mgr && mgr.canSpeak && tick._mgr !== mgr.id) { tick._mgr = mgr.id;
+      if (ctx.flash) ctx.flash('👋 ' + (mgr.name || 'The manager') + ' is here — tap Speak for the tour'); }
+    if (!mgr || !mgr.canSpeak) tick._mgr = null;
   };
   tick();
   return { tick, showPassport, showProposal, close };

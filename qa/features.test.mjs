@@ -8,3 +8,8 @@ let p=passportState([]); assert.equal(p.count,0); assert.equal(p.complete,false)
 p=passportState(['studio','contact']); assert.equal(p.count,2); assert.equal(p.stamps[0].got,true);
 p=passportState(p.stamps.map(s=>s.id)); assert.equal(p.complete,true);
 console.log('features ok');
+import { eventAt } from '../js/features.js';
+assert.equal(eventAt(10).now.id,'cafe-am');
+assert.equal(eventAt(12).now.id,'meeting');
+assert.equal(eventAt(19).now.id,'gym-pm');
+assert.ok(eventAt(3).next);
