@@ -1,0 +1,10 @@
+import assert from 'node:assert';
+import { proposalCalc, passportState, PACKAGES } from '../js/features.js';
+assert.equal(PACKAGES.map(p=>p.price).join(','),'5000,10000,20000');
+let c=proposalCalc('basic',[]); assert.equal(c.total,5000); assert.equal(c.advance,2500);
+c=proposalCalc('premium',['care','domain']); assert.equal(c.total,20000); assert.equal(c.extras.length,2);
+assert.equal(proposalCalc('nope').pkg.id,'advance');
+let p=passportState([]); assert.equal(p.count,0); assert.equal(p.complete,false);
+p=passportState(['studio','contact']); assert.equal(p.count,2); assert.equal(p.stamps[0].got,true);
+p=passportState(p.stamps.map(s=>s.id)); assert.equal(p.complete,true);
+console.log('features ok');
