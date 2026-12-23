@@ -1,13 +1,13 @@
 /* Mind Curator World — the player's cars. The CEO car and the yellow taxi share one driving system:
    whichever he gets into becomes the active car (a delegating proxy is what drive/foot/NPC code sees),
    the other stays parked where he left it. After Slop New York's switchable entities, kept in place. */
-import { buildCar } from './car.js?v=226';
-import { solids } from './solids.js?v=226';
+import { buildCar } from './car.js?v=227';
+import { solids } from './solids.js?v=227';
 
 export const TAXI_HOME = { x: 5.3, z: 66, th: Math.PI };   // at the kerb on the south street, near where he starts
 
 export function createVehicles(env) {
-  const ceo = buildCar(env);
+  const ceo = buildCar(env, { lambo: true, color: 0xf2c200, plate: 'CEO LAMBO' });
   const taxi = buildCar(env, { taxi: true, color: 0xf2b705, plate: 'TS 09 TX 0101' });
   env.scene.add(ceo.group, taxi.group);
   const cars = {

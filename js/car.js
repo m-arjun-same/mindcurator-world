@@ -2,7 +2,7 @@
    (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED headlights and working tail lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=226';
+import { merge as mergeGeometries } from './env.js?v=227';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -163,9 +163,9 @@ export function buildCar(env, opts = {}) {
   /* someone sits in the car: the glass lets the eye through to them (still dark, as tinted glass is) and the cabin is drawn */
   const seers = new Set();
   function see(on, who = 'x') { if (on) seers.add(who); else seers.delete(who); on = seers.size > 0; if (on === seen) return; seen = on; glass.transparent = on; glass.opacity = on ? 0.5 : 1; glass.depthWrite = !on; glass.needsUpdate = true; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
-  function door2(k) { door2K = Math.max(0, Math.min(1, k)); const e = door2K * door2K * (3 - 2 * door2K); hinge2.rotation.y = DOOR.open * e; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
+  function door2(k) { door2K = Math.max(0, Math.min(1, k)); const e = door2K * door2K * (3 - 2 * door2K); if (opts.lambo) { hinge2.rotation.z = 1.18 * e; hinge2.rotation.y = .28 * e; } else hinge2.rotation.y = DOOR.open * e; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
   /* 0 shut .. 1 wide open */
-  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); hinge.rotation.y = -DOOR.open * e; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
+  function door(k) { doorK = Math.max(0, Math.min(1, k)); const e = doorK * doorK * (3 - 2 * doorK); if (opts.lambo) { hinge.rotation.z = -1.18 * e; hinge.rotation.y = -.28 * e; } else hinge.rotation.y = -DOOR.open * e; cabin.visible = seen || doorK > 0.002 || door2K > 0.002; }
 
   /* what you would glimpse through the arches: a dark floor pan and the arch liners */
   const pan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 4.2), trim); pan.position.y = 0.34; body.add(pan);
@@ -227,6 +227,16 @@ export function buildCar(env, opts = {}) {
     const port = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.009, 8, 24), chrome);
     port.position.set(0.952, 0.79, -1.52); port.rotation.y = Math.PI / 2; body.add(port); }
 
+  if (opts.lambo) { body.scale.set(1.07, .88, 1.03);
+    for (const sx of [-1, 1]) { /* Y-shaped LED headlights + side intakes */
+      const y1 = new THREE.Mesh(RB(.07,.34,.05,.02), headMat); y1.position.set(sx*.58,.66,2.34); y1.rotation.z=sx*.5; body.add(y1);
+      const y2 = new THREE.Mesh(RB(.07,.3,.05,.02), headMat); y2.position.set(sx*.72,.62,2.3); y2.rotation.z=-sx*.55; body.add(y2);
+      const intake2 = new THREE.Mesh(RB(.08,.42,1.05,.03), trim); intake2.position.set(sx*.99,.62,-.95); body.add(intake2);
+      const wingPost = new THREE.Mesh(RB(.07,.42,.12,.02), trim); wingPost.position.set(sx*.62,1.02,-2.18); body.add(wingPost); }
+    const wing = new THREE.Mesh(RB(1.95,.06,.48,.02), trim); wing.position.set(0,1.26,-2.24); wing.rotation.x=-.12; wing.castShadow=true; body.add(wing);
+    const splitter = new THREE.Mesh(RB(1.9,.07,.5,.02), trim); splitter.position.set(0,.2,2.32); body.add(splitter);
+    const diffuser = new THREE.Mesh(RB(1.75,.24,.12,.03), trim); diffuser.position.set(0,.3,-2.42); body.add(diffuser);
+    for (const sx of [-.28,.28]) { const ex = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.18,18), chrome); ex.rotation.x=Math.PI/2; ex.position.set(sx,.42,-2.48); body.add(ex); } }
   /* taxi livery: checker band and lettering down both flanks, a roof sign that lights at night */
   let signMat = null;
   if (opts.taxi) {
@@ -257,7 +267,7 @@ export function buildCar(env, opts = {}) {
   /* wheels */
   const wg = wheelGeometry();
   const rubber = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.88, metalness: 0 });
-  const alloy = new THREE.MeshStandardMaterial({ color: 0x9299a2, roughness: 0.17, metalness: 1 });
+  const alloy = new THREE.MeshStandardMaterial({ color: opts.lambo ? 0x17181c : 0x9299a2, roughness: 0.17, metalness: 1 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x5a5d61, roughness: 0.4, metalness: 1 });
   const liner = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95, metalness: 0, side: THREE.BackSide });
   const wheels = [];

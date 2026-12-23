@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=226';
-import { labelVisible } from './shell-logic.js?v=226';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=226';
+import { SITE } from './city.js?v=227';
+import { labelVisible } from './shell-logic.js?v=227';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=227';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -267,7 +267,7 @@ export function createUI() {
   api.hud = (on) => { $('hud').hidden = !on; if (on) requestAnimationFrame(() => $('hud').classList.add('on')); };
   let lastD = '', lastS = '';
   let lastN = '';
-  api.readout = (name, dist, kmh, near, docked, how) => {
+  api.readout = (name, dist, kmh, near, docked, how, steer = 0) => { const nd = $('needle'), dw = $('dwheel'); if (nd) nd.style.transform = 'rotate(' + (-82 + Math.min(180, Math.abs(kmh || 0)) / 180 * 164) + 'deg)'; if (dw) dw.style.transform = 'rotate(' + (-(steer || 0) * 115) + 'deg)';
     if (dist === 'foot') { const key = 'foot:' + name + ':' + (how || ''); if (key !== lastN) { $('nxn').textContent = name || how || 'On foot'; $('nxk').textContent = name ? 'At' : ''; lastN = key; } if (lastD !== '') { $('nxd').textContent = ''; lastD = ''; } if (lastS !== '0') { $('spd').textContent = '0'; lastS = '0'; }   /* the car's last speed is not left standing while he walks */ $('hud').classList.remove('near'); return; }
     if (name !== lastN) { $('nxn').textContent = name || 'Free drive'; $('nxk').textContent = name ? 'Next' : 'All stops seen'; lastN = name; }
     const d = how ? how : !name ? '' : docked ? 'Docked' : dist < 8 ? 'Stop in the bay' : (dist >= 100 ? Math.round(dist / 10) * 10 : Math.round(dist)) + ' m';

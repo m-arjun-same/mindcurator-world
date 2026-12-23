@@ -57,7 +57,7 @@ export function createSound() {
       cafeGain.gain.value += ((cafe ? 0.012 : 0) - cafeGain.gain.value) * dt * 2;
       const spd = s.driving ? Math.abs(s.speedKmh || 0) : 0;
       engineGain.gain.value += ((s.driving ? 0.012 + Math.min(0.035, spd * 0.00045) : 0) - engineGain.gain.value) * Math.min(1, dt * 5);
-      engine.frequency.value = 52 + spd * 1.15;
+      engine.frequency.value = 48 + spd * 1.65 + Math.sin(performance.now()*.03)*Math.min(8,spd*.08); /* Lambo V12-ish rise */
       if (s.inside !== wasInside) { wasInside = s.inside; thock(0.035, 700); blip(s.inside ? 880 : 660, 0.07, 0.012); }
       if (lastPos && s.onFoot) {
         stepAcc += Math.hypot(s.x - lastPos[0], s.z - lastPos[1]);

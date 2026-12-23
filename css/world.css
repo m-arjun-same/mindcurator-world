@@ -520,3 +520,14 @@ html,body{background:#f7f5f0;color:#14161a}
 #tourscreen .ts-bullets li::before{content:'';position:absolute;left:0;top:13px;width:8px;height:8px;border-radius:99px;background:#f26a1b}
 @media (max-width:700px){#tourscreen{right:10px;top:64px;width:min(212px,calc(100vw - 150px));padding:11px 13px 10px;border-radius:14px}#tourscreen .ts-title{font-size:16px}#tourscreen .ts-bullets li{font-size:12.5px;padding:3px 0 3px 15px}}
 body.clean #tourscreen{display:none!important}
+
+/* Lambo driving UI: proper speedometer gauge + steering indicator (touch wheel/pedals already exist) */
+.hd-speed{align-items:center;background:rgba(10,11,13,.55);border:1px solid rgba(255,255,255,.28);border-radius:18px;padding:10px 16px;backdrop-filter:blur(10px)}
+.hd-speed .gauge{position:relative;width:92px;height:52px;border:2px solid rgba(255,255,255,.75);border-bottom:0;border-radius:92px 92px 0 0;margin-right:4px}
+.hd-speed .gauge i{position:absolute;left:50%;bottom:2px;width:3px;height:42px;background:#f2c200;transform-origin:50% 100%;transform:rotate(-82deg);border-radius:3px}
+.hd-speed .gauge em{position:absolute;left:0;right:0;bottom:-3px;text-align:center;font-style:normal;font-size:8px;letter-spacing:.08em;color:#fff}
+.hd-wheel{left:30px;bottom:86px;width:92px;height:92px;border:9px solid rgba(20,22,26,.88);outline:2px solid rgba(255,255,255,.55);border-radius:50%;transition:opacity .5s}
+.hd-wheel i{position:absolute;left:50%;top:50%;width:70px;height:9px;margin:-4px 0 0 -35px;background:rgba(20,22,26,.92);border-radius:6px}
+.hd-wheel:after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;background:#f2c200;border-radius:50%}
+.onfoot .hd-wheel,.docked .hd-wheel{opacity:0;visibility:hidden}
+@media(max-width:700px){.hd-wheel{display:none}.hd-speed{right:14px;bottom:158px;padding:7px 11px}.hd-speed b{font-size:32px}.hd-speed .gauge{width:70px;height:40px}.hd-speed .gauge i{height:31px}}

@@ -1,8 +1,8 @@
 /* CEO OFFICE — big multi-room headquarters (approved Final v2 sample), own three.js code.
    Local: origin centre, +z south entrance/driveway, floors y .2 / 4.6 / 9.0, roof pool 13.4. */
 import * as THREE from 'three';
-import { kit, materials, plaque, tree } from './kit.js?v=226';
-import { places, plotBox, seatsOf } from './places.js?v=226';
+import { kit, materials, plaque, tree } from './kit.js?v=227';
+import { places, plotBox, seatsOf } from './places.js?v=227';
 export const CEO_AT = { x: 58, z: -62, w: 68, d: 48 };
 const F = [0.2, 4.6, 9.0], ROOF = 13.4;
 export function buildCEO(env) {
