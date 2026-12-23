@@ -2,7 +2,7 @@
    Each is laid over a person from people.js (seated or standing). Nothing here knows about any building.
    How a thing is held is in HOLD (see holdIn in people.js): the palm faces it, the fingers close round it. */
 import * as THREE from 'three';
-import { palmFor } from './people.js?v=227';
+import { palmFor } from './people.js?v=228';
 
 const V = THREE.Vector3, PI = Math.PI;
 const sm = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };

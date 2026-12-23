@@ -86,8 +86,8 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
   function again(b) { if (b.dataset.sure) { clear(); location.replace(location.pathname + location.search.replace(/([?&])fresh\b=?[^&]*/, '$1').replace(/[?&]$/, '')); return; } b.dataset.sure = '1'; b.textContent = 'Start again from the beginning? Tap once more'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start again'; }, 20000); }   /* (20 s to tap again: it was 4, too short where the page is slow to answer) */
   function mount() {
     const go = document.querySelector('#start .st-go'), ig = document.querySelector('#ignite span');
-    if (saved && go && ig) { ig.textContent = 'Hold to continue'; document.getElementById('ignite').setAttribute('aria-label', 'Hold to continue where you left off');
-      const b = document.createElement('button'); b.className = 'lnk'; b.type = 'button'; b.id = 'again'; b.textContent = 'Start again'; b.onclick = () => { clear(); ig.textContent = 'Hold to start'; b.remove(); }; go.appendChild(b); }
+    if (saved && go && ig) { ig.textContent = 'Enter World'; document.getElementById('ignite').setAttribute('aria-label', 'Enter World, continue where you left off');
+      const b = document.createElement('button'); b.className = 'lnk'; b.type = 'button'; b.id = 'again'; b.textContent = 'Start again'; b.onclick = () => { clear(); ig.textContent = 'Enter World'; b.remove(); }; go.appendChild(b); }
     const map = document.getElementById('map'); if (map) { const b = document.createElement('button'); b.className = 'lnk'; b.type = 'button'; b.id = 'mapagain'; b.textContent = 'Start again'; b.style.cssText = 'position:absolute;right:32px;top:26px;z-index:2'; b.onclick = (e) => { e.stopPropagation(); again(b); }; map.appendChild(b); }
   }
   return { get saved() { return saved; }, begin, tick, save, clear, snap, mount, get holding() { return !!hold; }, get how() { return how; }, roomy, footing };

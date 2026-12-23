@@ -6,7 +6,7 @@
 <title>Mind Curator Studio — the world</title>
 <meta name="description" content="Mind Curator Studio, a web studio in Hyderabad. Drive a city where every landmark is one step of how your website gets made.">
 <meta name="theme-color" content="#0a0b0d">
-<link rel="stylesheet" href="css/world.css?v=227">
+<link rel="stylesheet" href="css/world.css?v=228">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js?v=209","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body class="is-loading">
@@ -26,15 +26,14 @@
     <p>A city where every landmark is one step. Drive it.</p>
   </div>
   <div class="st-go">
-    <button id="ignite" type="button" aria-label="Hold to start"><span>Hold to start</span><i><b id="ignbar"></b></i></button>
-    <button class="lnk" id="aspage" type="button">Read as a page</button>
+    <button id="ignite" type="button" aria-label="Enter World"><span>Enter World</span><i><b id="ignbar"></b></i></button>
   </div>
 </section>
 
 <div id="hud" hidden>
   <p class="hd-brand">Mind Curator Studio<span id="clk"></span></p>
   <button class="hd-next" id="nx" type="button"><span id="nxk">Next</span><b id="nxn">Studio</b><i id="nxd"></i></button>
-  <nav class="hd-nav"><button id="hmap" type="button">Plan</button><button id="hpage" type="button">Page</button></nav>
+  <nav class="hd-nav"><button id="hmap" type="button">Plan</button></nav>
   <button class="hd-mini" id="minib" type="button" aria-label="Open the plan"><canvas id="mini"></canvas></button>
   <div class="hd-speed"><div class="gauge"><i id="needle"></i><em>0&nbsp;&nbsp;60&nbsp;&nbsp;120&nbsp;&nbsp;180</em></div><b id="spd">0</b><span>km/h</span></div><div class="hd-wheel" id="dwheel" aria-hidden="true"><i></i></div>
   <button id="fact" class="hd-act" type="button" hidden><kbd>F</kbd><span id="factt">Step out</span></button>
@@ -53,14 +52,13 @@
 
 <aside id="dock" hidden aria-live="polite"><button class="lnk" id="dockx" type="button">Drive off ×</button><div id="dockin"></div></aside>
 <section id="map" hidden><canvas id="mapc"></canvas><p>Map · tap a place to teleport · Shift-click anywhere safe · M or Esc to close</p></section>
-<main id="page" hidden tabindex="-1"></main>
 
 <noscript><div class="nojs"><h1>Mind Curator Studio</h1><p>A web studio in Hyderabad, India. This page needs JavaScript for the drive.</p><p>WhatsApp <a href="https://wa.me/919398359538">+91 93983 59538</a> · <a href="mailto:themindcuratorstudio@gmail.com">themindcuratorstudio@gmail.com</a></p></div></noscript>
 
 <script>if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};}</script>
-<script>window.MC = window.MC || {}; MC.V = 227;</script>
-<script src="js/data.js?v=227"></script>
-<script src="js/work.js?v=227"></script>
-<script type="module" src="js/main.js?v=227"></script>
+<script>window.MC = window.MC || {}; MC.V = 228;</script>
+<script src="js/data.js?v=228"></script>
+<script src="js/work.js?v=228"></script>
+<script type="module" src="js/main.js?v=228"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ export const who = {
   get forced() { return qs.has('client') || qs.has('ceo'); },
   get kind() { return qs.has('client') ? 'client' : qs.has('ceo') ? 'ceo' : kept(); },
   keep(k) { try { localStorage.setItem(KEY, k === 'client' ? 'client' : 'ceo'); } catch (e) {} },
-  /* the two names above "Hold to start". Choosing the other one keeps it and opens the world again as that one. */
+  /* the two names above "Enter World". Choosing the other one keeps it and opens the world again as that one. */
   mount() {
     try {
       const go = document.querySelector('#start .st-go'), ig = document.getElementById('ignite'); if (!go || !ig || document.getElementById('whopick')) return;

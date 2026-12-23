@@ -1,8 +1,8 @@
 /* CEO OFFICE — big multi-room headquarters (approved Final v2 sample), own three.js code.
    Local: origin centre, +z south entrance/driveway, floors y .2 / 4.6 / 9.0, roof pool 13.4. */
 import * as THREE from 'three';
-import { kit, materials, plaque, tree } from './kit.js?v=227';
-import { places, plotBox, seatsOf } from './places.js?v=227';
+import { kit, materials, plaque, tree } from './kit.js?v=228';
+import { places, plotBox, seatsOf } from './places.js?v=228';
 export const CEO_AT = { x: 58, z: -62, w: 68, d: 48 };
 const F = [0.2, 4.6, 9.0], ROOF = 13.4;
 export function buildCEO(env) {
@@ -29,6 +29,9 @@ export function buildCEO(env) {
   const B = (k, w, h, d, x, y, z) => K.box(k, w, h, d, x, y, z);
   const RB = (k, w, h, d, x, y, z, r = .05) => K.rbox(k, w, h, d, x, y, z, r);
   const CY = (k, r, h, x, y, z, s = 20) => K.cyl(k, r, r, h, x, y, z, s);
+  /* kit returns geometry, not meshes: rotate the geometry before placing it, never .rotation on the return */
+  const CYA = (k, r, h, x, y, z, axis, seg = 20) => { const g = new THREE.CylinderGeometry(r, r, h, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return K.add(k, g); };
+  const RBR = (k, w, h, d, x, y, z, ry, r = .05) => Math.abs(Math.sin(ry)) > .7 ? RB(k, d, h, w, x, y, z, r) : RB(k, w, h, d, x, y, z, r);
   const sign = (t, x, y, z, ry = 0, w = 4.6) => { const p = plaque(env, t, w, .62, { bg: '#211a14', fg: '#f4e8d4', edge: 0x171310, glow: .35, size: .5 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
   const screen = (title, sub, x, y, z, ry, w = 5.2, h = 2.9, hue = '#123a4a') => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const g = c.getContext('2d');
@@ -43,7 +46,7 @@ export function buildCEO(env) {
     fc.position.z = .06; grp.add(fr, fc); G.add(grp); return grp;
   };
   const chair = (x, y, z, ry, k = 'leather') => { const c = Math.cos(ry), s = Math.sin(ry), L = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
-    let p = L(0, 0); RB(k, .72, .16, .68, p[0], y + .48, p[1], .06); p = L(0, -.36); const bk = RB(k, .7, .85, .15, p[0], y + .95, p[1], .06); bk.rotation.y = ry;
+    let p = L(0, 0); RB(k, .72, .16, .68, p[0], y + .48, p[1], .06); p = L(0, -.36); RBR(k, .7, .85, .15, p[0], y + .95, p[1], ry, .06);
     CY('black', .05, .42, x, y + .21, z, 10); CY('black', .34, .05, x, y + .03, z, 18); seats.push([x, y, z, ry]); };
   const sofa = (x, y, z, ry, w = 3.4, k = 'cream') => { const c = Math.cos(ry), s = Math.sin(ry), L = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
     let p = L(0, 0); RB(k, w, .55, 1.05, p[0], y + .42, p[1], .1); p = L(0, -.48); RB(k, w, .95, .28, p[0], y + .78, p[1], .1);
@@ -61,10 +64,10 @@ export function buildCEO(env) {
   const shelf = (x, y, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); for (let i = 0; i < 4; i++) { const p = [x + 0 * c + 0 * s, z]; B('walnutD', 2.4, .08, .42, x, y + .35 + i * .62, z); }
     for (let i = 0; i < 14; i++) B(i % 3 ? 'taupe' : 'bronze', .09, .38, .3, x - 1 + i * .15, y + .62 + (i % 4) * .62, z); B('walnutD', .08, 2.5, .44, x - 1.24, y + 1.25, z); B('walnutD', .08, 2.5, .44, x + 1.24, y + 1.25, z); };
   const supercar = (x, y, z, ry, k) => { const c = Math.cos(ry), s = Math.sin(ry), L = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
-    let p = L(0, 0); const bd = RB(k, 1.95, .42, 4.65, p[0], y + .42, p[1], .16); bd.rotation.y = ry;
-    p = L(0, -.25); const cb = RB('black', 1.55, .42, 2.1, p[0], y + .78, p[1], .18); cb.rotation.y = ry;
-    p = L(0, -2.25); const sp = B('black', 1.85, .07, .42, p[0], y + .82, p[1]); sp.rotation.y = ry;
-    for (const a of [-1, 1]) for (const b of [-1, 1]) { p = L(a * .88, b * 1.48); const w = CY('black', .36, .28, p[0], y + .36, p[1], 24); w.rotation.z = Math.PI / 2; w.rotation.y = ry; } };
+    let p = L(0, 0); RBR(k, 1.95, .42, 4.65, p[0], y + .42, p[1], ry, .16);
+    p = L(0, -.25); RBR('black', 1.55, .42, 2.1, p[0], y + .78, p[1], ry, .18);
+    p = L(0, -2.25); RBR('black', 1.85, .07, .42, p[0], y + .82, p[1], ry, .03);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { p = L(a * .88, b * 1.48); CYA('black', .36, .28, p[0], y + .36, p[1], 'x', 24); } };
 
   /* grounds, driveway, turntable */
   B('stoneD', 76, .18, 58, 0, .02, 2); B('floorD', 13, .1, 42, 0, .08, 42);
@@ -156,8 +159,8 @@ export function buildCEO(env) {
     for (let i = 0; i < 18; i++) CY('silver', .035, .07, x - .85 + (i % 6) * .34, y1 + 1.24, -3.68 + Math.floor(i / 6) * .28, 8); }
   chair(-21.5, y1, -1.55, Math.PI, 'black'); person(-19.2, y1, -1.2, Math.PI);
   for (const x of [-29.5, -13.5]) { RB('cream', 1.15, 3.15, 1.05, x, y1 + 1.58, -5.2, .06);
-    for (let i = 0; i < 3; i++) CY('black', .36, .12, x, y1 + .75 + i * .92, -4.62, 24).rotation.x = Math.PI / 2; }
-  for (const x of [-25.8, -17.2]) { RB('cream', .95, .95, .85, x, y1 + 1.85, -5.5, .05); CY('black', .32, .12, x, y1 + 1.95, -5.02, 24).rotation.x = Math.PI / 2; }
+    for (let i = 0; i < 3; i++) CYA('black', .36, .12, x, y1 + .75 + i * .92, -4.62, 'z', 24); }
+  for (const x of [-25.8, -17.2]) { RB('cream', .95, .95, .85, x, y1 + 1.85, -5.5, .05); CYA('black', .32, .12, x, y1 + 1.95, -5.02, 'z', 24); }
   for (let i = 0; i < 12; i++) { B('walnut', .16, 3.7, .18, -30.8 + i * .42, y1 + 1.95, -6.65); B('walnut', .16, 3.7, .18, -16.2 + i * .42, y1 + 1.95, -6.65); }
   { const neon = new THREE.Group(); neon.position.set(-21.5, y1 + 2.55, -6.78); neon.userData.ghost = true; G.add(neon);
     for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.58, .035, 10, 48), M.lit); r.position.x = (i - 1) * .82; neon.add(r); } }
@@ -193,9 +196,9 @@ export function buildCEO(env) {
   sign('GYM', 21.5, y2 + 3.5, 7.55, Math.PI, 3.6); B('floorD', 19, .06, 27, 21.5, y2 + .04, 0);
   for (let i = 0; i < 4; i++) { const x = 15.5 + i * 4; B('black', 1.05, .28, 2.5, x, y2 + .32, 4.5); B('black', .8, 1.25, .18, x, y2 + .85, 5.65); B('glass', .68, .55, .06, x, y2 + 1.18, 5.52); }
   for (let i = 0; i < 6; i++) { const x = 14.5 + i * 2.8; B('black', .55, .42, 1.7, x, y2 + .3, -1.5);
-    CY('black', .3, .12, x - .48, y2 + .62, -2.25, 18).rotation.z = Math.PI / 2; CY('black', .3, .12, x + .48, y2 + .62, -2.25, 18).rotation.z = Math.PI / 2; }
+    CYA('black', .3, .12, x - .48, y2 + .62, -2.25, 'x', 18); CYA('black', .3, .12, x + .48, y2 + .62, -2.25, 'x', 18); }
   for (let i = 0; i < 5; i++) { const x = 15 + i * 3.2; B('black', .18, 2.5, .18, x, y2 + 1.25, -6); B('black', 2.2, .12, .12, x, y2 + 2.35, -6);
-    CY('black', .42, .14, x - 1.05, y2 + 2.05, -6, 20).rotation.z = Math.PI / 2; CY('black', .42, .14, x + 1.05, y2 + 2.05, -6, 20).rotation.z = Math.PI / 2; }
+    CYA('black', .42, .14, x - 1.05, y2 + 2.05, -6, 'x', 20); CYA('black', .42, .14, x + 1.05, y2 + 2.05, -6, 'x', 20); }
   person(24, y2, 1.8, Math.PI, 'suit'); screen('GYM', 'Train · recover · repeat', 21.5, y2 + 2.35, -6.72, 0, 7, 2.8, '#123a2a');
   /* roof pool terrace east + lounge west */
   sign('POOL TERRACE', 18, ROOF + 2.6, 20.8, Math.PI, 7);

@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=227';
-import { labelVisible } from './shell-logic.js?v=227';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=227';
+import { SITE } from './city.js?v=228';
+import { labelVisible } from './shell-logic.js?v=228';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=228';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -245,8 +245,8 @@ export function createUI() {
     wait();
   });
 
-  /* ---------- start: hold to start ---------- */
-  api.start = (onGo, onPage) => {
+  /* ---------- start: one tap, Enter World ---------- */
+  api.start = (onGo) => {
     const el = $('start'), ig = $('ignite'), bar = $('ignbar'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
     let hold = 0, down = false, done = false, last = performance.now(), gateT = 0, armed = false;
     const tick = (now) => { if (done) return; const dt = (now - last) / 1000; last = now; hold = Math.max(0, Math.min(1, hold + (down ? dt / 0.9 : -dt / 0.35))); bar.style.transform = 'scaleX(' + hold + ')'; ig.classList.toggle('held', down);
@@ -255,11 +255,10 @@ export function createUI() {
       if ((hold >= 1 || armed) && api.gate && !api.gate() && (gateT = gateT || now) && now - gateT < 20000) { armed = true; hold = 1; ig.classList.add('wait'); const sp = ig.querySelector('span'); if (sp && sp.textContent !== 'One moment\u2026') { sp.dataset.was = sp.textContent; sp.textContent = 'One moment\u2026'; } requestAnimationFrame(tick); return; }
       if (hold >= 1 || armed) { done = true; el.classList.remove('on'); el.classList.add('gone'); setTimeout(() => { el.hidden = true; }, 900); onGo(); return; } requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
-    const press = (e) => { down = true; if (e && e.cancelable) e.preventDefault(); }, lift = () => { down = false; };
+    const press = (e) => { down = true; hold = 1; if (e && e.cancelable) e.preventDefault(); }, lift = () => { down = false; };
     ig.addEventListener('pointerdown', press); addEventListener('pointerup', lift); addEventListener('pointercancel', lift); ig.addEventListener('contextmenu', (e) => e.preventDefault());
-    const kd = (e) => { if (done || !$('page').hidden) return; if (e.code === 'Space' || e.code === 'Enter') { down = true; e.preventDefault(); } }, ku = (e) => { if (e.code === 'Space' || e.code === 'Enter') down = false; };
+    const kd = (e) => { if (done) return; if (e.code === 'Space' || e.code === 'Enter') { down = true; hold = 1; e.preventDefault(); } }, ku = (e) => { if (e.code === 'Space' || e.code === 'Enter') down = false; };
     addEventListener('keydown', kd); addEventListener('keyup', ku);
-    $('aspage').addEventListener('click', onPage);
     api.skipStart = () => { hold = 1; down = true; };
   };
 
@@ -354,9 +353,14 @@ export function createUI() {
       '<h2>Live work</h2><div class="work wide">' + (MC.WORK || []).map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
       '<h2>Contact</h2><div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">' + esc(C.EMAIL) + '</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">@' + esc(C.INSTAGRAM) + '</a></div></div>';
   }
-  api.page = (on, canReturn) => { const el = $('page'); if (on) { el.innerHTML = pageHTML(); el.hidden = false; el.scrollTop = 0; const b = $('pgback'); if (canReturn === false) b.hidden = true; else b.onclick = () => api.page(false); el.focus(); } else el.hidden = true; body.classList.toggle('paged', on); };
-  api.pageOpen = () => !$('page').hidden;
-  api.fail = (msg) => { body.classList.remove('is-loading'); bpOn = false; $('loader').hidden = true; api.page(true, false); };
+  api.page = () => false;   /* page/article mode removed: the world is the entry */
+  api.pageOpen = () => false;
+  api.fail = (msg) => { body.classList.remove('is-loading', 'is-revealing'); bpOn = false; $('loader').hidden = true;
+    const el = $('start'); el.hidden = false; el.classList.add('on');
+    const sp = document.querySelector('#ignite span'); if (sp) sp.textContent = 'Tap to reload';
+    const ig = $('ignite'); ig.setAttribute('aria-label', 'Tap to reload');
+    ig.onclick = () => location.reload();
+    const cp = el.querySelector('.st-copy p'); if (cp) cp.textContent = 'The world could not start on this device. Tap to reload.'; };
 
   /* ---------- input: keys, and three slim touch controls ---------- */
   api.bindInput = (input, h) => {
@@ -424,7 +428,7 @@ export function createUI() {
           $('tbrake').querySelector('span').textContent = PEDAL_LABELS[kind][1]; }
         if (!kind) { touch.steer = touch.gas = touch.brake = touch.up = touch.down = 0; apply(); } };
     }
-    $('hmap').onclick = h.map; $('hpage').onclick = h.page; $('map').onclick = h.mapTap; $('nx').onclick = h.open; $('minib').onclick = h.map;
+    $('hmap').onclick = h.map; $('map').onclick = h.mapTap; $('nx').onclick = h.open; $('minib').onclick = h.map;
   };
   return api;
 }
