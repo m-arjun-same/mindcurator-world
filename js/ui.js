@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
-   the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=228';
-import { labelVisible } from './shell-logic.js?v=228';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=228';
+   the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
+import { SITE } from './city.js?v=229';
+import { labelVisible } from './shell-logic.js?v=229';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=229';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -342,19 +342,6 @@ export function createUI() {
   api.foot = (on, hint) => { body.classList.toggle('onfoot', on); if (keysEl && on !== keysOn) { keysOn = on; keysEl.innerHTML = on ? 'W A S D to walk<span> \u00b7 shift to run \u00b7 F at the car to get in \u00b7 M for the plan</span>' : keysCar; } const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up', lift: 'Call lift' }[k] || k; };
   api.mapOpen = () => mapOn;
 
-  /* ---------- the plain page ---------- */
-  function pageHTML() {
-    const pk = MC.PACKAGES.map(p => '<li><h4>' + esc(p.name) + '</h4>' + (C.SHOW_PRICES && p.inr ? '<p class="price">' + esc(p.inr) + ' <span>' + esc(p.usd) + '</span></p>' : p.quote ? '<p class="price">' + esc(p.quote) + '</p>' : '') + '<p>' + esc(p.sub) + '</p><p>' + esc(p.l) + ' \u00b7 ' + esc(p.r) + '</p></li>').join('');
-    return '<div class="pg"><button class="lnk" id="pgback" type="button">\u2190 Back to the drive</button>' +
-      '<p class="kick">Mind Curator Studio \u00b7 Hyderabad</p><h1>How a website gets made.</h1><p class="lead">' + MC.FACTS.map(esc).join(' ') + '</p>' +
-      '<h2>The eight steps</h2>' + MC.STEPS.map((s, i) => '<section><p class="kick">' + String(i + 1).padStart(2, '0') + ' \u00b7 ' + esc(s.nick) + '</p><h3>' + esc(s.full) + '</h3>' + s.about.map(a => '<p>' + esc(a) + '</p>').join('') + '</section>').join('') +
-      '<h2>Packages</h2><ul class="pk">' + pk + '</ul><p>' + esc(MC.CARE) + '</p>' +
-      '<h2>The four documents</h2><ol class="docs">' + MC.DOCS.map((d, i) => '<li><b>' + esc(d.name) + '</b> ' + esc(MC.DOCTEXT[i]) + '</li>').join('') + '</ol>' +
-      '<h2>Live work</h2><div class="work wide">' + (MC.WORK || []).map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
-      '<h2>Contact</h2><div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">' + esc(C.EMAIL) + '</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">@' + esc(C.INSTAGRAM) + '</a></div></div>';
-  }
-  api.page = () => false;   /* page/article mode removed: the world is the entry */
-  api.pageOpen = () => false;
   api.fail = (msg) => { body.classList.remove('is-loading', 'is-revealing'); bpOn = false; $('loader').hidden = true;
     const el = $('start'); el.hidden = false; el.classList.add('on');
     const sp = document.querySelector('#ignite span'); if (sp) sp.textContent = 'Tap to reload';
@@ -368,7 +355,7 @@ export function createUI() {
     const walk = api.walk = { mx: 0, my: 0, run: false };
     const touch = api.touchDrive = { steer: 0, gas: 0, brake: 0, up: 0, down: 0 };
     const apply = api.applyKeys = () => { walk.mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); walk.my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); walk.run = !!(keys.ShiftLeft || keys.ShiftRight) || !!touch.up; walk.brake = !!keys.Space; const m = mergeDriveInput(keys, touch); input.steer = m.steer; input.gas = m.gas; input.brake = m.brake; };
-    addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName || '') && e.code !== 'Escape') return; if (api.pageOpen()) { if (e.code === 'Escape') api.page(false); return; } if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); if (walk.mx || walk.my) { walk.lx = walk.mx; walk.ly = walk.my; walk.lat = 1; } e.preventDefault(); } });
+    addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName || '') && e.code !== 'Escape') return; if (e.code === 'KeyM') { h.map(); return; } if (e.code === 'Escape') { h.esc(); return; } if (e.code === 'KeyE') { if (!e.repeat) h.open(); return; } if (e.code === 'KeyQ' || e.code === 'KeyR') { if (!e.repeat) h.alt(e.code.slice(3)); return; } if (e.code === 'KeyF') { if (!e.repeat) h.act(); return; } if (/^(Key[WASD]|Arrow|Space|Shift)/.test(e.code)) { keys[e.code] = 1; apply(); if (walk.mx || walk.my) { walk.lx = walk.mx; walk.ly = walk.my; walk.lat = 1; } e.preventDefault(); } });
     addEventListener('keyup', (e) => { keys[e.code] = 0; apply(); });
     addEventListener('blur', () => { for (const k in keys) keys[k] = 0; apply(); });
     /* On foot: a touch on the left movement area spawns the floating walking

@@ -4,8 +4,10 @@ const index = read('index.html'), ui = read('js/ui.js'), main = read('js/main.js
 assert(!/Read as a page|aspage|hpage|id="page"/.test(index), 'no page entry in index');
 assert(index.includes('>Enter World<'), 'single Enter World button');
 assert(!ui.includes("$('aspage')") && !ui.includes("$('hpage')"), 'no page buttons wired');
-assert(ui.includes('api.page = () => false'), 'page mode disabled');
-assert(!/api\.fail[\s\S]{0,400}api\.page\(true/.test(ui), 'boot failure never opens page');
+assert(!/pageHTML|api\.page|pageOpen|pgback/.test(ui), 'page mode code purged');
+assert(!/<(main|section|article|aside|nav|h1)[ >]/.test(index), 'no reader/article semantics');
+assert(index.indexOf('<canvas id="gl"') < index.indexOf('id="start"'), 'canvas world first');
+assert(!/api\.fail[\s\S]{0,400}page/.test(ui), 'boot failure never opens page');
 assert(main.includes('ui.start(go);'), 'start opens world directly');
 assert(!/(?:RB|CY|B)\([^\n]*\)\.rotation/.test(ceo), 'kit geometry rotation crash gone');
 console.log('entry ok');

@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=228';
-import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=228';
+import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=229';
+import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=229';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;

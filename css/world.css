@@ -4,7 +4,7 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gl{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:block;touch-action:none}
 .lnk{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:10px 0;border-bottom:1px solid transparent}
 .lnk:hover{color:var(--ink);border-color:var(--line)}
 
@@ -26,7 +26,7 @@ a{color:inherit}
 .st-brand{position:absolute;left:32px;top:28px;font-size:12px;letter-spacing:.22em;text-transform:uppercase}
 .st-brand span{color:var(--dim);margin-left:14px}
 .st-copy{position:absolute;left:32px;bottom:44px;max-width:min(620px,60vw)}
-.st-copy h1{font-weight:200;font-size:clamp(40px,6.2vw,92px);line-height:.98;letter-spacing:-.035em}
+.st-copy .st-title{font-weight:200;font-size:clamp(40px,6.2vw,92px);line-height:.98;letter-spacing:-.035em}
 .st-copy p{margin-top:18px;font-size:15px;color:var(--dim);letter-spacing:.01em}
 .st-go{position:absolute;right:32px;bottom:40px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 #ignite{display:block;text-align:right;padding:18px 0 14px 60px;touch-action:none}
@@ -150,7 +150,6 @@ body.touch.driving .hd-alts{bottom:274px}
 #map p{position:absolute;left:32px;right:32px;bottom:26px;font-size:13px;font-weight:550;color:#5c6068}
 
 /* plain page */
-#page{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;user-select:text;-webkit-user-select:text;outline:0}
 .pg{max-width:820px;margin:0 auto;padding:28px 28px 90px}
 .pg h1{font-weight:200;font-size:clamp(40px,7vw,76px);letter-spacing:-.035em;line-height:1;margin:38px 0 6px}
 .pg h2{margin:64px 0 8px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:var(--dim);padding-bottom:12px;border-bottom:1px solid var(--line)}
@@ -166,7 +165,7 @@ body.touch.driving .hd-alts{bottom:274px}
 @media (max-width:760px){
   .ld-brand,.st-brand,.hd-brand{left:18px;top:18px;font-size:11px}
   .ld-num{right:18px;bottom:18px;font-size:44px}.ld-what{left:18px;bottom:24px;font-size:11px;max-width:50vw}
-  .st-copy{left:18px;right:18px;bottom:236px;max-width:none}.st-copy h1{font-size:clamp(38px,12.5vw,60px)}.st-copy p{font-size:14px;margin-top:12px}
+  .st-copy{left:18px;right:18px;bottom:236px;max-width:none}.st-copy .st-title{font-size:clamp(38px,12.5vw,60px)}.st-copy p{font-size:14px;margin-top:12px}
   .st-go{left:18px;right:18px;bottom:22px;align-items:stretch}
   #ignite{padding:16px 0 12px;text-align:left}#ignite i{width:100%}
   .hd-mini{right:18px;top:46px;width:98px;height:98px}
@@ -351,7 +350,7 @@ html,body{background:#f7f5f0;color:#14161a}
 .ld-what{color:#5c6068;font-family:var(--sans);font-weight:600}
 #start{background:linear-gradient(180deg,rgba(247,245,240,.88) 0%,rgba(247,245,240,0) 30%,rgba(247,245,240,0) 48%,rgba(247,245,240,.92) 100%)}
 .st-brand{color:#14161a;font-weight:800}.st-brand span{color:#5c6068}
-.st-copy h1{color:#14161a;font-weight:750;letter-spacing:-.04em}
+.st-copy .st-title{color:#14161a;font-weight:750;letter-spacing:-.04em}
 .st-copy p{color:#3d4148;font-weight:550}
 #ignite span{color:#14161a;font-weight:800}
 #ignite i{background:rgba(20,22,26,.16)}
@@ -413,7 +412,6 @@ html,body{background:#f7f5f0;color:#14161a}
 .work a:hover{color:#f26a1b}
 .btn{background:#f26a1b;color:#fff;border-radius:999px;font-weight:750;padding:14px 22px}
 .btn.ghost{background:#fff;color:#14161a;border:1px solid var(--line)}
-#page{background:#f7f5f0;color:#14161a}
 .pg h1{font-weight:800;letter-spacing:-.04em}.pg h2{color:#f26a1b;font-weight:800}
 .pg p{color:#5c6068}.pg .lead{color:#14161a}
 .pk{background:var(--line);border-color:var(--line);border-radius:18px;overflow:hidden}
