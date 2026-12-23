@@ -3,9 +3,9 @@
    Ground ENTRANCE|billiards|GARAGE|aquarium lounge; L1 MEETING|MEDIA|GOLF;
    L2 studio lounge|GYM; top CEO ROOM + glass-bottom POOL over the gym. */
 import * as THREE from 'three';
-import { kit, materials, plaque, tree } from './kit.js?v=231';
-import { places, plotBox, seatsOf } from './places.js?v=231';
-import { makeLift } from './lift.js?v=231';
+import { kit, materials, plaque, tree } from './kit.js?v=232';
+import { places, plotBox, seatsOf } from './places.js?v=232';
+import { makeLift } from './lift.js?v=232';
 export const CEO_AT = { x: 80, z: -82, w: 112, d: 56 };
 const F = [0.2, 5.0, 9.8, 14.6], ROOF = 19.4, HW = 56, HD = 28;
 export function buildCEO(env) {
@@ -275,8 +275,8 @@ export function buildCEO(env) {
   dyn.push((t) => flames.forEach((f, i) => { f.scale.y = .82 + Math.sin(t * 7 + i * 1.7) * .24; }));
   CY('glass', 2.25, 1.15, 2, y3 + .95, -12, 36);
   shelf(-8, y3, -27.2, 9); shelf(10, y3, -27.2, 7);
-  { RB('marble', 8.4, 1.05, 2.7, -4, y3 + .58, -20, .45); B('walnutD', 7.4, .74, 2.2, -4, y3 + .44, -20); B('lit', 9, .06, 3.3, -4, y3 + .06, -20); }
-  chair(-4, y3, -22.8, 0, 'leather'); person(-1, y3, -22.6, 0);
+  { RB('marble', 8.4, 1.05, 2.7, 0, y3 + .58, -20, .45); B('walnutD', 7.4, .74, 2.2, 0, y3 + .44, -20); B('lit', 9, .06, 3.3, 0, y3 + .06, -20); }
+  chair(0, y3, -22.8, 0, 'leather'); person(3, y3, -22.6, 0);
   CY('black', 1.7, .12, -12, y3 + .74, -12, 36); CY('black', .6, .7, -12, y3 + .37, -12, 24);
   chair(-15.4, y3, -12, Math.PI / 2); chair(-8.6, y3, -12, -Math.PI / 2); chair(-12, y3, -8.6, Math.PI); chair(-12, y3, -15.4, 0);
   plant(-53.5, y3, 22, 1.35); plant(11.5, y3, 22, 1.35); person(-26, y3, -4, Math.PI, 'dress');
@@ -288,7 +288,43 @@ export function buildCEO(env) {
   for (let i = 0; i < 3; i++) { const x = 23 + i * 9; CY('bronze', .06, 2.6, x, y3 + 1.3, 23.5, 10); CY('cream', 1.7, .09, x, y3 + 2.72, 23.5, 28); }
   sofa(39, y3, 24.5, Math.PI, 7, 'taupe'); plant(17.5, y3, -24, 1.3); plant(52.5, y3, 24, 1.3);
   dyn.push((t) => { M.water.emissiveIntensity = .58 + Math.sin(t * 1.8) * .16; });
-  /* DETAIL */
+  /* ---- detail pass: ceiling coffers/LED, mirrors, bottles, laptops, art, pool caustics ---- */
+  for (const y of F) for (const x of [-46, -24, 7, 42]) { B('walnutD', 15, .12, 1.1, x, y + 4.42, -8); B('walnutD', 15, .12, 1.1, x, y + 4.42, 10);
+    B('lit', 14.6, .045, .09, x, y + 4.34, -8); B('lit', 14.6, .045, .09, x, y + 4.34, 10); }
+  for (let i = 0; i < 24; i++) CY(i % 3 ? 'bronze' : 'green', .07, .42, -29.5 + i * .44, y0 + 2.2, -26.9, 8);
+  for (let i = 0; i < 18; i++) CY(i % 3 ? 'bronze' : 'red', .07, .42, -13.2 + i * .44, y1 + 2.2, -26.9, 8);
+  for (let i = 0; i < 6; i++) { RB('black', .62, .05, .44, -35 + i * 2.5, y1 + .85, -10.8, .02); B('glass', .58, .4, .03, -35 + i * 2.5, y1 + 1.05, -11.02); }
+  for (const x of [-8, 23]) { RB('black', .8, 1.5, .7, x, y1 + .95, -25.6, .04); CYA('taupe', .28, .1, x, y1 + 1.2, -25.2, 'z', 20); }
+  for (let i = 0; i < 8; i++) CY('white', .07, .14, 38 + (i % 4) * 2.2, y1 + .15, 2 + Math.floor(i / 4) * 3, 10);
+  B('glass', 44, 3.1, .08, 28.5, y2 + 2.15, -26.9); for (let i = 0; i < 7; i++) B('bronze', .09, 3.1, .09, 8 + i * 6.8, y2 + 2.15, -26.8);
+  for (let i = 0; i < 10; i++) B('lit', 2.6, .035, .12, 27 + (i % 5) * 5.6, y3 - .28, -16 + Math.floor(i / 5) * 18);
+  for (const [x, y, z] of [[-46, y0, -20], [-24, y1, 24], [42, y1, 24], [-46, y2, 20], [-20, y3, 22]]) plant(x, y, z, 1.15);
+  for (const x of [-12, 7, 26]) { B('black', 4.6, 2.6, .12, x, y0 + 2.5, -27.55); B('bronze', 4.2, 2.2, .06, x, y0 + 2.5, -27.46); }
+  sofa(42, y0, -14, Math.PI, 7, 'taupe'); table(42, y0, -18.5, 3.4, 1.5, 'marble');
+  for (let i = 0; i < 5; i++) { RB('cream', .95, .28, 2.3, 20 + i * 6.4, y3 + .3, -23.5, .08); seats.push([20 + i * 6.4, y3, -23.5, 0]); }
+
+  /* ---- exact-image finishing: interior signs, neon rings, cues, fish, pool steps ---- */
+  sign('BILLIARDS', -24.5, y0 + 3.6, 26.5, Math.PI, 5.5); sign('AQUARIUM', 42, y0 + 3.6, 26.5, Math.PI, 5.5);
+  sign('MEETING', -30, y1 + 3.6, 26.5, Math.PI, 5.5); sign('MEDIA', 7.5, y1 + 3.6, 26.5, Math.PI, 4.6); sign('GOLF', 42, y1 + 3.6, 26.5, Math.PI, 4.2);
+  sign('STUDIO LOUNGE', -28, y2 + 3.6, 26.5, Math.PI, 6.5); sign('GYM', 28.5, y2 + 3.6, 26.5, Math.PI, 4.2);
+  sign('CEO STUDIO', -43, y3 + 3.6, 26.5, Math.PI, 6); sign('POOL', 39, y3 + 3.6, 26.5, Math.PI, 4.2);
+  for (const [x, r] of [[-47, 1.05], [-43, 1.35], [-39, 1.05]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 10, 48), M.lit);
+    ring.position.set(x, y3 + 2.75, -26.4); ring.userData.ghost = true; G.add(ring); }
+  for (const z of [-9, 7]) for (const dx of [-1.6, 1.6]) { const cue = CY('walnut', .028, 2.6, -24.5 + dx, y0 + 1.12, z, 8); }
+  for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.11, .5, 8), M.flame);
+    f.position.set(-36 + i * .72, y0 + .72, -17.55); f.userData.ghost = true; G.add(f); flames.push(f); }
+  for (let i = 0; i < 5; i++) { chair(-29 + i * 2.2, y0, -23.6, 0, 'leather'); }
+  const fish = [];
+  for (let i = 0; i < 22; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), [M.yellow, M.red, M.silver, M.lit][i % 4]);
+    f.scale.set(1.9, .75, .5); f.position.set(32 + (i * 3.7) % 20, y0 + 1.2 + (i % 5) * .55, -26.9); f.userData.ghost = true; G.add(f); fish.push(f); }
+  dyn.push((t) => fish.forEach((f, i) => { f.position.x = 42 + Math.sin(t * .22 + i * 1.7) * 9.5; f.rotation.y = Math.cos(t * .22 + i * 1.7) > 0 ? 0 : Math.PI; }));
+  for (const x of [-8, 23]) { RB('black', .9, 2.2, .8, x, y1 + 1.1, -25.2, .05); CYA('taupe', .32, .14, x, y1 + 1.55, -24.75, 'z', 22); CYA('taupe', .2, .14, x, y1 + .7, -24.75, 'z', 18); }
+  B('black', .16, .16, 2.2, 42, y1 + .12, 14); CY('white', .09, .18, 42, y1 + .16, 14.9, 12);
+  person(18, y2, 12, Math.PI, 'dress'); person(-46, y3, -6, Math.PI);
+  for (let i = 0; i < 4; i++) B('stone', 5, .18, 1.1, 27, y3 + .5 - i * .17, 10.5 - i * 1.05);
+  for (let i = 0; i < 3; i++) B('white', .14, .03, 27, 32 + i * 7, y3 + .58, -4);
+  for (const x of [-7, 2.5, 12, 21.5]) { B('red', 1.55, .08, .06, x, y0 + .62, 1.62); B('black', .34, .12, .7, x - 1.05, y0 + .72, 4.9); B('black', .34, .12, .7, x + 1.05, y0 + .72, 4.9); }
+
   K.done(G);
   places.add({ id: 'ceo-office', name: 'CEO Office', box: plotBox(CEO_AT.x, CEO_AT.z, 124, 84, 0, 0, 0), roots: [G], yMax: 22,
     seatsOut: seatsOf(seats, G), tick: (dt, who, onFoot) => { const t = performance.now() / 1000; for (const f of dyn) f(t); } });

@@ -1,6 +1,6 @@
 /* Mind Curator World — Showroom: a long glass gallery under a thin black roof, six screens of the studio's real work on a basalt wall */
-import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js?v=231';
-import { swingDoors } from '../inkit.js?v=231';
+import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js?v=232';
+import { swingDoors } from '../inkit.js?v=232';
 
 const doors = [];
 /* it has an inside (js/in/showroom.js): the gallery in front of the wall, the reading room behind it; the door swings for whoever walks up */

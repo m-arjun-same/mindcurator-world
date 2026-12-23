@@ -2,10 +2,10 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=231';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=231';
-import { solids } from './solids.js?v=231';
-import { cityLots } from './blocks.js?v=231';
+import { SITE } from './city.js?v=232';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=232';
+import { solids } from './solids.js?v=232';
+import { cityLots } from './blocks.js?v=232';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);

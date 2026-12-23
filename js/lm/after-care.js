@@ -1,6 +1,6 @@
 /* Mind Curator World — After-Care: a faceted glasshouse full of plants, standing in a still pool, with the workshop shed that keeps it going */
-import { swingDoors } from '../inkit.js?v=231';
-import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js?v=231';
+import { swingDoors } from '../inkit.js?v=232';
+import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js?v=232';
 
 /* a blade or a feathered frond: a curve leaving o in direction az, len long, rising then drooping.
    leaflets = 0 gives one tapering blade (agave, yucca); otherwise pairs of leaflets along the stem (palm, fern, cycad). */

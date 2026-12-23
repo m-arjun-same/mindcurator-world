@@ -4,11 +4,11 @@
    a wardrobe, a bathroom off it. Each flat has its number on the door and its tenant's name beside it. The doors are
    shut: knock, and whoever is in opens (js/npc/at/flats.js). */
 import * as THREE from 'three';
-import { kit, plaque } from '../kit.js?v=231';
-import { furniture, fittings, roomMats, settle, room, storeys, cloth } from '../inkit.js?v=231';
-import { B, level, flatAt, toB, BLOCKS } from '../flats.js?v=231';
-import { gymMats, buildGym } from './gym.js?v=231';
-import { solids } from '../solids.js?v=231';
+import { kit, plaque } from '../kit.js?v=232';
+import { furniture, fittings, roomMats, settle, room, storeys, cloth } from '../inkit.js?v=232';
+import { B, level, flatAt, toB, BLOCKS } from '../flats.js?v=232';
+import { gymMats, buildGym } from './gym.js?v=232';
+import { solids } from '../solids.js?v=232';
 
 /* the one plan */
 export const T = { W: B.X - B.C, D: B.Z - B.K, door: [2.15, 3.25], part: 5.0, bath: 1.9,

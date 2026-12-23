@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=231';
+import { merge } from './env.js?v=232';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
