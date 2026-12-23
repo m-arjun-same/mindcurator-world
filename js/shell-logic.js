@@ -1,5 +1,5 @@
 /* Mind Curator World — pure logic for the shell: the mode bar (Walk/Drive/Cycle/Fly), the top
-   toolbar (time presets, teleport, mute, clean view) and the radar minimap (road names, nearest
+   toolbar (time presets, teleport, clean view) and the radar minimap (road names, nearest
    place, zoom). Adapted from Slop New York's HUD (mrdoob/slop-newyork, MIT): their mode bar,
    time-of-day pills, teleport menu and street-sign minimap, rebuilt for this world's layout.
    No DOM, no three.js: qa/shell.test.mjs runs this in Node. */
@@ -12,9 +12,9 @@ export const MODES = [
 ];
 export const HINTS = {
   walk: [['WASD', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Drag', 'Orbit']],
-  drive: [['W / S', 'Drive · Reverse'], ['A / D', 'Steer'], ['B', 'Horn'], ['Drag', 'Orbit']],
-  cycle: [['W / S', 'Pedal · Brake'], ['A / D', 'Steer'], ['B', 'Bell'], ['Drag', 'Orbit']],
-  moto: [['W / S', 'Throttle · Brake'], ['A / D', 'Steer'], ['B', 'Horn'], ['Drag', 'Orbit']],
+  drive: [['W / S', 'Drive · Reverse'], ['A / D', 'Steer'], ['Drag', 'Orbit']],
+  cycle: [['W / S', 'Pedal · Brake'], ['A / D', 'Steer'], ['Drag', 'Orbit']],
+  moto: [['W / S', 'Throttle · Brake'], ['A / D', 'Steer'], ['Drag', 'Orbit']],
   fly: [['WASD', 'Move'], ['Shift / C', 'Up · Down'], ['Q / E', 'Strafe'], ['A / D', 'Turn']]
 };
 /* which mode he is in, from the real state: a ride wins, then the car, else his feet (the
@@ -126,15 +126,7 @@ export function safeRoadPoint(x, z, roadSD) {
   return best || { x, z };
 }
 
-/* ---------- mute + clean view: small persisted/toggled states ---------- */
-export const MUTE_KEY = 'mcw.muted.v1';
-export function readMuted(storage) {
-  try { return !!(storage && storage.getItem(MUTE_KEY) === '1'); } catch (e) { return false; }
-}
-export function writeMuted(storage, on) {
-  try { if (storage) storage.setItem(MUTE_KEY, on ? '1' : '0'); } catch (e) {}
-  return !!on;
-}
+/* ---------- clean view ---------- */
 export function toggleClean(state) { return { clean: !(state && state.clean) }; }
 
 /* ---------- quality tier from the GPU, not the core count (v193) ----------

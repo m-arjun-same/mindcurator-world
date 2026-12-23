@@ -1,10 +1,10 @@
 /* Mind Curator World — the shell: Slop New York's HUD furniture adapted for this world
    (mrdoob/slop-newyork, MIT; rebuilt in our own DOM/CSS, no assets of theirs). The bottom mode
    bar (Walk 1 / Drive 2 / Cycle 3 / Fly 4) with its control hints, the top toolbar (time pills,
-   teleport, map, sound, clean view) and the street-sign minimap cluster. Pure decisions live in
+   teleport, map, clean view) and the street-sign minimap cluster. Pure decisions live in
    js/shell-logic.js; this file owns the DOM and the switching itself. */
 import { MODES, HINTS, modeFor, keyMode, canSwitch, roadAt, safeRoadPoint, TIMES, nearestTime,
-  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD } from './shell-logic.js?v=229';
+  destinations, nearestPlace, zoomSpan, toggleClean, HOME, PAD } from './shell-logic.js?v=230';
 
 const ICONS = {
   walk: '<circle cx="13" cy="4.6" r="2.1"/><path d="M13 8v5.2M13 10.2l-3.4 2M13 10.2l3.2 1.6M13 13.2l-3 6.3M13 13.2l3.4 5.6"/>',
@@ -20,8 +20,6 @@ Object.assign(ICONS, {
   pin: '<path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10.6" r="2.3"/>',
   chev: '<path d="m7 10 5 5 5-5"/>',
   map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4ZM9 4v14M15 6v14"/>',
-  sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6M18.2 6.8a7.6 7.6 0 0 1 0 10.4"/>',
-  soundOff: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
   eye: '<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3"/>',
   rain: '<path d="M7 15a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.6 8 3.8 3.8 0 0 1 17.5 15Z"/><path d="m8 18-1 2.4M12.5 18l-1 2.4M17 18l-1 2.4"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'
@@ -137,39 +135,19 @@ export function createShell(ctx) {
     else if (id === 'cycle') cycleMode(); else flyMode();
   }
 
-  /* the car's horn on B while driving (the bicycle bell / motorcycle horn live in js/rides.js) */
-  let hornCtx = null;
-  function horn() {
-    if (window.MCW && MCW.muted) return;
-    try {
-      hornCtx = hornCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (hornCtx.state === 'suspended') hornCtx.resume();
-      for (const f of [370, 466]) {
-        const o = hornCtx.createOscillator(), g = hornCtx.createGain();
-        o.type = 'triangle'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.08, hornCtx.currentTime);
-        g.gain.setValueAtTime(0.08, hornCtx.currentTime + 0.3);
-        g.gain.exponentialRampToValueAtTime(0.0001, hornCtx.currentTime + 0.4);
-        o.connect(g).connect(hornCtx.destination); o.start(); o.stop(hornCtx.currentTime + 0.43);
-      }
-    } catch (e) {}
-  }
-
   addEventListener('keydown', (e) => {
     if (e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
     const id = keyMode(e.code);
     if (id) { if (ui.mapOpen()) ui.map(false); go(id); return; }
-    if (e.code === 'KeyB' && mode() === 'drive') horn();
-    if (e.code === 'KeyN' && document.body.classList.contains('started')) setMuted(!muted);
     /* H is clean view, except for the Client, whose H is a handshake (js/client/pad.js): his eye button still works */
     if (e.code === 'KeyH' && document.body.classList.contains('started') && !(ctx.isClient && ctx.isClient())) setClean(!cleanState.clean);
     if (e.code === 'Escape' && !menu.hidden) toggleMenu(false);
   });
 
-  /* ================= the top toolbar: time pills, teleport, map, sound, clean view ================= */
+  /* ================= the top toolbar: time pills, teleport, map, clean view ================= */
   const dests = destinations(SITE.STOPS);
   const tool = document.createElement('div'); tool.id = 'toolbar'; tool.className = 'shell';
-  tool.setAttribute('role', 'toolbar'); tool.setAttribute('aria-label', 'Time, teleport, map, sound and view');
+  tool.setAttribute('role', 'toolbar'); tool.setAttribute('aria-label', 'Time, teleport, map and view');
   const timeBtns = {};
   for (const t of TIMES) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tpill'; b.dataset.time = t.id;
@@ -187,19 +165,7 @@ export function createShell(ctx) {
   const tpBtn = mkTool(icon('pin') + icon('chev'), 'Teleport', () => toggleMenu());
   tpBtn.classList.add('tp');
   mkTool(icon('map') + '<kbd>M</kbd>', 'Map (M)', () => { if (ctx.mapToggle) ctx.mapToggle(); });
-  let muted = readMuted(window.localStorage);
-  window.MCW = window.MCW || {}; MCW.muted = muted;
-  const soundBtn = mkTool('', 'Sound (N)', () => setMuted(!muted));
-  function paintSound() {
-    soundBtn.innerHTML = icon(muted ? 'soundOff' : 'sound') + '<kbd>N</kbd>';
-    soundBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-  }
-  function setMuted(on) {
-    muted = writeMuted(window.localStorage, on); MCW.muted = muted; paintSound();
-    if (muted) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
-    flash(muted ? 'Sound off' : 'Sound on');
-  }
-  paintSound();
+  window.MCW = window.MCW || {}; MCW.muted = false; /* manager voice stays; no world sound effects */
   let cleanState = { clean: false };
   const rainBtn = mkTool(icon('rain'), 'Rain on/off', () => { if (ctx.weatherToggle) rainBtn.setAttribute('aria-pressed', ctx.weatherToggle() ? 'true' : 'false'); });
   if (ctx.weatherOn) rainBtn.setAttribute('aria-pressed', ctx.weatherOn() ? 'true' : 'false');
@@ -387,5 +353,5 @@ export function createShell(ctx) {
       hints.innerHTML = HINTS[hk].map(([k, v]) => '<span><kbd>' + k + '</kbd>' + v + '</span>').join('');
     }
   }
-  return { tick, go, teleport, mapTap, span, setMuted, setClean, get mode() { return mode(); }, get muted() { return muted; }, get clean() { return cleanState.clean; } };
+  return { tick, go, teleport, mapTap, span, setClean, get mode() { return mode(); }, get clean() { return cleanState.clean; } };
 }
