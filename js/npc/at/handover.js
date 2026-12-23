@@ -1,7 +1,7 @@
 /* Mind Curator World — the people of Handover (js/in/handover.js, same local metres). The manager stands in the limestone
    lobby inside the timber entrance; her tour: the step on the wall, the note by the bench at the back, and the stair up
    to the hall and the bridge. */
-import { hostScene } from './_host.js?v=230';
+import { hostScene } from './_host.js?v=231';
 
 const FY = 0.1;
 export default (ctx) => hostScene(ctx, { id: 'handover', far: 10, fy: FY, room: [12.1, 18.7, -10, 6.4],

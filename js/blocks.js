@@ -1,12 +1,12 @@
 /* Mind Curator World — the surrounding city. Every block is real geometry in scanned materials:
    glass set behind fins or between precast bands, concrete columns on the pavement, canopies, roof plant. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=230';
-import { SITE } from './city.js?v=230';
-import { boxM } from './kit.js?v=230';
-import { solids } from './solids.js?v=230';
-import { ledScreen } from './led.js?v=230';
-import { HOMES } from './npc/days.js?v=230';
+import { merge } from './env.js?v=231';
+import { SITE } from './city.js?v=231';
+import { boxM } from './kit.js?v=231';
+import { solids } from './solids.js?v=231';
+import { ledScreen } from './led.js?v=231';
+import { HOMES } from './npc/days.js?v=231';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -47,7 +47,7 @@ export function buildBlocks(env, g, mats, KERB) {
   row((a, c) => [a, c, 0], S.R_OUT + 62, 320, -1, 22); row((a, c) => [-a, c, 0], S.R_OUT + 62, 320, -1, 22);
   for (let i = 0; i < 46; i++) { const an = R() * Math.PI * 2, rr = 360 + R() * 520, x = Math.cos(an) * rr, z = Math.sin(an) * rr; if (Math.abs(x) < 60 && z < 0 && z > -300) continue; lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
   const kept = [];
-  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (Math.abs(l.x - 58) < 46 + l.w / 2 && Math.abs(l.z + 62) < 36 + l.d / 2) continue; /* CEO Office plot */ if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
+  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (Math.abs(l.x - 80) < 70 + l.w / 2 && Math.abs(l.z + 82) < 42 + l.d / 2) continue; /* CEO Office plot */ if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
 
   /* across the road from the Build building: the block of flats stands on this lot instead of an office block */
   if (HOMES) { let best = null, bd = 1e9; for (const l of kept) { if (l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - 78, l.z - 30); if (d < bd) { bd = d; best = l; } } resLot = best; if (best) best.res = true;
@@ -58,7 +58,7 @@ export function buildBlocks(env, g, mats, KERB) {
      the first row and the billboard stay exactly as they were. */
   { const Q = rnd(4711), lowTier = env.q && env.q.tier === 0, mid = [];
     const hitLm = (x, z, w, d, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew + w / 2 && Math.abs(z - t.lm.z) < ed + d / 2; });
-    const free = (x, z, w, d) => !(Math.abs(x - 58) < 46 + w / 2 && Math.abs(z + 62) < 36 + d / 2) && !hitLm(x, z, w, d, 8) && !kept.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 6 && Math.abs(k.z - z) < (k.d + d) / 2 + 6) && !mid.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 7 && Math.abs(k.z - z) < (k.d + d) / 2 + 7);
+    const free = (x, z, w, d) => !(Math.abs(x - 80) < 70 + w / 2 && Math.abs(z + 82) < 42 + d / 2) && !hitLm(x, z, w, d, 8) && !kept.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 6 && Math.abs(k.z - z) < (k.d + d) / 2 + 6) && !mid.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 7 && Math.abs(k.z - z) < (k.d + d) / 2 + 7);
     const put = (x, z, w, d, lo, hi, rw) => { if (Math.abs(x) < 69 && Math.abs(z) < 69) return; if (Math.abs(x) < 60 && z < 0) return; if (!free(x, z, w, d)) return; mid.push({ x, z, w, d, dist: Math.hypot(x, z), far: 1, mid: lo + Math.floor(Q() * (hi - lo)), row: rw || 0, face: [0, 1] }); };
     for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) { let a = 72 + Q() * 10; while (a < 335) { const w = 24 + Q() * 26, d = 22 + Q() * 14, c = f(a + w / 2, sd * (70 + d / 2)); put(c[0], c[1], c[2] ? d : w, c[2] ? w : d, 5, 12, 1); a += w + 8 + Q() * 12; } }
     for (let i = 0; i < (lowTier ? 60 : 130); i++) { const x = (Q() * 2 - 1) * 430, z = (Q() * 2 - 1) * 430; if (Math.abs(x) < 112 || Math.abs(z) < 112) { if (!(z < -70 && Math.abs(x) > 75 && Math.abs(z) > 112)) continue; } put(x, z, 24 + Q() * 28, 24 + Q() * 28, 6, 18); }

@@ -1,7 +1,7 @@
 /* Mind Curator World — the people of the Showroom (js/in/showroom.js, same local metres). The manager stands inside the
    door at the start of the gallery; her tour: the six tall screens, round the end of the stone wall into the reading room
    with its framed sites, the look-book table and the desk at the glass. Someone works at the long table. */
-import { hostScene } from './_host.js?v=230';
+import { hostScene } from './_host.js?v=231';
 
 const FY = 0.35;
 export default (ctx) => hostScene(ctx, { id: 'showroom', far: 11, fy: FY, room: [-12.6, 15.8, -5.4, 4.4],
