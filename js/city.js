@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=233';
-import { buildBlocks } from './blocks.js?v=233';
+import { merge as mergeGeometries } from './env.js?v=234';
+import { buildBlocks } from './blocks.js?v=234';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=233';
-import { solids } from './solids.js?v=233';
+import { boxM, materials } from './kit.js?v=234';
+import { solids } from './solids.js?v=234';
 export { boxM };
 
 export const SITE = {
@@ -60,7 +60,6 @@ export function roadSD(x, z) {
   d = Math.min(d, sdBox(x, z, m + L / 2, 0, L / 2, S.A));            // east arm
   d = Math.min(d, sdBox(x, z, -m - L / 2, 0, L / 2, S.A));           // west arm
   d = Math.min(d, sdBox(x, z, 0, (-m + S.FORE_END) / 2, S.F, (S.FORE_END + m) / -2)); // forecourt
-  d = Math.min(d, sdBox(x, z, 40, -20, 6.5, 20)); // CEO Office driveway, east road to entrance court
   return d;
 }
 

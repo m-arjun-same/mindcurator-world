@@ -1,6 +1,6 @@
 import assert from 'node:assert'; import fs from 'node:fs';
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const index = read('index.html'), ui = read('js/ui.js'), main = read('js/main.js'), ceo = read('js/ceo.js');
+const index = read('index.html'), ui = read('js/ui.js'), main = read('js/main.js');
 assert(!/Read as a page|aspage|hpage|id="page"/.test(index), 'no page entry in index');
 assert(index.includes('>Enter World<'), 'single Enter World button');
 assert(!ui.includes("$('aspage')") && !ui.includes("$('hpage')"), 'no page buttons wired');
@@ -9,5 +9,5 @@ assert(!/<(main|section|article|aside|nav|h1)[ >]/.test(index), 'no reader/artic
 assert(index.indexOf('<canvas id="gl"') < index.indexOf('id="start"'), 'canvas world first');
 assert(!/api\.fail[\s\S]{0,400}page/.test(ui), 'boot failure never opens page');
 assert(main.includes('ui.start(go);'), 'start opens world directly');
-assert(!/(?:RB|CY|B)\([^\n]*\)\.rotation/.test(ceo), 'kit geometry rotation crash gone');
+assert(!main.includes('buildCEO'), 'CEO building removed');
 console.log('entry ok');

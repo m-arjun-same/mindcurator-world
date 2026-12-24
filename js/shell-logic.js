@@ -97,9 +97,8 @@ export function labelVisible(span, kind) {
 }
 
 /* ---------- teleport destinations: every stop's parking bay for the car and the pavement in
-   front of its landmark for him on foot, plus CEO Office, Home, the Helipad and the Roundabout ---------- */
-export const HOME = { x: -58, z: -21.5 }, PAD = { x: -30, z: -40.5 };
-export const CEO_OFFICE = { x: 80, z: -82, w: 112, d: 56, entrance: { x: 34, z: -48, th: Math.PI }, car: { x: 40, z: -34, th: Math.PI } };
+   front of its landmark for him on foot, plus Home, the Helipad and the Roundabout ---------- */
+export const HOME = { x: -58, z: -21.5 }, PAD = { x: 30, z: -40.5 };
 export function destinations(stops) {
   const out = stops.map((s, i) => {
     let foot;
@@ -110,9 +109,8 @@ export function destinations(stops) {
     }
     return { id: s.id, name: s.name, kind: 'stop', index: i, car: { x: s.x, z: s.z, th: s.th }, foot };
   });
-  out.push({ id: 'ceo-office', name: 'CEO Office', kind: 'extra', map: CEO_OFFICE, car: CEO_OFFICE.car, foot: CEO_OFFICE.entrance });
   out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -4.9, th: -Math.PI / 2 }, foot: { x: -58, z: -12.5, th: Math.PI } });
-  out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: -24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
+  out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
   out.push({ id: 'roundabout', name: 'Roundabout', kind: 'extra', car: { x: 0, z: 17.5, th: Math.PI / 2 }, foot: { x: 17, z: 17, th: Math.atan2(-17, -17) } });
   return out;
 }

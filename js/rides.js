@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; no vehicle sound effects. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=233';
-import { places } from './places.js?v=233';
-import { roadSD } from './city.js?v=233';
-import { stepSpeed, heliLift } from './rides-logic.js?v=233';
+import { solids } from './solids.js?v=234';
+import { places } from './places.js?v=234';
+import { roadSD } from './city.js?v=234';
+import { stepSpeed, heliLift } from './rides-logic.js?v=234';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -249,8 +249,8 @@ export function createRides(env) {
   moto.pose(0, 0.3, 0.12, 0, false, 0.016, 0); root.add(moto.group);
   const motoSolid = solids.box(motoHome.x, motoHome.z, 0.42, 1.05, motoHome.th);
 
-  /* the helipad on the lawn west of the Studio approach, and the helicopter on it */
-  const PAD = { x: -30, z: -40.5, y: 0.19, r: 7 };
+  /* the helipad on the lawn east of the Studio approach, and the helicopter on it */
+  const PAD = { x: 30, z: -40.5, y: 0.19, r: 7 };
   { const padTexC = document.createElement('canvas'); padTexC.width = padTexC.height = 512;
     const c = padTexC.getContext('2d'); c.fillStyle = '#3c3f44'; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill();
     for (let i = 0; i < 9000; i++) { const t = Math.random(); c.fillStyle = t < 0.5 ? 'rgba(18,19,22,0.3)' : 'rgba(150,152,158,0.16)';

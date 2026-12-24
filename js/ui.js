@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
-import { SITE } from './city.js?v=233';
-import { labelVisible } from './shell-logic.js?v=233';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=233';
+import { SITE } from './city.js?v=234';
+import { labelVisible } from './shell-logic.js?v=234';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=234';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -95,7 +95,7 @@ function radarLayer() {
   /* lawns: the grounds behind the plots, the Studio garden, the roundabout island */
   g.fillStyle = 'rgba(148,190,140,0.55)';
   const lawn = (x, z, w, d) => g.fillRect(x - w / 2, z - d / 2, w, d);
-  lawn(0, -101, 92, 90); lawn(-58, -21.5, 26, 22); lawn(-30, -40.5, 30, 30);
+  lawn(0, -101, 92, 90); lawn(-58, -21.5, 26, 22); lawn(30, -40.5, 30, 30);
   lawn(182, 27, 318, 30); lawn(182, -27, 318, 30); lawn(-182, 27, 318, 30); lawn(-182, -27, 318, 30);
   lawn(27, 182, 30, 318); lawn(-27, 182, 30, 318);
   g.beginPath(); g.arc(0, 0, S.R_IN, 0, 7); g.fill();
@@ -125,14 +125,8 @@ function radarLayer() {
       g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); g.stroke(); }
   });
   g.beginPath(); g.rect(-58 - 9, -21.5 - 7, 18, 14); g.fill(); g.stroke();          /* Home */
-  g.save(); g.fillStyle = 'rgba(242,106,27,0.14)'; g.strokeStyle = '#e85d0c'; g.lineWidth = 1.4;
-  g.beginPath(); g.rect(80 - 56, -82 - 28, 112, 56); g.fill(); g.stroke(); g.restore(); /* CEO Office footprint */
-  g.save(); g.fillStyle = '#e85d0c'; g.strokeStyle = '#ffffff'; g.lineWidth = 1;
-  g.beginPath(); g.arc(34, -48, 4.2, 0, 7); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(34, -43.5); g.lineTo(30.8, -36); g.lineTo(37.2, -36); g.closePath(); g.fill(); g.restore(); /* CEO entrance pin */
-  g.fillStyle = '#f26a1b'; g.fillRect(34, -40, 12, 40); g.fillStyle = '#ffffff';
-  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-30, -40.5, 7, 0, 7); g.fill();
-  g.strokeStyle = '#f26a1b'; g.lineWidth = 0.6; g.beginPath(); g.arc(-30, -40.5, 6.4, 0, 7); g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(30, -40.5, 7, 0, 7); g.fill();
+  g.strokeStyle = '#f26a1b'; g.lineWidth = 0.6; g.beginPath(); g.arc(30, -40.5, 6.4, 0, 7); g.stroke();
   mapLayer = c; return c;
 }
 const ROAD_LABELS = [[128, -9.5, 'SHOWROOM STREET'], [-128, -9.5, "MAKER'S ROW"], [10.5, 158, 'LAUNCH ROAD'],
@@ -151,7 +145,7 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
   if (full || labelVisible(span, 'place')) S.STOPS.forEach((s, i) => {
     const a = anchor(s); put(s.name.toUpperCase(), X(a.x), Y(a.z), target === i);
   });
-  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(-30), Y(-52), false); put('CEO OFFICE', X(80), Y(-82), true); }
+  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false); }
 }
 function radarArrow(g, x, y, th, dpr) {
   g.save(); g.translate(x, y); g.rotate(-th + Math.PI);
@@ -323,7 +317,6 @@ export function createUI() {
   api.map = (on, car, info) => { mapOn = on; mapCar = car; $('map').hidden = !on; document.body.classList.toggle('mapped', on); if (on) { mapD = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * mapD; mc.height = innerHeight * mapD; mapT = drawMapRadar(mg, mc.width, mc.height, mapD, car, info || {}); } };
   /* which stop a tap on the plan lands on, or -1 */
   api.mapPick = (e) => { if (!mapT) return -1; const x = (e.clientX * mapD - mapT.cx) / mapT.scale, z = (e.clientY * mapD - mapT.cy) / mapT.scale; let k = -1, best = 40;
-    if (x >= 24 && x <= 136 && z >= -110 && z <= -54) return S.STOPS.length; /* CEO Office footprint -> destinations()[STOPS.length] */
     S.STOPS.forEach((s, i) => { const a = anchor(s), d = Math.hypot(a.x - x, a.z - z); if (d < best) { best = d; k = i; } }); return k; };
   /* a tap on the full map as world metres (Shift-click teleports there) */
   api.mapPoint = (e) => mapT ? { x: (e.clientX * mapD - mapT.cx) / mapT.scale, z: (e.clientY * mapD - mapT.cy) / mapT.scale } : null;
