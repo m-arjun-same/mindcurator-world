@@ -2,8 +2,8 @@
    The lot dice remain only to place the two residential blocks (js/flats.js); every other lot
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
-import { SITE } from './city.js?v=236';
-import { HOMES } from './npc/days.js?v=236';
+import { SITE } from './city.js?v=237';
+import { HOMES } from './npc/days.js?v=237';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

@@ -10,10 +10,10 @@
 
    Limits: at most CAP calls a minute and BUDGET in a visit; on a refusal (429) or any failure the brains go quiet for a
    while and the people go back to their recorded routines. Nothing is retried in a loop. */
-import { tags } from './tags.js?v=236';
-import { days } from './days.js?v=236';
-import { team, jobFrom, DESKS, NO_DESK } from '../team.js?v=236';
-import { subtitle } from './voice.js?v=236';
+import { tags } from './tags.js?v=237';
+import { days } from './days.js?v=237';
+import { team, jobFrom, DESKS, NO_DESK } from '../team.js?v=237';
+import { subtitle } from './voice.js?v=237';
 
 const LS = 'mcw.ai.v1', GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 export const MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];

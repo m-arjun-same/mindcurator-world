@@ -3,18 +3,18 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=236';
+import { tags } from '../tags.js?v=237';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=236';
-import { FULL } from '../life.js?v=236';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=236';
-import { LV } from '../../lm/build.js?v=236';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=236';
-import { embody } from '../mindbody.js?v=236';
-import { team } from '../../team.js?v=236';
-import { menu as cards } from '../menu.js?v=236';
-import { days } from '../days.js?v=236';
-import { managerTalk, managerTour } from '../../tour-logic.js?v=236';
+import { CANCEL, palmOf } from '../people.js?v=237';
+import { FULL } from '../life.js?v=237';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=237';
+import { LV } from '../../lm/build.js?v=237';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=237';
+import { embody } from '../mindbody.js?v=237';
+import { team } from '../../team.js?v=237';
+import { menu as cards } from '../menu.js?v=237';
+import { days } from '../days.js?v=237';
+import { managerTalk, managerTour } from '../../tour-logic.js?v=237';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
