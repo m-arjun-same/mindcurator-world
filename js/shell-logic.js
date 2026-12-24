@@ -111,7 +111,7 @@ export function destinations(stops) {
   });
   out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -4.9, th: -Math.PI / 2 }, foot: { x: -58, z: -12.5, th: Math.PI } });
   out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
-  out.push({ id: 'ceo-office', name: 'CEO Office', kind: 'extra', car: { x: -150, z: -12, th: Math.PI }, foot: { x: -150, z: -34, th: Math.PI } });
+  out.push({ id: 'ceo-office', name: 'CEO Office', kind: 'extra', car: { x: -155, z: -12, th: Math.PI }, foot: { x: -155, z: -30, th: Math.PI } });
   out.push({ id: 'roundabout', name: 'Roundabout', kind: 'extra', car: { x: 0, z: 17.5, th: Math.PI / 2 }, foot: { x: 17, z: 17, th: Math.atan2(-17, -17) } });
   return out;
 }

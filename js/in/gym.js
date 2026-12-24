@@ -3,7 +3,7 @@
    mirror, two benches, mats, kettlebells, a water cooler, towels. What moves (the belts, the screens, the dumbbells a
    hand takes) is its own mesh; the rest goes into the building's kit. Who uses it, and how: js/npc/at/gym.js. */
 import * as THREE from 'three';
-import { GY } from '../flats.js?v=239';
+import { GY } from '../flats.js?v=240';
 
 const PI = Math.PI;
 /* where things stand (local metres; y from the gym floor) */

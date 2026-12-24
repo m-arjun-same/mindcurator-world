@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
-import { SITE } from './city.js?v=239';
-import { labelVisible } from './shell-logic.js?v=239';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=239';
+import { SITE } from './city.js?v=240';
+import { labelVisible } from './shell-logic.js?v=240';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=240';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -110,7 +110,7 @@ function radarLayer() {
   road(() => { g.moveTo(0, 16); g.lineTo(0, 400); }, S.A * 2);
   road(() => { g.moveTo(0, -14); g.lineTo(0, S.FORE_END); }, S.F * 2);
   road(() => { g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); }, S.R_OUT - S.R_IN);
-  road(() => { g.moveTo(-150, 0); g.lineTo(-150, -38); }, 13); /* CEO driveway */
+  road(() => { g.moveTo(-155, 0); g.lineTo(-155, -38); }, 13); /* CEO driveway */
   g.strokeStyle = 'rgba(242,106,27,0.55)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
   for (const [x1, z1, x2, z2] of [[30, 0, 400, 0], [-30, 0, -400, 0], [0, 30, 0, 400], [0, -24, 0, -54]]) {
     g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke();

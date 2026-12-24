@@ -4,9 +4,9 @@
    Ground ENTRANCE|BILLIARDS|GARAGE|AQUARIUM; L1 MEETING|MEDIA|GOLF;
    L2 STUDIO LOUNGE|GYM under glass-bottom POOL; top CEO ROOM + pool terrace. */
 import * as THREE from 'three';
-import { kit, materials, plaque } from './kit.js?v=239';
-import { places, plotBox, seatsOf } from './places.js?v=239';
-import { makeLift } from './lift.js?v=239';
+import { kit, materials, plaque } from './kit.js?v=240';
+import { places, plotBox, seatsOf } from './places.js?v=240';
+import { makeLift } from './lift.js?v=240';
 export const CEO_AT = { x: -112, z: -78, w: 104, d: 56 };
 const F = [0.2, 5.0, 9.8, 14.6], ROOF = 19.4, HW = 52, HD = 28;
 export function buildCEO(env) {
@@ -25,7 +25,7 @@ export function buildCEO(env) {
     water: std({ color: 0x27b6c8, transparent: true, opacity: .66, roughness: .06, metalness: .1, emissive: 0x0a5566, emissiveIntensity: .7 }),
     lit: std({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 2.4 }), flame: std({ color: 0xff8a2a, emissive: 0xff6a00, emissiveIntensity: 3 }),
     white: std({ color: 0xf2eee6, roughness: .5, metalness: .3 }), red: std({ color: 0xb01818, roughness: .3, metalness: .55 }),
-    silver: std({ color: 0xc9ced6, roughness: .22, metalness: .9 }), yellow: std({ color: 0xf5c400, roughness: .28, metalness: .5 })
+    silver: std({ color: 0xc9ced6, roughness: .22, metalness: .9 }), yellow: std({ color: 0xf5c400, roughness: .22, metalness: .45 }), carGlass: std({ color: 0x070b10, roughness: .05, metalness: .85 }), tyre: std({ color: 0x0a0a0b, roughness: .92 })
   });
   const G = new THREE.Group(); G.position.set(CEO_AT.x, 0, CEO_AT.z); env.scene.add(G);
   const K = kit(M), seats = [], dyn = [];
@@ -68,20 +68,61 @@ export function buildCEO(env) {
   const shelf = (x, y, z, w = 4.6) => { for (let i = 0; i < 4; i++) B('walnutD', w, .09, .46, x, y + .35 + i * .66, z);
     for (let i = 0; i < Math.floor(w / .17); i++) B(i % 3 ? 'taupe' : 'bronze', .1, .4, .32, x - w / 2 + .3 + i * .17, y + .62 + (i % 4) * .66, z);
     B('walnutD', .09, 2.7, .48, x - w / 2, y + 1.35, z); B('walnutD', .09, 2.7, .48, x + w / 2, y + 1.35, z); B('lit', w, .04, .04, x, y + 2.78, z + .2); };
-  /* low wedge supercar, nose +z, sloped nose and cabin */
+  /* low wedge supercar, nose +z: extruded side profiles (not slabs), glass cabin,
+     attached wing, Y lights, wheels turned with the car so nothing clips sideways */
   const supercar = (x, y, z, ry, k) => { const c = Math.cos(ry), s = Math.sin(ry), L = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
-    const part = (kk, w, h, d, dx, dy, dz, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.rotateY(ry); const p = L(dx, dz); g.translate(p[0], y + dy, p[1]); K.add(kk, g); };
-    part(k, 2.02, .42, 4.9, 0, .46, 0); part(k, 1.9, .3, 1.7, 0, .38, 1.85, .16);
-    part('black', 1.56, .42, 2.2, 0, .82, -.35, -.1); part(k, 1.7, .16, 1.1, 0, .72, -1.55);
-    part('black', 1.94, .07, .46, 0, .92, -2.36); part('black', 1.94, .18, .3, 0, .22, 2.42);
-    for (const a of [-1, 1]) { part('lit', .52, .09, .06, a * .62, .54, 2.62); part('red', .58, .08, .06, a * .6, .62, -2.47);
-      for (const b of [-1, 1]) { const p = L(a * .92, b * 1.55); CYA('black', .37, .3, p[0], y + .37, p[1], 'x', 24); CYA('silver', .2, .32, p[0], y + .37, p[1], 'x', 18); } } };
-
+    const put = (kk, g, dx, dy, dz) => { g.rotateY(ry); const p = L(dx, dz); g.translate(p[0], y + dy, p[1]); K.add(kk, g); };
+    const part = (kk, w, h, d, dx, dy, dz, rx = 0, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); put(kk, g, dx, dy, dz); };
+    const profile = (kk, pts, w) => { const sh = new THREE.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: w - .12, bevelEnabled: true, bevelThickness: .06, bevelSize: .055, bevelSegments: 2 });
+      g.translate(0, 0, -(w - .12) / 2); g.rotateY(-Math.PI / 2); put(kk, g, 0, 0, 0); };
+    /* wedge body: pointed low nose, rising haunches, cut tail */
+    profile(k, [[2.58,.30],[2.42,.50],[1.85,.64],[.95,.76],[-.55,.85],[-1.95,.93],[-2.48,.88],[-2.56,.52],[-2.28,.25],[1.95,.17],[2.42,.20]], 1.94);
+    /* glass cabin set into the body, painted roof blade over it */
+    profile('carGlass', [[1.08,.74],[.28,1.17],[-.72,1.21],[-1.62,.90],[-1.92,.82],[.75,.72]], 1.44);
+    part(k, 1.18, .07, 1.15, 0, 1.205, -.28, .035);
+    for (const a of [-1, 1]) {
+      part('black', .07, .34, 1.02, a * .985, .58, -.92, 0, a * .1);          /* side intake */
+      part('black', .035, .035, 1.28, a * 1.0, .72, .18);                    /* door shut line */
+      part('black', .04, .05, .3, a * 1.0, .8, -.38);                        /* handle */
+      part('black', .2, .09, .3, a * 1.08, .94, .72);                        /* mirror */
+      part('black', .16, .12, 3.7, a * .94, .2, -.05);                       /* skirt */
+      /* Y headlight: stem + two arms, on the nose face */
+      part('lit', .07, .3, .05, a * .6, .55, 2.5, -.18, a * .18);
+      part('lit', .07, .26, .05, a * .74, .62, 2.43, -.18, -a * .62);
+      part('lit', .07, .22, .05, a * .47, .64, 2.5, -.18, a * .72);
+      /* Y tail light */
+      part('red', .07, .24, .05, a * .62, .72, -2.54, .1, -a * .2);
+      part('red', .07, .22, .05, a * .76, .78, -2.52, .1, a * .62);
+      part('red', .07, .2, .05, a * .49, .79, -2.54, .1, -a * .72);
+      /* wing posts land on the rear deck */
+      part('black', .09, .36, .14, a * .58, .98, -2.3, .12);
+      part('black', .05, .3, .46, a * .96, 1.1, -2.42, -.1);                 /* endplate */
+      const ex = new THREE.CylinderGeometry(.075, .075, .2, 18); ex.rotateX(Math.PI / 2); put('silver', ex, a * .3, .38, -2.56);
+    }
+    part('black', 1.96, .06, .44, 0, 1.14, -2.42, -.1);                      /* wing, on its posts */
+    part('black', 1.86, .09, .42, 0, .2, 2.48, .06);                         /* splitter */
+    part('black', 1.7, .2, .14, 0, .3, -2.52);                               /* diffuser */
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      const arch = new THREE.CylinderGeometry(.44, .44, .1, 28); arch.rotateZ(Math.PI / 2); put('black', arch, a * .9, .37, b * 1.58);
+      const tyre = new THREE.CylinderGeometry(.365, .365, .3, 32); tyre.rotateZ(Math.PI / 2); put('tyre', tyre, a * .86, .365, b * 1.58);
+      const rim = new THREE.CylinderGeometry(.235, .235, .32, 28); rim.rotateZ(Math.PI / 2); put('black', rim, a * .86, .365, b * 1.58);
+      for (let i = 0; i < 5; i++) { const sp = new THREE.BoxGeometry(.34, .4, .065); sp.rotateX(i / 5 * Math.PI * 2); put('silver', sp, a * .86, .365, b * 1.58); }
+      const hub = new THREE.CylinderGeometry(.07, .07, .35, 18); hub.rotateZ(Math.PI / 2); put('silver', hub, a * .86, .365, b * 1.58);
+    } };
   /* ---- grounds: huge plot, entrance court + turntable west, driveway south, garage ramp ---- */
   B('stoneD', 126, .18, 78, 0, .02, 8); B('floorD', 112, .08, 13, 0, .08, 36);
-  B('floorD', 13, .08, 44, -38, .08, 62);                       /* driveway to east road */
-  CY('floorD', 8.2, .16, -38, .14, 40, 56); CY('lit', 8.45, .05, -38, .1, 40, 56);
-  supercar(-38, .22, 40, .5, 'yellow');
+  /* driveway centred on the ENTRANCE (x=-43), running south to the west road */
+  B('floorD', 13, .08, 52, -43, .08, 66);
+  B('stone', 19, .1, 19, -43, .1, 42);                          /* paved apron round the turntable */
+  /* proper circular turntable disc in front of the entrance doors */
+  CY('bronze', 7.7, .14, -43, .18, 42, 64);
+  CY('floorD', 7.35, .2, -43, .22, 42, 64);
+  { const ring = new THREE.TorusGeometry(6.75, .07, 10, 72); ring.rotateX(Math.PI / 2); ring.translate(-43, .33, 42); K.add('lit', ring);
+    const ring2 = new THREE.TorusGeometry(3.4, .045, 8, 56); ring2.rotateX(Math.PI / 2); ring2.translate(-43, .325, 42); K.add('bronze', ring2); }
+  for (let i = 0; i < 12; i++) RBR('bronze', .09, .025, 6.4, -43 + Math.sin(i / 12 * Math.PI * 2) * 3.55, .325, 42 + Math.cos(i / 12 * Math.PI * 2) * 3.55, i / 12 * Math.PI * 2);
+  CY('bronze', .55, .07, -43, .34, 42, 28);
+  supercar(-43, .32, 42, .45, 'yellow');                        /* Lambo centred on the disc */
   for (let i = 0; i < 6; i++) B('floorD', 24, .14 + i * .02, 1.7, 4, .06 + i * .015, 41.5 - i * 1.7);  /* garage ramp */
   /* no excess trees at CEO building */
   for (const x of [-50, -26, 32, 50]) plant(x, .1, 31.5, 1.35);
