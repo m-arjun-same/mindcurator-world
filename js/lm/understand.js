@@ -1,7 +1,7 @@
 /* Mind Curator World — Understand: a cedar pavilion under one long sweeping roof. A raised deck to sit and talk on,
    a glazed room beneath it, a second roof curving up over the reading room, wide timber steps down to the cobbles. */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, planter, shrubs, bikeRack, bench, lamp, tree, rnd } from '../kit.js?v=237';
-import { swingDoors } from '../inkit.js?v=237';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, planter, shrubs, bikeRack, bench, lamp, tree, rnd } from '../kit.js?v=238';
+import { swingDoors } from '../inkit.js?v=238';
 
 const doors = [];
 /* it has an inside (js/in/understand.js); the doors swing for whoever walks up */
@@ -152,8 +152,7 @@ export default async function ({ env, M }, G) {
 
   /* ---- the ground around it ---- */
   planter(K, -13.6, Y, 10.9, 4.2, 1.6, 0.5, 3, 'planter'); planter(K, 13.6, Y, 3.4, 5.6, 2.6, 0.75, 8, 'planter'); planter(K, 14.6, Y, 9.6, 3.2, 1.6, 0.5, 12, 'planter');
-  bikeRack(K, -11.4, Y, 5.0, 5, 0); bench(K, 10.2, Y, 11.2, 2.2, 0, 'oak'); lamp(K, -15.6, Y, 6.4, 5.2, 0); tree(K, -14.8, Y, -9.5, 7.5, 4); tree(K, 15.2, Y, -8.5, 6.5, 9);
-  K.box('granite', plot.w, 0.02, 0.5, 0, Y + 0.011, plot.d / 2 - 0.25);
+  bikeRack(K, -11.4, Y, 5.0, 5, 0); bench(K, 10.2, Y, 11.2, 2.2, 0, 'oak'); lamp(K, -15.6, Y, 6.4, 5.2, 0); K.box('granite', plot.w, 0.02, 0.5, 0, Y + 0.011, plot.d / 2 - 0.25);
   bench(K, -11.35, FL, -4.9, 2.2, Math.PI / 2, 'oak');
   K.done(G);
   return { x: 0, y: FL + 2.2, z: 0, seats: [[10.2 - 0.5, Y, 11.2, 0], [10.2 + 0.5, Y, 11.2, 0], [-11.35, FL, -4.9 - 0.5, Math.PI / 2], [-11.35, FL, -4.9 + 0.5, Math.PI / 2]] };

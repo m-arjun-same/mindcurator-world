@@ -1,6 +1,6 @@
 /* Mind Curator World — Packages: three cubes of rising size on one granite plinth — pale timber, brushed bronze, dark glass */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, tree, planter, bollard, lamp, rnd, calm } from '../kit.js?v=237';
-import { swingDoors } from '../inkit.js?v=237';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, tree, planter, bollard, lamp, rnd, calm } from '../kit.js?v=238';
+import { swingDoors } from '../inkit.js?v=238';
 
 export const plot = { w: 42, d: 30 };
 const doors = [];
@@ -184,8 +184,8 @@ export default async function ({ env, manager, M: M0 }, G) {
   }
 
   /* ---------- the ground around it ---------- */
-  planter(K, -20.1, 0, 10.5, 1.5, 3.0, 0.6, 5, 'wall', 5.5);
-  tree(K, -20.1, 0, 2.5, 6.5, 9); K.box('dark', 1.3, 0.03, 1.3, -20.1, 0.015, 2.5);
+  planter(K, -20.1, 0, 10.5, 1.5, 3.0, 0.6, 5, 'wall', 0);
+  K.box('dark', 1.3, 0.03, 1.3, -20.1, 0.015, 2.5);
   lamp(K, -20.2, 0, 14.3, 5.2, 0); for (const x of [-18.4, -16.6]) bollard(K, x, 0, 14.6, 0.95);
   K.done(G);
   for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }

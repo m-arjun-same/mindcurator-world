@@ -1,6 +1,6 @@
 /* Mind Curator World — After-Care: a faceted glasshouse full of plants, standing in a still pool, with the workshop shed that keeps it going */
-import { swingDoors } from '../inkit.js?v=237';
-import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js?v=237';
+import { swingDoors } from '../inkit.js?v=238';
+import { THREE, RoundedBoxGeometry, TAU, V, metreUV, kit, plaque, leafBlob, tree, shrubs, rnd } from '../kit.js?v=238';
 
 /* a blade or a feathered frond: a curve leaving o in direction az, len long, rising then drooping.
    leaflets = 0 gives one tapering blade (agave, yucca); otherwise pairs of leaflets along the stem (palm, fern, cycad). */
@@ -150,20 +150,20 @@ export default async function ({ env, manager, M }, G) {
   const potted = (p, r, h, k) => { pot(K, k, p.x, p.y, p.z, r, h); return V(p.x, p.y + h * 0.93, p.z); };
   /* olive-like trees in big pots and beds */
   const olives = [[112, 0.6, 3.6], [135, 0.66, 4.3], [66, 0.58, 3.4], [150, 0.3, 4.6], [40, 0.55, 3.6], [200, 0.5, 3.9], [255, 0.45, 4.2], [320, 0.5, 3.5], [92, 0.1, 4.6], [158, 0.72, 3.8], [122, 0.3, 4.4], [60, 0.28, 4.2], [178, 0.5, 4.0], [26, 0.74, 3.2]];
-  olives.forEach(([d, s, h], i) => { if (free(inside(d, s))) return; const q = potted(inside(d, s), 0.5, 0.62, i % 2 ? 'terra' : 'potW'); tree(KO, q.x, q.y - 0.05, q.z, h, 40 + i); });
-  [[115, 0.8, 1.7, 'frond'], [52, 0.78, 1.5, 'frond'], [172, 0.7, 2.3, 'frond'], [20, 0.6, 2.0, 'frond'], [140, 0.55, 2.6, 'frondD'], [300, 0.7, 2.2, 'frond'], [228, 0.72, 1.9, 'frond']].forEach(([d, s, h, k]) => { if (!free(inside(d, s), 0.3)) palm(inside(d, s), h * 0.8, 15, 1.5, k); });
+  olives.slice(0, 0).forEach(([d, s, h], i) => { if (free(inside(d, s))) return; const q = potted(inside(d, s), 0.5, 0.62, i % 2 ? 'terra' : 'potW'); });
+  [].forEach(([d, s, h, k]) => { if (!free(inside(d, s), 0.3)) palm(inside(d, s), h * 0.8, 15, 1.5, k); });
   /* a belt of pots and beds along the front glass, where the street looks in */
-  for (let i = 0; i < 70; i++) { const d = 15 + R() * 165, s = 0.5 + R() * 0.42; if (Math.abs(d - 90) < 13 && s > 0.45) continue; const p = inside(d, s), k = i % 4; if (free(p)) continue;
+  for (let i = 0; i < 0; i++) { const d = 15 + R() * 165, s = 0.5 + R() * 0.42; if (Math.abs(d - 90) < 13 && s > 0.45) continue; const p = inside(d, s), k = i % 4; if (free(p)) continue;
     if (k === 0) fern(potted(p, 0.26, 0.4, 'terra'), 0.75);
     else if (k === 1) agave(potted(p, 0.3, 0.36, 'potW'), 0.7);
     else if (k === 2) fern(V(p.x, p.y + 0.08, p.z), 1.0, 13, 'frond');
     else fern(potted(p, 0.34, 0.5, 'potG'), 0.85, 12, 'frondD'); }   /* (51st: these pots held a round ball of leaves each, which read as painted blobs through the glass; a fern like its neighbours) */
-  for (let i = 0; i < 22; i++) { const p = inside(190 + R() * 160, 0.35 + R() * 0.55); if (free(p)) continue; if (i % 2) fern(p, 0.9, 12, i % 4 === 1 ? 'frond' : 'frondD'); else agave(potted(p, 0.3, 0.38, 'terra'), 0.75); }
+  for (let i = 0; i < 0; i++) { const p = inside(190 + R() * 160, 0.35 + R() * 0.55); if (free(p)) continue; if (i % 2) fern(p, 0.9, 12, i % 4 === 1 ? 'frond' : 'frondD'); else agave(potted(p, 0.3, 0.38, 'terra'), 0.75); }
   /* low beds of soil with mixed shrubs */
-  for (const [d, s, w] of [[118, 0.72, 2.4], [60, 0.7, 2.2], [160, 0.6, 2.6], [25, 0.72, 2]]) { const p = inside(d, s); if (free(p, w / 2 + 0.2)) continue; K.cyl('soil', w / 2, w / 2 + 0.05, 0.1, p.x, FY + 0.05, p.z, 18); shrubs(K, p.x - w / 2, p.z - w / 2, p.x + w / 2, p.z + w / 2, FY + 0.08, d, 0.8); }
+  for (const [d, s, w] of []) { const p = inside(d, s); if (free(p, w / 2 + 0.2)) continue; K.cyl('soil', w / 2, w / 2 + 0.05, 0.1, p.x, FY + 0.05, p.z, 18); shrubs(K, p.x - w / 2, p.z - w / 2, p.x + w / 2, p.z + w / 2, FY + 0.08, d, 0.8); }
   /* a potting table and a bench inside */
   { const p = V(1.6, FY, 0.6); K.box('pine', 2.2, 0.06, 0.8, p.x, FY + 0.85, p.z, 'x'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.box('pine', 0.07, 0.82, 0.07, p.x + sx * 1.0, FY + 0.41, p.z + sz * 0.33, 'y');
-    for (let i = 0; i < 4; i++) fern(potted(V(p.x - 0.8 + i * 0.52, FY + 0.88, p.z), 0.13, 0.2, i % 2 ? 'terra' : 'potW'), 0.32, 8, 'frond'); }
+    for (let i = 0; i < 2; i++) fern(potted(V(p.x - 0.8 + i * 0.52, FY + 0.88, p.z), 0.13, 0.2, i % 2 ? 'terra' : 'potW'), 0.32, 8, 'frond'); }
 
   /* ---------- the workshop shed: weathered boards, mono-pitch roof ---------- */
   { const x0 = 5.6, x1 = 14.6, zf = 4.2, zb = -4.2, hf = 4.6, hb = 3.4, w = x1 - x0, d = zf - zb, mx = (x0 + x1) / 2, mz = (zf + zb) / 2;
@@ -211,7 +211,7 @@ export default async function ({ env, manager, M }, G) {
   /* ---------- round the edges: planting on the far bank, a tree, a lamp ---------- */
   shrubs(K, -20.8, -8, -18.7, 9, Y, 31, 0.9); shrubs(K, -19, -13.9, 4, -12.9, Y, 32, 1.0);
   K.box('soil', 2.2, 0.03, 17.4, -19.75, Y + 0.012, 0.5); K.box('soil', 23, 0.03, 0.95, -7.5, Y + 0.012, -13.4);
-  tree(K, -17.5, Y, -13.3, 6.5, 71); tree(K, 6.5, Y, -13.3, 7.2, 72); tree(K, 18, Y, -9.5, 6.2, 73); shrubs(K, 15.6, -8, 20.6, -5, Y, 33, 0.8); K.box('soil', 5.2, 0.03, 3.2, 18.1, Y + 0.012, -6.5);
+  shrubs(K, 15.6, -8, 20.6, -5, Y, 33, 0.8); K.box('soil', 5.2, 0.03, 3.2, 18.1, Y + 0.012, -6.5);
   for (const m of K.done(G)) if (/^frond/.test(m.userData.k) || m.userData.k === 'water') m.userData.ghost = true;
   /* the water is not to be walked on or into, but the glasshouse and its bridge stand over it: what stops him is this unseen sheet,
      the pool with the glasshouse's footprint and the bridge's strip cut out of it */

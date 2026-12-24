@@ -1,6 +1,6 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=237';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=237';
+import { swingDoors } from '../inkit.js?v=238';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=238';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
@@ -155,8 +155,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   /* ---------- the ground around it: a bed of grasses at the left, bike hoops and trees at the right ---------- */
   K.box('dark', 3.4, 0.14, 0.05, -13.9, 0.07, 9.6); K.box('soil', 3.4, 0.1, 2.6, -13.9, 0.05, 8.3);
   for (let i = 0; i < 12; i++) grass(-15.3 + R() * 2.8, 0.1, 7.3 + R() * 2.0, 0.16, 34, 0.6 + R() * 0.4, 100 + i);
-  bikeRack(K, 13.6, 0, 8.2, 3, 0); tree(K, 15.0, 0, -3, 5.5, 4); tree(K, -15.0, 0, -6.6, 7.5, 7); tree(K, 14.6, 0, -8, 7, 3);
-  for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
+  bikeRack(K, 13.6, 0, 8.2, 3, 0); for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   K.done(G);
   return { x: 0, y: 4.6, z: CZ + 1 };
 }

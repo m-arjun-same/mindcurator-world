@@ -1,9 +1,9 @@
 /* Mind Curator World — Build: a stack of painted shipping-container modules with steel stairs, balconies, a small roof crane
    and a tall phone on the front that shows the studio's real work. Built to the approved concept (mcw3-build). */
-import { makeLift } from '../lift.js?v=237';
-import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js?v=237';
-import { ledScreen } from '../led.js?v=237';
-import { swingDoors } from '../inkit.js?v=237';
+import { makeLift } from '../lift.js?v=238';
+import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js?v=238';
+import { ledScreen } from '../led.js?v=238';
+import { swingDoors } from '../inkit.js?v=238';
 
 const doors = [];
 /* it has an inside (js/in/build.js): the workshop cafe on the ground and three rooms up the steel stair; the doors swing for whoever walks up */
@@ -177,7 +177,7 @@ export default async function ({ env, manager, M }, G) {
     for (const x of [x0, x1]) for (const z of [z0, z1]) K.box('black', 0.13, 2.95, 0.13, x, y3 + 1.475, z);
     for (const x of [x0, x1]) K.box('black', 0.13, 0.2, z1 - z0 + 0.5, x, yt, (z0 + z1) / 2); for (const z of [z0, z1]) K.box('black', x1 - x0 + 0.13, 0.2, 0.13, (x0 + x1) / 2, yt, z);
     for (let z = z0 - 0.1; z <= z1 + 0.11; z += 0.36) K.box('oak', x1 - x0 + 0.7, 0.16, 0.05, (x0 + x1) / 2, yt + 0.18, z, 'x'); }
-  planter(K, -6.4, y3, -2.5, 3.2, 0.9, 0.6, 51, 'dark', 3.4); planter(K, -7.9, y3, 1.2, 0.6, 2.4, 0.55, 52, 'dark');
+  planter(K, -6.4, y3, -2.5, 3.2, 0.9, 0.6, 51, 'dark', 0); planter(K, -7.9, y3, 1.2, 0.6, 2.4, 0.55, 52, 'dark');
   for (const [x, l, s] of [[-8.3, 1.9, 53], [-7.6, 1.3, 54], [-6.9, 1.6, 55]]) hang(x, y3 + 0.15, 2.98, l, s);
   container('cChar', -3.0, 2.4, y3, -3.6, 3.6, { f: [-2.3, 1.6], r: [0.5, 3.2, 0.18], rd: [1.05, 2.65], l: [-1.0, 1.0, 0.18, 2.6], ld: [-0.8, 0.8] });
   /* its balcony, carried round the corner to the deck on the orange roof */
@@ -197,7 +197,7 @@ export default async function ({ env, manager, M }, G) {
   bal(V(-3.3, top, 3.5), V(2.3, top, 3.5)); bal(V(-3.3, top, -3.5), V(-3.3, top, 3.5)); bal(V(2.3, top, 0.7), V(2.3, top, 3.5));
   for (let i = 0; i < 3; i++) { const g = boxM(1.12, 0.05, 2.3); g.rotateX(0.38); g.translate(-2.45 + i * 1.2, top + 0.75, 1.6); K.add('solar', g); const f = boxM(1.16, 0.035, 2.34); f.rotateX(0.38); f.translate(-2.45 + i * 1.2, top + 0.722, 1.6 - 0.012); K.add('alu', f); }
   for (const x of [-3.0, -1.25, 0.5]) { K.box('alu', 0.05, 1.18, 0.05, x, top + 0.59, 0.62); K.box('alu', 0.05, 0.32, 0.05, x, top + 0.16, 2.6); K.bar('alu', V(x, top + 0.3, 2.6), V(x, top + 1.16, 0.62), 0.04); }
-  planter(K, -2.3, top, -2.5, 1.5, 1.5, 0.6, 61, 'dark', 3.2);
+  planter(K, -2.3, top, -2.5, 1.5, 1.5, 0.6, 61, 'dark', 0);
   /* the roof crane: a short lattice mast, jib with its tie bars, counterweight, hooks */
   { const cxm = 0.4, czm = -1.7, h = 4.5, a = 0.32, yel = 'yellow', legs = [[-a, -a], [a, -a], [a, a], [-a, a]], st = 0.9;
     K.box('dark', 1.3, 0.16, 1.3, cxm, top + 0.08, czm);
@@ -271,7 +271,6 @@ export default async function ({ env, manager, M }, G) {
   const nS = {}; for (const k in KS.parts) nS[k] = KS.parts[k].length;
 
   /* ---------- around the building: trees behind, lamps, a bench, bike hoops, and a few things of a working yard ---------- */
-  tree(K, -13.6, 0, -8.4, 11, 71); tree(K, 11.6, 0, -10.6, 12, 72); tree(K, -15.2, 0, 1.0, 7, 73); tree(K, -10.9 * SX, 0, 5.4, 4.2, 74);
   lamp(K, -15.6, 0, 10.6, 5, 0); lamp(K, 15.6, 0, 10.6, 5, Math.PI);
   bench(K, -13.2, 0, 8.6, 2.2, 0); bikeRack(K, -14.6, 0, -4.2, 4, Math.PI / 2);
   for (let x = -15; x <= 15.01; x += 3) if (Math.abs(x + 1.2) > 4) bollard(K, x, 0, 12.1);

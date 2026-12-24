@@ -1,9 +1,9 @@
 /* Mind Curator World — Handover: two volumes reaching toward each other across a plaza.
    Left: dark bronze, tall textured panels, upper storeys cantilevered. Right: pale limestone with deep punched windows,
    its upper part cantilevered over a chamfered soffit. One slender glass bridge with a timber soffit joins them. */
-import { swingDoors } from '../inkit.js?v=237';
-import { makeLift } from '../lift.js?v=237';
-import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd, calm } from '../kit.js?v=237';
+import { swingDoors } from '../inkit.js?v=238';
+import { makeLift } from '../lift.js?v=238';
+import { THREE, V, metreUV, kit, plaque, roomGlass, tree, shrubs, planter, bench, bikeRack, lamp, rnd, calm } from '../kit.js?v=238';
 
 export const plot = { w: 52, d: 30 };
 
@@ -190,8 +190,8 @@ export default async function ({ env, manager, M }, G) {
     doors.push(swingDoors(G, { x: x - 0.22, y: RM.Y, z: RM.DZ, w: RM.DW - 0.26, h: RM.DH - 0.2, ry: Math.PI / 2, frame: M.bzD, glass: M.gDoor, pull: M.alu })); }
 
   /* ================= the plaza ================= */
-  const bed = (x, z, w, d, sd, th = 0) => { K.box('wall', w, 0.5, d, x, 0.32, z); K.box('soil', w - 0.3, 0.04, d - 0.3, x, 0.58, z); shrubs(K, x - w / 2 + 0.2, z - d / 2 + 0.2, x + w / 2 - 0.2, z + d / 2 - 0.2, 0.58, sd, 0.7); if (th) tree(K, x, 0.58, z, th, sd); };
-  bed(1.2, 3.2, 5.2, 2.4, 3, 5); bed(-3.6, -2.6, 3.4, 1.8, 5); bed(4.6, -10.6, 4.2, 2.0, 7); bed(-4.6, 8.2, 2.6, 1.5, 9);
+  const bed = (x, z, w, d, sd, th = 0) => { K.box('wall', w, 0.5, d, x, 0.32, z); K.box('soil', w - 0.3, 0.04, d - 0.3, x, 0.58, z); shrubs(K, x - w / 2 + 0.2, z - d / 2 + 0.2, x + w / 2 - 0.2, z + d / 2 - 0.2, 0.58, sd, 0.7); };
+  bed(1.2, 3.2, 5.2, 2.4, 3); bed(-3.6, -2.6, 3.4, 1.8, 5); bed(4.6, -10.6, 4.2, 2.0, 7); bed(-4.6, 8.2, 2.6, 1.5, 9);
   /* block benches with timber tops */
   for (const [x, z, l, r] of [[-3.2, 4.6, 2.4, 0], [4.4, 0.6, 2.2, Math.PI / 2], [-1.2, -5.2, 2.4, 0]]) { const a = r ? 0.6 : l, b = r ? l : 0.6; K.rbox('wall', a, 0.4, b, x, 0.28, z, 0.03); K.box('oak', a - 0.08, 0.04, b - 0.08, x, 0.5, z, r ? 'z' : 'x'); }
   bench(K, 6.6, 0.07, -5.4, 2, Math.PI / 2);
@@ -199,9 +199,8 @@ export default async function ({ env, manager, M }, G) {
   for (let x = -7.5; x <= 7.6; x += 3) K.cyl('alu', 0.07, 0.07, 0.95, x, 0.55, 13.6, 14);
   K.cyl('alu', 0.07, 0.07, 0.95, 20.2, 0.52, 11.4, 14);
   lamp(K, -7.4, 0.07, -1.2, 5.2, 0); lamp(K, 7.2, 0.07, 6.2, 5.2, Math.PI);
-  tree(K, -7.0, 0.07, 4.2, 5, 21); tree(K, 6.6, 0.07, -1.6, 5.5, 23);
   /* planting along the foot of the bronze volume, and a bed at the limestone corner */
-  for (const [x, w, sd, th] of [[-21.8, 5.2, 31, 4.2], [-15.6, 5.6, 33, 0], [-11.2, 2.2, 35, 3.6]]) planter(K, x, 0.04, Z1 + 1.3, w, 1.3, 0.5, sd, 'bzD', th);
+  for (const [x, w, sd, th] of [[-21.8, 5.2, 31, 0], [-15.6, 5.6, 33, 0], [-11.2, 2.2, 35, 0]]) planter(K, x, 0.04, Z1 + 1.3, w, 1.3, 0.5, sd, 'bzD', th);
   bed(22.6, 12.6, 3.6, 2.2, 41);
 
   for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }

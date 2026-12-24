@@ -1,9 +1,9 @@
 /* Mind Curator World — Go-Live: a white sculptural tower. Layered planted terraces rise from a flowing podium, broad white ribbons
    sweep up around them and gather into a rocket at the top. Stands on a round launch plaza. Built to the approved concept (mcw3-go-live). */
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js?v=237';
-import { makeLift } from '../lift.js?v=237';
-import { ledScreen } from '../led.js?v=237';
-import { swingDoors } from '../inkit.js?v=237';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, letters, leafBlob, tree, bench, lamp, rnd, calm } from '../kit.js?v=238';
+import { makeLift } from '../lift.js?v=238';
+import { ledScreen } from '../led.js?v=238';
+import { swingDoors } from '../inkit.js?v=238';
 
 /* one strip of a ribbon: a flattened tube that follows path(s) -> { c, B, N, k, hw, th } */
 function stripGeometry(path, off, NT, NP, o = {}) {
@@ -87,7 +87,7 @@ export default async function ({ env, manager, M }, G) {
     K.add('wh', new THREE.CylinderGeometry(1.6, 1.45, 0.55, 32, 1, true).translate(x, Y + 0.275, z)); K.add('wh', metreUV(new THREE.RingGeometry(1.36, 1.6, 32).rotateX(-Math.PI / 2).translate(x, Y + 0.55, z)));
     K.add('black', new THREE.CylinderGeometry(1.36, 1.36, 0.04, 24).translate(x, Y + 0.5, z));
     for (let j = 0; j < 6; j++) { const b = j / 6 * TAU; K.add('leaf', leafBlob(x + Math.cos(b) * 0.85, Y + 0.72, z + Math.sin(b) * 0.85, 0.42, 0.3, 0.42, 16, i * 20 + j, 0.2)); }
-    tree(K, x, Y + 0.5, z, 5.6 + (i % 3) * 0.7, 90 + i); }
+  }
   for (const sx of [-1, 1]) { bench(K, sx * 8.6, Y, 34.2, 2.4, sx * 0.25); lamp(K, sx * 16.5, Y, 31.2, 6, sx > 0 ? Math.PI : 0);
     for (let i = 0; i < 4; i++) { const a = sx * (0.58 + i * 0.04) /* clear of the name on the rim: the white flags hung in front of it */, x = Math.sin(a) * 35.4, z = Math.cos(a) * 35.4; K.cyl('alu', 0.05, 0.075, 9.5, x, Y + 4.75, z, 12); K.add('alu', new THREE.SphereGeometry(0.1, 10, 8).translate(x, Y + 9.55, z));
       const f = boxM(1.5, 0.95, 0.025); f.rotateY(0.35 * sx + i * 0.12); f.translate(x + 0.78, Y + 8.9, z + 0.2 * sx); K.add('wh', f); } }
@@ -256,7 +256,7 @@ export default async function ({ env, manager, M }, G) {
         C.push({ a, p, sc: Math.min(open, 2.2) + Math.min(rib, 4) * 0.25 + R6() * 0.3 }); }
       C.sort((u, v) => v.sc - u.sc); const got = [], want = i < 4 ? 3 : i < 8 ? 2 : 1;
       for (const c of C) { if (got.length >= want) break; if (got.some(g => Math.abs(Math.atan2(Math.sin(c.a - g.a), Math.cos(c.a - g.a))) * rr < Math.max(7, rr * 1.1))) continue; got.push(c);
-        tree(K, c.p.x, base, c.p.z, 5.0 + R6() * 0.7, 3 * (i * 4 + got.length) + (i % 2 ? 0 : 2));   /* the two broad kinds: their crowns start above 2.3 m */ } } }
+        } } }
   K.done(G);
   for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false;
     if (m.material === M.pool) m.onBeforeRender = () => { M.pool.emissiveIntensity = 0.85 * THREE.MathUtils.smoothstep(0.62 - env.scene.environmentIntensity, 0, 0.36); }; }   /* the lamps' pools come up as the sky's light goes */

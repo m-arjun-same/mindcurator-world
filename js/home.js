@@ -3,9 +3,9 @@
    room to live and cook in, a bedroom, a bathroom. Not one of the thirteen places: it is where the day ends.
    Local metres: origin at the middle of the plot, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=237';
-import { places, plotBox } from './places.js?v=237';
-import { noSun } from './inkit.js?v=237';
+import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=238';
+import { places, plotBox } from './places.js?v=238';
+import { noSun } from './inkit.js?v=238';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const AT = { x: -58, z: -21.5, w: 18, d: 14 };
@@ -44,7 +44,6 @@ export async function buildHome(env, manager) {
   for (const x of [-2.45, -0.35]) { K.box('brick', 0.42, 0.95, 0.42, x, 0.515, 6.75); K.box('sill', 0.5, 0.05, 0.5, x, 1.015, 6.75); }
   const bed = (a, b, c, d, seed, hg = 0.55) => { K.box('soil', b - a, 0.05, d - c, (a + b) / 2, 0.065, (c + d) / 2); shrubs(K, a + 0.15, c + 0.15, b - 0.15, d - 0.15, 0.09, seed, hg); };
   bed(-8.7, -2.7, 4.9, 6.5, 5); bed(-0.1, 8.7, 4.9, 6.5, 9); bed(-8.7, -6.3, -6.6, 4.8, 13, 0.8); bed(6.3, 8.7, -6.6, 4.8, 17, 0.8); bed(-6.2, 6.2, -6.7, -5.3, 21, 0.9);
-  tree(K, 6.9, 0.09, 5.6, 5.5, 31); tree(K, -7.4, 0.09, -3.2, 6.2, 44);
   { const p = plaque(env, 'Home', 0.34, 0.2, { bg: '#1d1f22', fg: '#f0ede6', edge: 0x24262a, metal: 0.4, rough: 0.5, glow: 0.1, size: 0.5, depth: 0.012 }); p.position.set(-0.35, 0.78, 6.97); G.add(p); }
 
   /* ---------- the shell ----------

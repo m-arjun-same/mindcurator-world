@@ -1,6 +1,6 @@
 /* Mind Curator World — Quote: folded sheets of white concrete, a letter standing on its edge. Every sheet is ruled with fine
    engraved lines; the fold opens into a tall glass slit where you walk in. */
-import { THREE, V, kit, plaque, roomGlass, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=237';
+import { THREE, V, kit, plaque, roomGlass, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=238';
 
 /* white concrete ruled like writing paper: an engraved line every 55 cm, a few faint lines of "writing" between them */
 function ruledCanvas(bump) {
@@ -52,7 +52,7 @@ function Plates() {
 /* a point on the quad a-b-c-d (a,b along the foot; d above a, c above b) */
 const onQ = (a, b, c, d, s, t) => a.clone().lerp(b, s).lerp(d.clone().lerp(c, s), t);
 
-import { swingDoors } from '../inkit.js?v=237';
+import { swingDoors } from '../inkit.js?v=238';
 const doors = [];
 /* it has an inside (js/in/quote.js): the tall room in the fold between the two bodies, behind the glass slit */
 export const inside = { yMax: 10, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
@@ -123,11 +123,11 @@ export default async function ({ env, manager, M }, G) {
     for (const s of [1, -1]) { const p = plaque(env, 'Quote', 1.7, 1.0, { bg: '#c3c6c9', fg: '#2b2d31', edge: 0xb0b3b6, metal: 0.85, rough: 0.36, glow: 0.12, size: 0.48, depth: 0.02 }); p.position.set(x, Y0 + 0.16 + 0.625, z + s * 0.335); if (s < 0) p.rotation.y = Math.PI; G.add(p); } }
 
   /* ---------- planting and street furniture ---------- */
-  const bed = (a, b, c, d, seed, th) => { K.box('paleD', b - a, 0.18, d - c, (a + b) / 2, Y0 + 0.09, (c + d) / 2); K.box('soil', b - a - 0.3, 0.03, d - c - 0.3, (a + b) / 2, Y0 + 0.19, (c + d) / 2); shrubs(K, a + 0.2, c + 0.2, b - 0.2, d - 0.2, Y0 + 0.19, seed, 0.6); for (const [x, z, h, s] of th || []) tree(K, x, Y0 + 0.19, z, h, s); };
-  bed(13.4, 20.6, 8.6, 11.6, 2, [[15, 10, 6.5, 4], [19, 9.8, 7, 9]]);
-  bed(-13.6, -9.4, 9.4, 11.4, 6, [[-11.6, 10.4, 6, 7]]);
-  bed(-21, -17, 6.5, 10.5, 11, [[-19, 8.5, 6.5, 12]]);
-  bed(17.6, 21, -2, 5.6, 13, [[19.4, 3.6, 7.5, 15], [19.4, 0, 6.5, 21]]);
+  const bed = (a, b, c, d, seed, th) => { K.box('paleD', b - a, 0.18, d - c, (a + b) / 2, Y0 + 0.09, (c + d) / 2); K.box('soil', b - a - 0.3, 0.03, d - c - 0.3, (a + b) / 2, Y0 + 0.19, (c + d) / 2); shrubs(K, a + 0.2, c + 0.2, b - 0.2, d - 0.2, Y0 + 0.19, seed, 0.6); };
+  bed(13.4, 20.6, 8.6, 11.6, 2);
+  bed(-13.6, -9.4, 9.4, 11.4, 6);
+  bed(-21, -17, 6.5, 10.5, 11);
+  bed(17.6, 21, -2, 5.6, 13);
   bikeRack(K, -6.6, Y0, 11.6, 4); bollard(K, -2.6, Y0, 12.4, 1); bollard(K, 11.4, Y0, 12.6, 1);
   lamp(K, -16, Y0, 12.6, 6, 0);
   K.done(G);

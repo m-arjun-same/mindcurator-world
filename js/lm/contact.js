@@ -1,6 +1,6 @@
 /* Mind Curator World — Contact: a pale brick pavilion in the shape of a speech bubble, a round brass-framed window onto a lit reception */
-import { swingDoors, board } from '../inkit.js?v=237';
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=237';
+import { swingDoors, board } from '../inkit.js?v=238';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=238';
 
 export const plot = { w: 26, d: 20 };
 /* it is walked into (js/in/contact.js): the round window's doors open; a vaulted room with a bench along each side and the desk at the back */
@@ -146,7 +146,6 @@ export default async function ({ env, manager, M: M0 }, G) {
   /* planting beds with low stone kerbs: at the right and under the point */
   const bed = (cx, cz, w, dd, seed, hh) => { K.box('limestone', w, 0.2, dd, cx, 0.1, cz); K.box('soil', w - 0.3, 0.03, dd - 0.3, cx, 0.205, cz); shrubs(K, cx - w / 2 + 0.2, cz - dd / 2 + 0.2, cx + w / 2 - 0.2, cz + dd / 2 - 0.2, 0.2, seed, hh); };
   bed(9.6, 6.2, 5.0, 2.6, 3, 0.55); bed(7.6, 0.6, 3.6, 2.4, 6, 0.5); 
-  tree(K, 10.6, 0, -5.5, 6.5, 5); tree(K, -10.8, 0, -6.5, 7, 8);
   for (const x of [-9.5, -8.2]) bollard(K, x, 0.05, 7.6, 0.9); for (const x of [5.6, 7.2]) bollard(K, x, 0.05, 8.8, 0.9);
   /* v220 premium entrance: Sample D orange ring, brass fins, glass canopy,
      stone steps, base uplight strips — doors/paths untouched */
