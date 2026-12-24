@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; no vehicle sound effects. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=235';
-import { places } from './places.js?v=235';
-import { roadSD } from './city.js?v=235';
-import { stepSpeed, heliLift } from './rides-logic.js?v=235';
+import { solids } from './solids.js?v=236';
+import { places } from './places.js?v=236';
+import { roadSD } from './city.js?v=236';
+import { stepSpeed, heliLift } from './rides-logic.js?v=236';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
