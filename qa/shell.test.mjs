@@ -63,14 +63,15 @@ assert.equal(labelVisible(600, 'place'), false);
 assert.equal(labelVisible(600, 'road'), false);
 assert.equal(labelVisible(200, 'road'), true);
 
-/* teleport destinations: 13 stops + Home + Helipad + Roundabout */
+/* teleport destinations: stops + CEO Office + Home + Helipad + Roundabout */
 const stops = [
   { id: 'studio', name: 'Studio', x: 0, z: -52, th: Math.PI },
   { id: 'build', name: 'Build', x: 80, z: 4.9, th: Math.PI / 2, lm: { x: 80, z: 24.5 } }
 ];
 const dests = destinations(stops);
-assert.equal(dests.length, 5);
-assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'Roundabout']);
+assert.equal(dests.length, 6);
+assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'CEO Office', 'Home', 'Helipad', 'Roundabout']);
+assert.equal(dests[2].id, 'ceo-office'); assert.deepEqual([dests[2].map.x, dests[2].map.z, dests[2].foot.x, dests[2].foot.z], [80, -82, 34, -48]);
 assert.equal(dests[1].car.x, 80);
 assert.ok(dests[1].foot.z > dests[1].car.z && dests[1].foot.z < 24.5, 'on foot: pavement before the landmark');
 assert.ok(Math.abs(Math.cos(dests[1].foot.th)) > 0.99, 'facing the landmark');

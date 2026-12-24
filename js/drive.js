@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=232';
-import { autoRoute } from './tour-logic.js?v=232';
+import { SITE, roadSD } from './city.js?v=233';
+import { autoRoute } from './tour-logic.js?v=233';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -13,7 +13,7 @@ export function createDrive(env, car, city, looks) {
   const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
   const routeTo = (stop, x, z, th) => autoRoute(stop, x, z, th).map((q) => new THREE.Vector3(q.x, 0, q.z));
-  let leaving = false, target = 0, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
+  let leaving = false, target = 0, custom = null, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
   /* parked: the engine is off and the car is held exactly where it is. locked: nobody is at the wheel, so nothing can start it. */
   let parked = false, locked = false, gasS = 0, brkS = 0;   /* smoothed pedals: the car answers like a car, not a switch */
   /* someone other than him is at the wheel (company.js): auto = { steer, gas, brake } is then what drives the car, and what he presses is not */
@@ -32,8 +32,8 @@ export function createDrive(env, car, city, looks) {
   { const m = new THREE.Mesh(rg, ribbon); m.frustumCulled = false; m.renderOrder = 2; env.scene.add(m); }
   let pts = [], total = 1, prog = 0;
   function layRoute() {
-    if (target < 0) { pts = []; total = 1; rg.setDrawRange(0, 0); return; }
-    const raw = routeTo(stops[target], st.x, st.z, st.th), curve = new THREE.CatmullRomCurve3(raw, false, 'centripetal');
+    if (!custom && target < 0) { pts = []; total = 1; rg.setDrawRange(0, 0); return; }
+    const raw = routeTo(custom || stops[target], st.x, st.z, st.th), curve = new THREE.CatmullRomCurve3(raw, false, 'centripetal');
     const len = curve.getLength(), n = Math.min(NP, Math.max(8, Math.round(len / 1.2)));
     pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.11;
     for (let i = 0; i < n; i++) {
@@ -125,7 +125,7 @@ export function createDrive(env, car, city, looks) {
   function leave() { if (!docked() || leaving) return; leaving = true; cam.mode = 'chase'; cam.t = 0; onLeave && onLeave(); if (!stops[at].turn || dockSpin >= 1) finish(); }
   function finish() {
     const b = stops[at]; if (b.turn) { city.bays[at].group.rotation.y = b.th - Math.PI; st.th = baseTh + Math.PI; }
-    leaving = false; at = -1; dockT = -1.5; target = visited.indexOf(false); layRoute();
+    leaving = false; at = -1; dockT = -1.5; custom = null; target = visited.indexOf(false); layRoute();
   }
   /* silent fallback: E or a tap opens the nearest stop from close by without parking exactly */
   function nearest() { let k = -1; for (let i = 0; i < stops.length; i++) if (nears[i] > 0.45 && (k < 0 || nears[i] > nears[k])) k = i; return k; }
@@ -178,7 +178,7 @@ export function createDrive(env, car, city, looks) {
   function update(dt, driving) {
     clock += dt; const n = Math.max(1, Math.min(6, Math.round(dt / (1 / 120)))); for (let i = 0; i < n; i++) step(dt / n, driving);
     place(); camera(dt);
-    ribbon.uniforms.uT.value = clock; ribbon.uniforms.uP.value = prog; ribbon.uniforms.uOn.value = damp(ribbon.uniforms.uOn.value, driving && !docked() && target >= 0 && prog < 0.985 ? 1 : 0, 3, dt);
+    ribbon.uniforms.uT.value = clock; ribbon.uniforms.uP.value = prog; ribbon.uniforms.uOn.value = damp(ribbon.uniforms.uOn.value, driving && !docked() && (custom || target >= 0) && prog < 0.985 ? 1 : 0, 3, dt);
     /* the sun's shadow map follows the car, leaning towards what is ahead */
     if (cam.ext) env.aimSun(cam.ext.aim.x, cam.ext.aim.z);
     else if (docked()) { const b = stops[at], L = looks[b.id]; env.aimSun((b.x + L.x) / 2, (b.z + L.z) / 2); } else env.aimSun(st.x + Math.sin(st.th) * 40, st.z + Math.cos(st.th) * 40);
@@ -187,11 +187,11 @@ export function createDrive(env, car, city, looks) {
   return {
     st, input, cam, update, dock, leave, forceDock, stops, visited,
     get docked() { return docked(); }, get spinning() { return docked() && stops[at].turn && dockSpin < 1; }, get at() { return at; }, get near() { const k = nearest(); return k < 0 ? 0 : nears[k]; },
-    get target() { return target < 0 ? null : stops[target]; }, get remaining() { return target < 0 ? 0 : Math.max(0, (1 - prog) * total); }, get speed() { return Math.abs(st.v) * 3.6; },
+    get target() { return custom || (target < 0 ? null : stops[target]); }, get customTarget() { return custom; }, get remaining() { return !custom && target < 0 ? 0 : Math.max(0, (1 - prog) * total); }, get speed() { return Math.abs(st.v) * 3.6; },
     on(a, b) { onDock = a; onLeave = b; }, setLights(v) { st.lights = v; }, setMode(m) { cam.mode = m; cam.t = 0; },
     /* switch off and hold still; lock = no one at the wheel */
     park(lock) { parked = true; locked = !!lock; st.v = 0; st.lights = false; st.brake = false; }, get parked() { return parked; }, get locked() { return locked; },
-    setTarget(i) { target = i; layRoute(); }, get auto() { return auto; }, set auto(v) { auto = v || null; }, routeTo,
+    setTarget(i) { custom = null; target = i; layRoute(); }, setDestination(d) { custom = d ? { id: d.id, name: d.name, x: d.car.x, z: d.car.z, th: d.car.th, arm: 'E', along: d.car.x, map: d.map || null } : null; layRoute(); }, get auto() { return auto; }, set auto(v) { auto = v || null; }, routeTo,
     /* the line laid on the road to the stop being driven to, as points, and how far along it the car is (0..1) */
     get line() { return pts; }, get prog() { return prog; }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); },
     /* leave a dock without the drive-off turn (a teleport or mode switch takes him elsewhere) */

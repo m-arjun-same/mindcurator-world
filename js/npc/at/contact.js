@@ -1,6 +1,6 @@
 /* Mind Curator World — the people of Contact (js/in/contact.js, same local metres). Someone stands behind the desk at the
    back of the vault; she greets you and tells you the three ways to reach the studio, pointing to the brass plates. */
-import { hostScene } from './_host.js?v=232';
+import { hostScene } from './_host.js?v=233';
 
 const OX = -0.9;
 export default (ctx) => hostScene(ctx, { id: 'contact', ask: 4.6, fy: 0.055, room: [OX - 2.6, OX + 2.6, -1.4, 3.3],

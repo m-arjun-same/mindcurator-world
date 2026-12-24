@@ -4,9 +4,9 @@
    chairs at the desks; at the far end the site that is waiting for a yes, with what the revision rounds are, and a sofa to see it from.
    Same local metres as js/lm/approval.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=232';
-import { furniture, fittings, roomMats, settle, room, board, note, cloth } from '../inkit.js?v=232';
-import { RM } from '../lm/approval.js?v=232';
+import { kit, V, workScreen } from '../kit.js?v=233';
+import { furniture, fittings, roomMats, settle, room, board, note, cloth } from '../inkit.js?v=233';
+import { RM } from '../lm/approval.js?v=233';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'approval') || {}, si = (MC.STEPS || []).indexOf(ST);

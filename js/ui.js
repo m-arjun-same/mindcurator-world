@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
-import { SITE } from './city.js?v=232';
-import { labelVisible } from './shell-logic.js?v=232';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=232';
+import { SITE } from './city.js?v=233';
+import { labelVisible } from './shell-logic.js?v=233';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=233';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,6 +76,7 @@ function drawPlan(g, w, h, t, o) {
   return { cx, cy, scale };
 }
 const anchor = (s) => s.lm || S.STUDIO;
+const targetPoint = (target) => target && typeof target === 'object' ? target : (target >= 0 && S.STOPS[target] ? anchor(S.STOPS[target]) : null);
 
 /* ---------- the map, Sample D bright minimal: warm white ground, soft green lawns,
    white roads with grey edges and an orange route, white building cards with black labels. One cached static layer of the whole
@@ -124,7 +125,11 @@ function radarLayer() {
       g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); g.stroke(); }
   });
   g.beginPath(); g.rect(-58 - 9, -21.5 - 7, 18, 14); g.fill(); g.stroke();          /* Home */
-  g.beginPath(); g.rect(80 - 56, -82 - 28, 112, 56); g.fill(); g.stroke();          /* CEO Office */
+  g.save(); g.fillStyle = 'rgba(242,106,27,0.14)'; g.strokeStyle = '#e85d0c'; g.lineWidth = 1.4;
+  g.beginPath(); g.rect(80 - 56, -82 - 28, 112, 56); g.fill(); g.stroke(); g.restore(); /* CEO Office footprint */
+  g.save(); g.fillStyle = '#e85d0c'; g.strokeStyle = '#ffffff'; g.lineWidth = 1;
+  g.beginPath(); g.arc(34, -48, 4.2, 0, 7); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(34, -43.5); g.lineTo(30.8, -36); g.lineTo(37.2, -36); g.closePath(); g.fill(); g.restore(); /* CEO entrance pin */
   g.fillStyle = '#f26a1b'; g.fillRect(34, -40, 12, 40); g.fillStyle = '#ffffff';
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-30, -40.5, 7, 0, 7); g.fill();
   g.strokeStyle = '#f26a1b'; g.lineWidth = 0.6; g.beginPath(); g.arc(-30, -40.5, 6.4, 0, 7); g.stroke();
@@ -166,8 +171,9 @@ function drawMini(g, px, dpr, car, target, visited, t, span) {
   g.drawImage(layer, (car.x - span / 2 - MW.x0) * MW.sc, (car.z - span / 2 - MW.z0) * MW.sc,
     span * MW.sc, span * MW.sc, 0, 0, px, px);
   /* the destination: a pulsing ring on it, or a pointer on the edge towards it */
-  if (target >= 0 && S.STOPS[target]) {
-    const a = anchor(S.STOPS[target]), x = X(a.x), y = Y(a.z), m = 11 * dpr;
+  const tp = targetPoint(target);
+  if (tp) {
+    const a = tp, x = X(a.x), y = Y(a.z), m = 11 * dpr;
     if (x > m && x < px - m && y > m && y < px - m) {
       g.strokeStyle = 'rgba(242,106,27,' + (0.95 - 0.8 * ((t * 0.7) % 1)) + ')'; g.lineWidth = 1.6 * dpr;
       g.beginPath(); g.arc(x, y, (7 + 11 * ((t * 0.7) % 1)) * dpr, 0, 7); g.stroke();
@@ -179,7 +185,7 @@ function drawMini(g, px, dpr, car, target, visited, t, span) {
       g.closePath(); g.fill(); g.restore();
     }
   }
-  if (target >= 0 && S.STOPS[target]) { const a = anchor(S.STOPS[target]);
+  if (tp) { const a = tp;
     g.strokeStyle = 'rgba(242,106,27,0.85)'; g.lineWidth = 2 * dpr; g.setLineDash([5 * dpr, 4 * dpr]);
     g.beginPath(); g.moveTo(px / 2, px / 2); g.lineTo(X(a.x), Y(a.z)); g.stroke(); g.setLineDash([]); }
   radarLabels(g, X, Y, span, target, dpr, false);
@@ -196,14 +202,14 @@ function drawMapRadar(g, w, h, dpr, car, info) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
   g.fillStyle = '#f7f5f0'; g.fillRect(0, 0, w, h);
   g.drawImage(radarLayer(), X(MW.x0), Y(MW.z0), (MW.x1 - MW.x0) * scale, (MW.z1 - MW.z0) * scale);
-  const target = info && info.target != null ? info.target : -1;
-  if (target >= 0 && S.STOPS[target]) {
-    const a = anchor(S.STOPS[target]);
+  const target = info && info.target != null ? info.target : -1, tp = targetPoint(target);
+  if (tp) {
+    const a = tp;
     g.strokeStyle = '#f26a1b'; g.lineWidth = 2.4 * dpr;
     g.beginPath(); g.arc(X(a.x), Y(a.z), 13 * dpr, 0, 7); g.stroke();
     g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(X(a.x), Y(a.z), 4 * dpr, 0, 7); g.fill();
   }
-  if (car && target >= 0 && S.STOPS[target]) { const a = anchor(S.STOPS[target]);
+  if (car && tp) { const a = tp;
     g.strokeStyle = 'rgba(242,106,27,0.9)'; g.lineWidth = 2.6 * dpr; g.setLineDash([8 * dpr, 6 * dpr]);
     g.beginPath(); g.moveTo(X(car.x), Y(car.z)); g.lineTo(X(a.x), Y(a.z)); g.stroke(); g.setLineDash([]); }
   radarLabels(g, X, Y, 0, target, dpr, true);
@@ -317,6 +323,7 @@ export function createUI() {
   api.map = (on, car, info) => { mapOn = on; mapCar = car; $('map').hidden = !on; document.body.classList.toggle('mapped', on); if (on) { mapD = Math.min(2, devicePixelRatio || 1); mc.width = innerWidth * mapD; mc.height = innerHeight * mapD; mapT = drawMapRadar(mg, mc.width, mc.height, mapD, car, info || {}); } };
   /* which stop a tap on the plan lands on, or -1 */
   api.mapPick = (e) => { if (!mapT) return -1; const x = (e.clientX * mapD - mapT.cx) / mapT.scale, z = (e.clientY * mapD - mapT.cy) / mapT.scale; let k = -1, best = 40;
+    if (x >= 24 && x <= 136 && z >= -110 && z <= -54) return S.STOPS.length; /* CEO Office footprint -> destinations()[STOPS.length] */
     S.STOPS.forEach((s, i) => { const a = anchor(s), d = Math.hypot(a.x - x, a.z - z); if (d < best) { best = d; k = i; } }); return k; };
   /* a tap on the full map as world metres (Shift-click teleports there) */
   api.mapPoint = (e) => mapT ? { x: (e.clientX * mapD - mapT.cx) / mapT.scale, z: (e.clientY * mapD - mapT.cy) / mapT.scale } : null;

@@ -3,11 +3,11 @@
    the right, the bathroom behind it. What is done here (cooking, washing, sleeping) is in js/npc/at/home.js; the spots it
    needs are in SPOT below. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=232';
-import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js?v=232';
-import { H } from '../home.js?v=232';
-import { OUTFITS } from '../outfits.js?v=232';
-import { RoundedBoxGeometry as RB } from '../kit.js?v=232';
+import { kit } from '../kit.js?v=233';
+import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js?v=233';
+import { H } from '../home.js?v=233';
+import { OUTFITS } from '../outfits.js?v=233';
+import { RoundedBoxGeometry as RB } from '../kit.js?v=233';
 
 const fy = H.F + 0.02;
 export const SPOT = { fy,

@@ -10,3 +10,11 @@ assert(city.includes('CEO Office driveway'), 'driveway in roadSD');
 assert(ui.includes('CEO OFFICE'), 'map label');
 assert(main.includes('buildCEO(env)'), 'built in main');
 console.log('ceo ok');
+
+const shell = fs.readFileSync(new URL('../js/shell.js', import.meta.url), 'utf8');
+const drive = fs.readFileSync(new URL('../js/drive.js', import.meta.url), 'utf8');
+assert(ui.includes('CEO Office footprint') && ui.includes('CEO entrance pin'), 'map footprint + pin');
+assert(ui.includes('return S.STOPS.length'), 'CEO footprint tappable on full map');
+assert(shell.includes("dests[k].id === 'ceo-office'") && shell.includes('setDestination'), 'map tap sets CEO beacon');
+assert(drive.includes('setDestination(d)'), 'drive destination route');
+console.log('ceo map ok');

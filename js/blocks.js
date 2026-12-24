@@ -1,12 +1,12 @@
 /* Mind Curator World — the surrounding city. Every block is real geometry in scanned materials:
    glass set behind fins or between precast bands, concrete columns on the pavement, canopies, roof plant. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=232';
-import { SITE } from './city.js?v=232';
-import { boxM } from './kit.js?v=232';
-import { solids } from './solids.js?v=232';
-import { ledScreen } from './led.js?v=232';
-import { HOMES } from './npc/days.js?v=232';
+import { merge } from './env.js?v=233';
+import { SITE } from './city.js?v=233';
+import { boxM } from './kit.js?v=233';
+import { solids } from './solids.js?v=233';
+import { ledScreen } from './led.js?v=233';
+import { HOMES } from './npc/days.js?v=233';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

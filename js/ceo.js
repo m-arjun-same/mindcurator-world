@@ -3,9 +3,9 @@
    Ground ENTRANCE|billiards|GARAGE|aquarium lounge; L1 MEETING|MEDIA|GOLF;
    L2 studio lounge|GYM; top CEO ROOM + glass-bottom POOL over the gym. */
 import * as THREE from 'three';
-import { kit, materials, plaque, tree } from './kit.js?v=232';
-import { places, plotBox, seatsOf } from './places.js?v=232';
-import { makeLift } from './lift.js?v=232';
+import { kit, materials, plaque, tree } from './kit.js?v=233';
+import { places, plotBox, seatsOf } from './places.js?v=233';
+import { makeLift } from './lift.js?v=233';
 export const CEO_AT = { x: 80, z: -82, w: 112, d: 56 };
 const F = [0.2, 5.0, 9.8, 14.6], ROOF = 19.4, HW = 56, HD = 28;
 export function buildCEO(env) {
