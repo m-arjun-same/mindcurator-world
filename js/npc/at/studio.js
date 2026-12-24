@@ -1,7 +1,7 @@
 /* Mind Curator World — the people of the Studio (js/interior-studio.js, same local metres). The manager stands in the hall
    inside the doors; his tour: the live work under the deck, the packages, how to reach the studio, the stair up to the
    lounge and the process. Someone works standing at the reception desk; another at the long table up on the deck. */
-import { hostScene } from './_host.js?v=238';
+import { hostScene } from './_host.js?v=239';
 
 const UP = 4.6;
 export default (ctx) => hostScene(ctx, { id: 'studio', far: 11, ask: 4.5, fy: 0.02, room: [-14, 20, -12, 13.2],

@@ -2,16 +2,16 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=238';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=238';
-import { solids } from './solids.js?v=238';
-import { cityLots } from './blocks.js?v=238';
+import { SITE, roadSD } from './city.js?v=239';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=239';
+import { solids } from './solids.js?v=239';
+import { cityLots } from './blocks.js?v=239';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
   /* no tree in a functional area: clear of the helipad/helicopter (pad 30,-40.5 r7, rotor + approach)
      and clear of every carriageway; park/forecourt trees elsewhere stay */
-  const treeClear = (x, z) => Math.hypot(x - 30, z + 40.5) > 16 && roadSD(x, z) > 2.2;
+  const treeClear = (x, z) => Math.hypot(x - 30, z + 40.5) > 16 && roadSD(x, z) > 2.2 && !(x > -172 && x < -52 && z > -114 && z < -28); /* CEO plot left of Studio: no excess trees */
   /* trees away from the stops are gathered by the 75 m square they stand in, not into one mesh for the whole city: what is
      behind the camera or out of the sun's shadow window is then not drawn at all */
   const TK = new Map(), treeKit = (x, z) => { const k = Math.floor(x / 75) + ',' + Math.floor(z / 75); let t = TK.get(k); if (!t) TK.set(k, t = kit(M)); return t; };

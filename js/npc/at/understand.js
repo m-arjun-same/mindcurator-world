@@ -1,6 +1,6 @@
 /* Mind Curator World — the people of Understand (js/in/understand.js, same local metres). The manager stands inside the
    door; her tour: the step on the back wall, the two sofas of the first conversation, the two ways to work, the loft. */
-import { hostScene } from './_host.js?v=238';
+import { hostScene } from './_host.js?v=239';
 
 export default (ctx) => hostScene(ctx, { id: 'understand', fy: 3.07, room: [-6.1, 12.6, -9.0, 0.5],
   manager: { model: 'manager-woman', post: [1.5, -3.4], door: [-0.2, -1.65], height: 1.68 }, back: [[2.8, -4.4]],
