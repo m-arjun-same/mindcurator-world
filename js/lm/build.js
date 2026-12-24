@@ -1,9 +1,9 @@
 /* Mind Curator World — Build: a stack of painted shipping-container modules with steel stairs, balconies, a small roof crane
    and a tall phone on the front that shows the studio's real work. Built to the approved concept (mcw3-build). */
-import { makeLift } from '../lift.js?v=234';
-import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js?v=234';
-import { ledScreen } from '../led.js?v=234';
-import { swingDoors } from '../inkit.js?v=234';
+import { makeLift } from '../lift.js?v=235';
+import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js?v=235';
+import { ledScreen } from '../led.js?v=235';
+import { swingDoors } from '../inkit.js?v=235';
 
 const doors = [];
 /* it has an inside (js/in/build.js): the workshop cafe on the ground and three rooms up the steel stair; the doors swing for whoever walks up */

@@ -528,3 +528,45 @@ body.clean #tourscreen{display:none!important}
 .hd-wheel:after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;background:#f2c200;border-radius:50%}
 .onfoot .hd-wheel,.docked .hd-wheel{opacity:0;visibility:hidden}
 @media(max-width:700px){.hd-wheel{display:none}.hd-speed{right:14px;bottom:158px;padding:7px 11px}.hd-speed b{font-size:32px}.hd-speed .gauge{width:70px;height:40px}.hd-speed .gauge i{height:31px}}
+
+/* v235 clean minimal UI: world stays open, no floating chip stacks */
+.hd-next{display:none!important}
+.hd-brand{left:14px;top:12px;padding:6px 12px;font-size:11px;letter-spacing:.14em}
+.hd-nav{right:14px;top:12px;padding:1px 4px}
+.hd-nav button{padding:6px 8px;font-size:10.5px;letter-spacing:.12em}
+#toolbar{top:12px;padding:3px;gap:2px}
+#toolbar button{padding:6px 7px;font-size:12px}
+#toolbar button svg{width:17px;height:17px}
+#toolbar button kbd{display:none}
+#mapcluster{right:14px;top:52px;gap:4px}
+#whereami{font-size:11px;letter-spacing:.1em;padding:4px 10px;max-width:164px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#signs{display:none!important}
+#tour{left:14px;top:52px;width:min(248px,calc(100vw - 200px));padding:10px 13px 9px;border-radius:14px}
+#tour .tr-k{font-size:9.5px}
+#tour .tr-name{font-size:16px;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tour .tr-task,#tour .tr-restart{display:none!important}
+#tour .tr-meta{margin-top:4px}
+#tour .tr-dist{font-size:11.5px;color:#5c6068}
+#tour .tr-bar{margin-top:7px;height:4px}
+#tour .tr-speak,#tour .tr-finish{padding:8px 10px;font-size:12.5px;margin-top:8px}
+#tour .tr-mode button{padding:7px 6px;font-size:12px}
+@media(max-width:760px){
+  .hd-brand{left:10px;top:10px;padding:5px 9px;font-size:9.5px}
+  .hd-nav{right:10px;top:10px}
+  .hd-nav button{padding:5px 6px;font-size:9.5px}
+  #toolbar{top:46px}
+  #toolbar button{padding:5px 6px}
+  #toolbar button svg{width:16px;height:16px}
+  #toolbar .tpill.on span{font-size:11px}
+  #mapcluster{right:10px;top:90px}
+  #whereami{max-width:104px;font-size:10px}
+  #mapcluster .hd-mini{width:104px;height:104px}
+  #tour{left:10px;top:90px;width:min(216px,calc(100vw - 138px));padding:9px 11px 8px}
+  #tour .tr-name{font-size:14.5px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #toolbar{top:8px}
+  #mapcluster{right:10px;top:48px}
+  #whereami{max-width:92px}
+  #tour{left:10px;top:48px;width:216px}
+}

@@ -38,8 +38,6 @@ export function eventAt(hour) {
 }
 const inr = (n) => '₹' + n.toLocaleString('en-IN');
 const CSS = `
-#featbar{position:fixed;right:16px;top:104px;z-index:15;display:none;flex-direction:column;gap:8px}
-body.started #featbar{display:flex}body.clean #featbar,body.photo #featbar{display:none}
 body.photo #tour,body.photo #toolbar,body.photo #modebar,body.photo #modehints,body.photo .hd-brand,body.photo .hd-next,body.photo .hd-nav,body.photo .hd-mini,body.photo .hd-speed,body.photo .hd-keys{display:none!important}
 #photobar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:25;display:none;gap:8px;background:rgba(13,15,19,.85);padding:8px;border-radius:999px}
 body.photo #photobar{display:flex}
@@ -47,9 +45,7 @@ body.photo #photobar{display:flex}
 #photobar button.shot{background:#f26a1b;color:#fff}
 body.photo:before,body.photo:after{content:'';position:fixed;left:0;right:0;height:7vh;background:#000;z-index:24;pointer-events:none}
 body.photo:before{top:0}body.photo:after{bottom:0}
-#featbar button{padding:9px 14px;border-radius:999px;background:#fff;color:#14161a;font:600 13px system-ui;border:0;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;text-align:left}
-#featbar button b{color:#f26a1b}
-.featpanel{position:fixed;right:16px;top:104px;z-index:16;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto;background:#fff;color:#14161a;border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:system-ui}
+.featpanel{position:fixed;right:16px;top:64px;z-index:16;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto;background:#fff;color:#14161a;border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:system-ui}
 .featpanel .fk{font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#f26a1b}
 .featpanel h2{font-size:30px;line-height:1.05;margin:6px 0 4px;letter-spacing:-.02em}
 .featpanel .frule{height:4px;width:56px;background:#f26a1b;border-radius:2px;margin:10px 0 14px}
@@ -69,16 +65,10 @@ body.photo:before{top:0}body.photo:after{bottom:0}
 .pb-next{margin-top:12px;font-size:13.5px;line-height:1.5}
 #stampToast{position:fixed;left:50%;top:18%;transform:translate(-50%,-50%) rotate(-6deg) scale(2.2);z-index:30;border:4px solid #f26a1b;color:#f26a1b;background:rgba(255,255,255,.92);border-radius:14px;padding:14px 26px;font:800 26px system-ui;letter-spacing:.08em;text-transform:uppercase;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
 #stampToast.on{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1)}
-@media(max-width:700px){#featbar{top:96px;right:10px}#featbar button{padding:7px 11px;font-size:12px}.featpanel{top:96px;right:10px}}`;
+@media(max-width:700px){.featpanel{top:56px;right:10px}}`;
 
 export function createFeatures(ctx) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
-  const bar = document.createElement('nav'); bar.id = 'featbar';
-  bar.innerHTML = '<button type="button" data-f="passport">Passport <b class="pp-n">0/13</b></button>' +
-    '<button type="button" data-f="proposal">Proposal Builder</button>' +
-    '<button type="button" data-f="photo">Photo mode</button>' +
-    '<button type="button" data-f="event" class="ev-chip">● World event</button>';
-  document.body.appendChild(bar);
   const toast = document.createElement('div'); toast.id = 'stampToast'; document.body.appendChild(toast);
 
   const panel = document.createElement('section'); panel.className = 'featpanel'; panel.hidden = true;
@@ -122,13 +112,6 @@ export function createFeatures(ctx) {
     panel.hidden = false; open = 'proposal';
   }
 
-  bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
-    if (b.dataset.f === 'photo') return setPhoto(true);
-    if (b.dataset.f === 'event') { const ev = eventAt(ctx.day ? ctx.day.hour : 10);
-      if (ctx.flash) ctx.flash(ev.now ? '● ' + ev.now.name + ' — ' + ev.now.place : 'Next: ' + ev.next.name + ' — ' + ev.next.place); return; }
-    if (open === b.dataset.f) return close();
-    (b.dataset.f === 'passport' ? showPassport : showProposal)();
-  });
 
   /* Photo / Cinematic mode: letterbox, UI hidden, angle presets, capture */
   const photobar = document.createElement('nav'); photobar.id = 'photobar';
@@ -156,7 +139,6 @@ export function createFeatures(ctx) {
   let lastCount = passportState(ctx.tour.done).count, toastT = 0;
   const tick = () => {
     const p = passportState(ctx.tour.done);
-    bar.querySelector('.pp-n').textContent = p.count + '/13';
     if (p.count > lastCount) {
       const s = p.stamps[p.count - 1];
       toast.textContent = '★ ' + (s ? s.name : '') + ' stamped';
@@ -165,15 +147,13 @@ export function createFeatures(ctx) {
       if (open === 'passport') showPassport();
     }
     lastCount = p.count;
-    const ev = eventAt(ctx.day ? ctx.day.hour : 10), chip = bar.querySelector('.ev-chip');
-    if (chip) chip.textContent = ev.now ? '● ' + ev.now.name : '○ Next: ' + ev.next.name;
-    if (ev.now && tick._ev !== ev.now.id) { if (tick._ev && ctx.flash) ctx.flash('● ' + ev.now.name + ' — ' + ev.now.place); tick._ev = ev.now.id; }
-    if (!ev.now) tick._ev = null;
-    const mgr = ctx.life && ctx.life.managerInfo && ctx.life.managerInfo();
-    if (mgr && mgr.canSpeak && tick._mgr !== mgr.id) { tick._mgr = mgr.id;
-      if (ctx.flash) ctx.flash('👋 ' + (mgr.name || 'The manager') + ' is here — tap Speak for the tour'); }
-    if (!mgr || !mgr.canSpeak) tick._mgr = null;
   };
   tick();
+  /* Passport / Proposal / Photo live inside the teleport menu — no floating chips (v235) */
+  const menu = document.getElementById('tpmenu');
+  if (menu) for (const [label, fn] of [['Passport', showPassport], ['Proposal Builder', showProposal], ['Photo mode', () => setPhoto(true)], ['Restart journey', () => { const r = document.querySelector('.tr-restart'); if (r) r.click(); }]]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.onclick = () => { menu.hidden = true; fn(); b.blur(); }; menu.appendChild(b);
+  }
   return { tick, showPassport, showProposal, close };
 }
