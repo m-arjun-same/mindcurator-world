@@ -405,6 +405,76 @@ export function buildCEO(env) {
   sofa(37, y3, 24.5, Math.PI, 7, 'taupe'); plant(16.5, y3, -24, 1.3); plant(50.5, y3, 24, 1.3);
   dyn.push((t) => { M.water.emissiveIntensity = .58 + Math.sin(t * 1.8) * .16; });
 
+
+  /* L2 detail: studio console/screens/guitar, lounge fireplace, gym equipment, pool glass bottom over gym */
+  for (let i = 0; i < 18; i++) B(i % 3 ? 'bronze' : 'lit', .34, .05, .09, -44.6 + i * .55, y2 + 1.24, -13.6);
+  for (const x of [-43.5, -40, -36.5]) { B('black', 2.3, 1.25, .09, x, y2 + 1.95, -15.1); B('glowWarm', 2.05, 1.02, .05, x, y2 + 1.95, -15.03); }
+  for (const x of [-46.5, -33.5]) { RB('black', .95, 1.15, .85, x, y2 + 1.65, -15.6, .05); CYA('taupe', .3, .12, x, y2 + 1.5, -15.12, 'z', 22); CYA('taupe', .17, .12, x, y2 + 1.98, -15.12, 'z', 18); }
+  { const gt = new THREE.Group(); gt.position.set(-26, y2 + 1.35, -26.7); gt.rotation.z = .22; gt.userData.ghost = true; G.add(gt);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(.62, 20, 14), M.leather); body.scale.set(1, 1.25, .32); gt.add(body);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(.13, 1.55, .09), M.walnutD); neck.position.y = 1.25; gt.add(neck); }
+  B('stoneD', 6.5, 3.2, .5, -14, y2 + 1.6, -26.9); B('black', 5.2, 1.15, .3, -14, y2 + .72, -26.6);
+  for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.12, .56, 8), M.flame);
+    f.position.set(-16.2 + i * .48, y2 + .6, -26.38); f.userData.ghost = true; G.add(f); dyn.push((t) => { f.scale.y = .85 + Math.sin(t * 7 + i * 1.8) * .22; }); }
+  for (const x of [-38, -14]) { CY('bronze', .035, 1.2, x, y2 + 3.95, 2, 8);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(.4, 18, 14), M.lit); orb.position.set(x, y2 + 3.2, 2); orb.userData.ghost = true; G.add(orb); }
+  chair(-30, y2, 12, Math.PI, 'leather'); chair(-6, y2, 12, Math.PI, 'leather'); table(-18, y2, 12, 3.2, 1.5, 'marble');
+  /* treadmills: belt, rails, screen; dumbbell pairs; benches with barbells; bikes; mirror wall */
+  for (let i = 0; i < 6; i++) { const x = 7 + i * 7.6;
+    B('black', 1.05, .1, 2.5, x, y2 + .52, 16.8); B('stoneD', .82, .04, 2.2, x, y2 + .59, 16.8);
+    for (const a of [-1, 1]) K.bar('silver', new THREE.Vector3(x + a * .52, y2 + .55, 18.1), new THREE.Vector3(x + a * .52, y2 + 1.32, 17.35), .055);
+    B('glowWarm', .66, .44, .04, x, y2 + 1.28, 18.04); }
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 10; i++) { const x = 7.5 + i * 1.9, z = 6 - r * 1.1;
+    CYA('black', .2 - r * .03, .13, x - .26, y2 + .72 + r * .55, z, 'x', 16); CYA('black', .2 - r * .03, .13, x + .26, y2 + .72 + r * .55, z, 'x', 16);
+    CYA('silver', .035, .52, x, y2 + .72 + r * .55, z, 'x', 10); }
+  for (let i = 0; i < 6; i++) { const x = 7 + i * 7.6;
+    RB('leatherD', .62, .16, 1.95, x, y2 + .58, -2, .04);
+    for (const a of [-1, 1]) B('black', .14, 1.05, .14, x + a * .78, y2 + .53, -2.75);
+    CYA('silver', .04, 2.3, x, y2 + 1.12, -2.75, 'x', 12);
+    for (const a of [-1, 1]) CYA('black', .34, .16, x + a * .95, y2 + 1.12, -2.75, 'x', 24); }
+  for (let i = 0; i < 5; i++) { const x = 9 + i * 9.5;
+    CYA('silver', .04, 2.2, x, y2 + 1.62, -15.5, 'x', 12);
+    for (const a of [-1, 1]) CYA('black', .42, .18, x + a * .92, y2 + 1.62, -15.5, 'x', 26);
+    B('black', 1.7, .14, .7, x, y2 + .18, -15.5); }
+  for (let i = 0; i < 5; i++) { const x = 34 + i * 4.6;
+    const w1 = new THREE.TorusGeometry(.42, .05, 8, 26); w1.rotateY(Math.PI / 2); w1.translate(x, y2 + .44, 8.6); K.add('black', w1);
+    const w2 = new THREE.TorusGeometry(.42, .05, 8, 26); w2.rotateY(Math.PI / 2); w2.translate(x, y2 + .44, 6.9); K.add('black', w2);
+    K.bar('black', new THREE.Vector3(x, y2 + .44, 8.6), new THREE.Vector3(x, y2 + 1.05, 7.7), .07);
+    K.bar('black', new THREE.Vector3(x, y2 + .44, 6.9), new THREE.Vector3(x, y2 + 1.12, 7.35), .07);
+    RB('leatherD', .34, .1, .55, x, y2 + 1.16, 7.3, .04); B('glowWarm', .5, .36, .04, x, y2 + 1.32, 8.35); }
+  for (let x = 8; x <= 48; x += 8) B('bronze', .14, 3.2, .14, x, y2 + 2.2, -27.05);   /* mirror mullions */
+  B('rugD', 16, .04, 10, 42, y2 + .12, 17); for (let i = 0; i < 4; i++) RB(i % 2 ? 'taupe' : 'leather', 3.4, .09, 1.15, 36.5 + i * 3.9, y2 + .18, 17, .04);  /* yoga mats */
+  plant(3.5, y2, 24, 1.2); plant(52.5, y2, -24, 1.2);
+  /* glass pool bottom seen from gym: glass panel + caustic light strips in slab opening */
+  B('glass', 31.5, .14, 33.5, 37, F[3] - .18, -4); B('water', 31, .3, 33, 37, F[3] - .02, -4);
+  for (let i = 0; i < 7; i++) B('lit', 29, .045, .3, 37, F[3] - .3, -18 + i * 4.7);
+  for (const x of [21.2, 52.8]) B('bronzeD', .5, .7, 34, x, F[3] - .3, -4);
+  for (const z of [-20.8, 12.8]) B('bronzeD', 32, .7, .5, 37, F[3] - .3, z);
+
+  /* TOP detail: console/screens, curved lounge, oval desk, pool steps/lanes/waterfall, terrace */
+  for (let i = 0; i < 20; i++) B(i % 3 ? 'bronze' : 'lit', .38, .05, .09, -46.2 + i * .55, y3 + 1.24, -11.6);
+  for (const x of [-45, -41, -37]) { B('black', 2.5, 1.35, .09, x, y3 + 2.0, -13.15); B('glowWarm', 2.25, 1.12, .05, x, y3 + 2.0, -13.07); }
+  for (const x of [-48.5, -33.5]) { RB('black', 1.0, 1.2, .9, x, y3 + 1.7, -13.7, .05); CYA('taupe', .32, .12, x, y3 + 1.55, -13.2, 'z', 22); CYA('taupe', .18, .12, x, y3 + 2.05, -13.2, 'z', 18); }
+  for (const x of [-50, -32]) for (let i = 0; i < 3; i++) CY('bronze', .34, .05, x, y3 + .85 + i * 1.12, -16.48, 26);
+  sofa(-27.5, y3, 11, Math.PI / 2, 7, 'taupe'); sofa(-10.5, y3, 11, -Math.PI / 2, 7, 'taupe'); chair(-19, y3, 20.5, Math.PI, 'leather');
+  for (const x of [-30, -8]) { table(x, y3, 18, 1.5, 1.5, 'marble'); CY('bronze', .04, 1.5, x, y3 + .75, 21.5, 10);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(.3, 18, 14), M.lit); orb.position.set(x, y3 + 1.68, 21.5); orb.userData.ghost = true; G.add(orb); }
+  { const ring = new THREE.TorusGeometry(1.55, .055, 10, 48); ring.translate(-41, y3 + 3.1, -26.9); K.add('lit', ring);
+    const ring2 = new THREE.TorusGeometry(1.05, .045, 10, 40); ring2.translate(-36.8, y3 + 3.1, -26.9); K.add('bronze', ring2); }  /* neon rings over console */
+  RB('black', 3.4, .14, 1.5, 0, y3 + 1.2, -20, .04); B('black', 1.15, .68, .07, -1.8, y3 + 1.62, -20.4); B('glowWarm', 1.0, .54, .04, -1.8, y3 + 1.62, -20.34);
+  chair(-3.4, y3, -20, Math.PI / 2, 'leather'); chair(3.4, y3, -20, -Math.PI / 2, 'leather');
+  plant(-51.5, y3, -24, 1.3); plant(12.5, y3, -24, 1.3);
+  /* pool: glass all sides, steps, lane lines, waterfall edge, deck */
+  B('glass', .14, 2.1, 33, 21.45, y3 + .15, -4); B('glass', 31, 2.1, .14, 37, y3 + .15, -20.55);
+  for (let i = 0; i < 4; i++) B('stoneL', 7, .22, 1.5, 26, y3 + .48 - i * .24, 9.5 - i * 1.5);   /* pool steps */
+  for (let i = 0; i < 4; i++) B('white', .16, .03, 27, 29 + i * 5.4, y3 + .67, -6);           /* lane lines */
+  B('water', 31, 1.7, .1, 37, y3 - .35, 12.72); B('lit', 31, .06, .06, 37, y3 + .55, 12.78);  /* waterfall face */
+  B('stone', 34, .24, 3.4, 37, y3 + .12, 15.2); B('stone', 3.4, .24, 36, 54.6, y3 + .12, -4);
+  for (let i = 0; i < 3; i++) { const x = 24 + i * 7; table(x, y3, 20, 1.4, 1.4, 'marble');
+    const um = new THREE.Mesh(new THREE.ConeGeometry(1.85, .55, 22), M.cream); um.position.set(x, y3 + 2.75, 20); um.castShadow = true; um.userData.ghost = true; G.add(um);
+    CY('bronze', .045, 2.5, x, y3 + 1.25, 20, 10); }
+  sofa(48, y3, 20, -Math.PI / 2, 6, 'taupe'); chair(18, y3, 24.5, Math.PI, 'leather'); plant(54.5, y3, 12, 1.25);
+
   K.done(G);
   places.add({ id: 'ceo-office', name: 'CEO Office', box: plotBox(CEO_AT.x, CEO_AT.z, 116, 84, 0, 14, 6), roots: [G], yMax: 22,
     seatsOut: seatsOf(seats, G), tick: () => { const t = performance.now() / 1000; for (const f of dyn) f(t); } });
