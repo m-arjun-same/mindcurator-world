@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { leds } from './led.js?v=241';
 import { pickQuality, createEnv } from './env.js?v=241';
-import { buildCity, SITE, roadSD } from './city.js?v=246';
+import { buildCity, SITE, roadSD } from './city.js?v=247';
 import { buildStudio } from './studio.js?v=241';
 import { createVehicles } from './vehicles.js?v=241';
 import { buildLandmarks } from './landmarks.js?v=241';
 import { buildStreet } from './street.js?v=241';
 import { createDrive } from './drive.js?v=241';
 import { createUI } from './ui.js?v=241';
-import { createFoot } from './foot.js?v=246';
+import { createFoot } from './foot.js?v=247';
 import { who as WHO } from './who.js?v=241';
 import { places } from './places.js?v=241';
 import { solids } from './solids.js?v=241';
@@ -22,7 +22,8 @@ import { brain, mountBrains } from './npc/brain.js?v=241';
 import { team } from './team.js?v=241';
 import { buildHome } from './home.js?v=241';
 import { buildFlats } from './flats.js?v=241';
-import { buildCEO } from './ceo.js?v=246';
+import { buildCEO } from './ceo.js?v=247';
+import { buildFarm } from './farm.js?v=247';
 import { createResume } from './resume.js?v=241';
 import { createDay } from './daynight.js?v=241';
 import { createTraffic } from './traffic.js?v=241';
@@ -59,7 +60,7 @@ async function boot() {
   await stage(0.6, 'Setting out the landmarks');
   W.env_pending = env.pending;
   /* ?all: every landmark before the start, as it used to be */
-  const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager); await buildFlats(env); const ceoOffice = buildCEO(env);
+  const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; buildStreet(env, city.mats); lms.register(); const home = await buildHome(env, manager); await buildFlats(env); const ceoOffice = buildCEO(env); const farmHouse = buildFarm(env);
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');
   const vehicles = createVehicles(env), car = vehicles.proxy;
@@ -239,7 +240,7 @@ async function boot() {
   WHO.mount();   /* CEO or Client, offered on the plain address too (js/who.js) */
 
   /* hooks for checking the build in a headless browser */
-  Object.assign(W, { ceoOffice, shell, resume, brain, team, home, life, lifts, leds, q, drive, car, env, foot, studio, places, traffic, vehicles, rides, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
+  Object.assign(W, { ceoOffice, farmHouse, shell, resume, brain, team, home, life, lifts, leds, q, drive, car, env, foot, studio, places, traffic, vehicles, rides, walk: (sec, inp) => { Object.assign(foot.input, inp || {}); foot.update(1 / 60); places.finish(); for (let i = 0; i < sec * 60; i++) { foot.update(1 / 60); life.update(1 / 60); day.update(1 / 60); drive.update(1 / 60, driving); } return { x: +foot.st.x.toFixed(2), y: +foot.st.y.toFixed(2), z: +foot.st.z.toFixed(2), inside: foot.inside, mode: foot.mode, hint: foot.hint, where: foot.where }; }, go: () => ui.skipStart(), cam: (a) => { drive.cam.free = a; }, sim: (sec, inp) => { Object.assign(drive.input, inp || {}); for (let i = 0; i < sec * 60; i++) drive.update(1 / 60, driving); return { state: W.state, x: drive.st.x, z: drive.st.z, v: drive.st.v, th: drive.st.th, left: drive.remaining }; }, info: () => ({ calls: env.renderer.info.render.calls, tris: env.renderer.info.render.triangles, tex: env.renderer.info.memory.textures, geo: env.renderer.info.memory.geometries }) });
   if (qs.get('autostart')) ui.skipStart();
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */

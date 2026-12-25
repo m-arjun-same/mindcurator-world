@@ -1,7 +1,7 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
-import { SITE } from './city.js?v=246';
-import { labelVisible } from './shell-logic.js?v=246';
+import { SITE } from './city.js?v=247';
+import { labelVisible } from './shell-logic.js?v=247';
 import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=241';
 
 const $ = (id) => document.getElementById(id), S = SITE;
@@ -127,6 +127,8 @@ function radarLayer() {
   });
   g.beginPath(); g.rect(-58 - 9, -21.5 - 7, 18, 14); g.fill(); g.stroke();          /* Home */
   g.beginPath(); g.rect(-112 - 52, -78 - 28, 104, 56); g.fill(); g.stroke();          /* CEO Office */
+  g.fillStyle = 'rgba(134,196,92,0.65)'; g.fillRect(-96, 118, 64, 68);               /* farm fields */
+  g.fillStyle = '#ffffff'; g.beginPath(); g.rect(-54 - 13, 152 - 9, 26, 18); g.fill(); g.stroke(); /* Farm House */
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(30, -40.5, 7, 0, 7); g.fill();
   g.strokeStyle = '#f26a1b'; g.lineWidth = 0.6; g.beginPath(); g.arc(30, -40.5, 6.4, 0, 7); g.stroke();
   mapLayer = c; return c;
@@ -147,7 +149,7 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
   if (full || labelVisible(span, 'place')) S.STOPS.forEach((s, i) => {
     const a = anchor(s); put(s.name.toUpperCase(), X(a.x), Y(a.z), target === i);
   });
-  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false); put('CEO OFFICE', X(-112), Y(-78), true); }
+  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false); put('CEO OFFICE', X(-112), Y(-78), true); put('FARM HOUSE', X(-54), Y(152), true); }
 }
 function radarArrow(g, x, y, th, dpr) {
   g.save(); g.translate(x, y); g.rotate(-th + Math.PI);

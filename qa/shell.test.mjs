@@ -69,9 +69,10 @@ const stops = [
   { id: 'build', name: 'Build', x: 80, z: 4.9, th: Math.PI / 2, lm: { x: 80, z: 24.5 } }
 ];
 const dests = destinations(stops);
-assert.equal(dests.length, 6);
-assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'CEO Office', 'Roundabout']);
+assert.equal(dests.length, 7);
+assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'CEO Office', 'Farm House', 'Roundabout']);
 assert(dests.some(d => d.id === 'ceo-office' && d.foot.x === -112 && d.foot.z === 30 && d.foot.th === Math.PI && d.car.x === -155), 'CEO Office left of Studio');
+assert(dests.some(d => d.id === 'farm-house' && d.foot.x === -16 && d.foot.z === 152), 'Farm House south green side');
 assert.equal(dests[1].car.x, 80);
 assert.ok(dests[1].foot.z > dests[1].car.z && dests[1].foot.z < 24.5, 'on foot: pavement before the landmark');
 assert.ok(Math.abs(Math.cos(dests[1].foot.th)) > 0.99, 'facing the landmark');
