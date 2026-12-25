@@ -340,6 +340,9 @@ export function buildCity(env) {
     }
     /* the lamp that stood in front of the first slab of Papers, seen from the street, stands eight metres nearer the centre */
     for (const p of spots) if (Math.abs(p[0] + 243) < 1 && Math.abs(p[1] - (S.A + 1.1)) < 1) p[0] += 8;
+    /* no lamp on the CEO Office sightline: the one at (-107, 7.6) stood dead centre
+       in the teleport view of the building, occluding entrance/garage/aquarium */
+    for (let i = spots.length - 1; i >= 0; i--) if (Math.abs(spots[i][0] + 107) < 1 && Math.abs(spots[i][1] - (S.A + 1.1)) < 1) spots.splice(i, 1);
     const im = new THREE.InstancedMesh(lamp, col, spots.length), il = new THREE.InstancedMesh(led, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), spots.length), d = new THREE.Object3D();
     spots.forEach((p, i) => { solids.circle(p[0], p[1], 0.14); d.position.set(p[0], 0, p[1]); d.rotation.y = p[2]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); il.setMatrixAt(i, d.matrix); });
     im.castShadow = true; g.add(im, il);

@@ -35,7 +35,7 @@ export function buildCEO(env) {
   const CY = (k, r, h, x, y, z, s = 20) => K.cyl(k, r, r, h, x, y, z, s);
   const CYA = (k, r, h, x, y, z, axis, seg = 20) => { const g = new THREE.CylinderGeometry(r, r, h, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return K.add(k, g); };
   const RBR = (k, w, h, d, x, y, z, ry, r = .05) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateY(ry); g.translate(x, y, z); return K.add(k, g); };
-  const sign = (t, x, y, z, ry = 0, w = 5) => { const p = plaque(env, t, w, 1.18, { bg: '#171008', fg: '#ffe9c4', edge: 0x2a1c0e, border: '#b0814e', glow: .95, size: .6, weight: 650 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
+  const sign = (t, x, y, z, ry = 0, w = 5, h = 1.18) => { const p = plaque(env, t, w, h, { bg: '#171008', fg: '#ffe9c4', edge: 0x2a1c0e, border: '#b0814e', glow: .95, size: .6, weight: 650 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
   /* painted scene screens: aquarium, media mountain, golf course */
   const scene = (kind, x, y, z, w, h) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
@@ -134,7 +134,7 @@ export function buildCEO(env) {
   for (let i = 0; i < 7; i++) B('floorD', 31, .16 + i * .02, 1.9, 4, .06 + i * .015, 42.5 - i * 1.9);  /* wide garage ramp, open mouth */
   for (const x of [-10.6, 18.6]) B('lit', .14, .05, 13.5, x, .2, 36);   /* ramp guide lights */
   for (const x of [-11.8, 19.8]) { B('stoneD', .9, 1.5, 14, x, .75, 37); B('lit', .09, .09, 13.6, x, 1.54, 37); }  /* ramp retaining walls */
-  sign('GARAGE', 19.8, 2.05, 44.2, 0, 6.5);   /* ramp sign on retaining wall, mouth stays open */
+  sign('GARAGE', 19.8, 2.05, 44.2, 0, 4.5, .7);   /* ramp sign on retaining wall, mouth stays open */
   for (let x = -52; x <= 52; x += 8) B('bronzeD', .07, .025, 12.4, x, .145, 36);      /* forecourt stone joints */
   /* aquarium lounge terrace in front, lower right as reference, steps down south */
   B('stone', 27, .55, 13, 39, .28, 38); B('marble', 27.4, .12, 13.4, 39, .6, 38); B('lit', 27.4, .06, .06, 39, .42, 44.75);
@@ -188,11 +188,12 @@ export function buildCEO(env) {
   part(-34, F[0], 18); part(-12, F[0], -16); part(26, F[0], 16);
   part(-12, F[1], 16); part(26, F[1], -14);
   part(0, F[2], 16); part(14, F[3], -18);
-  /* fascia signs exactly as the image */
-  sign('BILLIARDS', -23, F[0] + 3.95, HD + .35, 0, 11); sign('GARAGE', 7, F[0] + 3.95, HD + .35, 0, 8); sign('AQUARIUM', 39, F[0] + 3.95, HD + .35, 0, 11);
-  sign('MEETING', -28, F[1] + 3.95, HD + .35, 0, 10); sign('MEDIA', 7, F[1] + 3.95, HD + .35, 0, 7.5); sign('GOLF', 39, F[1] + 3.95, HD + .35, 0, 6.5);
-  sign('STUDIO LOUNGE', -26, F[2] + 3.95, HD + .35, 0, 13); sign('GYM', 28, F[2] + 3.95, HD + .35, 0, 6);
-  sign('CEO ROOM', -20, F[3] + 3.95, HD + .35, 0, 10.5); sign('POOL', 37, F[3] + 3.95, HD + .35, 0, 6.5);
+  /* fascia signs exactly as the image: mounted proud of each slab fascia (never under
+     the slab overhang, where the proof showed them clipped), full plate clear of the slab */
+  sign('BILLIARDS', -23, F[1] - .28, 32.97, 0, 13, 1.35); sign('GARAGE', 7, F[1] - .28, 32.97, 0, 9, 1.35); sign('AQUARIUM', 39, F[1] - .28, 32.97, 0, 13, 1.35);
+  sign('MEETING', -28, F[2] - .28, 30.97, 0, 12, 1.35); sign('MEDIA', 7, F[2] - .28, 30.97, 0, 9, 1.35); sign('GOLF', 39, F[2] - .28, 30.97, 0, 8, 1.35);
+  sign('STUDIO LOUNGE', -26, F[3] - .28, 32.97, 0, 15, 1.35); sign('GYM', 28, F[3] - .28, 32.97, 0, 7, 1.35);
+  sign('CEO ROOM', -20, ROOF - .45, 31.42, 0, 12, 1.35); sign('POOL', 37, F[3] + .75, 33.0, 0, 8, 1.1);
   /* entrance: glass doors, canopy on bronze columns */
   B('glass', 5.7, 4.2, .1, -47.9, F[0] + 2.1, HD - .4); B('glass', 5.7, 4.2, .1, -38.1, F[0] + 2.1, HD - .4);
   B('glass', 4.2, 1.05, .1, -43, F[0] + 3.68, HD - .4); B('bronzeD', 15.2, .22, .3, -43, F[0] + 4.28, HD - .35); B('bronzeD', 15.2, .18, .3, -43, F[0] + .12, HD - .35);  /* glazed lobby, open centre doors */
@@ -200,7 +201,7 @@ export function buildCEO(env) {
   for (const x of [-44.2, -41.8]) CY('bronze', .045, 1.5, x, F[0] + 1.55, HD - .05, 10);   /* door pulls */
   for (const x of [-51.2, -34.8]) { B('stoneL', 1.7, 4.55, 1.7, x, F[0] + 2.27, HD - .5); B('lit', .09, 4.2, .09, x, F[0] + 2.2, HD + .42); }
   B('stoneD', 19.5, .62, 8.2, -43, F[0] + 3.95, HD + 3.6); B('marble', 19.9, .14, 8.6, -43, F[0] + 4.32, HD + 3.6);
-  B('lit', 19.5, .08, .08, -43, F[0] + 3.6, HD + 7.65); sign('ENTRANCE', -48.5, F[0] + 3.95, HD + 7.85, 0, 9);
+  B('lit', 19.5, .08, .08, -43, F[0] + 3.6, HD + 7.65); sign('ENTRANCE', -43, F[0] + 3.95, HD + 7.92, 0, 11, 1.05);
   for (const x of [-51.5, -34.5]) CY('bronze', .2, 3.65, x, F[0] + 1.82, HD + 7.2, 16);
   for (let i = 0; i < 3; i++) B('stone', 15 - i * 1.4, .17, 1.1, -43, F[0] + .02 + i * .13, HD + 5.6 - i * 1.05);  /* entrance steps */
   /* sculpture terrace over the entrance, as reference */
@@ -236,7 +237,7 @@ export function buildCEO(env) {
   makeLift(G, { x: -6, z: -21.4, ry: 0, w: 2.4, d: 2.6, dw: 1.3, glass: true, name: 'ceo-office',
     floors: [{ y: F[0], label: 'G', name: 'Entrance · Garage' }, { y: F[1], label: '1', name: 'Meeting · Media · Golf' },
       { y: F[2], label: '2', name: 'Studio Lounge · Gym' }, { y: F[3], label: '3', name: 'CEO Room · Pool' }] });
-  for (const y of F) sign('LIFT', -6, y + 3.1, -18.9, 0, 1.8);
+  for (const y of F) sign('LIFT', -6, y + 3.1, -18.9, 0, 1.8, .6);
 
   /* ================= GROUND anchors ================= */
   const y0 = F[0];

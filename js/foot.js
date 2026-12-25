@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { solids } from './solids.js?v=241';
 import { places } from './places.js?v=241';
-import { roadSD } from './city.js?v=241';
+import { roadSD } from './city.js?v=245';
 import { createCharacter } from './character.js?v=241';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
@@ -284,6 +284,6 @@ export async function createFoot(env, drive, car) {
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */
-    teleport(x, z, th, y) { st.x = x; st.z = z; let g = NaN; if (y != null) g = places.ground(x, z, y); else for (let h = baseY(x, z); h < 12 && g !== g; h += 0.3) g = stand(x, z, h); st.g = st.y = g === g ? g : (y == null ? baseY(x, z) : y); if (th != null) { st.th = th; look.yaw = th + Math.PI; } }
+    teleport(x, z, th, y) { st.x = x; st.z = z; let g = NaN; if (y != null) g = places.ground(x, z, y); else for (let h = baseY(x, z); h < 12 && g !== g; h += 0.3) g = stand(x, z, h); st.g = st.y = g === g ? g : (y == null ? baseY(x, z) : y); if (th != null) { st.th = th; look.yaw = th + Math.PI; look.pitch = 0.16; look.dist = 3.4; }   /* camera reset: facing where he faces, level pitch */ }
   };
 }
