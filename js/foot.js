@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { solids } from './solids.js?v=241';
 import { places } from './places.js?v=241';
-import { roadSD } from './city.js?v=245';
+import { roadSD } from './city.js?v=246';
 import { createCharacter } from './character.js?v=241';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;

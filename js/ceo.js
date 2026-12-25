@@ -35,7 +35,7 @@ export function buildCEO(env) {
   const CY = (k, r, h, x, y, z, s = 20) => K.cyl(k, r, r, h, x, y, z, s);
   const CYA = (k, r, h, x, y, z, axis, seg = 20) => { const g = new THREE.CylinderGeometry(r, r, h, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return K.add(k, g); };
   const RBR = (k, w, h, d, x, y, z, ry, r = .05) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateY(ry); g.translate(x, y, z); return K.add(k, g); };
-  const sign = (t, x, y, z, ry = 0, w = 5, h = 1.18) => { const p = plaque(env, t, w, h, { bg: '#171008', fg: '#ffe9c4', edge: 0x2a1c0e, border: '#b0814e', glow: .95, size: .6, weight: 650 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
+  const sign = (t, x, y, z, ry = 0, w = 5, h = 1.18, size = .6) => { const p = plaque(env, t, w, h, { bg: '#171008', fg: '#ffe9c4', edge: 0x2a1c0e, border: '#b0814e', glow: .95, size, weight: 750 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
   /* painted scene screens: aquarium, media mountain, golf course */
   const scene = (kind, x, y, z, w, h) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
@@ -190,9 +190,9 @@ export function buildCEO(env) {
   part(0, F[2], 16); part(14, F[3], -18);
   /* fascia signs exactly as the image: mounted proud of each slab fascia (never under
      the slab overhang, where the proof showed them clipped), full plate clear of the slab */
-  sign('BILLIARDS', -23, F[1] - .28, 32.97, 0, 13, 1.35); sign('GARAGE', 7, F[1] - .28, 32.97, 0, 9, 1.35); sign('AQUARIUM', 39, F[1] - .28, 32.97, 0, 13, 1.35);
+  sign('BILLIARDS', -23, F[1] - .28, 33.25, 0, 15.5, 1.65, .8); sign('GARAGE', 7, F[1] - .28, 32.97, 0, 9, 1.35); sign('AQUARIUM', 39, F[1] - .28, 32.97, 0, 13, 1.35);
   sign('MEETING', -28, F[2] - .28, 30.97, 0, 12, 1.35); sign('MEDIA', 7, F[2] - .28, 30.97, 0, 9, 1.35); sign('GOLF', 39, F[2] - .28, 30.97, 0, 8, 1.35);
-  sign('STUDIO LOUNGE', -26, F[3] - .28, 32.97, 0, 15, 1.35); sign('GYM', 28, F[3] - .28, 32.97, 0, 7, 1.35);
+  sign('STUDIO LOUNGE', -26, F[3] - .28, 33.25, 0, 17.5, 1.65, .8); sign('GYM', 28, F[3] - .28, 32.97, 0, 7, 1.35);
   sign('CEO ROOM', -20, ROOF - .45, 31.42, 0, 12, 1.35); sign('POOL', 37, F[3] + .75, 33.0, 0, 8, 1.1);
   /* entrance: glass doors, canopy on bronze columns */
   B('glass', 5.7, 4.2, .1, -47.9, F[0] + 2.1, HD - .4); B('glass', 5.7, 4.2, .1, -38.1, F[0] + 2.1, HD - .4);

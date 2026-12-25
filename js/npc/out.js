@@ -9,7 +9,7 @@ import { CANCEL, armTo, holdIn, palmOf } from './people.js?v=241';
 import { menu as cards } from './menu.js?v=241';
 import { brain, caption, bar, speak as aloud, mind, noAnswer } from './brain.js?v=241';
 import { tags } from './tags.js?v=241';
-import { roadSD } from '../city.js?v=245';
+import { roadSD } from '../city.js?v=246';
 
 const V = THREE.Vector3, PI = Math.PI, NEAR = 62, FAR = 96;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

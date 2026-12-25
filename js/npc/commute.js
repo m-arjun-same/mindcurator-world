@@ -4,7 +4,7 @@
    met half way is half way. Far from him nobody is drawn: the clock alone moves them. No mind is asked anything. */
 import * as THREE from 'three';
 import { CANCEL } from './people.js?v=241';
-import { roadSD } from '../city.js?v=245';
+import { roadSD } from '../city.js?v=246';
 import { days, FLATS } from './days.js?v=241';
 import { FL, FLS, B } from '../flats.js?v=241';
 import { team } from '../team.js?v=241';

@@ -16,7 +16,7 @@ import { embody } from './mindbody.js?v=241';
 import { lifts } from '../lift.js?v=241';
 import { speak as aloud, bar } from './brain.js?v=241';
 import { HOLD } from './acts.js?v=241';
-import { roadSD } from '../city.js?v=245';
+import { roadSD } from '../city.js?v=246';
 import { tags } from './tags.js?v=241';
 
 const V = THREE.Vector3;
