@@ -1,7 +1,15 @@
-/* FARM HOUSE — Step 1 shell only, from Jai's approved sample + reference.
-   South green side west of Launch Road at (-54,152), front (+z local) faces east road.
-   White stacked volumes, timber cladding, pitched roofs, balconies, lattice screen,
-   glass ground floor, entrance steps, fence/path/fields. No interiors yet (Step 2). */
+/* FARM HOUSE — rebuilt exact to Jai's reference (image-105e6100) by Kai, 2026-12-25.
+   Skills: reference_exact_rebuild (forensic spec + side-by-side diff), level_design
+   (true-scale blockout, dress last), threejs materials/lighting, verify_before_done.
+   Measured spec: tall narrow house, height ~1.55x width. Ground white volume,
+   entrance LEFT recessed timber door + 4 steps, full-height warm glass RIGHT.
+   Middle vertical-timber volume set back under one big sloped roof plane with
+   timber underside overhanging front-left; white balcony slab left.
+   Upper white CURVED balcony front, shaded open terrace behind, lattice screen
+   RIGHT attached to volume. Top steep timber gable LEFT, white flat volume RIGHT.
+   Site: slatted white fence + gate opening at path, low planter wall left,
+   big tree left clear of facade, tree right, fields right/back, road front.
+   South plot (-54,152), local +z front faces east road. No interiors yet. */
 import * as THREE from 'three';
 import { kit, materials, plaque, leafBlob } from './kit.js?v=241';
 import { places } from './places.js?v=241';
@@ -9,107 +17,148 @@ export const FARM_AT = { x: -54, z: 152, w: 34, d: 26 };
 export function buildFarm(env) {
   const M0 = materials(env), std = (o) => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
-    white: std({ color: 0xe7e0d0, roughness: .92, envMapIntensity: .35 }), white2: std({ color: 0xd9d0bc, roughness: .95, envMapIntensity: .3 }),
-    fenceM: std({ color: 0xcfc6b2, roughness: .95 }), inner: std({ color: 0x3d332a, roughness: .95 }),
-    timber: M0.cedar, timberD: std({ color: 0x7a5a3c, roughness: .8 }),
-    roof: std({ color: 0x5d4a3e, roughness: .92, envMapIntensity: .25 }), stone: M0.limestone,
-    glass: std({ color: 0xa8c8ce, roughness: .08, metalness: 0, transparent: true, opacity: .34, envMapIntensity: 1.1, emissive: 0xffc98a, emissiveIntensity: .12, depthWrite: false }),
-    innerWarm: std({ color: 0x9a7a56, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .5 }), dark: std({ color: 0x2a2c2e, roughness: .5, metalness: .4 }),
-    grass: std({ color: 0x6fae4e, roughness: 1 }), field: std({ color: 0x86c45c, roughness: 1 }),
-    field2: std({ color: 0x5d9c42, roughness: 1 }), soil: std({ color: 0x6b5138, roughness: 1 }),
-    path: std({ color: 0xd8d2c4, roughness: .95 }), lit: std({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 1.6 })
+    white: std({ color: 0xe9e2d2, roughness: .94, envMapIntensity: .32 }),
+    white2: std({ color: 0xdcd2bc, roughness: .95, envMapIntensity: .28 }),
+    fenceM: std({ color: 0xe3dac6, roughness: .95 }),
+    timberD: std({ color: 0x6e4f33, roughness: .82 }),
+    roofTop: std({ color: 0x4c3d33, roughness: .9, envMapIntensity: .25 }),
+    glass: std({ color: 0xb9d2d4, roughness: .06, metalness: 0, transparent: true, opacity: .3, envMapIntensity: 1.25, emissive: 0xffc98a, emissiveIntensity: .1, depthWrite: false }),
+    innerWarm: std({ color: 0xa87f52, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .55 }),
+    innerDark: std({ color: 0x4a3a2c, roughness: .95, emissive: 0xff8a30, emissiveIntensity: .22 }),
+    dark: std({ color: 0x2b2d30, roughness: .45, metalness: .5 }),
+    grass: std({ color: 0x74b254, roughness: 1 }), field: std({ color: 0x8cc863, roughness: 1 }),
+    field2: std({ color: 0x5f9f45, roughness: 1 }), soil: std({ color: 0x6b5138, roughness: 1 }),
+    path: std({ color: 0xd9d2c2, roughness: .95 }),
+    lit: std({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 1.7 })
   });
   const G = new THREE.Group(); G.position.set(FARM_AT.x, 0, FARM_AT.z); G.rotation.y = Math.PI / 2; env.scene.add(G);
   const K = kit(M);
   const B = (k, w, h, d, x, y, z) => K.box(k, w, h, d, x, y, z);
-  const RB = (k, w, h, d, x, y, z, r = .06) => K.rbox(k, w, h, d, x, y, z, r);
-  const slab = (k, pts, depth, z) => { const sh = new THREE.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
+  const RB = (k, w, h, d, x, y, z, r = .07) => K.rbox(k, w, h, d, x, y, z, r);
+  /* extruded profile in x/y, depth along z (gables, curved balcony front) */
+  const slab = (k, pts, depth, z) => { const sh = new THREE.Shape();
+    pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, z); return K.add(k, g); };
-  const roof = (x, y, z, w, d, h, k = 'roof') => { /* pitched roof, ridge along z, planes seated eave->ridge */
-    for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(Math.hypot(w / 2, h) + .5, .3, d + .6);
-      g.rotateZ(-s * Math.atan2(h, w / 2)); g.translate(x + s * w / 4, y + h / 2, z); K.add(k, g);
-      B('timberD', .2, .36, d + .6, x + s * (w / 2 + .18), y - .04, z); } /* eaves fascia */
-    B('timberD', .42, .24, d + .65, x, y + h + .06, z); /* ridge cap */
-    slab('timber', [[x - w / 2 + .15, y], [x + w / 2 - .15, y], [x, y + h - .12]], .18, z + d / 2 - .3);
-    slab('timber', [[x - w / 2 + .15, y], [x + w / 2 - .15, y], [x, y + h - .12]], .18, z - d / 2 + .12); };
-  const rail = (x0, x1, y, z) => { B('dark', x1 - x0, .06, .06, (x0 + x1) / 2, y + 1.02, z);
-    for (let x = x0; x <= x1; x += 1.1) B('dark', .05, 1.02, .05, x, y + .51, z); };
+  /* one sloped roof plane: top skin + timber underside + fascia, seated on walls */
+  const slopeRoof = (x, y, z, w, d, rise) => { const len = Math.hypot(d, rise), a = Math.atan2(rise, d);
+    const top = new THREE.BoxGeometry(w, .22, len + .8); top.rotateX(a); top.translate(x, y + rise / 2, z); K.add('roofTop', top);
+    const under = new THREE.BoxGeometry(w - .15, .1, len + .55); under.rotateX(a); under.translate(x, y + rise / 2 - .17, z); K.add('cedar', under);
+    B('timberD', w, .34, .18, x, y - .05, z + d / 2 + .32); };
+  /* pitched gable roof, ridge along z */
+  const gableRoof = (x, y, z, w, d, h) => { for (const s of [-1, 1]) {
+      const g = new THREE.BoxGeometry(Math.hypot(w / 2, h) + .7, .24, d + .9);
+      g.rotateZ(-s * Math.atan2(h, w / 2)); g.translate(x + s * w / 4, y + h / 2, z); K.add('roofTop', g);
+      const u = new THREE.BoxGeometry(Math.hypot(w / 2, h) + .45, .09, d + .65);
+      u.rotateZ(-s * Math.atan2(h, w / 2)); u.translate(x + s * w / 4, y + h / 2 - .16, z); K.add('cedar', u);
+      B('timberD', .18, .34, d + .9, x + s * (w / 2 + .3), y - .06, z); }
+    B('timberD', .4, .22, d + .95, x, y + h + .05, z);
+    slab('cedar', [[x - w / 2 + .1, y - .05], [x + w / 2 - .1, y - .05], [x, y + h - .15]], .16, z + d / 2 - .22);
+    slab('cedar', [[x - w / 2 + .1, y - .05], [x + w / 2 - .1, y - .05], [x, y + h - .15]], .16, z - d / 2 + .06); };
+  const rail = (x0, x1, y, z) => { B('dark', x1 - x0, .06, .06, (x0 + x1) / 2, y + 1.0, z);
+    for (let x = x0; x <= x1 + .01; x += 1.05) B('dark', .05, 1.0, .05, x, y + .5, z); };
+  const glassWall = (x, y, z, w, h, warm = 'innerWarm') => {
+    B(warm, w, h, .1, x, y, z - .14); B('glass', w, h, .07, x, y, z);
+    const n = Math.max(2, Math.round(w / 2.4));
+    for (let i = 0; i <= n; i++) B('dark', .11, h, .12, x - w / 2 + w * i / n, y, z + .02);
+    B('dark', w + .1, .14, .12, x, y + h / 2, z + .02); B('dark', w + .1, .14, .12, x, y - h / 2, z + .02); };
+  const battens = (x0, x1, y, h, z) => { for (let x = x0; x <= x1 + .01; x += .58) B('timberD', .07, h, .06, x, y, z); };
 
-  /* ---- plot: lawn, farm fields behind/sides (sparse), stone path, fence + gate ---- */
-  B('grass', 64, .14, 58, 0, .07, 2);
-  for (let i = 0; i < 6; i++) B(i % 2 ? 'field' : 'field2', 58, .1, 3.4, 0, .16, -34 - i * 3.6); /* field rows behind */
-  for (let i = 0; i < 5; i++) B(i % 2 ? 'field2' : 'field', 3.2, .1, 44, -36 - i * 3.4, .16, 0);
-  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { /* visible crop rows flanking front, soil lines between */
-    B(i % 2 ? 'field' : 'field2', 3.0, .16, 52, sx * (27.5 + i * 3.3), .2, 4);
-    B('soil', .35, .18, 52, sx * (29.1 + i * 3.3), .21, 4); }
-  for (let i = 0; i < 7; i++) B('path', 3.4, .12, 1.7, -6, .18, 15.5 + i * 2.1); /* path to gate */
-  B('path', 22, .12, 3.2, 2, .17, 14.6);
-  for (let i = 0; i < 4; i++) B('path', 3.4, .12, 1.7, -6, .18, 30.6 + i * 2.1); /* path continues through gate */
-  for (const bx of [-13.2, -10.4, -1.6, 1.2]) { /* crop beds flanking front path, outside fence */
-    B('soil', 2.3, .22, 7.6, bx, .2, 34.2);
-    for (let r = -2; r <= 2; r++) B(r % 2 ? 'field' : 'field2', .34, .3, 7.2, bx + r * .44, .34, 34.2); }
-  /* white fence along front with gate gap at path, side fences */
-  const fence = (x0, z0, x1, z1) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.35));
-    for (let i = 0; i <= n; i++) B('fenceM', .13, 1.15, .13, x0 + (x1 - x0) * i / n, .72, z0 + (z1 - z0) * i / n);
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    for (const ry of [1.16, .62]) { const g = new THREE.BoxGeometry(len, .1, .07);
-      g.rotateY(-Math.atan2(z1 - z0, x1 - x0)); g.translate((x0 + x1) / 2, ry, (z0 + z1) / 2); K.add('fenceM', g); } };
-  fence(-24, 29, -8.2, 29); fence(-3.8, 29, 24, 29); fence(-24, 29, -24, -18); fence(24, 29, 24, -18);
-  B('white', 1.1, 1.5, 1.1, -8.6, .9, 29); B('white', 1.1, 1.5, 1.1, -3.4, .9, 29); /* gate pillars */
-  B('lit', .22, .22, .22, -8.6, 1.78, 29); B('lit', .22, .22, .22, -3.4, 1.78, 29);
-  const gateLeaf = (hx, dir) => { /* leaf hinged at pillar, swung open inward, gap stays clear */
-    const part = (w, h, d, ox, y) => { const g = new THREE.BoxGeometry(w, h, d);
-      g.translate(dir * ox, 0, 0); g.rotateY(dir * 1.15); g.translate(hx, y, 29); K.add('timberD', g); };
-    part(1.9, .12, .08, .95, 1.18); part(1.9, .12, .08, .95, .42);
-    for (let i = 0; i < 5; i++) part(.11, 1.05, .07, .22 + i * .38, .8); };
-  gateLeaf(-8.02, 1); gateLeaf(-3.98, -1);
+  /* ---------- site: lawn, fields right/back, path, slatted fence + gate ---------- */
+  B('grass', 62, .14, 56, 0, .07, 0);
+  for (let i = 0; i < 7; i++) B(i % 2 ? 'field' : 'field2', 56, .1, 3.6, 2, .15, -32 - i * 3.8);
+  for (let i = 0; i < 6; i++) { B(i % 2 ? 'field' : 'field2', 3.4, .12, 46, 27 + i * 3.6, .16, -2);
+    B('soil', .4, .13, 46, 28.9 + i * 3.6, .17, -2); }
+  for (let i = 0; i < 8; i++) B('path', 3.2, .12, 1.8, -5, .17, 13 + i * 2.15);
+  B('path', 20, .12, 3.0, 1, .16, 12.2);
+  const slatFence = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / .42);
+    for (let i = 0; i <= n; i++) B('fenceM', .16, 1.25, .07, x0 + (x1 - x0) * i / n, .76, z0 + (z1 - z0) * i / n);
+    B('white2', len, .12, .24, (x0 + x1) / 2, .2, (z0 + z1) / 2); };
+  /* front fence with gate gap at path x=-5; side fence right like reference */
+  const fenceRun = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+    if (horiz) slatFence(x0, z0, x1, z1); else { const n = Math.round(len / .42);
+      for (let i = 0; i <= n; i++) B('fenceM', .07, 1.25, .16, x0, .76, z0 + (z1 - z0) * i / n);
+      B('white2', .24, .12, len, x0, .2, (z0 + z1) / 2); } };
+  fenceRun(-22, 27, -7.4, 27); fenceRun(-2.6, 27, 22, 27);
+  fenceRun(22, 27, 22, -16); fenceRun(-22, 27, -22, -16);
+  B('white', .9, 1.45, .9, -7.7, .86, 27); B('white', .9, 1.45, .9, -2.3, .86, 27);
+  B('lit', .2, .2, .2, -7.7, 1.72, 27); B('lit', .2, .2, .2, -2.3, 1.72, 27);
+  const gateLeaf = (hx, dir) => { const part = (w, h, d, ox, y) => { const g = new THREE.BoxGeometry(w, h, d);
+      g.translate(dir * ox, 0, 0); g.rotateY(dir * 1.05); g.translate(hx, y, 27); K.add('timberD', g); };
+    part(2.1, .11, .07, 1.05, 1.22); part(2.1, .11, .07, 1.05, .4);
+    for (let i = 0; i < 6; i++) part(.1, 1.05, .06, .2 + i * .36, .81); };
+  gateLeaf(-7.2, 1); gateLeaf(-2.8, -1);
 
-  /* ---- house shell: 3 stacked levels like sample ---- */
-  /* ground: white volume, glass front right, timber door left, entrance steps */
-  RB('white', 26, 3.6, 18, 0, 2.05, 0, .12);
-  B('innerWarm', 13, 2.9, .1, 4.5, 1.95, 9.02); /* warm interior behind clear glass */
-  B('lit', 11.5, .09, .06, 4.5, 3.18, 9.09); B('timberD', 4.6, .75, .08, 3.2, 1.05, 9.08); B('white2', 2.2, .5, .08, 7.6, .9, 9.08);
-  B('glass', 13, 2.9, .08, 4.5, 1.95, 9.16);
-  for (let i = 0; i <= 4; i++) B('dark', .12, 2.9, .12, -1.8 + i * 3.15, 1.95, 9.18);
-  B('dark', 13.1, .14, .12, 4.5, 3.44, 9.18); B('dark', 13.1, .14, .12, 4.5, .48, 9.18);
-  B('timberD', 1.7, 2.7, .18, -6, 1.85, 9.06); B('dark', .07, .7, .07, -5.35, 1.8, 9.2);
-  B('white2', 5.4, .35, 3.4, -6, 3.95, 10.2); /* entrance canopy */
-  for (let i = 0; i < 4; i++) B('stone', 4.6, .18, .85, -6, .55 - i * .14, 10.1 + i * .8);
-  RB('stone', 4.4, .55, 1.5, -11.5, .42, 10.2, .18); /* low planter left (sparse: one plant) */
-  /* level 2: timber-clad volume + white balcony left, pitched roof over left part */
-  RB('timber', 22, 3.4, 16, 1, 5.55, -1, .1);
-  for (let x = -9.4; x <= 11.4; x += .62) B('timberD', .07, 3.3, .06, x, 5.55, 7.04); /* cladding battens */
-  B('innerWarm', 8, 2.2, .08, 6.5, 5.6, 7.03); B('glass', 8, 2.2, .08, 6.5, 5.6, 7.12);
-  B('white', 10, .42, 4.6, -6, 4.05, 8.6); B('white2', 10.1, .18, .14, -6, 3.92, 10.92); rail(-10.8, -1.2, 4.26, 10.75);
-  roof(-4.5, 7.25, -3.1, 11, 13, 2.0);
-  /* level 3: white curved balcony + lattice screen right, timber gable behind */
-  RB('white', 20, 3.3, 15, 2, 8.9, -2.5, .14);
-  B('white', 15, .45, 5.2, 1.5, 7.45, 6.4); B('white2', 15.1, .18, .14, 1.5, 7.32, 9.02); rail(-5.8, 8.8, 7.68, 8.85);
-  B('innerWarm', 9, 2.4, .08, -1, 8.95, 5.03); B('glass', 9, 2.4, .08, -1, 8.95, 5.12);
-  B('innerWarm', 5.4, 2.5, .08, 8.7, 9.32, 5.03); /* lattice attached on volume face, framed to balcony slab */
-  B('white2', .18, 2.75, .16, 5.95, 9.32, 5.12); B('white2', .18, 2.75, .16, 11.45, 9.32, 5.12);
-  B('white2', 5.7, .18, .16, 8.7, 10.62, 5.12); B('white2', 5.7, .18, .16, 8.7, 8.02, 5.12);
-  for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) {
-    B('white2', .72, .09, .1, 6.35 + i * .8, 8.32 + j * .52, 5.14); B('white2', .09, .52, .1, 6.35 + i * .8, 8.32 + j * .52, 5.14); }
-  /* top: tall timber gable volume + white block + flat cap, as sample */
-  RB('timber', 13, 5.2, 13, -2, 13.1, -3.5, .1);
-  for (let x = -8.2; x <= 4.2; x += .62) B('timberD', .07, 5.0, .06, x, 13.1, 3.04);
-  roof(-2, 15.7, -3.5, 13.6, 13.4, 2.6);
-  RB('white', 11, 4.6, 12, 7.5, 12.8, -4.5, .12);
-  B('white2', 12.4, .4, 13.4, 7.5, 15.3, -4.5);
-  B('glass', 5, 2.0, .14, 7.5, 12.9, 1.56);
-  /* side windows, sparse trees (2 only, clear of path/front) */
-  for (const [x, y, z] of [[-13.05, 2, 2], [13.05, 5.6, -2], [-8.55, 13, -3]]) B('glass', .14, 1.7, 2.6, x, y, z);
-  const tree = (x, z, s) => { B('soil', 1.7 * s, .14, 1.7 * s, x, .18, z); /* in ground, no planter box */
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(.16 * s, .24 * s, 3.4 * s, 8), M.timberD);
-    t.position.set(x, 1.7 * s, z); t.castShadow = true; t.userData.ghost = true; G.add(t);
-    K.add('leaf', leafBlob(x, 4.6 * s, z, 2.1 * s, 1.9 * s, 2.1 * s, 60, x * 7 + z, .5)); };
-  tree(-19, 16, 1.25); tree(19.5, 18, 1.05);
-  K.add('leaf', leafBlob(-11.5, 1.05, 10.2, .95, .55, .7, 30, 91, .3));
-  const sign = plaque(env, 'FARM HOUSE', 3.6, .62, { bg: '#f7f3e8', fg: '#1f2124', edge: 0x6e5236, border: '#6e5236', glow: .1, size: .62, weight: 800 });
-  sign.position.set(-10.4, 2.95, 9.14); sign.userData.ghost = true; G.add(sign);
+  /* ---------- GROUND white volume: entrance left, glass living right ---------- */
+  RB('white', 18, 3.9, 14, 0, 2.1, 0, .1);
+  B('white2', 18.5, .35, 14.5, 0, .32, 0);
+  /* recessed entrance left: dark reveal, timber door, warm light, canopy, steps */
+  B('innerDark', 3.4, 3.3, .12, -5, 2.0, 7.02);
+  B('cedar', 1.6, 2.9, .16, -5.6, 1.95, 7.12); battens(-6.25, -4.95, 1.95, 2.85, 7.22);
+  B('dark', .07, .75, .07, -4.95, 1.95, 7.26); B('lit', .16, .3, .1, -3.85, 2.6, 7.14);
+  B('white', 5.6, .32, 3.2, -5, 3.95, 8.2);
+  for (let i = 0; i < 4; i++) B('limestone', 4.4, .17, .82, -5, .62 - i * .15, 8.35 + i * .78);
+  glassWall(4.2, 2.05, 7.06, 9.2, 3.1);
+  B('lit', 8.2, .08, .06, 4.2, 3.32, 6.9);
+  B('timberD', 3.6, .7, .5, 2.8, 1.0, 6.75); RB('white2', 2.4, .55, .8, 6.2, .95, 6.7, .12);
+  /* low curved planter wall left, one banana plant (sparse rule) */
+  const planter = new THREE.CylinderGeometry(2.5, 2.5, 1.15, 24, 1, false, 0, Math.PI);
+  planter.rotateY(Math.PI / 2); planter.translate(-11.2, .72, 8.6); K.add('white', planter);
+  K.add('leaf', leafBlob(-11.2, 2.15, 8.6, 1.55, 1.15, 1.35, 42, 17, .42));
+
+  /* ---------- MIDDLE timber volume set back, big sloped roof, balcony left ---------- */
+  RB('cedar', 16.5, 3.6, 12.5, .4, 5.85, -1.2, .08);
+  battens(-7.6, 8.4, 5.85, 3.5, 5.1);
+  glassWall(4.6, 5.9, 5.16, 7.4, 2.5);
+  B('white', 8.6, .4, 4.4, -4.6, 4.22, 6.6);           /* balcony slab left */
+  B('white2', 8.6, .55, .22, -4.6, 4.62, 8.68);        /* planter edge */
+  K.add('leaf', leafBlob(-6.8, 5.15, 8.55, 1.5, .5, .55, 30, 31, .3));
+  K.add('leaf', leafBlob(-2.6, 5.12, 8.55, 1.3, .48, .5, 28, 47, .3));
+  rail(-8.7, -.6, 4.42, 8.55);
+  slopeRoof(-1.2, 7.72, .4, 20.5, 15.5, 2.5);          /* signature sloped plane */
+
+  /* ---------- UPPER white curved balcony, shaded terrace, lattice right ---------- */
+  RB('white', 15.5, 3.5, 11.5, 1.2, 11.15, -2.6, .12);
+  /* curved balcony slab + curved front parapet (reference signature) */
+  const curveSlab = new THREE.CylinderGeometry(8.6, 8.6, .42, 40, 1, false, Math.PI * .18, Math.PI * .64);
+  curveSlab.scale(1, 1, .52); curveSlab.translate(.6, 9.62, -1.4); K.add('white', curveSlab);
+  const parapet = new THREE.CylinderGeometry(8.6, 8.6, 1.05, 40, 1, true, Math.PI * .18, Math.PI * .64);
+  parapet.scale(1, 1, .52); parapet.translate(.6, 10.32, -1.4);
+  const pm = new THREE.Mesh(parapet, std({ color: 0xe9e2d2, roughness: .94, side: THREE.DoubleSide }));
+  pm.castShadow = pm.receiveShadow = true; pm.userData.ghost = true; G.add(pm);
+  glassWall(-1.6, 11.2, 3.22, 8.6, 2.7, 'innerDark');  /* shaded terrace glass */
+  B('lit', .5, .5, .5, 2.8, 11.9, 3.0);                /* pendant hint */
+  /* hanging plants on curved edge only */
+  for (const [hx, hz] of [[-4.6, 2.55], [-1.2, 3.05], [2.4, 2.9]])
+    K.add('leaf', leafBlob(hx, 10.15, hz, 1.05, .85, .5, 34, hx * 13, .36));
+  /* lattice screen right, attached to volume face, framed */
+  B('innerDark', 4.9, 3.1, .1, 6.9, 11.25, 3.2);
+  B('white2', .2, 3.3, .18, 4.42, 11.25, 3.3); B('white2', .2, 3.3, .18, 9.38, 11.25, 3.3);
+  B('white2', 5.15, .2, .18, 6.9, 12.86, 3.3); B('white2', 5.15, .2, .18, 6.9, 9.64, 3.3);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
+    B('white2', .72, .1, .1, 4.95 + i * .8, 10.05 + j * .6, 3.34);
+    B('white2', .1, .6, .1, 4.95 + i * .8, 10.05 + j * .6, 3.34); }
+
+  /* ---------- TOP timber gable left + white flat volume right ---------- */
+  RB('cedar', 10.5, 4.4, 11, -2.6, 15.1, -3.2, .08);
+  battens(-7.7, 2.5, 15.1, 4.3, 2.36);
+  glassWall(-2.6, 15.0, 2.42, 5.6, 2.6, 'innerDark');
+  gableRoof(-2.6, 17.32, -3.2, 11.4, 11.6, 2.9);
+  RB('white', 8.5, 3.9, 10.5, 5.6, 14.85, -3.6, .1);
+  B('white2', 9.6, .38, 11.6, 5.6, 16.98, -3.6);
+  glassWall(5.6, 14.9, 1.72, 5.2, 2.3, 'innerDark');
+  rail(1.8, 9.4, 17.17, 1.9);
+
+  /* side windows + trees: big left clear of facade, one right */
+  for (const [x, y, z] of [[-9.06, 2.1, 1], [9.06, 5.9, -2], [-7.86, 15.1, -3]]) B('glass', .12, 1.8, 2.7, x, y, z);
+  const tree = (x, z, s) => { B('soil', 2.0 * s, .14, 2.0 * s, x, .17, z);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(.17 * s, .27 * s, 5.2 * s, 9), M.timberD);
+    t.position.set(x, 2.6 * s, z); t.castShadow = true; t.userData.ghost = true; G.add(t);
+    K.add('leaf', leafBlob(x, 6.6 * s, z, 2.7 * s, 2.5 * s, 2.7 * s, 80, x * 7 + z, .5));
+    K.add('leaf', leafBlob(x + 1.4 * s, 5.4 * s, z + .6, 1.8 * s, 1.6 * s, 1.8 * s, 56, x * 3, .45)); };
+  tree(-16.5, 13, 1.35); tree(17.5, 15, 1.05);
+  const sign = plaque(env, 'FARM HOUSE', 3.4, .58, { bg: '#f7f3e8', fg: '#1f2124', edge: 0x6e5236, border: '#6e5236', glow: .1, size: .62, weight: 800 });
+  sign.position.set(-8.15, 3.15, 7.12); sign.userData.ghost = true; G.add(sign);
   K.done(G);
-  /* door opening: glass/door are shell; interior Step 2. Collision via vox on whole group. */
-  places.add({ id: 'farm-house', name: 'Farm House', box: { x0: FARM_AT.x - 42, x1: FARM_AT.x + 34, z0: FARM_AT.z - 34, z1: FARM_AT.z + 34 }, roots: [G], yMax: 22 });
+  places.add({ id: 'farm-house', name: 'Farm House', box: { x0: FARM_AT.x - 42, x1: FARM_AT.x + 34, z0: FARM_AT.z - 34, z1: FARM_AT.z + 34 }, roots: [G], yMax: 24 });
   return { group: G, at: FARM_AT };
 }
