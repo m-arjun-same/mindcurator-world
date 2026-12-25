@@ -22,8 +22,8 @@ export function buildFarm(env) {
     fenceM: std({ color: 0xe3dac6, roughness: .95 }),
     timberD: std({ color: 0x6e4f33, roughness: .82 }),
     roofTop: std({ color: 0x4c3d33, roughness: .9, envMapIntensity: .25 }),
-    glass: std({ color: 0x86aeb2, roughness: .06, metalness: 0, transparent: true, opacity: .42, envMapIntensity: 1.25, emissive: 0xffc98a, emissiveIntensity: .04, depthWrite: false }),
-    innerWarm: std({ color: 0x7d5c38, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .38 }),
+    glass: std({ color: 0x5d7d84, roughness: .05, metalness: 0, transparent: true, opacity: .55, envMapIntensity: 1.25, emissive: 0xffc98a, emissiveIntensity: .04, depthWrite: false }),
+    innerWarm: std({ color: 0x4e3a26, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .38 }),
     innerDark: std({ color: 0x4a3a2c, roughness: .95, emissive: 0xff8a30, emissiveIntensity: .22 }),
     dark: std({ color: 0x2b2d30, roughness: .45, metalness: .5 }),
     grass: std({ color: 0x74b254, roughness: 1 }), field: std({ color: 0x8cc863, roughness: 1 }),
@@ -41,7 +41,7 @@ export function buildFarm(env) {
     const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, z); return K.add(k, g); };
   /* one sloped roof plane: top skin + timber underside + fascia, seated on walls */
   const slopeRoof = (x, y, z, w, d, rise) => { const len = Math.hypot(d, rise), a = Math.atan2(rise, d);
-    const top = new THREE.BoxGeometry(w, .22, len + .8); top.rotateX(a); top.translate(x, y + rise / 2, z); K.add('roofTop', top);
+    const top = new THREE.BoxGeometry(w, .42, len + .8); top.rotateX(a); top.translate(x, y + rise / 2, z); K.add('roofTop', top);
     const under = new THREE.BoxGeometry(w - .15, .1, len + .55); under.rotateX(a); under.translate(x, y + rise / 2 - .17, z); K.add('cedar', under);
     B('timberD', w, .34, .18, x, y - .05, z + d / 2 + .32); };
   /* pitched gable roof, ridge along z */
@@ -89,7 +89,7 @@ export function buildFarm(env) {
   gateLeaf(-7.2, 1); gateLeaf(-2.8, -1);
 
   /* ---------- GROUND white volume: entrance left, glass living right ---------- */
-  RB('white', 18, 3.9, 14, 0, 2.1, 0, .1);
+  RB('white', 21, 3.9, 14.5, 0, 2.1, 0, .1);
   B('white2', 18.5, .35, 14.5, 0, .32, 0);
   /* recessed entrance left: dark reveal, timber door, warm light, canopy, steps */
   B('innerDark', 3.4, 3.3, .12, -5, 2.0, 7.02);
@@ -106,7 +106,7 @@ export function buildFarm(env) {
   K.add('leaf', leafBlob(-11.2, 2.15, 8.6, 1.55, 1.15, 1.35, 42, 17, .42));
 
   /* ---------- MIDDLE timber volume set back, big sloped roof, balcony left ---------- */
-  RB('cedar', 16.5, 3.6, 12.5, .4, 5.85, -1.2, .08);
+  RB('cedar', 19, 3.6, 13, .4, 5.85, -1.2, .08);
   battens(-7.6, 8.4, 5.85, 3.5, 5.1);
   glassWall(4.6, 5.9, 5.16, 7.4, 2.5);
   B('white', 8.6, .4, 4.4, -4.6, 4.22, 6.6);           /* balcony slab left */
@@ -114,16 +114,16 @@ export function buildFarm(env) {
   K.add('leaf', leafBlob(-6.8, 5.15, 8.55, 1.5, .5, .55, 30, 31, .3));
   K.add('leaf', leafBlob(-2.6, 5.12, 8.55, 1.3, .48, .5, 28, 47, .3));
   rail(-8.7, -.6, 4.42, 8.55);
-  slopeRoof(-1.2, 7.72, .4, 20.5, 15.5, 2.5);          /* signature sloped plane */
+  slopeRoof(-1.2, 7.55, .6, 23.5, 17, 3.6);          /* signature sloped plane */
 
   /* ---------- UPPER white curved balcony, shaded terrace, lattice right ---------- */
   B('white', .7, 2.1, 10.5, -6.2, 8.65, -2.2); B('white', .7, 2.1, 10.5, 8.6, 8.65, -2.2); B('white', 15.8, .5, 12.2, 1.2, 9.55, -2.4);
-  RB('white', 15.5, 3.5, 11.5, 1.2, 11.15, -2.6, .12);
+  RB('white', 18, 3.5, 12, 1.2, 11.15, -2.6, .12);
   /* curved balcony slab + curved front parapet (reference signature) */
   const curveSlab = new THREE.CylinderGeometry(8.6, 8.6, .42, 40, 1, false, -1.05, 2.1);
-  curveSlab.scale(1, 1, .52); curveSlab.translate(.6, 9.62, -1.4); K.add('white', curveSlab);
+  curveSlab.scale(1.08, 1, .62); curveSlab.translate(.6, 9.62, -.6); K.add('white', curveSlab);
   const parapet = new THREE.CylinderGeometry(8.6, 8.6, 1.05, 40, 1, true, -1.05, 2.1);
-  parapet.scale(1, 1, .52); parapet.translate(.6, 10.32, -1.4);
+  parapet.scale(1.08, 1, .62); parapet.translate(.6, 10.32, -.6);
   const pm = new THREE.Mesh(parapet, std({ color: 0xe9e2d2, roughness: .94, side: THREE.DoubleSide }));
   pm.castShadow = pm.receiveShadow = true; pm.userData.ghost = true; G.add(pm);
   glassWall(-1.6, 11.2, 3.22, 8.6, 2.7, 'innerDark');  /* shaded terrace glass */
