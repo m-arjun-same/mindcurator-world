@@ -4,7 +4,7 @@
    It may also export `inside`: { yMax, tick?(dt, who, onFoot, G) } and the file js/in/<id>.js then holds its interior:
    export default async ({ env, manager, M }, G) => ({ group, seats, tick?, dispose }) built in the same local metres. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=250';
+import { SITE } from './city.js?v=251';
 import { materials } from './kit.js?v=241';
 import { places, plotBox, seatsOf } from './places.js?v=241';
 import { lod } from './lod.js?v=241';

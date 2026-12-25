@@ -22,8 +22,8 @@ export function buildFarm(env) {
     fenceM: std({ color: 0xe3dac6, roughness: .95 }),
     timberD: std({ color: 0x6e4f33, roughness: .82 }),
     roofTop: std({ color: 0x4c3d33, roughness: .9, envMapIntensity: .25 }),
-    glass: std({ color: 0xb9d2d4, roughness: .06, metalness: 0, transparent: true, opacity: .3, envMapIntensity: 1.25, emissive: 0xffc98a, emissiveIntensity: .1, depthWrite: false }),
-    innerWarm: std({ color: 0xa87f52, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .55 }),
+    glass: std({ color: 0x86aeb2, roughness: .06, metalness: 0, transparent: true, opacity: .42, envMapIntensity: 1.25, emissive: 0xffc98a, emissiveIntensity: .04, depthWrite: false }),
+    innerWarm: std({ color: 0x7d5c38, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .38 }),
     innerDark: std({ color: 0x4a3a2c, roughness: .95, emissive: 0xff8a30, emissiveIntensity: .22 }),
     dark: std({ color: 0x2b2d30, roughness: .45, metalness: .5 }),
     grass: std({ color: 0x74b254, roughness: 1 }), field: std({ color: 0x8cc863, roughness: 1 }),
@@ -117,11 +117,12 @@ export function buildFarm(env) {
   slopeRoof(-1.2, 7.72, .4, 20.5, 15.5, 2.5);          /* signature sloped plane */
 
   /* ---------- UPPER white curved balcony, shaded terrace, lattice right ---------- */
+  B('white', .7, 2.1, 10.5, -6.2, 8.65, -2.2); B('white', .7, 2.1, 10.5, 8.6, 8.65, -2.2); B('white', 15.8, .5, 12.2, 1.2, 9.55, -2.4);
   RB('white', 15.5, 3.5, 11.5, 1.2, 11.15, -2.6, .12);
   /* curved balcony slab + curved front parapet (reference signature) */
-  const curveSlab = new THREE.CylinderGeometry(8.6, 8.6, .42, 40, 1, false, Math.PI * .18, Math.PI * .64);
+  const curveSlab = new THREE.CylinderGeometry(8.6, 8.6, .42, 40, 1, false, -1.05, 2.1);
   curveSlab.scale(1, 1, .52); curveSlab.translate(.6, 9.62, -1.4); K.add('white', curveSlab);
-  const parapet = new THREE.CylinderGeometry(8.6, 8.6, 1.05, 40, 1, true, Math.PI * .18, Math.PI * .64);
+  const parapet = new THREE.CylinderGeometry(8.6, 8.6, 1.05, 40, 1, true, -1.05, 2.1);
   parapet.scale(1, 1, .52); parapet.translate(.6, 10.32, -1.4);
   const pm = new THREE.Mesh(parapet, std({ color: 0xe9e2d2, roughness: .94, side: THREE.DoubleSide }));
   pm.castShadow = pm.receiveShadow = true; pm.userData.ghost = true; G.add(pm);
