@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=240';
+import { SITE } from './city.js?v=241';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;

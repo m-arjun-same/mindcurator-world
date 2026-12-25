@@ -4,9 +4,9 @@
    Ground ENTRANCE|BILLIARDS|GARAGE|AQUARIUM; L1 MEETING|MEDIA|GOLF;
    L2 STUDIO LOUNGE|GYM under glass-bottom POOL; top CEO ROOM + pool terrace. */
 import * as THREE from 'three';
-import { kit, materials, plaque } from './kit.js?v=240';
-import { places, plotBox, seatsOf } from './places.js?v=240';
-import { makeLift } from './lift.js?v=240';
+import { kit, materials, plaque } from './kit.js?v=241';
+import { places, plotBox, seatsOf } from './places.js?v=241';
+import { makeLift } from './lift.js?v=241';
 export const CEO_AT = { x: -112, z: -78, w: 104, d: 56 };
 const F = [0.2, 5.0, 9.8, 14.6], ROOF = 19.4, HW = 52, HD = 28;
 export function buildCEO(env) {
@@ -24,7 +24,8 @@ export function buildCEO(env) {
     glass: std({ color: 0xa8c8d4, transparent: true, opacity: .18, roughness: .05, metalness: .8, side: THREE.DoubleSide, depthWrite: false }),
     water: std({ color: 0x27b6c8, transparent: true, opacity: .66, roughness: .06, metalness: .1, emissive: 0x0a5566, emissiveIntensity: .7 }),
     lit: std({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 2.4 }), flame: std({ color: 0xff8a2a, emissive: 0xff6a00, emissiveIntensity: 3 }),
-    white: std({ color: 0xf2eee6, roughness: .5, metalness: .3 }), red: std({ color: 0xb01818, roughness: .3, metalness: .55 }),
+    white: std({ color: 0xf2eee6, roughness: .5, metalness: .3 }), stoneL: std({ color: 0xd8c6a8, roughness: .42 }), bronzeD: std({ color: 0x4a3420, roughness: .38, metalness: .75 }),
+    glowWarm: std({ color: 0xffc98a, emissive: 0xff9a3e, emissiveIntensity: 1.15, roughness: .8 }), curtain: std({ color: 0x8a6f52, roughness: .96 }), red: std({ color: 0xb01818, roughness: .3, metalness: .55 }),
     silver: std({ color: 0xc9ced6, roughness: .22, metalness: .9 }), yellow: std({ color: 0xf5c400, roughness: .22, metalness: .45 }), carGlass: std({ color: 0x070b10, roughness: .05, metalness: .85 }), tyre: std({ color: 0x0a0a0b, roughness: .92 })
   });
   const G = new THREE.Group(); G.position.set(CEO_AT.x, 0, CEO_AT.z); env.scene.add(G);
@@ -34,7 +35,7 @@ export function buildCEO(env) {
   const CY = (k, r, h, x, y, z, s = 20) => K.cyl(k, r, r, h, x, y, z, s);
   const CYA = (k, r, h, x, y, z, axis, seg = 20) => { const g = new THREE.CylinderGeometry(r, r, h, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return K.add(k, g); };
   const RBR = (k, w, h, d, x, y, z, ry, r = .05) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateY(ry); g.translate(x, y, z); return K.add(k, g); };
-  const sign = (t, x, y, z, ry = 0, w = 5) => { const p = plaque(env, t, w, .66, { bg: '#1d1610', fg: '#f6ead2', edge: 0x14100c, glow: .4, size: .52 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
+  const sign = (t, x, y, z, ry = 0, w = 5) => { const p = plaque(env, t, w, .94, { bg: '#171008', fg: '#ffe9c4', edge: 0x2a1c0e, border: '#b0814e', glow: .95, size: .6, weight: 650 }); p.position.set(x, y, z); p.rotation.y = ry; p.userData.ghost = true; G.add(p); };
   /* painted scene screens: aquarium, media mountain, golf course */
   const scene = (kind, x, y, z, w, h) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
@@ -103,12 +104,18 @@ export function buildCEO(env) {
     part('black', 1.96, .06, .44, 0, 1.14, -2.42, -.1);                      /* wing, on its posts */
     part('black', 1.86, .09, .42, 0, .2, 2.48, .06);                         /* splitter */
     part('black', 1.7, .2, .14, 0, .3, -2.52);                               /* diffuser */
+    for (let i = -2; i <= 2; i++) part('black', .07, .26, .3, i * .32, .3, -2.56);   /* diffuser fins */
+    part('black', 1.5, .3, .1, 0, .42, 2.52, -.12);                          /* front intake */
+    for (let i = 0; i < 4; i++) part('black', 1.05, .035, .16, 0, .94 - i * .015, -1.78 - i * .2, .1);  /* rear deck louvers */
+    for (const a of [-1, 1]) { part(k, .16, .2, 1.15, a * .98, .78, 1.58, 0, a * .22); part(k, .18, .24, 1.3, a * .98, .82, -1.58, 0, a * .22);  /* fender haunches */
+      part('black', .06, .42, .72, a * 1.0, .5, -.35, 0, a * .3); }          /* side blade */
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
       const arch = new THREE.CylinderGeometry(.44, .44, .1, 28); arch.rotateZ(Math.PI / 2); put('black', arch, a * .9, .37, b * 1.58);
       const tyre = new THREE.CylinderGeometry(.365, .365, .3, 32); tyre.rotateZ(Math.PI / 2); put('tyre', tyre, a * .86, .365, b * 1.58);
       const rim = new THREE.CylinderGeometry(.235, .235, .32, 28); rim.rotateZ(Math.PI / 2); put('black', rim, a * .86, .365, b * 1.58);
       for (let i = 0; i < 5; i++) { const sp = new THREE.BoxGeometry(.34, .4, .065); sp.rotateX(i / 5 * Math.PI * 2); put('silver', sp, a * .86, .365, b * 1.58); }
       const hub = new THREE.CylinderGeometry(.07, .07, .35, 18); hub.rotateZ(Math.PI / 2); put('silver', hub, a * .86, .365, b * 1.58);
+      part('yellow', .1, .2, .12, a * .92, .5, b * 1.58 - .18);              /* brake caliper */
     } };
   /* ---- grounds: huge plot, entrance court + turntable west, driveway south, garage ramp ---- */
   B('stoneD', 126, .18, 78, 0, .02, 8); B('floorD', 112, .08, 13, 0, .08, 36);
@@ -124,6 +131,15 @@ export function buildCEO(env) {
   CY('bronze', .55, .07, -43, .34, 42, 28);
   supercar(-43, .32, 42, .45, 'yellow');                        /* Lambo centred on the disc */
   for (let i = 0; i < 6; i++) B('floorD', 24, .14 + i * .02, 1.7, 4, .06 + i * .015, 41.5 - i * 1.7);  /* garage ramp */
+  for (const x of [-8.4, 16.4]) { B('stoneD', .8, 1.5, 13, x, .75, 38); B('lit', .09, .09, 12.6, x, 1.54, 38); }  /* ramp retaining walls */
+  B('stoneD', 25.6, 1.35, .8, 4, .68, 44.6); sign('GARAGE', 4, .72, 45.15, 0, 7.5);   /* ramp fascia sign, as reference */
+  for (let x = -52; x <= 52; x += 8) B('bronzeD', .07, .025, 12.4, x, .145, 36);      /* forecourt stone joints */
+  /* aquarium lounge terrace in front, lower right as reference, steps down south */
+  B('stone', 27, .55, 13, 39, .28, 38); B('marble', 27.4, .12, 13.4, 39, .6, 38); B('lit', 27.4, .06, .06, 39, .42, 44.75);
+  for (let i = 0; i < 4; i++) B('stone', 10, .16, 1.15, 39, .5 - i * .15, 45.3 + i * 1.15);
+  sofa(39, .66, 41.5, Math.PI, 8); sofa(28.5, .66, 36, Math.PI / 2, 5.5, 'taupe'); sofa(49.5, .66, 36, -Math.PI / 2, 5.5, 'taupe');
+  table(39, .66, 37.5, 3.4, 1.6, 'marble'); plant(27, .66, 43, 1.15); plant(51, .66, 43, 1.15);
+  for (let x = -52; x <= 52; x += 13) { CY('bronze', .14, .5, x, .35, 30.8, 10); const u = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 10), M.lit); u.position.set(x, .68, 30.8); u.userData.ghost = true; G.add(u); }
   /* no excess trees at CEO building */
   for (const x of [-50, -26, 32, 50]) plant(x, .1, 31.5, 1.35);
 
@@ -138,9 +154,12 @@ export function buildCEO(env) {
       out = next; }
     for (const r of out) { const w = r[1] - r[0], d = r[3] - r[2]; if (w < .2 || d < .2) continue;
       B('floor', w, .42, d, (r[0] + r[1]) / 2, y - .21, (r[2] + r[3]) / 2); }
-    B('black', x1 - x0 + .4, .5, .35, (x0 + x1) / 2, y - .25, z1 + .05); B('lit', x1 - x0 + .4, .07, .07, (x0 + x1) / 2, y - .52, z1 + .12);
-    B('black', .35, .5, z1 + HD + 1.9, x0 - .05, y - .25, (z1 - HD - 1.5) / 2); B('black', .35, .5, z1 + HD + 1.9, x1 + .05, y - .25, (z1 - HD - 1.5) / 2);
-    B('lit', .07, .07, z1 + HD + 1.9, x0 - .12, y - .52, (z1 - HD - 1.5) / 2); B('lit', .07, .07, z1 + HD + 1.9, x1 + .12, y - .52, (z1 - HD - 1.5) / 2); };
+    B('stoneD', x1 - x0 + .5, .95, .42, (x0 + x1) / 2, y - .28, z1 + .08);              /* thick travertine fascia */
+    B('bronzeD', x1 - x0 + .55, .16, .46, (x0 + x1) / 2, y - .72, z1 + .1);
+    B('lit', x1 - x0 + .5, .08, .08, (x0 + x1) / 2, y - .86, z1 + .16); B('lit', x1 - x0 + .5, .05, .05, (x0 + x1) / 2, y + .16, z1 + .3);
+    B('stoneD', .42, .95, z1 + HD + 2, x0 - .06, y - .28, (z1 - HD - 1.5) / 2); B('stoneD', .42, .95, z1 + HD + 2, x1 + .06, y - .28, (z1 - HD - 1.5) / 2);
+    B('lit', .08, .08, z1 + HD + 2, x0 - .16, y - .86, (z1 - HD - 1.5) / 2); B('lit', .08, .08, z1 + HD + 2, x1 + .16, y - .86, (z1 - HD - 1.5) / 2);
+    for (const cx of [x0, x1]) RBR('stoneL', 3.4, .95, .5, cx, y - .28, z1 + .02, cx === x0 ? .6 : -.6);  /* angled corner caps */ };
   slab(F[0], -54, 54, 30.5, []); slab(F[1], -56, 52, 32.5, [stairHole]); slab(F[2], -52, 56, 30.5, [stairHole]);
   slab(F[3], -56, 56, 32.5, [stairHole, { x0: 21, x1: 53, z0: -21, z1: 13 }]);   /* pool glass bottom over gym */
   /* roof slab over CEO room only, big overhang like the image */
@@ -157,6 +176,9 @@ export function buildCEO(env) {
     /* slim front columns at zone divisions only — front stays open like the cutaway image */
     for (const x of [-HW, -34, -12, 26, HW]) { B('black', .34, h, .34, x, y + h / 2, HD - .4); B('bronze', .1, h, .1, x, y + h / 2, HD - .16); }
     B('lit', 2 * HW - 2, .06, .06, 0, y + h - .3, HD - 1.2);
+    for (let x = -44; x <= 44; x += 16) { B('glowWarm', 5.5, 3.1, .08, x, y + 2.1, -HD + .52); B('curtain', 1.1, 3.4, .14, x - 3.6, y + 2.15, -HD + .58); B('curtain', 1.1, 3.4, .14, x + 3.6, y + 2.15, -HD + .58); }
+    for (const x of [-HW, HW]) { B('stoneL', 1.5, h, 1.5, x, y + h / 2, HD - .6); B('bronze', .14, h, .14, x, y + h / 2, HD + .22); }
+    B('walnutD', 2 * HW, .55, .5, 0, y + h - .1, HD - .4); B('lit', 2 * HW - 2, .06, .06, 0, y + h - .42, HD - .12);
   }
   /* zone partitions: walnut with wide openings, alternating ends */
   const part = (x, y, gapZ) => { const seg = (a, b) => { if (b - a > .2) B('walnut', .3, 4.55, b - a, x, y + 2.27, (a + b) / 2); };
@@ -165,16 +187,23 @@ export function buildCEO(env) {
   part(-12, F[1], 16); part(26, F[1], -14);
   part(0, F[2], 16); part(14, F[3], -18);
   /* fascia signs exactly as the image */
-  sign('ENTRANCE', -43, F[0] + 4.15, 33.6, 0, 6.5); sign('GARAGE', 7, F[0] + 4.15, 30.9, 0, 6);
-  sign('MEETING', -26, F[1] - .25, 32.9, 0, 6.5); sign('MEDIA', 7, F[1] - .25, 32.9, 0, 5.5); sign('GOLF', 39, F[1] - .25, 32.9, 0, 5);
-  sign('GYM', 28, F[2] - .25, 30.9, 0, 4.6);
-  sign('CEO ROOM', -28, F[3] - .25, 32.9, 0, 7); sign('POOL', 39, F[3] - .25, 32.9, 0, 5);
-  sign('CEO ROOM', -43, ROOF - .42, 31.35, 0, 6.5);
+  sign('MEETING', -38, F[1] - .28, 32.95, 0, 9); sign('MEDIA', 0, F[1] - .28, 32.95, 0, 7.5); sign('GOLF', 43, F[1] - .28, 32.95, 0, 6.5);
+  sign('GYM', 43, F[2] - .28, 30.95, 0, 6);
+  sign('CEO ROOM', -43, F[3] - .28, 32.95, 0, 10); sign('POOL', 18, F[3] - .28, 32.95, 0, 6.5);
+  sign('CEO ROOM', -43, ROOF - .35, 31.5, 0, 10);
   /* entrance: glass doors, canopy on bronze columns */
-  B('glass', 15, 4.2, .12, -43, F[0] + 2.1, HD - .4);
-  for (let x = -49; x <= -37; x += 3) B('black', .16, 4.2, .2, x, F[0] + 2.1, HD - .32);
-  B('black', 17, .3, 6.5, -43, F[0] + 3.7, HD + 3.2); B('lit', 17, .06, .06, -43, F[0] + 3.52, HD + 6.4);
-  for (const x of [-50.5, -35.5]) CY('bronze', .17, 3.7, x, F[0] + 1.85, HD + 6, 14);
+  B('glass', 15, 4.2, .12, -43, F[0] + 2.1, HD - .4); B('glowWarm', 13.5, 3.6, .07, -43, F[0] + 2, HD - 1.1);
+  for (let x = -49; x <= -37; x += 3) B('bronzeD', .18, 4.2, .22, x, F[0] + 2.1, HD - .3);
+  for (const x of [-44.2, -41.8]) CY('bronze', .045, 1.5, x, F[0] + 1.55, HD - .05, 10);   /* door pulls */
+  for (const x of [-51.2, -34.8]) { B('stoneL', 1.7, 4.55, 1.7, x, F[0] + 2.27, HD - .5); B('lit', .09, 4.2, .09, x, F[0] + 2.2, HD + .42); }
+  B('stoneD', 19.5, .62, 8.2, -43, F[0] + 3.95, HD + 3.6); B('marble', 19.9, .14, 8.6, -43, F[0] + 4.32, HD + 3.6);
+  B('lit', 19.5, .08, .08, -43, F[0] + 3.6, HD + 7.65); sign('ENTRANCE', -48.5, F[0] + 3.95, HD + 7.85, 0, 9);
+  for (const x of [-51.5, -34.5]) CY('bronze', .2, 3.65, x, F[0] + 1.82, HD + 7.2, 16);
+  for (let i = 0; i < 3; i++) B('stone', 15 - i * 1.4, .17, 1.1, -43, F[0] + .02 + i * .13, HD + 5.6 - i * 1.05);  /* entrance steps */
+  /* sculpture terrace over the entrance, as reference */
+  RB('marble', 5.6, .95, 1.5, -43, F[1] + .48, 24, .06); CY('black', .55, .8, -43, F[1] + 1.35, 24, 20);
+  { const sc = new THREE.Mesh(new THREE.TorusKnotGeometry(.62, .15, 90, 14), M.bronze); sc.position.set(-43, F[1] + 2.45, 24); sc.castShadow = true; sc.userData.ghost = true; G.add(sc); }
+  plant(-50.5, F[1], 25, 1.3); plant(-35.5, F[1], 25, 1.3);
   /* glass balustrades on upper front edges, gaps at stair */
   for (const [y, z] of [[F[1], 32.1], [F[2], 30.1], [F[3], 32.1]]) {
     B('glass', 20, 1.05, .07, -45, y + .55, z); B('glass', 66, 1.05, .07, 20, y + .55, z);
@@ -187,7 +216,17 @@ export function buildCEO(env) {
       RBR('lit', 3.2, .045, .1, x, y0 + (y1 - y0) * (i + .5) / n - .13, z + 1.0, -a + Math.PI / 2); }
     for (let i = 0; i <= 10; i++) { const a = Math.PI - i / 10 * Math.PI;
       for (const rr of [r - 1.8, r + 1.8]) { const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
-        B('glass', .07, 1.05, .07, x, y0 + (y1 - y0) * i / 10 + .85, z); } } };
+        B('glass', .07, 1.05, .07, x, y0 + (y1 - y0) * i / 10 + .85, z); } }
+    /* solid stone stringer under the outer edge + bronze handrail: no floating treads */
+    for (let i = 0; i < n; i++) { const a = Math.PI - (i / (n - 1)) * Math.PI, yy = y0 + (y1 - y0) * (i + .5) / n;
+      RBR('stoneD', .5, Math.max(.5, yy - y0), 2.3, cx + Math.cos(a) * (r + 1.85), y0 + (yy - y0) / 2, cz + Math.sin(a) * (r + 1.85), -a + Math.PI / 2);
+      RBR('walnutD', .42, .34, 2.3, cx + Math.cos(a) * (r - 1.85), yy - .3, cz + Math.sin(a) * (r - 1.85), -a + Math.PI / 2); }
+    for (let i = 0; i < 12; i++) { const a0 = Math.PI - i / 12 * Math.PI, a1 = Math.PI - (i + 1) / 12 * Math.PI;
+      for (const rr of [r - 1.8, r + 1.8]) K.bar('bronze',
+        new THREE.Vector3(cx + Math.cos(a0) * rr, y0 + (y1 - y0) * i / 12 + 1.38, cz + Math.sin(a0) * rr),
+        new THREE.Vector3(cx + Math.cos(a1) * rr, y0 + (y1 - y0) * (i + 1) / 12 + 1.38, cz + Math.sin(a1) * rr), .075); }
+    for (const a of [Math.PI, 0]) CY('stoneL', .42, y1 - y0 + 1.2, cx + Math.cos(a) * (r + 1.85), y0 + (y1 - y0) / 2 + .4, cz + Math.sin(a) * (r + 1.85), 18);
+    B('marble', 5.5, .24, 4.6, cx - r - 1.2, y0 + .12, cz); B('marble', 5.5, .24, 4.6, cx + r + 1.2, y1 - .12, cz); };
   stair(F[0], F[1]); stair(F[1], F[2]); stair(F[2], F[3]);
   /* lift core north-centre, real rideable lift */
   B('stoneD', 4.6, 18.6, .4, -6, 9.5, -23.6); B('stoneD', .4, 18.6, 4.6, -8.2, 9.5, -21.4); B('stoneD', .4, 18.6, 4.6, -3.8, 9.5, -21.4);
@@ -258,7 +297,7 @@ export function buildCEO(env) {
   for (let i = 0; i < 6; i++) { const x = 7 + i * 7.6; B('black', .6, .45, 1.9, x, y2 + .32, -2); }
   for (let i = 0; i < 5; i++) { const x = 9 + i * 9.5; B('black', .2, 2.9, .2, x, y2 + 1.45, -13); B('black', .2, 2.9, .2, x, y2 + 1.45, -18);
     B('black', .14, .14, 5.2, x, y2 + 2.85, -15.5); }
-  plant(52.5, y2, 24, 1.2);
+  B('glass', 44, 3.2, .1, 28, y2 + 2.2, -27.3); B('lit', 44, .07, .07, 28, y2 + 3.85, -27.15); plant(52.5, y2, 24, 1.2);
 
   /* ================= TOP anchors: CEO ROOM + POOL ================= */
   const y3 = F[3];
@@ -268,7 +307,7 @@ export function buildCEO(env) {
   RB('walnutD', 12, .95, 2.1, -41, y3 + .55, -12, .07); RB('black', 11.4, .2, 1.8, -41, y3 + 1.1, -12, .04);
   chair(-41, y3, -9, Math.PI, 'black'); shelf(-41, y3, -27.2, 10);
   sofa(-19, y3, 6, Math.PI, 9); sofa(-19, y3, 16, Math.PI, 7, 'taupe'); table(-19, y3, 11, 4.2, 1.9, 'marble');
-  CY('stone', 2.6, 4.5, 2, y3 + 2.25, -12, 36); CY('black', 2.9, .35, 2, y3 + .18, -12, 36);
+  CY('stoneL', 2.75, 4.55, 2, y3 + 2.27, -12, 36); CY('bronze', 2.82, .22, 2, y3 + 4.35, -12, 36); CY('bronze', 2.82, .18, 2, y3 + .95, -12, 36); CY('black', 2.9, .35, 2, y3 + .18, -12, 36);
   const flames = [];
   for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, f = new THREE.Mesh(new THREE.ConeGeometry(.13, .62, 8), M.flame);
     f.position.set(2 + Math.cos(a) * 1.55, y3 + .68, -12 + Math.sin(a) * 1.55); f.userData.ghost = true; G.add(f); flames.push(f); }
@@ -278,7 +317,7 @@ export function buildCEO(env) {
   RB('marble', 8.4, 1.05, 2.7, 0, y3 + .58, -20, .45); B('lit', 9, .06, 3.3, 0, y3 + .06, -20);
   chair(0, y3, -22.8, 0, 'leather'); plant(-51.5, y3, 22, 1.35); plant(11.5, y3, 22, 1.35);
   /* pool terrace right: glass-bottom pool over gym, loungers */
-  B('water', 31, .8, 33, 37, y3 + .15, -4); B('glass', 31, 1.5, .12, 37, y3 + .45, 12.55); B('glass', .12, 1.5, 33, 52.55, y3 + .45, -4);
+  B('water', 31, .8, 33, 37, y3 + .15, -4); B('glass', 31, 2.1, .14, 37, y3 + .15, 12.55); B('glass', .14, 2.1, 33, 52.55, y3 + .15, -4); B('water', 30.6, .1, 32.6, 37, y3 + .6, -4); B('lit', 31, .07, .07, 37, y3 - .85, 12.68);
   B('stone', 32, .3, 2.2, 37, y3 + .62, 13.6); B('stone', 2.2, .3, 35, 53.2, y3 + .62, -4); B('lit', 31, .06, .06, 37, y3 + .82, 12.62);
   for (let i = 0; i < 4; i++) { const x = 19 + i * 6.4; RB('cream', 1.0, .3, 2.4, x, y3 + .3, 20, .08); RB('cream', 1.0, .55, .8, x, y3 + .55, 18.9, .08);
     seats.push([x, y3, 20, Math.PI]); }

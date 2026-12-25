@@ -1,38 +1,38 @@
 /* Mind Curator World — entry point. Loads, builds the world in steps so the blueprint keeps drawing, then runs the one frame loop. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=240';
-import { leds } from './led.js?v=240';
-import { pickQuality, createEnv } from './env.js?v=240';
-import { buildCity, SITE, roadSD } from './city.js?v=240';
-import { buildStudio } from './studio.js?v=240';
-import { createVehicles } from './vehicles.js?v=240';
-import { buildLandmarks } from './landmarks.js?v=240';
-import { buildStreet } from './street.js?v=240';
-import { createDrive } from './drive.js?v=240';
-import { createUI } from './ui.js?v=240';
-import { createFoot } from './foot.js?v=240';
-import { who as WHO } from './who.js?v=240';
-import { places } from './places.js?v=240';
-import { solids } from './solids.js?v=240';
-import { createLife } from './npc/life.js?v=240';
-import { tags } from './npc/tags.js?v=240';
-import { mic } from './npc/mic.js?v=240';
-import { chat } from './npc/chat.js?v=240';
-import { brain, mountBrains } from './npc/brain.js?v=240';
-import { team } from './team.js?v=240';
-import { buildHome } from './home.js?v=240';
-import { buildFlats } from './flats.js?v=240';
-import { buildCEO } from './ceo.js?v=240';
-import { createResume } from './resume.js?v=240';
-import { createDay } from './daynight.js?v=240';
-import { createTraffic } from './traffic.js?v=240';
-import { createRides } from './rides.js?v=240';
-import { rideInput } from './rides-logic.js?v=240';
-import { lod } from './lod.js?v=240';
-import { createShell } from './shell.js?v=240';
-import { createTour } from './tour.js?v=240';
-import { createWeather } from './weather.js?v=240';
-import { createFeatures } from './features.js?v=240';
+import { lifts } from './lift.js?v=241';
+import { leds } from './led.js?v=241';
+import { pickQuality, createEnv } from './env.js?v=241';
+import { buildCity, SITE, roadSD } from './city.js?v=241';
+import { buildStudio } from './studio.js?v=241';
+import { createVehicles } from './vehicles.js?v=241';
+import { buildLandmarks } from './landmarks.js?v=241';
+import { buildStreet } from './street.js?v=241';
+import { createDrive } from './drive.js?v=241';
+import { createUI } from './ui.js?v=241';
+import { createFoot } from './foot.js?v=241';
+import { who as WHO } from './who.js?v=241';
+import { places } from './places.js?v=241';
+import { solids } from './solids.js?v=241';
+import { createLife } from './npc/life.js?v=241';
+import { tags } from './npc/tags.js?v=241';
+import { mic } from './npc/mic.js?v=241';
+import { chat } from './npc/chat.js?v=241';
+import { brain, mountBrains } from './npc/brain.js?v=241';
+import { team } from './team.js?v=241';
+import { buildHome } from './home.js?v=241';
+import { buildFlats } from './flats.js?v=241';
+import { buildCEO } from './ceo.js?v=241';
+import { createResume } from './resume.js?v=241';
+import { createDay } from './daynight.js?v=241';
+import { createTraffic } from './traffic.js?v=241';
+import { createRides } from './rides.js?v=241';
+import { rideInput } from './rides-logic.js?v=241';
+import { lod } from './lod.js?v=241';
+import { createShell } from './shell.js?v=241';
+import { createTour } from './tour.js?v=241';
+import { createWeather } from './weather.js?v=241';
+import { createFeatures } from './features.js?v=241';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -244,7 +244,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=240'), M = materials(env), mod = await import('./lm/' + id + '.js?v=240'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=241'), M = materials(env), mod = await import('./lm/' + id + '.js?v=241'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
@@ -252,7 +252,7 @@ async function solo(env, manager, id, ready) {
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
   /* &in=1: with its inside, doors standing open */
-  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=240')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=241')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);
