@@ -3,7 +3,7 @@
    what is solid (vox.js); when they have gone, both are thrown away. One place is prepared at a time, so a phone only ever
    holds one interior. The controller on foot asks here for the floor under a point and whether a body fits there. */
 import * as THREE from 'three';
-import { roadSD } from './city.js?v=247';
+import { roadSD } from './city.js?v=248';
 import { createVox } from './vox.js?v=241';
 import { fuse } from './env.js?v=241';
 

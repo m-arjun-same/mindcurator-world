@@ -2,7 +2,7 @@
    The lot dice remain only to place the two residential blocks (js/flats.js); every other lot
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
-import { SITE } from './city.js?v=247';
+import { SITE } from './city.js?v=248';
 import { HOMES } from './npc/days.js?v=241';
 
 
