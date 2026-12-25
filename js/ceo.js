@@ -246,22 +246,66 @@ export function buildCEO(env) {
     for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), M.lit);
       s.position.set(Math.cos(a) * (1.1 + (i % 3) * .42), Math.sin(i * 2.3) * .3, Math.sin(a) * (1.1 + (i % 3) * .42)); ch.add(s); } }
   shelf(-43, y0, -27.2, 9);
+  /* entrance detail: marble floor inlay, wall panels, concierge, art, seating */
+  B('marble', 17, .04, 40, -43, y0 + .05, 2); B('bronze', 17.4, .03, .3, -43, y0 + .08, 21); B('bronze', .3, .03, 40, -51.4, y0 + .08, 2); B('bronze', .3, .03, 40, -34.6, y0 + .08, 2);
+  for (const x of [-50.8, -35.2]) for (let z = -20; z <= 16; z += 9) { B('walnut', .16, 3.6, 5.5, x, y0 + 2, z); B('lit', .06, 3.4, .06, x + (x < -43 ? .14 : -.14), y0 + 2, z - 2.6); }
+  RB('walnutD', 5.2, .12, 1.1, -43, y0 + 1.22, 12, .03); B('black', 1.1, .62, .07, -45, y0 + 1.62, 11.8); B('glowWarm', .95, .5, .04, -45, y0 + 1.62, 11.86);
+  chair(-43, y0, 9.8, 0, 'leather'); sign('CEO OFFICE', -43, y0 + 3.55, -26.6, 0, 9);
+  for (const x of [-48.5, -37.5]) { B('bronzeD', 2.6, 3.2, .14, x, y0 + 2.2, -27.35); B('glowWarm', 2.25, 2.85, .08, x, y0 + 2.2, -27.26); }
+  sofa(-43, y0, -20, 0, 6.5, 'taupe'); table(-43, y0, -16.5, 3.2, 1.5, 'marble'); plant(-50.5, y0, -24, 1.25); plant(-35.5, y0, -24, 1.25);
   /* billiards centre-left: two green tables, pendants, bar shelves */
   B('rugD', 19, .05, 34, -23, y0 + .03, 0);
-  for (const z of [-9, 7]) { RB('walnutD', 5.9, .74, 3.2, -23, y0 + .5, z, .06); B('felt', 5.35, .09, 2.65, -23, y0 + .91, z);
-    for (let i = 0; i < 10; i++) CY(i ? 'white' : 'red', .08, .16, -24.9 + (i % 5) * .95, y0 + 1.03, z - .55 + Math.floor(i / 5) * 1.1, 12);
-    B('black', 4.6, .12, .55, -23, y0 + 2.85, z); B('lit', 4.4, .045, .38, -23, y0 + 2.77, z); }
+  for (const z of [-9, 7]) { RB('walnutD', 6.1, .78, 3.4, -23, y0 + .5, z, .06); B('felt', 5.4, .1, 2.7, -23, y0 + .93, z);
+    for (const a of [-1, 1]) { B('walnut', 6.1, .22, .34, -23, y0 + .98, z + a * 1.52); B('walnut', .34, .22, 3.4, -23 + a * 2.88, y0 + .98, z); }
+    for (const a of [-1, 0, 1]) for (const b of [-1, 1]) CY('black', .17, .12, -23 + a * 2.68, y0 + 1.0, z + b * 1.32, 16);   /* pockets */
+    for (const a of [-1, 1]) for (const b of [-1, 1]) RB('walnutD', .42, .62, .42, -23 + a * 2.6, y0 + .31, z + b * 1.35, .05);
+    let bi = 0; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) { const bx = -21.6 + r * .24, bz = z + (i - r / 2) * .27;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(.115, 16, 12), [M.white, M.red, M.yellow, M.black][bi++ % 4]);
+      ball.position.set(bx, y0 + 1.09, bz); ball.castShadow = true; ball.userData.ghost = true; G.add(ball); }
+    const cue = new THREE.Mesh(new THREE.SphereGeometry(.115, 16, 12), M.white); cue.position.set(-24.9, y0 + 1.09, z); cue.userData.ghost = true; G.add(cue);
+    B('black', 4.8, .14, .6, -23, y0 + 2.95, z); B('lit', 4.6, .05, .42, -23, y0 + 2.86, z);
+    for (const a of [-1.8, 0, 1.8]) CY('bronze', .035, 1.45, -23 + a, y0 + 3.7, z, 8); }
   sofa(-23, y0, 19, Math.PI, 6, 'leather'); shelf(-23, y0, -27.2, 12);
+  /* bar counter + stools + bottle wall + fireplace + cue rack, as reference */
+  RB('marble', 12, 1.12, 1.25, -23, y0 + .56, -21.5, .06); B('bronze', 12.2, .08, 1.45, -23, y0 + 1.16, -21.5); B('lit', 12, .06, .06, -23, y0 + .18, -20.8);
+  for (let i = 0; i < 6; i++) { const x = -27.8 + i * 1.95; CY('leather', .34, .14, x, y0 + .82, -19.6, 18); CY('bronze', .05, .78, x, y0 + .4, -19.6, 10); CY('black', .3, .05, x, y0 + .03, -19.6, 18); seats.push([x, y0, -19.6, Math.PI]); }
+  for (let i = 0; i < 26; i++) CY(i % 3 ? 'bronze' : 'glowWarm', .075, .42, -28.6 + i * .45, y0 + 1.75 + (i % 3) * .62, -26.9, 10);
+  B('stoneD', 5.5, 2.6, .5, -31.8, y0 + 1.3, 14); B('black', 4.4, 1.15, .3, -31.8, y0 + .75, 14.25);
+  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.12, .6, 8), M.flame);
+    f.position.set(-33.6 + i * .45, y0 + .62, 14.45); f.userData.ghost = true; G.add(f); dyn.push((t) => { f.scale.y = .85 + Math.sin(t * 7 + i * 1.9) * .22; }); }
+  B('walnutD', .18, 2.2, 2.6, -13.2, y0 + 1.5, -9);
+  for (let i = 0; i < 6; i++) { const c = new THREE.CylinderGeometry(.028, .04, 2.5, 8); c.rotateZ(.16); c.translate(-13.45, y0 + 1.45, -10 + i * .42); K.add('walnut', c); }
+  chair(-17, y0, 19, Math.PI, 'leather'); chair(-29, y0, 19, Math.PI, 'leather'); table(-23, y0, 16.2, 3.4, 1.5, 'marble');
   /* garage centre: 4 supercars black white red silver, polished floor, brass lines */
   B('floorD', 37, .07, 52, 7, y0 + .04, 0);
   for (let i = 0; i < 5; i++) B('bronze', .09, .02, 48, -8 + i * 7.6, y0 + .09, 0);
   supercar(-5, y0, 4, 0, 'black'); supercar(3.4, y0, 4, 0, 'white'); supercar(11.8, y0, 4, 0, 'red'); supercar(20.2, y0, 4, 0, 'silver');
   for (let i = 0; i < 8; i++) B('lit', .09, 3.6, .09, -9 + i * 4.6, y0 + 2, -27.4);
+  /* garage detail: ceiling light strips, wall art, cabinets, charge posts, bay numbers */
+  for (const x of [-5, 3.4, 11.8, 20.2]) { B('black', 2.6, .12, 13, x, y0 + 4.32, 4); B('lit', 2.3, .06, 12.6, x, y0 + 4.24, 4);
+    B('bronze', 6.8, .025, .12, x, y0 + .1, 8.6); B('bronze', 6.8, .025, .12, x, y0 + .1, -.6); }
+  for (const x of [-5, 3.4, 11.8, 20.2]) { B('bronzeD', 4.6, 2.5, .14, x, y0 + 2.3, -27.45); B('glowWarm', 4.25, 2.15, .08, x, y0 + 2.3, -27.36); }
+  for (let i = 0; i < 5; i++) { RB('black', 3.2, 1.15, .8, -8 + i * 7.6, y0 + .58, -24.5, .04); B('bronze', 3.2, .06, .06, -8 + i * 7.6, y0 + 1.18, -24.05); }
+  for (const x of [-9.2, -.8, 7.6, 16, 24.4]) { RB('stoneD', .55, 1.35, .45, x, y0 + .68, 10.5, .05); B('lit', .3, .42, .05, x, y0 + 1.05, 10.76); }
+  for (let x = -8; x <= 22; x += 6) B('bronzeD', .16, 4.4, .18, x, y0 + 2.2, 26.85);  /* open garage mouth to ramp */
   /* aquarium lounge right: reef wall north, L sofas south */
-  scene('aqua', 39, y0 + 2.35, -27.55, 23, 4.1); B('lit', 23.4, .06, .06, 39, y0 + .22, -27.3);
+  scene('aqua', 39, y0 + 2.4, -27.55, 24.5, 4.25); B('lit', 24.9, .07, .07, 39, y0 + .2, -27.28); B('lit', 24.9, .07, .07, 39, y0 + 4.6, -27.28);
+  B('bronzeD', 25.2, .34, .5, 39, y0 + .17, -27.4); B('bronzeD', 25.2, .3, .5, 39, y0 + 4.72, -27.4);
+  for (const x of [26.6, 51.4]) B('bronzeD', .4, 4.8, .5, x, y0 + 2.4, -27.4);
+  B('glass', 24.5, 4.25, .07, 39, y0 + 2.4, -27.05);
+  /* live fish in front of the reef wall */
+  for (let i = 0; i < 16; i++) { const fm = [M.yellow, M.white, M.bronze][i % 3];
+    const fish = new THREE.Mesh(new THREE.ConeGeometry(.16, .85, 10), fm); fish.rotation.z = -Math.PI / 2; fish.userData.ghost = true; G.add(fish);
+    const ph = i * 1.37, rad = 8.5 + (i % 4) * .8, hh = y0 + 1.4 + (i % 5) * .62, sp = .16 + (i % 3) * .045;
+    dyn.push((t) => { const a = ph + t * sp; fish.position.set(39 + Math.sin(a) * rad, hh + Math.sin(t * 1.3 + ph) * .16, -26.55 + Math.cos(a) * .22);
+      fish.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI; }); }
+  for (let i = 0; i < 12; i++) { const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(.42 + (i % 4) * .16, 0), i % 3 ? M.stoneD : M.taupe);
+    rock.position.set(28.5 + i * 1.95, y0 + .34, -26.5); rock.castShadow = true; rock.userData.ghost = true; G.add(rock); }
   B('rug', 22, .05, 20, 39, y0 + .03, 8);
   sofa(39, y0, 16, Math.PI, 8); sofa(30.5, y0, 8, Math.PI / 2, 6, 'taupe'); sofa(47.5, y0, 8, -Math.PI / 2, 6, 'taupe');
   table(39, y0, 10.5, 3.6, 1.7, 'marble'); plant(28.5, y0, 24, 1.3); plant(49.5, y0, 24, 1.3);
+  chair(33, y0, 20, Math.PI, 'leather'); chair(45, y0, 20, Math.PI, 'leather');
+  B('lit', 20, .06, .06, 39, y0 + 4.35, 18); for (const x of [31, 39, 47]) CY('bronze', .04, .9, x, y0 + 3.9, 18, 8);
 
   /* ================= LEVEL 1 anchors ================= */
   const y1 = F[1];
