@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { merge as mergeGeometries } from './env.js?v=241';
-import { SITE, boxM } from './city.js?v=252';
+import { SITE, boxM } from './city.js?v=253';
 import { places } from './places.js?v=241';
 import { ledScreen } from './led.js?v=241';
 import { makeLift } from './lift.js?v=241';

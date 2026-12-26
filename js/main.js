@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { leds } from './led.js?v=241';
 import { pickQuality, createEnv } from './env.js?v=241';
-import { buildCity, SITE, roadSD } from './city.js?v=252';
+import { buildCity, SITE, roadSD } from './city.js?v=253';
 import { buildStudio } from './studio.js?v=241';
 import { createVehicles } from './vehicles.js?v=241';
 import { buildLandmarks } from './landmarks.js?v=241';
 import { buildStreet } from './street.js?v=241';
 import { createDrive } from './drive.js?v=241';
 import { createUI } from './ui.js?v=241';
-import { createFoot } from './foot.js?v=252';
+import { createFoot } from './foot.js?v=253';
 import { who as WHO } from './who.js?v=241';
 import { places } from './places.js?v=241';
 import { solids } from './solids.js?v=241';
@@ -22,8 +22,8 @@ import { brain, mountBrains } from './npc/brain.js?v=241';
 import { team } from './team.js?v=241';
 import { buildHome } from './home.js?v=241';
 import { buildFlats } from './flats.js?v=241';
-import { buildCEO } from './ceo.js?v=252';
-import { buildFarm } from './farm.js?v=252';
+import { buildCEO } from './ceo.js?v=253';
+import { buildFarm } from './farm.js?v=253';
 import { createResume } from './resume.js?v=241';
 import { createDay } from './daynight.js?v=241';
 import { createTraffic } from './traffic.js?v=241';
@@ -34,6 +34,7 @@ import { createShell } from './shell.js?v=241';
 import { createTour } from './tour.js?v=241';
 import { createWeather } from './weather.js?v=241';
 import { createFeatures } from './features.js?v=241';
+import { createDrone } from './drone.js?v=253';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -130,6 +131,7 @@ async function boot() {
     look: foot.look, flash } });
   syncTour();
   const features = W.features = createFeatures({ tour, env, foot, day, flash, life });
+  const drone = W.drone = createDrone(env, () => foot.active ? foot.st : drive.st, flash);
   document.addEventListener('click', (e) => {
     if (tour.autoOn && e.target.closest && e.target.closest('#modebar button')) tour.cancelAuto(); }, true);
   await stage(0.85, 'Setting the light');
@@ -189,7 +191,7 @@ async function boot() {
     leds.tier = q.tier; leds.update(dt, env.camera, foot.active ? foot.st : drive.st, foot.inside);
     mic.tick(driving && foot.active); chat.tick(driving && foot.active);
     env.hold.indoor = foot.active && foot.inside; env.hold.night = foot.active && day.sunY < -0.05; env.hold.stir = (env.hold.indoor || env.hold.night) && stirring(now, dt);   /* (the moon is the light from -0.035 down, js/daynight.js) */
-    env.render(); frames++;
+    drone.tick(dt); env.render(); frames++;
     if (driving) { const t = drive.target; ui.alts(foot.active ? life.alts() : null, (k) => life.alt(k)); if (flashT > 0) flashT -= dt;
     if (camMode === 2 && foot.active && !rides.active) foot.look.yaw += dt * 0.11;
     ui.foot(foot.active, flashT > 0 ? flashText : rides.hint(foot) || vehicles.hint(foot) || life.hint() || (life.voice.busy && foot.hint === 'sit' ? '' : foot.hint)); ui.mini(foot.active ? foot.st : drive.st, tour.index, drive.visited, now, { span: shell.span() }); if (foot.active) ui.readout(foot.where, 'foot', 0, 0, false, foot.board ? 'On the board' : ''); else ui.readout(drive.docked ? drive.stops[drive.at].name : t ? t.name : '', drive.remaining, drive.speed, drive.near, drive.docked, '', drive.input.steer);
