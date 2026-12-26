@@ -19,6 +19,15 @@ export function buildStadium(env) {
     white: std({ color: 0xf4f1e8, roughness: .9 }), plaza: std({ color: 0xd8d2c4, roughness: .95 }),
     grass: std({ color: 0x74b254, roughness: 1 }), dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 })
   });
+  const tex=(draw,w=512,h=512)=>{ const c=document.createElement('canvas'); c.width=w;c.height=h; draw(c.getContext('2d'),w,h);
+    const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; };
+  const woven=tex((x,w,h)=>{ x.fillStyle='#aeb6bd';x.fillRect(0,0,w,h); x.strokeStyle='rgba(70,80,90,.55)';x.lineWidth=3;
+    for(let i=-h;i<w;i+=28){ x.beginPath();x.moveTo(i,0);x.lineTo(i+h,h);x.stroke(); x.beginPath();x.moveTo(i+h,0);x.lineTo(i,h);x.stroke(); }
+    x.fillStyle='rgba(255,255,255,.18)'; for(let i=0;i<w;i+=28)x.fillRect(i,0,5,h); }); woven.repeat.set(18,2);
+  M.silver.map=woven; M.silver.needsUpdate=true;
+  const seatTex=tex((x,w,h)=>{ x.fillStyle='#3d4a63';x.fillRect(0,0,w,h);
+    for(let r=0;r<16;r++)for(let c=0;c<32;c++){ x.fillStyle=(r+c)%3?'#54688c':'#e8e2d2'; x.fillRect(c*16+2,r*32+4,12,20); } });
+  seatTex.repeat.set(10,1); M.seat.map=seatTex; M.seat.needsUpdate=true;
   const G = new THREE.Group(); G.position.set(STADIUM_AT.x, 0, STADIUM_AT.z); env.scene.add(G);
   const K = kit(M), B = (k,w,h,d,x,y,z)=>K.box(k,w,h,d,x,y,z);
   const ring = (k, rx, rz, y, h, seg=72, thick=1.2) => {
@@ -61,6 +70,17 @@ export function buildStadium(env) {
   ring('silver',73,53,20,1,72,1.2);
   /* sparse trees clear of plaza */
   for(const [x,z] of [[-92,-40],[92,-40],[-92,45],[92,45],[-70,72],[70,72]]){ B('dark',.5,4,.5,x,2,z); K.add('leaf',leafBlob(x,6,z,3,2.6,3,70,x+z,.5)); }
+  /* INTERIOR all built: concourse, tunnels, VIP boxes, screens, dugouts */
+  ring('warm',69,50,5.5,7,64,1); ring('glass',68.2,49.2,5.5,6,64,.5);
+  for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, x=Math.cos(a)*62, z=Math.sin(a)*45;
+    const g=new THREE.BoxGeometry(6,7,8); g.rotateY(-a); g.translate(x,6,z); K.add('dark',g); }
+  for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, x=Math.cos(a)*64, z=Math.sin(a)*46.5;
+    const g=new THREE.BoxGeometry(11,3.4,.6); g.rotateY(-a+Math.PI/2); g.translate(x,13.5,z); K.add('glass',g);
+    const g2=new THREE.BoxGeometry(11,.5,.8); g2.rotateY(-a+Math.PI/2); g2.translate(x,15.4,z); K.add('silver',g2); }
+  for(const s of[-1,1]){ B('dark',22,9,1.2,s*52,13,0); B('glass',20,7,.5,s*51.2,13,0);
+    B('white',16,2.6,4,0,2.6,s*30); B('seat',14,1.2,2.5,0,3.4,s*30); }
+  for(let r=0;r<5;r++) ring(r%2?'seat':'seat2',63-r*4.8,45-r*3.5,14.2-r*2.15,.55,64,4.4);
+  B('white',84,.4,3,0,1.1,-29.5); B('white',84,.4,3,0,1.1,29.5);
   K.done(G);
   places.add({ id:'stadium', name:'Stadium', box:{x0:STADIUM_AT.x-78,x1:STADIUM_AT.x+78,z0:STADIUM_AT.z-58,z1:STADIUM_AT.z+58}, roots:[G], yMax:34 });
   return { group:G, at:STADIUM_AT };
