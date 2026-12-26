@@ -61,6 +61,7 @@ export function buildStadium(env) {
   ring('silver',73,53,20,1,72,1.2);
   /* sparse trees clear of plaza */
   for(const [x,z] of [[-92,-40],[92,-40],[-92,45],[92,45],[-70,72],[70,72]]){ B('dark',.5,4,.5,x,2,z); K.add('leaf',leafBlob(x,6,z,3,2.6,3,70,x+z,.5)); }
+  K.done(G);
   places.add({ id:'stadium', name:'Stadium', box:{x0:STADIUM_AT.x-78,x1:STADIUM_AT.x+78,z0:STADIUM_AT.z-58,z1:STADIUM_AT.z+58}, roots:[G], yMax:34 });
   return { group:G, at:STADIUM_AT };
 }

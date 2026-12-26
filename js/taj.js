@@ -63,6 +63,7 @@ export function buildTaj(env) {
     dome(x,49,z,2.9,4.2); cyl('gold',.14,.3,2.4,x,54,z,8); }
   const sign=plaque(env,'TAJ MAHAL',11,1.7,{bg:'#f7f3e8',fg:'#1f2124',edge:0x9c4a38,border:'#9c4a38',glow:.15,size:.68,weight:800});
   sign.position.set(0,3.2,12); G.add(sign);
+  K.done(G);
   places.add({ id:'taj-mahal', name:'Taj Mahal', box:{x0:TAJ_AT.x-52,x1:TAJ_AT.x+52,z0:TAJ_AT.z-52,z1:TAJ_AT.z+30}, roots:[G], yMax:64 });
   return { group:G, at:TAJ_AT };
 }
