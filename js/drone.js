@@ -10,13 +10,13 @@ export function createDrone(env, getPos, flash, dests = []) {
   btn.style.cssText = 'position:fixed;top:64px;right:14px;z-index:60;padding:9px 16px;border:0;border-radius:999px;background:#fff;color:#14161a;font:700 14px Helvetica,Arial,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.18);cursor:pointer';
   const panel = document.createElement('div');
   panel.id = 'dronepanel';
-  panel.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;display:none;gap:8px;align-items:center;background:rgba(255,255,255,.94);color:#14161a;border-radius:999px;padding:8px 14px;font:600 13px Helvetica,Arial,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.18)';
+  panel.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;display:none;gap:8px;align-items:center;background:rgba(255,255,255,.94);color:#14161a;border-radius:999px;padding:8px 14px;font:600 13px Helvetica,Arial,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.18)';
   panel.innerHTML = '<span>DRONE</span><select id="dronesel" style="border:0;border-radius:999px;padding:6px 10px;font:700 13px Helvetica,Arial,sans-serif;max-width:150px"><option value="-1">Whole World</option>' + dests.map((q, i) => '<option value="' + i + '">' + q.name + '</option>').join('') + '</select><button data-a="prev">‹ Building</button><button data-a="next">Building ›</button><button data-a="out">−</button><button data-a="in">+</button><button data-a="exit">Exit</button>';
   let selIdx = -1;
   const goTo = (i) => { selIdx = i; const sel = panel.querySelector('#dronesel'); if (sel) sel.value = String(i);
     if (i < 0) { d.tx = 0; d.tz = 20; d.ty = 0; d.dist = 390; d.pitch = 1.05; flash('Drone · Whole World'); }
-    else { const q = dests[i], f = q.foot || q.car; d.tx = f.x; d.tz = f.z; d.ty = 10; d.dist = 85; d.pitch = .68; flash('Drone · ' + q.name); } };
-  panel.querySelector('#dronesel').onchange = (e) => goTo(+e.target.value);
+    else { const q = dests[i], f = q.foot || q.car; d.tx = f.x; d.tz = f.z; d.ty = 10; d.dist = (q.name==='Stadium'||q.name==='Taj Mahal') ? 185 : 85; d.pitch = .68; flash('Drone · ' + q.name); } };
+  panel.querySelector('#dronesel').onchange = (e) => { goTo(+e.target.value); e.target.blur(); };
   panel.querySelectorAll('button').forEach(b => b.style.cssText = 'border:0;border-radius:999px;padding:6px 12px;background:#f26a1b;color:#fff;font:700 13px Helvetica,Arial,sans-serif;cursor:pointer');
   document.body.append(btn, panel);
   const setOn = (on) => { d.on = on; panel.style.display = on ? 'flex' : 'none';

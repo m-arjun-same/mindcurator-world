@@ -20,17 +20,17 @@ export function buildTaj(env) {
   const G = new THREE.Group(); G.position.set(TAJ_AT.x, 0, TAJ_AT.z); env.scene.add(G);
   const K = kit(M), B = (k,w,h,d,x,y,z)=>K.box(k,w,h,d,x,y,z);
   const cyl = (k,r0,r1,h,x,y,z,seg=20)=>{ const g=new THREE.CylinderGeometry(r0,r1,h,seg); g.translate(x,y,z); K.add(k,g); };
-  const dome = (x,y,z,r,h,k='marble')=>{ const pts=[]; for(let i=0;i<=14;i++){ const t=i/14, a=t*Math.PI*.62;
-      pts.push(new THREE.Vector2(Math.max(.01,r*Math.sin(a)*(1+.22*Math.sin(t*Math.PI))), h*(1-Math.cos(a))/(1-Math.cos(Math.PI*.62)))); }
-    const g=new THREE.LatheGeometry(pts,28); g.translate(x,y,z); K.add(k,g); };
+  const dome = (x,y,z,r,h,k='marble')=>{ const g=new THREE.SphereGeometry(r,28,18,0,Math.PI*2,0,Math.PI*.58);
+    g.scale(1,h/r,1); g.translate(x,y+h*.18,z); K.add(k,g);
+    const tip=new THREE.ConeGeometry(r*.28,h*.34,18); tip.translate(x,y+h*.96,z); K.add(k,tip); };
   const arch = (x,y,z,w,h,ry=0,k='dark')=>{ const sh=new THREE.Shape();
     sh.moveTo(-w/2,0); sh.lineTo(-w/2,h*.55); sh.quadraticCurveTo(-w/2,h*.92,0,h);
     sh.quadraticCurveTo(w/2,h*.92,w/2,h*.55); sh.lineTo(w/2,0); sh.closePath();
     const g=new THREE.ExtrudeGeometry(sh,{depth:.35,bevelEnabled:false}); g.rotateY(ry); g.translate(x,y,z); K.add(k,g); };
   /* gardens + reflecting pool (south, +z) */
-  B('grass',150,.14,210,0,.07,25); B('path',16,.18,120,0,.12,72);
+  B('grass',150,.3,210,0,.15,25); B('path',16,.18,120,0,.12,72);
   B('red',13,.5,112,0,.3,72); B('water',10.5,.55,108,0,.42,72);
-  for(const s of[-1,1]){ B('path',7,.18,112,s*13,.12,72); B('grass',34,.16,112,s*34,.1,72);
+  for(const s of[-1,1]){ B('path',7,.18,112,s*13,.12,72); B('grass',34,.34,112,s*34,.2,72);
     for(let i=0;i<9;i++){ const z=28+i*12; cyl('cypress',.25,1.5,7,s*10.5,3.8,z,10); cyl('dark',.18,.22,1,s*10.5,.6,z,8); }
     for(const z of[30,72,114]) K.add('leaf',leafBlob(s*38,4.5,z,4.5,3.4,4.5,70,s*z,.5)); }
   for(let i=0;i<7;i++){ const z=32+i*15; cyl('marble2',.5,.7,.8,0,.9,z,12);

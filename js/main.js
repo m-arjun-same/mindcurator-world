@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { leds } from './led.js?v=241';
 import { pickQuality, createEnv } from './env.js?v=241';
-import { buildCity, SITE, roadSD } from './city.js?v=260';
+import { buildCity, SITE, roadSD } from './city.js?v=261';
 import { buildStudio } from './studio.js?v=241';
 import { createVehicles } from './vehicles.js?v=241';
 import { buildLandmarks } from './landmarks.js?v=241';
 import { buildStreet } from './street.js?v=241';
 import { createDrive } from './drive.js?v=241';
 import { createUI } from './ui.js?v=241';
-import { createFoot } from './foot.js?v=260';
+import { createFoot } from './foot.js?v=261';
 import { who as WHO } from './who.js?v=241';
 import { places } from './places.js?v=241';
 import { solids } from './solids.js?v=241';
@@ -22,9 +22,9 @@ import { brain, mountBrains } from './npc/brain.js?v=241';
 import { team } from './team.js?v=241';
 import { buildHome } from './home.js?v=241';
 import { buildFlats } from './flats.js?v=241';
-import { buildFarm } from './farm.js?v=260';
-import { buildStadium } from './stadium.js?v=260';
-import { buildTaj } from './taj.js?v=260';
+import { buildFarm } from './farm.js?v=261';
+import { buildStadium } from './stadium.js?v=261';
+import { buildTaj } from './taj.js?v=261';
 import { createResume } from './resume.js?v=241';
 import { createDay } from './daynight.js?v=241';
 import { createTraffic } from './traffic.js?v=241';
@@ -35,8 +35,8 @@ import { createShell } from './shell.js?v=241';
 import { createTour } from './tour.js?v=241';
 import { createWeather } from './weather.js?v=241';
 import { createFeatures } from './features.js?v=241';
-import { createDrone } from './drone.js?v=260';
-import { destinations } from './shell-logic.js?v=260';
+import { createDrone } from './drone.js?v=261';
+import { destinations } from './shell-logic.js?v=261';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -82,7 +82,7 @@ async function boot() {
   const HOURS = [['Dawn', 6.8], ['Morning', 10], ['Midday', 13], ['Golden hour', 17.6], ['Dusk', 19.2], ['Night', 21.5]];
   let hourMode = 1;
   addEventListener('keydown', (e) => {
-    if (e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
+    if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
     if (e.code === 'KeyV') { camMode = (camMode + 1) % CAMS.length;
       if (foot.active && !rides.active) { foot.look.dist = CAMS[camMode][1]; foot.look.pitch = CAMS[camMode][2]; }
       flash('Camera: ' + CAMS[camMode][0]); }

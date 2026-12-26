@@ -51,13 +51,13 @@ export function buildStadium(env) {
   /* twisted petal roof: overlapping translucent petals, open centre */
   for(let i=0;i<18;i++){ const a=i/18*Math.PI*2;
     const shape=new THREE.Shape(); shape.moveTo(0,0);
-    shape.quadraticCurveTo(18,10,38,4); shape.quadraticCurveTo(20,-4,0,0);
+    shape.quadraticCurveTo(12,7,26,3); shape.quadraticCurveTo(14,-3,0,0);
     const g=new THREE.ShapeGeometry(shape,12);
     g.rotateX(-Math.PI/2+.38); g.rotateY(-a+.55);
-    g.translate(Math.cos(a)*42,27+Math.sin(i*2.4)*2.2,Math.sin(a)*31);
+    g.translate(Math.cos(a)*38,26+Math.sin(i*2.4)*1.6,Math.sin(a)*28);
     K.add(i%2?'petal2':'petal',g);
-    const cable=new THREE.BoxGeometry(40,.16,.16); cable.rotateY(-a+.55); cable.rotateZ(.12);
-    cable.translate(Math.cos(a)*56,24.5,Math.sin(a)*41); K.add('silver',cable); }
+    const cable=new THREE.BoxGeometry(26,.14,.14); cable.rotateY(-a+.55); cable.rotateZ(.12);
+    cable.translate(Math.cos(a)*52,23.5,Math.sin(a)*38); K.add('silver',cable); }
   ring('silver',73,53,20,1,72,1.2);
   /* sparse trees clear of plaza */
   for(const [x,z] of [[-92,-40],[92,-40],[-92,45],[92,45],[-70,72],[70,72]]){ B('dark',.5,4,.5,x,2,z); K.add('leaf',leafBlob(x,6,z,3,2.6,3,70,x+z,.5)); }
