@@ -69,8 +69,8 @@ const stops = [
   { id: 'build', name: 'Build', x: 80, z: 4.9, th: Math.PI / 2, lm: { x: 80, z: 24.5 } }
 ];
 const dests = destinations(stops);
-assert.equal(dests.length, 8);
-assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'CEO Office', 'Farm House', 'Stadium', 'Roundabout']);
+assert.equal(dests.length, 9);
+assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'CEO Office', 'Farm House', 'Stadium', 'Taj Mahal', 'Roundabout']);
 assert(dests.some(d => d.id === 'ceo-office' && d.foot.x === -112 && d.foot.z === 30 && d.foot.th === Math.PI && d.car.x === -155), 'CEO Office left of Studio');
 assert(dests.some(d => d.id === 'farm-house' && d.foot.x === -16 && d.foot.z === 152), 'Farm House south green side');
 assert.equal(dests[1].car.x, 80);
