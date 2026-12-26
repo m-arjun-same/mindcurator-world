@@ -3,7 +3,7 @@
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
 import AVG from './texavg.js?v=241';
-import { gpuTier } from './shell-logic.js?v=253';
+import { gpuTier } from './shell-logic.js?v=254';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

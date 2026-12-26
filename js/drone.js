@@ -2,7 +2,7 @@
    G or Drone button toggles. Drag orbit, wheel/pinch zoom, WASD/arrows fly,
    Q/E down/up, Shift fast. Smooth exponential follow (camera_systems skill).
    Works CEO + Client, walk/drive/ride; player stays where he is. */
-export function createDrone(env, getPos, flash) {
+export function createDrone(env, getPos, flash, dests = []) {
   const d = { on: false, x: 0, y: 60, z: 0, tx: 0, ty: 8, tz: 0, yaw: .7, pitch: .72, dist: 95, keys: {} };
   const btn = document.createElement('button');
   btn.id = 'dronebtn'; btn.type = 'button'; btn.textContent = 'Drone';
@@ -11,7 +11,12 @@ export function createDrone(env, getPos, flash) {
   const panel = document.createElement('div');
   panel.id = 'dronepanel';
   panel.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;display:none;gap:8px;align-items:center;background:rgba(255,255,255,.94);color:#14161a;border-radius:999px;padding:8px 14px;font:600 13px Helvetica,Arial,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.18)';
-  panel.innerHTML = '<span>DRONE</span><button data-a="out">−</button><button data-a="in">+</button><button data-a="down">Down</button><button data-a="up">Up</button><button data-a="exit">Exit</button>';
+  panel.innerHTML = '<span>DRONE</span><select id="dronesel" style="border:0;border-radius:999px;padding:6px 10px;font:700 13px Helvetica,Arial,sans-serif;max-width:150px"><option value="-1">Whole World</option>' + dests.map((q, i) => '<option value="' + i + '">' + q.name + '</option>').join('') + '</select><button data-a="prev">‹ Building</button><button data-a="next">Building ›</button><button data-a="out">−</button><button data-a="in">+</button><button data-a="exit">Exit</button>';
+  let selIdx = -1;
+  const goTo = (i) => { selIdx = i; const sel = panel.querySelector('#dronesel'); if (sel) sel.value = String(i);
+    if (i < 0) { d.tx = 0; d.tz = 20; d.ty = 0; d.dist = 390; d.pitch = 1.05; flash('Drone · Whole World'); }
+    else { const q = dests[i], f = q.foot || q.car; d.tx = f.x; d.tz = f.z; d.ty = 10; d.dist = 85; d.pitch = .68; flash('Drone · ' + q.name); } };
+  panel.querySelector('#dronesel').onchange = (e) => goTo(+e.target.value);
   panel.querySelectorAll('button').forEach(b => b.style.cssText = 'border:0;border-radius:999px;padding:6px 12px;background:#f26a1b;color:#fff;font:700 13px Helvetica,Arial,sans-serif;cursor:pointer');
   document.body.append(btn, panel);
   const setOn = (on) => { d.on = on; panel.style.display = on ? 'flex' : 'none';
@@ -25,7 +30,8 @@ export function createDrone(env, getPos, flash) {
   panel.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'exit') setOn(false); if (a === 'in') d.dist = Math.max(18, d.dist * .78);
     if (a === 'out') d.dist = Math.min(420, d.dist * 1.28);
-    if (a === 'up') d.ty = Math.min(160, d.ty + 12); if (a === 'down') d.ty = Math.max(2, d.ty - 12); });
+    if (a === 'next') goTo((selIdx + 2) % (dests.length + 1) - 1);
+    if (a === 'prev') goTo((selIdx + dests.length + 1) % (dests.length + 1) - 1); });
   addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
     if (e.code === 'KeyG' && !e.repeat) setOn(!d.on); d.keys[e.code] = true; });
   addEventListener('keyup', e => { d.keys[e.code] = false; });
