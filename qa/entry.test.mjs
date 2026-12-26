@@ -9,5 +9,5 @@ assert(!/<(main|section|article|aside|nav|h1)[ >]/.test(index), 'no reader/artic
 assert(index.indexOf('<canvas id="gl"') < index.indexOf('id="start"'), 'canvas world first');
 assert(!/api\.fail[\s\S]{0,400}page/.test(ui), 'boot failure never opens page');
 assert(main.includes('ui.start(go);'), 'start opens world directly');
-assert(main.includes('buildCEO'), 'CEO building left of Studio');
+assert(!main.includes('buildCEO'), 'CEO building removed at Jai request 2026-12-26');
 console.log('entry ok');
