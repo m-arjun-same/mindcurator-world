@@ -7,12 +7,12 @@ export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
-    white: std({ color: 0xf4f0e6, roughness: .55, envMapIntensity: .55 }),
+    white: std({ color: 0xcac2ae, roughness: .88, envMapIntensity: .12 }),
     white2: std({ color: 0xe4ddcc, roughness: .7 }),
     glass: std({ color: 0x9fc2c9, roughness: .05, transparent: true, opacity: .48, envMapIntensity: 1.4, depthWrite: false }),
     warm: std({ color: 0x8a5f38, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }),
     dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 }),
-    plaza: std({ color: 0xe3ddcf, roughness: .95 }), grass: std({ color: 0x74b254, roughness: 1 })
+    plaza: std({ color: 0xb8b09c, roughness: .95 }), grass: std({ color: 0x74b254, roughness: 1 })
   });
   const G = new THREE.Group(); G.position.set(CEO2_AT.x, 0, CEO2_AT.z); env.scene.add(G);
   const K = kit(M), B = (k,w,h,d,x,y,z)=>K.box(k,w,h,d,x,y,z);
