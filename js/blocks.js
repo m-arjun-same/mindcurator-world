@@ -2,7 +2,8 @@
    The lot dice remain only to place the two residential blocks (js/flats.js); every other lot
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
-import { SITE } from './city.js?v=263';
+import * as THREE from 'three';
+import { SITE } from './city.js?v=264';
 import { HOMES } from './npc/days.js?v=241';
 
 
@@ -28,6 +29,32 @@ export function buildBlocks(env, g, mats, KERB) {
   if (HOMES) { let best = null, bd = 1e9; for (const l of kept) { if (l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - 78, l.z - 30); if (d < bd) { bd = d; best = l; } } resLot = best; if (best) best.res = true;
     if (best) { let b2 = null; bd = 1e9; for (const l of kept) { if (l === best || l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - best.x, l.z - best.z); if (d < bd) { bd = d; b2 = l; } } resLot2 = b2; if (b2) b2.res = true; } }
 
-  cityLots.length = 0; for (const l of kept) if (l.res) cityLots.push(l);
+  cityLots.length = 0; for (const l of kept) cityLots.push(l);
+  /* PROPER CITY (Jai 2026-12-27): normal buildings back, good facade textures.
+     Canvas facades: stone/glass/brick variants, lit windows, roofs, bases. */
+  const facade=(base,win,cols,rows)=>{ const c=document.createElement('canvas'); c.width=512;c.height=512;
+    const x=c.getContext('2d'); x.fillStyle=base;x.fillRect(0,0,512,512);
+    for(let i=0;i<2600;i++){ x.fillStyle='rgba(0,0,0,'+(Math.random()*.06)+')'; x.fillRect(Math.random()*512,Math.random()*512,3,3); }
+    const cw=512/cols, ch=512/rows;
+    for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){ const lit=Math.random()<.28;
+      x.fillStyle=lit?'#ffd9a0':win; x.fillRect(q*cw+7,r*ch+9,cw-14,ch-18);
+      x.fillStyle='rgba(255,255,255,.35)'; x.fillRect(q*cw+7,r*ch+9,cw-14,5);
+      x.strokeStyle='rgba(30,34,40,.55)'; x.strokeRect(q*cw+7,r*ch+9,cw-14,ch-18); }
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=env.aniso||8; return t; };
+  const styles=[['#d8cfbc','#5f7d8c'],['#b9c4c9','#46606e'],['#c9a68a','#5a6d78'],['#e6e1d4','#6d8a96'],['#9fb0b8','#3f5a68']];
+  const facadeMats=styles.map(([b,w])=>new THREE.MeshStandardMaterial({map:facade(b,w,8,10),roughness:.72,envMapIntensity:.45}));
+  const roofMat=new THREE.MeshStandardMaterial({color:0x4a4d52,roughness:.95});
+  const baseMat=new THREE.MeshStandardMaterial({color:0x8a7f6d,roughness:.9});
+  const avoid=[[-112,-78,62,52],[-54,152,48,42],[185,165,92,68],[0,-98,55,45]];
+  let built=0;
+  for(const l of kept){ if(l.res) continue;
+    if(avoid.some(([ax,az,aw,ad])=>Math.abs(l.x-ax)<aw+l.w/2&&Math.abs(l.z-az)<ad+l.d/2)) continue;
+    const h=l.far?26+R()*46:15+R()*30, mat=facadeMats[Math.floor(R()*facadeMats.length)];
+    const b=new THREE.Mesh(new THREE.BoxGeometry(l.w,h,l.d),[mat,mat,roofMat,roofMat,mat,mat]);
+    b.position.set(l.x,h/2,l.z); b.castShadow=!l.far; b.receiveShadow=true; g.add(b);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(l.w+1.6,3.2,l.d+1.6),baseMat);
+    base.position.set(l.x,1.6,l.z); base.receiveShadow=true; g.add(base);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(l.w*.42,2.4,l.d*.42),roofMat);
+    cap.position.set(l.x,h+1.2,l.z); g.add(cap); built++; }
   return mats;
 }
