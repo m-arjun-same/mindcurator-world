@@ -7,7 +7,7 @@ export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
-    white: std({ color: 0xcac2ae, roughness: .88, envMapIntensity: .12 }),
+    white: std({ color: 0xa79d86, roughness: .88, envMapIntensity: .12 }),
     white2: std({ color: 0xe4ddcc, roughness: .7 }),
     glass: std({ color: 0x9fc2c9, roughness: .05, transparent: true, opacity: .48, envMapIntensity: 1.4, depthWrite: false }),
     warm: std({ color: 0x8a5f38, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }),
@@ -37,13 +37,13 @@ export function buildCEO2(env) {
   /* ground lobby */
   glassBand(40,25,0,5.5,4,9);
   /* LOWER WAVE left-low to right-high, thick */
-  wave([[-58,13],[-34,17],[-6,15],[22,22],[48,31],[60,27]], 5.5, 52, 2);
+  wave([[-58,13],[-34,17],[-6,15],[22,22],[48,31],[60,27]], 5.5, 30, 10);
   /* middle glass under upper wave + curved balcony right */
   glassBand(34,21,4,26,0,9);
   disc('white',24,15,34,31.5,8,1.6); B('dark',7,1.6,3.4,38,33.4,10); B('glass',4.6,1.3,3.2,38,34.7,10);
   glassBand(27,17,-2,38,-2,8);
   /* UPPER WAVE curling, pointed right */
-  wave([[-42,40],[-18,47],[10,50],[38,55],[62,50],[58,43]], 6.5, 50, -2);
+  wave([[-42,40],[-18,47],[10,50],[38,55],[62,50],[58,43]], 6.5, 30, 6);
   /* supports down-curved right + left */
   for(const [x,z] of [[52,18],[52,-14],[-52,16],[-52,-12]]){
     const g=new THREE.CylinderGeometry(2.2,3.6,20,14); g.translate(x,10,z); K.add('white',g); }
@@ -54,7 +54,7 @@ export function buildCEO2(env) {
   const sail=new THREE.ExtrudeGeometry(sh,{depth:20,bevelEnabled:true,bevelThickness:2,bevelSize:2,bevelSegments:3,curveSegments:28});
   sail.translate(0,0,-30); K.add('white',sail);
   /* sail front glass floors + round pod */
-  for(let i=0;i<5;i++){ B('warm',24,6.4,.6,-13,56+i*11,-8.6); B('glass',24,6.4,.4,-13,56+i*11,-8.1);
+  for(let i=0;i<5;i++){ B('warm',26,7,.6,-13,56+i*11,-7.4); B('glass',26,7,.4,-13,56+i*11,-6.8);
     for(let m=-2;m<=2;m++) B('dark',.35,6.4,.5,-13+m*5.4,56+i*11,-7.9); }
   const pod=new THREE.CylinderGeometry(6.5,6.5,5,28); pod.rotateX(Math.PI/2); pod.translate(-16,82,-6); K.add('white',pod);
   const podG=new THREE.CylinderGeometry(5.2,5.2,.6,28); podG.rotateX(Math.PI/2); podG.translate(-16,82,-3.2); K.add('glass',podG);
