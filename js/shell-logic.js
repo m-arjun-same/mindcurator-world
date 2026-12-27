@@ -113,6 +113,7 @@ export function destinations(stops) {
   out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
   out.push({ id: 'farm-house', name: 'Farm House', kind: 'extra', car: { x: 3.25, z: 152, th: 0 }, foot: { x: -16, z: 152, th: -Math.PI / 2 } });
   out.push({ id: 'stadium', name: 'Stadium', kind: 'extra', car: { x: 185, z: 245, th: Math.PI }, foot: { x: 185, z: 165, th: Math.PI } });
+  out.push({ id: 'ceo-building', name: 'CEO Building', kind: 'extra', car: { x: -112, z: -18, th: Math.PI }, foot: { x: -112, z: -78, th: Math.PI } });
   out.push({ id: 'roundabout', name: 'Roundabout', kind: 'extra', car: { x: 0, z: 17.5, th: Math.PI / 2 }, foot: { x: 17, z: 17, th: Math.atan2(-17, -17) } });
   return out;
 }
