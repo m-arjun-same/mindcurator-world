@@ -14,8 +14,8 @@ export function createDrone(env, getPos, flash, dests = []) {
   panel.innerHTML = '<span>DRONE</span><select id="dronesel" style="border:0;border-radius:999px;padding:6px 10px;font:700 13px Helvetica,Arial,sans-serif;max-width:150px"><option value="-1">Whole World</option>' + dests.map((q, i) => '<option value="' + i + '">' + q.name + '</option>').join('') + '</select><button data-a="prev">‹ Building</button><button data-a="next">Building ›</button><button data-a="out">−</button><button data-a="in">+</button><button data-a="exit">Exit</button>';
   let selIdx = -1;
   const goTo = (i) => { selIdx = i; const sel = panel.querySelector('#dronesel'); if (sel) sel.value = String(i);
-    if (i < 0) { d.tx = 0; d.tz = 20; d.ty = 0; d.dist = 390; d.pitch = 1.05; flash('Drone · Whole World'); }
-    else { const q = dests[i], f = q.foot || q.car; d.tx = f.x; d.tz = f.z; d.ty = 10; d.dist = (q.name==='Stadium'||q.name==='CEO Building') ? 185 : 85; d.pitch = .68; flash('Drone · ' + q.name); } };
+    if (i < 0) { d.tx = 0; d.tz = 20; d.ty = 0; d.dist = 720; d.pitch = 1.05; flash('Drone · Whole World'); }
+    else { const q = dests[i], f = q.foot || q.car; d.tx = f.x; d.tz = f.z; d.ty = 10; d.dist = (q.name==='Stadium'||q.name==='CEO Building') ? 260 : 85; d.pitch = .68; flash('Drone · ' + q.name); } };
   panel.querySelector('#dronesel').onchange = (e) => { goTo(+e.target.value); e.target.blur(); };
   panel.querySelectorAll('button').forEach(b => b.style.cssText = 'border:0;border-radius:999px;padding:6px 12px;background:#f26a1b;color:#fff;font:700 13px Helvetica,Arial,sans-serif;cursor:pointer');
   document.body.append(btn, panel);

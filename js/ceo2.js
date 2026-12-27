@@ -30,7 +30,7 @@ export function buildCEO2(env) {
   const floors = 8;
   for(let f=0; f<floors; f++){
     const y = 4 + f*6.2, shrink = f*.055;
-    const rx = 38*(1-shrink), rz = 29*(1-shrink);
+    const rx = 44*(1-shrink), rz = 34*(1-shrink);
     disc('warm', rx-2.5, rz-2.5, y+2.4, 4.8);
     ringGlass(rx-1.2, rz-1.2, y+2.4, 4.8);
     disc('white', rx+3.5, rz+3.5, y, 1.5);
@@ -47,17 +47,17 @@ export function buildCEO2(env) {
   sailShape.moveTo(-16,0); sailShape.quadraticCurveTo(-20,42,-4,78);
   sailShape.quadraticCurveTo(2,88,7,80); sailShape.quadraticCurveTo(14,44,16,0); sailShape.closePath();
   const sail = new THREE.ExtrudeGeometry(sailShape,{depth:7,bevelEnabled:true,bevelThickness:1.2,bevelSize:1.2,bevelSegments:2});
-  sail.translate(-6,42,-16); K.add('white', sail);
+  sail.scale(1.55,.62,1.4); sail.translate(-8,38,-18); K.add('white', sail);
   const sailGlass = new THREE.ExtrudeGeometry(sailShape,{depth:.6,bevelEnabled:false});
-  sailGlass.scale(.72,.88,1); sailGlass.translate(-3.4,46,-8.2); K.add('glass', sailGlass);
-  for(let i=0;i<7;i++) B('warm',13,3.6,.5,-4,52+i*8.6,-7.6);
-  B('gold',1.2,7,1.2,1,124,-12);
+  sailGlass.scale(1.15,.55,1); sailGlass.translate(-4,42,-7.4); K.add('glass', sailGlass);
+  for(let i=0;i<7;i++) B('warm',20,3.8,.5,-4,48+i*5.4,-7.2);
+  B('gold',1.2,6,1.2,1,94,-12);
   /* entrance */
   B('white',30,1.4,9,0,7.4,31); B('glass',24,6.4,.5,0,3.8,31.5); B('warm',24,6.4,.4,0,3.8,30.8);
   const sign = plaque(env,'CEO BUILDING',13,1.9,{bg:'#f7f3e8',fg:'#1f2124',edge:0xd9a441,border:'#d9a441',glow:.2,size:.66,weight:800});
   sign.position.set(0,9.6,35.8); G.add(sign);
   for(const [x,z] of [[-52,34],[52,34],[-52,-30],[52,-30]]){ B('dark',.5,4,.5,x,2,z); K.add('leaf',leafBlob(x,6.4,z,3.4,2.8,3.4,70,x+z,.5)); }
   K.done(G);
-  places.add({ id:'ceo-building', name:'CEO Building', box:{x0:CEO2_AT.x-48,x1:CEO2_AT.x+48,z0:CEO2_AT.z-42,z1:CEO2_AT.z+42}, roots:[G], yMax:128 });
+  places.add({ id:'ceo-building', name:'CEO Building', box:{x0:CEO2_AT.x-48,x1:CEO2_AT.x+48,z0:CEO2_AT.z-42,z1:CEO2_AT.z+42}, roots:[G], yMax:98 });
   return { group:G, at:CEO2_AT };
 }

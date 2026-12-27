@@ -3,7 +3,7 @@
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=264';
+import { SITE } from './city.js?v=265';
 import { HOMES } from './npc/days.js?v=241';
 
 
