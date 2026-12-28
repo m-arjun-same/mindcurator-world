@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=275';
-import { buildBlocks } from './blocks.js?v=275';
+import { merge as mergeGeometries } from './env.js?v=277';
+import { buildBlocks } from './blocks.js?v=277';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=275';
-import { solids } from './solids.js?v=241';
+import { boxM, materials } from './kit.js?v=277';
+import { solids } from './solids.js?v=277';
 export { boxM };
 
 export const SITE = {
@@ -226,7 +226,7 @@ export function buildCity(env) {
         img.data[i + 2] = inv * 255; img.data[i + 3] = 255; }
       g2.putImageData(img, 0, 0); }
     const roadNor = env.canvasTex(norC, false, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({ name: 'mcw-road', map: tex, normalMap: roadNor, normalScale: new THREE.Vector2(0.18, 0.18), roughness: 0.9, metalness: 0, envMapIntensity: 0.26 /* v189: less env sheen washing the asphalt pale at Midday */ });
+    const mat = new THREE.MeshStandardMaterial({ name: 'mcw-road', map: tex, normalMap: roadNor, normalScale: new THREE.Vector2(0.18, 0.18), roughness: 0.9, metalness: 0, envMapIntensity: 0.16 /* v277 dark charcoal street level; v189: less env sheen washing the asphalt pale at Midday */ });
     const pos = [], uv = [], nor = [];
     const quad = (pts, y) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / 8, pts[i][1] / 8); nor.push(0, 1, 0); } };
     const rect = (x0, z0, x1, z1, y) => quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y);
@@ -307,7 +307,7 @@ export function buildCity(env) {
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
-    const paint = new THREE.MeshStandardMaterial({ color: 0xcfccc0, emissive: 0x000000, emissiveIntensity: 0 /* v273: plain paint, no glow */, roughness: 0.7, metalness: 0, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xbdbab0, emissive: 0x000000, emissiveIntensity: 0 /* v273: plain paint, no glow */, roughness: 0.7, metalness: 0, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 

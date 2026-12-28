@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=275';
+import { SITE } from './city.js?v=277';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -144,7 +144,7 @@ export function createDay(env, foot) {
     get time() { const m = Math.floor(hour * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
     set(h) { hour = ((h % 24) + 24) % 24; apply(); }, hold(on) { held = on; },
     update(dt) {
-      if (!held) { hour += dt / (hour >= 6.5 && hour < 19 ? 240 : 90) /* v275: 1 game hour = 4 real min day; was racing to night */; if (hour >= 24) hour -= 24; }
+      if (!held) { hour += dt / (hour >= 6.5 && hour < 19 ? 360 : 180) /* v275: 1 game hour = 4 real min day; was racing to night */; if (hour >= 24) hour -= 24; }
       inside += ((foot.active && foot.inside ? 1 : 0) - inside) * Math.min(1, dt * 2.5);
       scanT -= dt; if (scanT <= 0 && (hour > 15 || hour < 7.5)) { scanT = 4; scan(); }
       apply();

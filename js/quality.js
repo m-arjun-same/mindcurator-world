@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=275';
+import { merge } from './env.js?v=277';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -200,12 +200,12 @@ export function applyQuality(env, q) {
         void main() {
           vec2 rip = ripple(vW.xz, uTime);
           vec3 viewDir = normalize(cameraPosition - vW);
-          vec3 n = normalize(vec3(rip.x * 0.16, 1.0, rip.y * 0.16));
+          vec3 n = normalize(vec3(rip.x * 0.24, 1.0, rip.y * 0.24));
           float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-          vec3 deep = mix(vec3(0.015, 0.03, 0.05), vec3(0.05, 0.16, 0.20), uDay);
-          vec3 sky = mix(vec3(0.04, 0.06, 0.10), vec3(0.55, 0.72, 0.84), uDay);
-          vec3 col = mix(deep, sky, 0.45 + 0.5 * fres);
-          col += sky * max(rip.x * rip.y, 0.0) * 0.12 * uDay;
+          vec3 deep = mix(vec3(0.02, 0.04, 0.07), vec3(0.10, 0.30, 0.38), uDay);
+          vec3 sky = mix(vec3(0.05, 0.07, 0.12), vec3(0.62, 0.78, 0.90), uDay);
+          vec3 col = mix(deep, sky, 0.62 + 0.36 * fres);
+          col += sky * (0.10 + max(rip.x * rip.y, 0.0) * 0.22) * uDay;
           float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 240.0);
           col += vec3(1.0, 0.92, 0.78) * glint * 2.6 * uDay;
           if (uDirect > 0.5) { col = col / (col + 0.6) * 1.35; col = pow(col, vec3(0.4545)); }
