@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=277';
-import { buildBlocks } from './blocks.js?v=277';
+import { merge as mergeGeometries } from './env.js?v=278';
+import { buildBlocks } from './blocks.js?v=278';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=277';
-import { solids } from './solids.js?v=277';
+import { boxM, materials } from './kit.js?v=278';
+import { solids } from './solids.js?v=278';
 export { boxM };
 
 export const SITE = {
@@ -243,17 +243,22 @@ export function buildCity(env) {
     gm.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     const road = new THREE.Mesh(gm, mat); road.receiveShadow = true; g.add(road);
     /* far ground: procedural earth/grass mosaic, big soft patches so no tile grid shows */
+    /* v278 erosion noise: ridged fbm channels carve large-scale colour variation
+       into the far ground (detail only, no fake mountains/filler), one unrepeated sheet */
     const farC = document.createElement('canvas'); farC.width = farC.height = 512;
-    { const x2 = farC.getContext('2d'), R3 = rnd(2711); x2.fillStyle = '#4c5c38'; x2.fillRect(0, 0, 512, 512);
-      const tones = ['rgba(70,88,50,0.26)', 'rgba(84,96,58,0.2)', 'rgba(54,70,42,0.26)', 'rgba(92,100,64,0.13)', 'rgba(62,80,48,0.22)'];
-      for (let i = 0; i < 260; i++) { const gx = R3() * 512, gy = R3() * 512, r = 24 + R3() * 120;
-        const gr = x2.createRadialGradient(gx, gy, 0, gx, gy, r);
-        gr.addColorStop(0, tones[i % tones.length]); gr.addColorStop(1, 'rgba(0,0,0,0)');
-        x2.fillStyle = gr; x2.fillRect(gx - r, gy - r, r * 2, r * 2); }
-      for (let i = 0; i < 800; i++) { const t = R3();
-        x2.fillStyle = t < 0.5 ? 'rgba(40,48,30,0.12)' : 'rgba(126,132,88,0.1)';
-        x2.fillRect(R3() * 512, R3() * 512, 2.4, 2.4); } }
-    const farTex = env.canvasTex(farC, true, 3, 3); /* v275: huge tile, repeat invisible, no brown grid */   /* 200 m tile: no repeating grid from the drone */
+    { const x2 = farC.getContext('2d'), img = x2.createImageData(512, 512);
+      const vn = (px, py) => { const h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+        const i = Math.floor(px), j = Math.floor(py), fx = px - i, fy = py - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+        return h(i, j) * (1 - sx) * (1 - sy) + h(i + 1, j) * sx * (1 - sy) + h(i, j + 1) * (1 - sx) * sy + h(i + 1, j + 1) * sx * sy; };
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const i = (y * 512 + x) * 4;
+        let e = 0, amp = 0.55, fr = 1 / 150;
+        for (let o = 0; o < 4; o++) { e += amp * (1 - Math.abs(vn(x * fr + o * 7.3, y * fr + o * 3.1) * 2 - 1)); amp *= 0.5; fr *= 2.1; }
+        const m = vn(x / 210 + 4, y / 210) * 0.6 + vn(x / 64, y / 64 + 9) * 0.4;
+        const dry = Math.max(0, Math.min(1, (e - 0.78) * 2.2)) * 0.55 + Math.max(0, m - 0.62) * 0.5;
+        img.data[i] = 62 + m * 34 + dry * 52; img.data[i + 1] = 84 + m * 30 + dry * 26;
+        img.data[i + 2] = 46 + m * 20 + dry * 8; img.data[i + 3] = 255; }
+      x2.putImageData(img, 0, 0); }
+    const farTex = env.canvasTex(farC, true, 1, 1); farTex.wrapS = farTex.wrapT = THREE.ClampToEdgeWrapping;
     const far = new THREE.Mesh(new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2),
       new THREE.MeshStandardMaterial({ map: farTex, roughness: 1, metalness: 0, envMapIntensity: 0.35 }));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.03; far.receiveShadow = true; g.add(far);

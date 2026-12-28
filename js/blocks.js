@@ -3,8 +3,8 @@
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=277';
-import { HOMES } from './npc/days.js?v=277';
+import { SITE } from './city.js?v=278';
+import { HOMES } from './npc/days.js?v=278';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -41,15 +41,15 @@ export function buildBlocks(env, g, mats, KERB) {
       x.fillStyle='rgba(255,255,255,.14)'; x.fillRect(q*cw+7,r*ch+9,cw-14,5);
       x.strokeStyle='rgba(30,34,40,.55)'; x.strokeRect(q*cw+7,r*ch+9,cw-14,ch-18); }
     const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=env.aniso||8; return t; };
-  const styles=[['#8f8474','#43565f'],['#7d888e','#354a54'],['#8a7560','#3d5058'],['#99917f','#475c66'],['#6f7d84','#2e404a']]; /* v275 calm, not blown checkerboard */   /* v273: neighbour was a blown white slab */
+  const styles=[['#6f6656','#33424b'],['#5f6a70','#2b3c44'],['#6a5a48','#303f46'],['#756d5e','#37464e'],['#57636a','#26363e']]; /* v278 blown cream calmed */ /* v275 calm, not blown checkerboard */   /* v273: neighbour was a blown white slab */
   const facadeTex=styles.map(([b,w])=>facade(b,w,8,10)); facadeTex.forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;});
   const roofMat=new THREE.MeshStandardMaterial({color:0x55585e,roughness:.96,envMapIntensity:.3});
-  const baseMat=new THREE.MeshStandardMaterial({color:0x8a7f6d,roughness:.9});
+  const baseMat=new THREE.MeshStandardMaterial({color:0x655c4e,roughness:.92,envMapIntensity:.08});
   const avoid=[[-112,-78,62,52],[-54,152,48,42],[185,165,92,68],[0,-98,55,45]];
   let built=0;
   for(const l of kept){ if(l.res) continue;
     if(avoid.some(([ax,az,aw,ad])=>Math.abs(l.x-ax)<aw+l.w/2&&Math.abs(l.z-az)<ad+l.d/2)) continue;
-    const h=l.far?26+R()*46:15+R()*30, ft=facadeTex[Math.floor(R()*facadeTex.length)].clone(); ft.needsUpdate=true; ft.repeat.set(Math.max(1,l.w/24),Math.max(1,h/30)); const mat=new THREE.MeshStandardMaterial({map:ft,roughness:.9,envMapIntensity:.12});
+    const h=l.far?26+R()*46:15+R()*30, ft=facadeTex[Math.floor(R()*facadeTex.length)].clone(); ft.needsUpdate=true; ft.repeat.set(Math.max(1,l.w/24),Math.max(1,h/30)); const mat=new THREE.MeshStandardMaterial({map:ft,roughness:.94,envMapIntensity:.06});
     const b=new THREE.Mesh(new THREE.BoxGeometry(l.w,h,l.d),[mat,mat,roofMat,roofMat,mat,mat]);
     b.position.set(l.x,h/2,l.z); b.castShadow=!l.far; b.receiveShadow=true; g.add(b);
     const base=new THREE.Mesh(new THREE.BoxGeometry(l.w+1.6,3.2,l.d+1.6),baseMat);

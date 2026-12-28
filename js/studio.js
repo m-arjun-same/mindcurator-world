@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=277';
-import { SITE, boxM } from './city.js?v=277';
-import { places } from './places.js?v=277';
-import { ledScreen } from './led.js?v=277';
-import { makeLift } from './lift.js?v=277';
+import { merge as mergeGeometries } from './env.js?v=278';
+import { SITE, boxM } from './city.js?v=278';
+import { places } from './places.js?v=278';
+import { ledScreen } from './led.js?v=278';
+import { makeLift } from './lift.js?v=278';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -32,7 +32,7 @@ function facet(g, seed, keep, inw = 0.3) { let s = seed * 9301 + 49297; const R 
     for (const t of tri) { a.copy(t[0]); b.copy(t[1]); c.copy(t[2]); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)); const ar = n.length() / 2; n.normalize();
       m.copy(a).add(b).add(c).multiplyScalar(1 / 3); const toCore = n.x * (m.x + 1.25) + n.z * m.z;
       if (ar < (pass ? 150 : 90) || n.y < -0.45 || toCore < 0.15 * Math.hypot(m.x + 1.25, m.z) || (keep && keep(n, m))) { out.push(t); continue; }
-      const wa = 0.22 + R() * 0.3, wb = 0.22 + R() * 0.3, amp = Math.min(1.5, Math.sqrt(ar) * 0.075) * (pass ? 0.6 : 1);
+      const wa = 0.22 + R() * 0.3, wb = 0.22 + R() * 0.3, amp = Math.min(0.65, Math.sqrt(ar) * 0.032) /* v278 spiky calmed */ * (pass ? 0.6 : 1);
       const p = V().copy(a).multiplyScalar(wa).addScaledVector(b, wb).addScaledVector(c, 1 - wa - wb).addScaledVector(n, (R() * (1 + inw) - inw) * amp);
       out.push([t[0], t[1], p, 1], [t[1], t[2], p.clone(), 1], [t[2], t[0], p.clone(), 1]); }
     tri = out; }
@@ -75,7 +75,7 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x767d87); black.roughness = 0.52; black.metalness = 0.12; black.envMapIntensity = 0.65; /* v277 uniform readable facets */ /* v275 readable glass-metal facets day+night */   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x8a929c); black.roughness = 0.62; black.metalness = 0.05; black.envMapIntensity = 0.8; /* v278 worn-metal readable, not black spiky */ /* v277 uniform readable facets */ /* v275 readable glass-metal facets day+night */   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
   env.panelize(black, 3.0, 1.5, { tone: 0.015, sheen: 0.03 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
@@ -147,8 +147,8 @@ export async function buildStudio(env, manager, mats) {
     for (const sg of solids) { const p = sg.attributes.position, E = new Map(), key = (v) => Math.round(v.x * 20) + ',' + Math.round(v.y * 20) + ',' + Math.round(v.z * 20);
       for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
         for (const [u, w] of [[a, b], [b, c], [c, a]]) { const ku = key(u), kw = key(w), k = ku < kw ? ku + '|' + kw : kw + '|' + ku; let r = E.get(k); if (!r) E.set(k, r = { u: u.clone(), w: w.clone(), ns: [] }); r.ns.push(n.clone()); } }
-      for (const r of E.values()) { if (r.ns.length !== 2 || r.ns[0].dot(r.ns[1]) > 0.985) continue; const len = r.u.distanceTo(r.w); if (len < 1.5 || (r.u.y < 0.05 && r.w.y < 0.05)) continue;
-        const q = new THREE.BoxGeometry(0.075, len, 0.075); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
+      for (const r of E.values()) { if (r.ns.length !== 2 || r.ns[0].dot(r.ns[1]) > 0.985) continue; const len = r.u.distanceTo(r.w); if (len < 4 || (r.u.y < 0.05 && r.w.y < 0.05)) continue;
+        const q = new THREE.BoxGeometry(0.045, len, 0.045); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
     /* a plinth trim where the black meets the granite, either side of the doorway and round the other three sides */
     const foot = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), q = new THREE.BoxGeometry(len, 0.22, 0.14); q.rotateY(-Math.atan2(z1 - z0, x1 - x0)); q.translate((x0 + x1) / 2, 0.11, (z0 + z1) / 2); bars.push(q); };
     foot(-24, 18.05, DX0 - 0.7, 18.05); foot(DX1 + 0.7, 18.05, 24, 18.05); foot(24.05, 18, 26.05, -17); foot(26, -17.05, -26, -17.05); foot(-26.05, -17, -24.05, 18);

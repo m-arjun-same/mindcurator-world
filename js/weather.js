@@ -18,14 +18,20 @@ export function createWeather(env, q) {
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const clouds = new THREE.Group(); const cloudMat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.5, depthWrite: false, fog: false });
-  const nCloud = q.tier === 0 ? 14 : 26;
+  /* v278 volumetric clouds: clustered soft puffs at helicopter/drone height,
+     tier-gated (low: few, high, faint; phone smooth first), ghost = out of GTAO */
+  const nCloud = q.tier === 0 ? 6 : q.tier === 1 ? 14 : 20;
   for (let i = 0; i < nCloud; i++) {
-    const s = new THREE.Sprite(cloudMat);
-    const a = Math.random() * Math.PI * 2, r = 180 + Math.random() * 620;
-    s.position.set(Math.cos(a) * r, 135 + Math.random() * 85, Math.sin(a) * r);
-    s.scale.set(150 + Math.random() * 190, 42 + Math.random() * 46, 1);
-    s.userData.v = 1.1 + Math.random() * 1.6;
-    clouds.add(s);
+    const a = Math.random() * Math.PI * 2, r = 160 + Math.random() * 560;
+    const cx = Math.cos(a) * r, cy = (q.tier === 0 ? 165 : 105) + Math.random() * 70, cz = Math.sin(a) * r;
+    const puffs = q.tier === 0 ? 2 : 4;
+    for (let j = 0; j < puffs; j++) {
+      const s = new THREE.Sprite(cloudMat);
+      s.position.set(cx + (Math.random() - 0.5) * 90, cy + (Math.random() - 0.5) * 18, cz + (Math.random() - 0.5) * 90);
+      s.scale.set(90 + Math.random() * 130, 30 + Math.random() * 34, 1);
+      s.userData.v = 1.1 + Math.random() * 1.6; s.userData.ghost = true; s.renderOrder = 6;
+      clouds.add(s);
+    }
   }
   scene.add(clouds);
 
@@ -58,7 +64,7 @@ export function createWeather(env, q) {
         s.position.x += s.userData.v * dt * (rainOn ? 2.2 : 1);
         if (s.position.x > 850) s.position.x = -850;
       }
-      cloudMat.opacity = (rainOn ? 0.78 : 0.5) * (1 - night * 0.55);
+      cloudMat.opacity = (rainOn ? 0.7 : q.tier === 0 ? 0.3 : 0.44) * (1 - night * 0.55);
       if (!rainOn) return;
       const cx = cam.position.x, cz = cam.position.z;
       for (let i = 0; i < N; i++) {

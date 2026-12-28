@@ -1,43 +1,43 @@
 /* Mind Curator World — entry point. Loads, builds the world in steps so the blueprint keeps drawing, then runs the one frame loop. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=277';
-import { leds } from './led.js?v=277';
-import { pickQuality, createEnv } from './env.js?v=277';
-import { buildCity, SITE, roadSD } from './city.js?v=277';
-import { buildStudio } from './studio.js?v=277';
-import { createVehicles } from './vehicles.js?v=277';
-import { buildLandmarks } from './landmarks.js?v=277';
-import { buildStreet } from './street.js?v=277';
-import { createDrive } from './drive.js?v=277';
-import { createUI } from './ui.js?v=277';
-import { createFoot } from './foot.js?v=277';
-import { who as WHO } from './who.js?v=277';
-import { places } from './places.js?v=277';
-import { solids } from './solids.js?v=277';
-import { createLife } from './npc/life.js?v=277';
-import { tags } from './npc/tags.js?v=277';
-import { mic } from './npc/mic.js?v=277';
-import { chat } from './npc/chat.js?v=277';
-import { brain, mountBrains } from './npc/brain.js?v=277';
-import { team } from './team.js?v=277';
-import { buildHome } from './home.js?v=277';
-import { buildFlats } from './flats.js?v=277';
-import { buildFarm } from './farm.js?v=277';
-import { buildStadium } from './stadium.js?v=277';
-import { buildCEO2 } from './ceo2.js?v=277';
-import { createResume } from './resume.js?v=277';
-import { createDay } from './daynight.js?v=277';
-import { createTraffic } from './traffic.js?v=277';
-import { createRides } from './rides.js?v=277';
-import { rideInput } from './rides-logic.js?v=277';
-import { lod } from './lod.js?v=277';
-import { createShell } from './shell.js?v=277';
-import { createTour } from './tour.js?v=277';
-import { createWeather } from './weather.js?v=277';
-import { createFeatures } from './features.js?v=277';
-import { createDrone } from './drone.js?v=277';
-import { destinations } from './shell-logic.js?v=277';
-import { applyQuality } from './quality.js?v=277';
+import { lifts } from './lift.js?v=278';
+import { leds } from './led.js?v=278';
+import { pickQuality, createEnv } from './env.js?v=278';
+import { buildCity, SITE, roadSD } from './city.js?v=278';
+import { buildStudio } from './studio.js?v=278';
+import { createVehicles } from './vehicles.js?v=278';
+import { buildLandmarks } from './landmarks.js?v=278';
+import { buildStreet } from './street.js?v=278';
+import { createDrive } from './drive.js?v=278';
+import { createUI } from './ui.js?v=278';
+import { createFoot } from './foot.js?v=278';
+import { who as WHO } from './who.js?v=278';
+import { places } from './places.js?v=278';
+import { solids } from './solids.js?v=278';
+import { createLife } from './npc/life.js?v=278';
+import { tags } from './npc/tags.js?v=278';
+import { mic } from './npc/mic.js?v=278';
+import { chat } from './npc/chat.js?v=278';
+import { brain, mountBrains } from './npc/brain.js?v=278';
+import { team } from './team.js?v=278';
+import { buildHome } from './home.js?v=278';
+import { buildFlats } from './flats.js?v=278';
+import { buildFarm } from './farm.js?v=278';
+import { buildStadium } from './stadium.js?v=278';
+import { buildCEO2 } from './ceo2.js?v=278';
+import { createResume } from './resume.js?v=278';
+import { createDay } from './daynight.js?v=278';
+import { createTraffic } from './traffic.js?v=278';
+import { createRides } from './rides.js?v=278';
+import { rideInput } from './rides-logic.js?v=278';
+import { lod } from './lod.js?v=278';
+import { createShell } from './shell.js?v=278';
+import { createTour } from './tour.js?v=278';
+import { createWeather } from './weather.js?v=278';
+import { createFeatures } from './features.js?v=278';
+import { createDrone } from './drone.js?v=278';
+import { destinations } from './shell-logic.js?v=278';
+import { applyQuality } from './quality.js?v=278';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -251,7 +251,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=277'), M = materials(env), mod = await import('./lm/' + id + '.js?v=277'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=278'), M = materials(env), mod = await import('./lm/' + id + '.js?v=278'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
@@ -259,7 +259,7 @@ async function solo(env, manager, id, ready) {
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
   /* &in=1: with its inside, doors standing open */
-  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=277')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=278')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);

@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=277';
-import { autoRoute } from './tour-logic.js?v=277';
+import { SITE, roadSD } from './city.js?v=278';
+import { autoRoute } from './tour-logic.js?v=278';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -27,15 +27,15 @@ export function createDrive(env, car, city, looks) {
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
     uniforms: { uT: { value: 0 }, uP: { value: 0 }, uLen: { value: 1 }, uOn: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float uT, uP, uLen, uOn; varying vec2 vUv;\nvoid main(){ float d = (vUv.x - uP) * uLen; float ahead = smoothstep(3.4, 6.5, d) * (1.0 - smoothstep(60.0, 130.0, d));\n float pulse = 0.55 + 0.45 * smoothstep(0.0, 0.5, fract(d / 9.0 - uT * 0.55));\n float edge = 1.0 - smoothstep(0.55, 1.0, abs(vUv.y - 0.5) * 2.0);\n gl_FragColor = vec4(vec3(1.25, 0.55, 0.08), ahead * pulse * edge * 0.95 * uOn);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}'
+    fragmentShader: 'uniform float uT, uP, uLen, uOn; varying vec2 vUv;\nvoid main(){ float d = (vUv.x - uP) * uLen; float ahead = smoothstep(3.4, 6.5, d) * (1.0 - smoothstep(60.0, 130.0, d));\n float pulse = 0.65 + 0.35 * smoothstep(0.0, 0.5, fract(d / 9.0 - uT * 0.55));\n float edge = 1.0 - smoothstep(0.55, 1.0, abs(vUv.y - 0.5) * 2.0);\n gl_FragColor = vec4(vec3(1.7, 0.62, 0.06), ahead * pulse * edge * 0.95 * uOn); }' /* v278: no tonemap/colorspace chunks - composer OutputPass owns them; double conversion + AO strips read black */
   });
-  { const m = new THREE.Mesh(rg, ribbon); m.frustumCulled = false; m.renderOrder = 3 /* v276: bright ribbon over road, stops 3.4m ahead; renderOrder -1 read as black arc */; env.scene.add(m); }
+  { const m = new THREE.Mesh(rg, ribbon); m.frustumCulled = false; m.renderOrder = 10; m.userData.ghost = true /* v278: over AO strips, out of GTAO */; env.scene.add(m); }
   let pts = [], total = 1, prog = 0;
   function layRoute() {
     if (target < 0) { pts = []; total = 1; rg.setDrawRange(0, 0); return; }
     const raw = routeTo(stops[target], st.x, st.z, st.th), curve = new THREE.CatmullRomCurve3(raw, false, 'centripetal');
     const len = curve.getLength(), n = Math.min(NP, Math.max(8, Math.round(len / 1.2)));
-    pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.10;
+    pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.16;
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, n - 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
       rpos.set([pts[i].x + nx, 0.045, pts[i].z + nz, pts[i].x - nx, 0.045, pts[i].z - nz], i * 6); ruv.set([i / (n - 1), 0, i / (n - 1), 1], i * 4);

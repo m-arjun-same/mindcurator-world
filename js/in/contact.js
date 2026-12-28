@@ -2,10 +2,10 @@
    a runner down the middle to the desk, a stool at the desk, plants by the door, the three ways to reach the studio on small brass plates by the benches.
    Same local metres as js/lm/contact.js. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=277';
+import { kit } from '../kit.js?v=278';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=277';
-import { RM } from '../lm/contact.js?v=277';
+import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=278';
+import { RM } from '../lm/contact.js?v=278';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = (window.MC || {}).CONFIG || {};

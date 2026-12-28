@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=277';
+import { merge } from './env.js?v=278';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -52,10 +52,10 @@ export function applyQuality(env, q) {
       g.putImageData(img, 0, 0); }, false); return t; };
   const PBR_SETS = {
     /* brushed metal: long horizontal streaks */
-    metal: { nor: heightNor(256, 256, (x, y) => vnoise(x / 110, y / 9) * 0.4 + vnoise(x / 34, y / 18) * 0.15, 0.7),
-      rough: roughTex(11, 104, 34), ns: 0.12 },
+    metal: { nor: heightNor(256, 256, (x, y) => vnoise(x / 110, y / 9) * 0.4 + vnoise(x / 34, y / 18) * 0.3 + vnoise(x / 60, y / 60) * 0.35, 0.9), /* v278 worn metal PBR */
+      rough: roughTex(11, 118, 72), ns: 0.16 },
     /* cast concrete / plaster: fine aggregate + slow undulation */
-    stone: { nor: heightNor(256, 256, grainH(23, 46, 0.5), 0.8), rough: roughTex(29, 218, 22), ns: 0.16 },
+    stone: { nor: heightNor(256, 256, grainH(23, 46, 0.75), 1.0), rough: roughTex(29, 214, 44), ns: 0.2 }, /* v278 rock PBR */
     /* asphalt / dark matte: coarse aggregate */
     dark: { nor: heightNor(256, 256, grainH(37, 38, 0.55), 0.9), rough: roughTex(41, 224, 20), ns: 0.18 },
     /* soil / bark / wood-brown: fibrous vertical grain */
@@ -188,28 +188,40 @@ export function applyQuality(env, q) {
     Math.hypot(o.position.x, o.position.z) < 0.1) pool = o; });
   let reflect = null;
   if (pool) {
+    /* v278 wave-shader sea, adapted to the pool: displaced disc, Gerstner-ish ripple
+       normals, fresnel sky reflection, sun glint, foam rim. Snow: not-fit, no snow in scene. */
+    pool.geometry.dispose();
+    pool.geometry = new THREE.PlaneGeometry(15.2, 15.2, 72, 72);
     const uniforms = { uTime, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uDirect: { value: 0 } };
-    pool.material = new THREE.ShaderMaterial({ uniforms,
-      vertexShader: `varying vec3 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
+    pool.material = new THREE.ShaderMaterial({ uniforms, transparent: true,
+      vertexShader: `uniform float uTime; varying vec3 vW; varying vec2 vP;
+        float waveH(vec2 p, float t){ return sin(p.x*1.7+t*1.5)*0.018 + sin(p.y*2.3-t*1.2)*0.014 + sin((p.x+p.y)*3.1+t*2.0)*0.008; }
+        void main(){ vec3 pos = position; vP = position.xy;
+          pos.z += waveH(position.xy, uTime);
+          vec4 wp = modelMatrix * vec4(pos, 1.0); vW = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: `uniform float uTime, uDay, uDirect; uniform vec3 uSunDir; varying vec3 vW;
-        vec2 ripple(vec2 p, float t) {
-          float a = sin(p.x * 2.3 + t * 1.2) + sin(p.y * 1.9 - t * 0.95) + sin((p.x + p.y) * 1.4 + t * 0.65);
-          float b = cos(p.x * 1.8 - t * 0.85) + cos(p.y * 2.5 + t * 1.1) + cos((p.x - p.y) * 1.2 - t * 0.55);
-          return vec2(a, b) / 3.0; }
-        void main() {
+      fragmentShader: `uniform float uTime, uDay, uDirect; uniform vec3 uSunDir; varying vec3 vW; varying vec2 vP;
+        vec2 ripple(vec2 p, float t){
+          float a = sin(p.x*4.6+t*1.9)+sin(p.y*3.8-t*1.5)+sin((p.x+p.y)*2.9+t*1.1)+sin(p.x*9.0-t*2.6)*0.5;
+          float b = cos(p.x*3.9-t*1.4)+cos(p.y*5.1+t*1.8)+cos((p.x-p.y)*2.4-t*0.9)+cos(p.y*8.0+t*2.2)*0.5;
+          return vec2(a,b)/3.5; }
+        void main(){
+          float r = length(vP); if (r > 7.55) discard;
           vec2 rip = ripple(vW.xz, uTime);
           vec3 viewDir = normalize(cameraPosition - vW);
-          vec3 n = normalize(vec3(rip.x * 0.24, 1.0, rip.y * 0.24));
+          vec3 n = normalize(vec3(rip.x*0.42, 1.0, rip.y*0.42));
           float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-          vec3 deep = mix(vec3(0.02, 0.04, 0.07), vec3(0.10, 0.30, 0.38), uDay);
-          vec3 sky = mix(vec3(0.05, 0.07, 0.12), vec3(0.62, 0.78, 0.90), uDay);
-          vec3 col = mix(deep, sky, 0.62 + 0.36 * fres);
-          col += sky * (0.10 + max(rip.x * rip.y, 0.0) * 0.22) * uDay;
-          float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 240.0);
-          col += vec3(1.0, 0.92, 0.78) * glint * 2.6 * uDay;
-          if (uDirect > 0.5) { col = col / (col + 0.6) * 1.35; col = pow(col, vec3(0.4545)); }
-          gl_FragColor = vec4(col, 1.0); }` });
+          vec3 deep = mix(vec3(0.015,0.035,0.06), vec3(0.05,0.22,0.30), uDay);
+          vec3 sky = mix(vec3(0.05,0.07,0.12), vec3(0.55,0.74,0.90), uDay);
+          vec3 col = mix(deep, sky, 0.38 + 0.58*fres);
+          col += sky * max(rip.x*rip.y, 0.0) * 0.35 * uDay;
+          float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 180.0);
+          col += vec3(1.0,0.92,0.78) * glint * 3.2 * uDay;
+          float foam = smoothstep(7.05, 7.5, r) * (0.35 + 0.3*sin(r*14.0 - uTime*2.2));
+          col = mix(col, vec3(0.85,0.92,0.95), foam * uDay);
+          if (uDirect > 0.5) { col = col/(col+0.6)*1.35; col = pow(col, vec3(0.4545)); }
+          gl_FragColor = vec4(col, 0.96); }` });
+    pool.userData.ghost = true;
     reflect = { uniforms };
   }
 
