@@ -27,15 +27,15 @@ export function createDrive(env, car, city, looks) {
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
     uniforms: { uT: { value: 0 }, uP: { value: 0 }, uLen: { value: 1 }, uOn: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float uT, uP, uLen, uOn; varying vec2 vUv;\nvoid main(){ float d = (vUv.x - uP) * uLen; float ahead = smoothstep(2.0, 7.0, d) * (1.0 - smoothstep(60.0, 130.0, d));\n float pulse = 0.55 + 0.45 * smoothstep(0.0, 0.5, fract(d / 9.0 - uT * 0.55));\n float edge = 1.0 - smoothstep(0.55, 1.0, abs(vUv.y - 0.5) * 2.0);\n gl_FragColor = vec4(vec3(1.9, 2.0, 2.15), ahead * pulse * edge * 0.8 * uOn);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}'
+    fragmentShader: 'uniform float uT, uP, uLen, uOn; varying vec2 vUv;\nvoid main(){ float d = (vUv.x - uP) * uLen; float ahead = smoothstep(4.5, 9.0, d) * (1.0 - smoothstep(60.0, 130.0, d));\n float pulse = 0.55 + 0.45 * smoothstep(0.0, 0.5, fract(d / 9.0 - uT * 0.55));\n float edge = 1.0 - smoothstep(0.55, 1.0, abs(vUv.y - 0.5) * 2.0);\n gl_FragColor = vec4(vec3(1.15, 1.22, 1.35), ahead * pulse * edge * 0.55 * uOn);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}'
   });
-  { const m = new THREE.Mesh(rg, ribbon); m.frustumCulled = false; m.renderOrder = 2; env.scene.add(m); }
+  { const m = new THREE.Mesh(rg, ribbon); m.frustumCulled = false; m.renderOrder = -1 /* under the car glass: v271 line clipped through cabin */; env.scene.add(m); }
   let pts = [], total = 1, prog = 0;
   function layRoute() {
     if (target < 0) { pts = []; total = 1; rg.setDrawRange(0, 0); return; }
     const raw = routeTo(stops[target], st.x, st.z, st.th), curve = new THREE.CatmullRomCurve3(raw, false, 'centripetal');
     const len = curve.getLength(), n = Math.min(NP, Math.max(8, Math.round(len / 1.2)));
-    pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.11;
+    pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.09;
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, n - 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
       rpos.set([pts[i].x + nx, 0.02, pts[i].z + nz, pts[i].x - nx, 0.02, pts[i].z - nz], i * 6); ruv.set([i / (n - 1), 0, i / (n - 1), 1], i * 4);
