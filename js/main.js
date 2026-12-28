@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { leds } from './led.js?v=241';
 import { pickQuality, createEnv } from './env.js?v=269';
-import { buildCity, SITE, roadSD } from './city.js?v=268';
-import { buildStudio } from './studio.js?v=241';
+import { buildCity, SITE, roadSD } from './city.js?v=271';
+import { buildStudio } from './studio.js?v=271';
 import { createVehicles } from './vehicles.js?v=270';
 import { buildLandmarks } from './landmarks.js?v=241';
-import { buildStreet } from './street.js?v=241';
+import { buildStreet } from './street.js?v=271';
 import { createDrive } from './drive.js?v=241';
 import { createUI } from './ui.js?v=241';
 import { createFoot } from './foot.js?v=269';
@@ -26,7 +26,7 @@ import { buildFarm } from './farm.js?v=268';
 import { buildStadium } from './stadium.js?v=268';
 import { buildCEO2 } from './ceo2.js?v=268';
 import { createResume } from './resume.js?v=241';
-import { createDay } from './daynight.js?v=241';
+import { createDay } from './daynight.js?v=271';
 import { createTraffic } from './traffic.js?v=241';
 import { createRides } from './rides.js?v=241';
 import { rideInput } from './rides-logic.js?v=241';
@@ -37,7 +37,7 @@ import { createWeather } from './weather.js?v=241';
 import { createFeatures } from './features.js?v=241';
 import { createDrone } from './drone.js?v=268';
 import { destinations } from './shell-logic.js?v=268';
-import { applyQuality } from './quality.js?v=269';
+import { applyQuality } from './quality.js?v=271';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -251,7 +251,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=241'), M = materials(env), mod = await import('./lm/' + id + '.js?v=241'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=271'), M = materials(env), mod = await import('./lm/' + id + '.js?v=241'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }

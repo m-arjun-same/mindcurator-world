@@ -4,8 +4,8 @@
    beside a finished site, a stair down, and a quiet lobby with a door to the plaza.
    Same local metres as js/lm/handover.js; everything is drawn once in |x| and placed on both sides. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=241';
-import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall, cloth } from '../inkit.js?v=241';
+import { kit, V, workScreen } from '../kit.js?v=271';
+import { furniture, fittings, roomMats, settle, room, board, note, tableLamp, workWall, cloth } from '../inkit.js?v=271';
 import { RM } from '../lm/handover.js?v=241';
 
 export default async function ({ env, manager, M: M0 }, host) {

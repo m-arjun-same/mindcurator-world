@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { merge as mergeGeometries } from './env.js?v=269';
 import { buildBlocks } from './blocks.js?v=241';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=241';
+import { boxM, materials } from './kit.js?v=271';
 import { solids } from './solids.js?v=241';
 export { boxM };
 
@@ -209,7 +209,21 @@ export function buildCity(env) {
       x.fillRect(R() * 1024, R() * 1024, 1, 1); }
     /* v190: no cracks, oil stains or tile joints baked in — clean asphalt only */
     const tex = env.canvasTex(c, true, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({ name: 'mcw-road', map: tex, bumpMap: tex, bumpScale: 0.22, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
+    /* v271: real normal + roughness maps from an aggregate height field (was bump from the colour map) */
+    const norC = document.createElement('canvas'); norC.width = norC.height = 512;
+    { const g2 = norC.getContext('2d'), img = g2.createImageData(512, 512), R2 = rnd(2710);
+      const H = new Float32Array(512 * 512);
+      for (let i = 0; i < 140000; i++) H[(R2() * 512 | 0) * 512 + (R2() * 512 | 0)] = 0.3 + R2() * 0.7;
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const i = (y * 512 + x) * 4;
+        const dx = H[y * 512 + (x + 1) % 512] - H[y * 512 + (x + 511) % 512];
+        const dy = H[((y + 1) % 512) * 512 + x] - H[((y + 511) % 512) * 512 + x];
+        const inv = 1 / Math.hypot(dx * 2.4, dy * 2.4, 1);
+        img.data[i] = (-dx * 2.4 * inv * 0.5 + 0.5) * 255;
+        img.data[i + 1] = (dy * 2.4 * inv * 0.5 + 0.5) * 255;
+        img.data[i + 2] = inv * 255; img.data[i + 3] = 255; }
+      g2.putImageData(img, 0, 0); }
+    const roadNor = env.canvasTex(norC, false, 1, 1);
+    const mat = new THREE.MeshStandardMaterial({ name: 'mcw-road', map: tex, normalMap: roadNor, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
     const pos = [], uv = [], nor = [];
     const quad = (pts, y) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / 8, pts[i][1] / 8); nor.push(0, 1, 0); } };
     const rect = (x0, z0, x1, z1, y) => quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y);
@@ -225,8 +239,20 @@ export function buildCity(env) {
     gm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     gm.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     const road = new THREE.Mesh(gm, mat); road.receiveShadow = true; g.add(road);
+    /* far ground: procedural earth/grass mosaic, big soft patches so no tile grid shows */
+    const farC = document.createElement('canvas'); farC.width = farC.height = 512;
+    { const x2 = farC.getContext('2d'), R3 = rnd(2711); x2.fillStyle = '#4a5138'; x2.fillRect(0, 0, 512, 512);
+      const tones = ['rgba(74,86,52,0.5)', 'rgba(96,94,62,0.42)', 'rgba(58,68,44,0.5)', 'rgba(112,102,70,0.34)', 'rgba(66,78,50,0.45)'];
+      for (let i = 0; i < 260; i++) { const gx = R3() * 512, gy = R3() * 512, r = 24 + R3() * 120;
+        const gr = x2.createRadialGradient(gx, gy, 0, gx, gy, r);
+        gr.addColorStop(0, tones[i % tones.length]); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        x2.fillStyle = gr; x2.fillRect(gx - r, gy - r, r * 2, r * 2); }
+      for (let i = 0; i < 60000; i++) { const t = R3();
+        x2.fillStyle = t < 0.5 ? 'rgba(40,48,30,0.35)' : 'rgba(126,132,88,0.28)';
+        x2.fillRect(R3() * 512, R3() * 512, 1.6, 1.6); } }
+    const farTex = env.canvasTex(farC, true, 46, 46);
     const far = new THREE.Mesh(new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2),
-      new THREE.MeshStandardMaterial({ color: 0x39402f, roughness: 1, metalness: 0 }));
+      new THREE.MeshStandardMaterial({ map: farTex, roughness: 1, metalness: 0, envMapIntensity: 0.35 }));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.03; far.receiveShadow = true; g.add(far);
   }
 
@@ -250,7 +276,7 @@ export function buildCity(env) {
     g.add(slab(c, 0.22, [granite, kerbMat]));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.16, 12, 120), new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.35, metalness: 0.9 }));
     rim.rotation.x = Math.PI / 2; rim.position.y = 0.3; rim.castShadow = true; g.add(rim);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x0b1216, roughness: 0.03, metalness: 0.55, envMapIntensity: 1.25 }));
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x1c3542, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.6 }));
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.36; g.add(pool);
   }
 
@@ -278,7 +304,7 @@ export function buildCity(env) {
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
-    const paint = new THREE.MeshStandardMaterial({ color: 0xe6e2d6 /* upstream road-paint WHITE */, emissive: 0x35352f, emissiveIntensity: 0.55 /* keep zebra contrast through shadow bands */, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xdcd8cc, emissive: 0x2a2a26, emissiveIntensity: 0.14 /* v271: was glowing arrows */, roughness: 0.62, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 

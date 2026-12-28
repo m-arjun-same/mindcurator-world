@@ -2,8 +2,8 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=268';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=241';
+import { SITE, roadSD } from './city.js?v=271';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=271';
 import { solids } from './solids.js?v=241';
 import { cityLots } from './blocks.js?v=241';
 
@@ -109,7 +109,7 @@ function tufts(cx, y, cz, w, d, seed, gap) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
 let _lawn = null;
 function lawnMat(env) { if (_lawn) return _lawn;
-  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0xb2cb94, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }));
+  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.6), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.6), normalScale: new THREE.Vector2(0.85, 0.85), color: 0x93a978, roughness: 0.97, metalness: 0, envMapIntensity: 0.28 }));
   /* a lawn is never one green: lusher and drier patches metres across, finer mottling within them, and the faint bands a mower leaves */
   { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.1, 1.03, 0.78 ), vec3( 0.8, 0.95, 0.88 ), smoothstep( 0.25, 0.75, lq ) ) * ( 0.9 + 0.2 * lp ) * ( 0.965 + 0.07 * band ); }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
   return _lawn; }

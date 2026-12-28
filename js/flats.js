@@ -5,9 +5,9 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=241';
+import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=271';
 import { faceMats } from './flats-face.js?v=241';
-import { furniture, swingDoors } from './inkit.js?v=241';
+import { furniture, swingDoors } from './inkit.js?v=271';
 import { places, plotBox } from './places.js?v=241';
 import { resLot, resLot2 } from './blocks.js?v=241';
 import { days, FLATS as ALL } from './npc/days.js?v=241';

@@ -1,4 +1,4 @@
-/* Mind Curator World — v269 real-world quality pass (Step 1 sample).
+/* Mind Curator World — v269/v271 real-world quality pass (Step 1 sample + every-texture step).
    Code-only, no downloads: IBL/PBR/normal/AO/tone-mapping grade of the materials already
    in the world, procedural textures, a displaced sett ring, instanced alpha-cut grass,
    leaf translucency (subsurface fake), planar reflection + animated normals on the
@@ -25,12 +25,68 @@ export function applyQuality(env, q) {
   const root = new THREE.Group(); root.name = 'quality-v269'; scene.add(root);
   const noReflect = [], uTime = { value: 0 }, uSunView = { value: new THREE.Vector3(0, 1, 0) };
 
+  /* ---- v271 every texture: procedural PBR sets (canvas colour-free: normal via Sobel
+     from a height field + roughness variation) for every flat-colour material in the world.
+     Colour is never touched, so concept colours, Sample D screens and signs stay exact;
+     screens/signs/LED (emissiveMap), transparent and alpha-cut materials are skipped. ---- */
+  const heightNor = (w, h, height, strength, rx, ry) => canvasTex(w, h, (g) => {
+    const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4;
+      const dx = height((x + 1) % w, y) - height((x + w - 1) % w, y);
+      const dy = height(x, (y + 1) % h) - height(x, (y + h - 1) % h);
+      const inv = 1 / Math.hypot(dx * strength, dy * strength, 1);
+      img.data[i] = (-dx * strength * inv * 0.5 + 0.5) * 255;
+      img.data[i + 1] = (dy * strength * inv * 0.5 + 0.5) * 255;
+      img.data[i + 2] = inv * 255; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0); }, false);
+  const grainH = (seed, scale, amp) => (x, y) => vnoise(x / scale + seed, y / scale + seed * 2) * amp
+    + vnoise(x / 3.1 + seed * 5, y / 3.1) * amp * 0.45;
+  const roughTex = (seed, base, spread) => { const t = canvasTex(256, 256, (g, w, h) => {
+      const img = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4;
+        const v = Math.max(8, Math.min(255, base + (vnoise(x / 14 + seed, y / 14) - 0.5) * spread
+          + (vnoise(x / 3.7, y / 3.7 + seed) - 0.5) * spread * 0.5));
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+      g.putImageData(img, 0, 0); }, false); return t; };
+  const PBR_SETS = {
+    /* brushed metal: long horizontal streaks */
+    metal: { nor: heightNor(256, 256, (x, y) => vnoise(x / 90, y / 1.6) * 0.5 + vnoise(x / 22, y / 4) * 0.2, 1.5),
+      rough: roughTex(11, 96, 70), ns: 0.35 },
+    /* cast concrete / plaster: fine aggregate + slow undulation */
+    stone: { nor: heightNor(256, 256, grainH(23, 9, 0.8), 2.0), rough: roughTex(29, 218, 46), ns: 0.55 },
+    /* asphalt / dark matte: coarse aggregate */
+    dark: { nor: heightNor(256, 256, grainH(37, 5, 1), 2.6), rough: roughTex(41, 224, 40), ns: 0.7 },
+    /* soil / bark / wood-brown: fibrous vertical grain */
+    fibre: { nor: heightNor(256, 256, (x, y) => vnoise(x / 2.2, y / 26) * 0.8 + vnoise(x / 7, y / 60) * 0.4, 2.2),
+      rough: roughTex(53, 232, 36), ns: 0.6 },
+    /* painted / coloured matte: orange-peel */
+    paint: { nor: heightNor(256, 256, grainH(67, 6, 0.45), 1.2), rough: roughTex(71, 150, 60), ns: 0.3 },
+  };
+  for (const set of Object.values(PBR_SETS)) for (const t of [set.nor, set.rough]) {
+    t.repeat.set(3, 3); t.anisotropy = env.aniso; }
+  stats.textured = 0;
+  const classify = (m) => {
+    const c = m.color, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    if (m.metalness >= 0.55) return 'metal';
+    if (c.g > c.r * 1.12 && c.g > c.b * 1.1) return 'fibre';                    /* greens: turf/planting */
+    if (c.r > c.b * 1.35 && lum < 0.42) return 'fibre';                          /* browns: soil/timber */
+    if (lum < 0.09) return 'dark';
+    if (lum > 0.55 && m.roughness >= 0.55) return 'stone';
+    return 'paint';
+  };
+
   /* ---- material grade: image-based lighting balance, PBR, normal maps, emissive + bloom ---- */
   const seen = new Set();
   scene.traverse((o) => {
     for (const m of [].concat(o.material || [])) {
       if (!m || seen.has(m) || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) continue;
       seen.add(m); stats.graded++;
+      for (const t of [m.map, m.normalMap, m.roughnessMap, m.aoMap]) if (t) t.anisotropy = env.aniso;
+      if (!m.emissiveMap && !m.transparent && !(m.alphaTest > 0) && m.roughness >= 0.28 && m.color) {
+        const set = PBR_SETS[classify(m)];
+        if (!m.normalMap) { m.normalMap = set.nor; m.normalScale = new THREE.Vector2(set.ns, set.ns); stats.textured++; }
+        if (!m.roughnessMap && !m.map) { m.roughnessMap = set.rough; m.needsUpdate = true; }
+      }
       if (m.metalness >= 0.85 && m.roughness <= 0.12) m.envMapIntensity = Math.min(1.7, Math.max(m.envMapIntensity, 1.35));       /* glass/metal drink the sky */
       else if (m.roughness >= 0.85 && m.metalness < 0.2) m.envMapIntensity = Math.min(m.envMapIntensity, 0.62);                    /* matte stone/wood stop washing out */
       if (m.normalMap && m.normalScale) m.normalScale.multiplyScalar(1.18).clampScalar(0, 1.7);                                   /* seams and grain read from the street */
@@ -109,7 +165,7 @@ export function applyQuality(env, q) {
   /* ---- instancing + alpha-cut foliage + procedural generation: grass clumps on the Studio lawns ---- */
   { const bladeTex = canvasTex(128, 128, (g, w, h) => { const R = rnd(77); g.clearRect(0, 0, w, h);
       for (let i = 0; i < 90; i++) { const x = 8 + R() * (w - 16), lean = (R() - 0.5) * 34, top = 6 + R() * 46, wd = 2 + R() * 2.4;
-        g.fillStyle = `hsl(${78 + R() * 26},${36 + R() * 18}%,${20 + R() * 17}%)`;
+        g.fillStyle = `hsl(${76 + R() * 28},${34 + R() * 16}%,${30 + R() * 16}%)`;
         g.beginPath(); g.moveTo(x - wd / 2, h); g.quadraticCurveTo(x - wd * 0.2 + lean * 0.4, h * 0.55, x + lean, top);
         g.quadraticCurveTo(x + wd * 0.2 + lean * 0.4, h * 0.55, x + wd / 2, h); g.fill(); } });
     const p1 = new THREE.PlaneGeometry(0.6, 0.44); p1.translate(0, 0.2, 0);
@@ -132,10 +188,10 @@ export function applyQuality(env, q) {
       const sx = R() < 0.5 ? -1 : 1, x = sx * (13 + R() * 32), z = -49 + R() * 17;
       if (Math.abs(z + 36.5) < 1.9) continue;                    /* never on the lawn paths */
       if (Math.hypot(x - 30, z + 40.5) < 10.5) continue;         /* never at the helipad */
-      d.position.set(x, 0.29, z); d.rotation.y = R() * Math.PI;
-      const s = 0.7 + R() * 0.9; d.scale.set(s, s * (0.8 + R() * 0.5), s); d.updateMatrix();
+      d.position.set(x, 0.282, z); d.rotation.y = R() * Math.PI;
+      const s = 0.5 + R() * 0.55; d.scale.set(s, s * (0.8 + R() * 0.5), s); d.updateMatrix();
       inst.setMatrixAt(placed, d.matrix);
-      inst.setColorAt(placed, c.setHSL(0.24 + R() * 0.045, 0.42, 0.3 + R() * 0.16));
+      inst.setColorAt(placed, c.setHSL(0.23 + R() * 0.04, 0.28, 0.78 + R() * 0.2));
       placed++;
     }
     inst.count = placed; stats.grass = placed;
@@ -178,13 +234,13 @@ export function applyQuality(env, q) {
           return vec2(a, b) / 3.0; }
         void main() {
           vec2 rip = ripple(vW.xz, uTime);
-          vec2 uv = vP.xy / max(vP.w, 0.0001) + rip * 0.016;
+          vec2 uv = vP.xy / max(vP.w, 0.0001) + rip * 0.009;
           vec3 refl = texture2D(tReflect, clamp(uv, 0.001, 0.999)).rgb;
           vec3 viewDir = normalize(cameraPosition - vW);
           vec3 n = normalize(vec3(rip.x * 0.14, 1.0, rip.y * 0.14));
           float fres = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-          vec3 deep = mix(vec3(0.008, 0.016, 0.022), vec3(0.03, 0.07, 0.085), uDay);
-          vec3 col = mix(deep, refl * (0.35 + 0.75 * uDay), 0.38 + 0.55 * fres);
+          vec3 deep = mix(vec3(0.02, 0.035, 0.05), vec3(0.10, 0.19, 0.23), uDay);
+          vec3 col = mix(deep, refl * (0.75 + 0.65 * uDay), 0.66 + 0.3 * fres);
           float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 220.0);
           col += vec3(1.0, 0.9, 0.74) * glint * 2.4 * uDay;
           if (uDirect > 0.5) { col = col / (col + 0.6) * 1.35; col = pow(col, vec3(0.4545)); }

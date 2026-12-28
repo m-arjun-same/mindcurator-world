@@ -218,7 +218,7 @@ function leafTexture(env) {
   /* (leaves a third smaller and half as many again, duller and darker, with more of the dark between them showing: at the old size and
      brightness a crown read as painted) */
   for (const [n, lo, hi, s0, reach] of [[520, 18, 24, 33, 0.93], [460, 25, 31, 36, 1], [230, 31, 38, 38, 1]]   /* (the three depths closer in tone and fuller in colour: far apart and grey they read as speckle, and went pale in the sun) */) for (let i = 0; i < n; i++) {
-    const a = R() * TAU, r = edge(a) * reach * Math.pow(R(), 0.55), l = N * (0.03 + R() * 0.024); if (r > edge(a) * 0.62 && R() < (r / edge(a) - 0.62) * 2.1) continue;   /* thinning out towards the rim: a ragged outline, not a disc */ if (r + l * 0.5 > N * 0.49) continue;
+    const a = R() * TAU, r = edge(a) * reach * Math.pow(R(), 0.55), l = N * (0.038 + R() * 0.028); if (r > edge(a) * 0.62 && R() < (r / edge(a) - 0.62) * 2.1) continue;   /* thinning out towards the rim: a ragged outline, not a disc */ if (r + l * 0.5 > N * 0.49) continue;
     leaf(N / 2 + Math.cos(a) * r - Math.cos(a) * l * 0.3, N / 2 + Math.sin(a) * r - Math.sin(a) * l * 0.3, a + (R() - 0.5) * 2.6, l, 88 + R() * 20, s0 + R() * 8, lo + R() * (hi - lo)); }
   /* sky through the clump: a dozen holes eaten out of it */
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 16; i++) { const a = R() * TAU, r = N * (0.1 + R() * 0.32), rr = N * (0.018 + R() * 0.03); g.beginPath(); g.ellipse(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r, rr, rr * (0.5 + R() * 0.5), R() * 3, 0, TAU); g.fill(); } g.globalCompositeOperation = 'source-over';
@@ -255,23 +255,52 @@ export function materials(env) {
   /* wood: grain always along texture V. size = metres one tile covers. Scans whose boards run across the picture are turned. */
   const wood = (name, size, turn, tint) => { const m = env.pbr(name, size, { metalness: 0 }); if (turn) for (const k of ['map', 'normalMap', 'aoMap']) m[k].rotation = Math.PI / 2; if (tint) m.color.set(tint); return m; };
   const tinted = (name, size, tint, o) => { const m = env.pbr(name, size, Object.assign({ metalness: 0 }, o || {})); if (tint != null) m.color.set(tint); return m; };
+  /* v271: procedural PBR for the flat-colour library materials (canvas only) */
+  const procNor = (height, strength, rx = 2, ry = 2) => { const N = 256, c = document.createElement('canvas');
+    c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4;
+      const dx = height((x + 1) % N, y) - height((x + N - 1) % N, y);
+      const dy = height(x, (y + 1) % N) - height(x, (y + N - 1) % N);
+      const inv = 1 / Math.hypot(dx * strength, dy * strength, 1);
+      img.data[i] = (-dx * strength * inv * 0.5 + 0.5) * 255;
+      img.data[i + 1] = (dy * strength * inv * 0.5 + 0.5) * 255;
+      img.data[i + 2] = inv * 255; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0); return env.canvasTex(c, false, rx, ry); };
+  const vnoise = (x, y) => { const h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    return h(i, j) * (1 - sx) * (1 - sy) + h(i + 1, j) * sx * (1 - sy) + h(i, j + 1) * (1 - sx) * sy + h(i + 1, j + 1) * sx * sy; };
+  const brushedNor = procNor((x, y) => vnoise(x / 80, y / 1.8) * 0.5, 1.4, 3, 3);
+  const aggregateNor = procNor((x, y) => vnoise(x / 4.5, y / 4.5) + vnoise(x / 13, y / 13) * 0.6, 2.8, 4, 4);
+  const plasterNor = procNor((x, y) => vnoise(x / 10, y / 10) * 0.7 + vnoise(x / 3, y / 3) * 0.3, 1.6, 3, 3);
+  const soilNor = procNor((x, y) => vnoise(x / 3.4, y / 3.4) * 1.1 + vnoise(x / 11, y / 11) * 0.5, 3.2, 5, 5);
+  const barkNor = procNor((x, y) => vnoise(x / 2.4, y / 30) * 0.9 + vnoise(x / 6, y / 70) * 0.4, 2.6, 2, 2);
+  const asphaltMap = (() => { const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), R = rnd(271); g.fillStyle = '#2c2f33'; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 70; i++) { const gx = R() * N, gy = R() * N, r = 30 + R() * 130;
+      const gr = g.createRadialGradient(gx, gy, 0, gx, gy, r);
+      gr.addColorStop(0, R() < 0.55 ? 'rgba(14,16,19,0.10)' : 'rgba(96,100,106,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    for (let i = 0; i < 90000; i++) { const t = R();
+      g.fillStyle = t < 0.42 ? 'rgba(18,20,23,0.4)' : t < 0.82 ? 'rgba(74,78,84,0.32)' : 'rgba(118,122,128,0.24)';
+      g.fillRect(R() * N, R() * N, 1.2, 1.2); }
+    return env.canvasTex(c, true, 0.22, 0.22); })();
   const M = {
     /* glass */
     glassA: glass(0x7d92a6, 1.5, 3.9), glassB: glass(0x8a9296, 1.8, 3.6), glassC: glass(0x8d877c, 1.35, 4.1), glassD: glass(0x6b7f8c, 3, 3.6, 0.09),
-    lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.04, envMapIntensity: 1.55 }),
-    glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.05, envMapIntensity: 1.45 }),
-    glassDark: std({ color: 0x1b1f24, metalness: 1, roughness: 0.05, envMapIntensity: 1.35 }),                         /* dark tinted glazing */
+    lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.04, envMapIntensity: 1.55, normalMap: paneNormals(env, 2.9, 5.2), normalScale: new THREE.Vector2(0.3, 0.3) }),
+    glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.05, envMapIntensity: 1.45, normalMap: paneNormals(env, 1.6, 3.3), normalScale: new THREE.Vector2(0.3, 0.3) }),
+    glassDark: std({ color: 0x1b1f24, metalness: 1, roughness: 0.05, envMapIntensity: 1.35, normalMap: paneNormals(env, 1.6, 3.3), normalScale: new THREE.Vector2(0.3, 0.3) }),                         /* dark tinted glazing */
     glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.38, envMapIntensity: 1.45 }), /* a window with a warm lit room behind */
     glassClear: std({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.22, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), /* see-through low-iron glass */
     /* metals */
-    alu: std({ color: 0xb4b8bc, metalness: 1, roughness: 0.38 }), dark: std({ color: 0x3b3e44, metalness: 0.7, roughness: 0.45 }),
-    black: std({ color: 0x131417, metalness: 0.6, roughness: 0.5 }), steelW: std({ color: 0xeceae4, metalness: 0.25, roughness: 0.42 }),
-    bronze: std({ color: 0x6e4f2e, metalness: 1, roughness: 0.42 }), brass: std({ color: 0xb8975a, metalness: 1, roughness: 0.3 }),
+    alu: std({ color: 0xb4b8bc, metalness: 1, roughness: 0.38, normalMap: brushedNor, normalScale: new THREE.Vector2(0.3, 0.3) }), dark: std({ color: 0x3b3e44, metalness: 0.7, roughness: 0.45, normalMap: brushedNor, normalScale: new THREE.Vector2(0.25, 0.25) }),
+    black: std({ color: 0x131417, metalness: 0.6, roughness: 0.5, normalMap: brushedNor, normalScale: new THREE.Vector2(0.2, 0.2) }), steelW: std({ color: 0xeceae4, metalness: 0.25, roughness: 0.42, normalMap: plasterNor, normalScale: new THREE.Vector2(0.3, 0.3) }),
+    bronze: std({ color: 0x6e4f2e, metalness: 1, roughness: 0.42, normalMap: brushedNor, normalScale: new THREE.Vector2(0.3, 0.3) }), brass: std({ color: 0xb8975a, metalness: 1, roughness: 0.3, normalMap: brushedNor, normalScale: new THREE.Vector2(0.25, 0.25) }),
     plate: tinted('metal_plate_02', 3, 0x8d9094, { metalness: 1 }), seam: tinted('box_profile_metal_sheet', 2.4, 0x55585c, { metalness: 1 }),
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 3), asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 1.3, 0xbdb6aa /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
+    granite: tinted('granite_tile_04', 3), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 1.3, 0xbdb6aa /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
     cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 2.6, 0xb9b7b2), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
@@ -280,9 +309,9 @@ export function materials(env) {
     /* (the wood scans are far more orange than wood is by daylight: each is pulled part of the way to grey) */
     cedar: env.grade(wood('japanese_cedar_planks', 1.7, false), 0.6), deck: env.grade(wood('wood_floor_deck', 1.8, true, 0xe2d6c6), 0.55), oak: env.grade(wood('oak_wood_planks', 1.6, true, 0xe6ddd0), 0.6), timber: wood('brown_planks_09', 2.2, true),
     /* the rest */
-    soil: std({ color: 0x2a2520, roughness: 1 }), cream: std({ color: 0xd9b98a, roughness: 0.7 }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
-    water: new THREE.MeshPhysicalMaterial({ color: 0x0d1a1e, roughness: 0.03, metalness: 0.6, envMapIntensity: 1.3 }),
-    leaf: std({ map: leafTexture(env), alphaTest: 0.3, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
+    soil: std({ color: 0x33291f, roughness: 1, normalMap: soilNor, normalScale: new THREE.Vector2(0.9, 0.9) }), cream: std({ color: 0xd9b98a, roughness: 0.72, normalMap: plasterNor, normalScale: new THREE.Vector2(0.4, 0.4) }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
+    water: new THREE.MeshPhysicalMaterial({ color: 0x16303a, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.55 }),
+    leaf: std({ map: leafTexture(env), alphaTest: 0.22, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xc9d4b6, emissive: 0x0d150a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), normalMap: barkNor, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
   };
   /* foliage is lit by its crown's outward normal on both faces: a card seen from behind is not turned to face inward and go black */
   M.leaf.onBeforeCompile = (sh) => { sh.uniforms.uLeafT = { value: 0 }; (window.__mcwLeaf = window.__mcwLeaf || []).push(sh.uniforms.uLeafT); sh.vertexShader = ('uniform float uLeafT;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 lp = modelMatrix * vec4(position, 1.0); float sw = sin(uLeafT * 1.4 + lp.x * 0.35 + lp.z * 0.27) + 0.5 * sin(uLeafT * 2.3 + lp.z * 0.8); transformed.x += sw * 0.018 * smoothstep(1.0, 7.0, lp.y); transformed.z += sw * 0.012 * smoothstep(1.0, 7.0, lp.y); }'); sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));
@@ -362,7 +391,7 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
   for (let i = 0; i < nl; i++) { const a = a0 + (i + (R() - 0.5) * 0.5) / nl * TAU, q = 0.56 + R() * 0.1; L.push([top.x + Math.cos(a) * rx * q, cy - ry * (0.22 + R() * 0.16), top.z + Math.sin(a) * rx * q, rx * (0.47 + R() * 0.09), 1]); }
   for (let i = 0; i < 4; i++) { const a = a0 + 0.5 + (i + (R() - 0.5) * 0.5) / 4 * TAU, q = 0.36 + R() * 0.08; L.push([top.x + Math.cos(a) * rx * q, cy + ry * (0.24 + R() * 0.14), top.z + Math.sin(a) * rx * q, rx * (0.44 + R() * 0.08), 0]); }
   L.push([top.x, cy + ry * 0.62, top.z, rx * 0.43, 0]); if (sp !== 2) L.push([top.x, cy - ry * 0.02, top.z, rx * 0.56, 0]);
-  const per = Math.round([42, 72, 108][TIER] * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1) * (lite ? 0.42 : 1)), sz0 = (0.17 + 0.085 * s) * [1.4, 1.12, 1][TIER] * (lite ? 1.5 : 1);
+  const per = Math.round([56, 92, 132][TIER] * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1) * (lite ? 0.42 : 1)), sz0 = (0.17 + 0.085 * s) * [1.4, 1.12, 1][TIER] * (lite ? 1.5 : 1);
   const A = { pos: [], nor: [], uv: [], col: [] }, Bq = K.parts ? { pos: [], nor: [], uv: [], col: [] } : A, up = new THREE.Vector3(), ax = new THREE.Vector3(), bx = new THREE.Vector3(), d = new THREE.Vector3();
   L.forEach(([lx, ly, lz, lr, low], li) => {
     const c = V(lx, ly, lz), lry = lr * flat, hue = 0.96 + R() * 0.08, lum = 0.95 + R() * 0.1;

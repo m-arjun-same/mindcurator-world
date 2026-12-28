@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=268';
+import { SITE } from './city.js?v=271';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -125,11 +125,11 @@ export function createDay(env, foot) {
     sun.intensity = sy > -0.035 ? base.sun * up * (1 - 0.3 * warm) : 0.5 * sm(-0.05, -0.16, sy);
     glowN.intensity = 0.95 * sm(0.02, -0.14, sy) * (1 - inside);
     U.uTurn.value = turn; U.uSun.value.copy(sunNow); U.uDay.value = dayK; U.uWarm.value = warm; U.uNight.value = night; scene.environmentRotation.y = -turn;
-    const dl = lerp(0.3, 1, sm(-0.05, 0.3, sy));                                     /* how much light the sky still gives */
+    const dl = lerp(0.46, 1, sm(-0.05, 0.3, sy));   /* v271: Blue Hour was too dark */                                     /* how much light the sky still gives */
     /* indoors the rooms are lit by their own lights, the same at any hour */
-    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.1 * warm), 0.24, night), 0.6, inside);
+    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.1 * warm), 0.36, night), 0.6, inside);
     scene.fog.color.copy(base.fog).lerp(fogD, warm * 0.45).lerp(fogN, night);
-    r.toneMappingExposure = lerp(lerp(base.exp, 1.0, night), 0.84, inside);
+    r.toneMappingExposure = lerp(lerp(base.exp, 1.09, night), 0.84, inside);
     pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.62 * lampsOn * lerp(0.35, 1, night);
     for (const h of heads) h.m.color.copy(h.c).multiplyScalar(lerp(0.22, 1.25, lampsOn));
     for (const [m, v] of glow) m.emissiveIntensity = v * (1 + 1.95 * night);

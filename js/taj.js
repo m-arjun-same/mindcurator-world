@@ -2,7 +2,7 @@
    White marble, onion dome+gold finial, 4 chhatris, 4 minarets, pishtaq arch,
    red sandstone plinth, reflecting pool+fountains, lawns/cypress. NW plot. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=241';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=271';
 import { places } from './places.js?v=241';
 export const TAJ_AT = { x: -195, z: -175, w: 130, d: 170 };
 export function buildTaj(env) {
