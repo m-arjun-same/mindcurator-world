@@ -3,8 +3,8 @@
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=282';
-import { HOMES } from './npc/days.js?v=282';
+import { SITE } from './city.js?v=283';
+import { HOMES } from './npc/days.js?v=283';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -36,7 +36,7 @@ export function buildBlocks(env, g, mats, KERB) {
     const x=c.getContext('2d'); x.fillStyle=base;x.fillRect(0,0,512,512);
     for(let i=0;i<500;i++){ x.fillStyle='rgba(0,0,0,'+(Math.random()*.03)+')'; x.fillRect(Math.random()*512,Math.random()*512,4,4); }
     const cw=512/cols, ch=512/rows;
-    for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){ const lit=Math.random()<.05;
+    for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){ const lit=false; /* v283 lit windows were baked into facade map, daynight could not dim them */
       x.fillStyle=lit?'#ffd9a0':win; x.fillRect(q*cw+7,r*ch+9,cw-14,ch-18);
       x.fillStyle='rgba(255,255,255,.14)'; x.fillRect(q*cw+7,r*ch+9,cw-14,5);
       x.strokeStyle='rgba(30,34,40,.55)'; x.strokeRect(q*cw+7,r*ch+9,cw-14,ch-18); }

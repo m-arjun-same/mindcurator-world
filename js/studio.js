@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=282';
-import { SITE, boxM } from './city.js?v=282';
-import { places } from './places.js?v=282';
-import { ledScreen } from './led.js?v=282';
-import { makeLift } from './lift.js?v=282';
+import { merge as mergeGeometries } from './env.js?v=283';
+import { SITE, boxM } from './city.js?v=283';
+import { places } from './places.js?v=283';
+import { ledScreen } from './led.js?v=283';
+import { makeLift } from './lift.js?v=283';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -55,7 +55,7 @@ async function screenCanvas(manager) {
   g.font = F(400, 22); g.fillStyle = '#9aa0aa'; ['Work', 'Process', 'Packages', 'Contact'].forEach((t, i) => g.fillText(t, 560 + i * 112, 78));
   g.fillStyle = '#23262c'; g.fillRect(56, 124, W - 112, 2);
   /* hero */
-  g.fillStyle = '#f2f0ea'; g.font = F(300, 104); g.fillText('Websites', 52, 250); g.fillText('people', 52, 362); g.fillText('remember.', 52, 474);
+  g.fillStyle = '#f2f0ea'; g.font = F(300, 96); g.fillText('Websites', 52, 250, W - 120); g.fillText('people', 52, 358, W - 120); g.fillText('remember.', 52, 466, W - 120); /* v283 no crop/overlap */
   g.font = F(400, 26); g.fillStyle = '#9aa0aa'; g.fillText('A web studio in Hyderabad. Free sample homepage first.', 56, 566);
   shot(0, 56, 620, W - 112, 470);
   g.fillStyle = '#f2f0ea'; g.font = F(500, 24); g.fillText(work[0] ? work[0].title : '', 56, 1122);

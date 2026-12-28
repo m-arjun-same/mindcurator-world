@@ -4,7 +4,7 @@
    integrated wing/splitter narrower than the body. No downloads, no models.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=282';
+import { merge as mergeGeometries } from './env.js?v=283';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -441,9 +441,9 @@ export function buildCar(env, opts = {}) {
 
   /* soft contact shadow, so the car sits on the road even where the shadow map is coarse */
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1 /* v282 blob above plaza slab */, toneMapped: false, polygonOffset /* v280 contact shadow reads default tier */: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; sh.renderOrder = 2; sh.userData.ghost = true; car.add(sh); /* v281 contact always reads daylight */ }
+    gr.addColorStop(0, 'rgba(0,0,0,0.88)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.85, 'rgba(0,0,0,0.28)'); /* v283 blob guarantee: core+margin must read past bodywork */ gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 6.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1, toneMapped: false, side: THREE.DoubleSide }));
+    sh.name = 'blob-car'; sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; sh.renderOrder = 3; sh.frustumCulled = false; sh.userData.ghost = true; car.add(sh); car.userData.blob = sh; /* v283: unculled DoubleSide, margin past 2.02x4.8 body */ }
 
   /* cabin detail only draws near the car (or with someone in it): far away the glass reads on its own */
   if (env.pre) { const _wp = new THREE.Vector3(); env.pre.push((camera) => {
@@ -459,5 +459,5 @@ export function buildCar(env, opts = {}) {
     for (const w of wheels) { if (w.front) w.steer.rotation.y = o.steer; w.spin.rotation.x = o.spin * w.dir; }
     body.rotation.x = o.pitch; body.rotation.z = o.roll; body.position.y = o.heave;
   }
-  return { group: car, pose, door, door2, see, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
+  return { group: car, blob: car.userData.blob, pose, door, door2, see, get doorOpen() { return doorK; }, length: Z1 - Z0, wheelR: WR };
 }

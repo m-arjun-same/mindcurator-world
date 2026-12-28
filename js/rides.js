@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; no vehicle sound effects. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=282';
-import { places } from './places.js?v=282';
-import { roadSD } from './city.js?v=282';
-import { stepSpeed, heliLift } from './rides-logic.js?v=282';
+import { solids } from './solids.js?v=283';
+import { places } from './places.js?v=283';
+import { roadSD } from './city.js?v=283';
+import { stepSpeed, heliLift } from './rides-logic.js?v=283';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -280,6 +280,10 @@ export function createRides(env) {
   const heli = buildHelicopter(env);
   const heliHome = { x: PAD.x, z: PAD.z, th: Math.PI * 0.75 };
   heli.group.position.set(heliHome.x, PAD.y, heliHome.z); heli.group.rotation.y = heliHome.th; root.add(heli.group);
+  { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg=bc.getContext('2d'),gr=bg.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.8)'); gr.addColorStop(0.65,'rgba(0,0,0,0.45)'); gr.addColorStop(1,'rgba(0,0,0,0)'); bg.fillStyle=gr; bg.fillRect(0,0,64,64);
+    const hb=new THREE.Mesh(new THREE.PlaneGeometry(7,9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(bc),transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));
+    hb.name='blob-heli'; hb.rotation.x=-Math.PI/2; hb.position.y=0.05; hb.renderOrder=3; hb.frustumCulled=false; hb.userData.ghost=true; heli.group.add(hb);
+    env.pre.push(()=>{ const h=Math.max(0,heli.group.position.y-PAD.y); hb.position.y=0.05-h; hb.material.opacity=Math.max(0.15,1-h/45); const s=1+h/60; hb.scale.set(s,1,s); }); } /* v283 heli grounding, fades with height */
   const wash = new THREE.Mesh(new THREE.RingGeometry(2.2, 5.6, 48),
     new THREE.MeshBasicMaterial({ color: 0xd8d2c4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   wash.rotation.x = -Math.PI / 2; root.add(wash);

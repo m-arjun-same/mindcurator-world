@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=282';
-import { buildBlocks } from './blocks.js?v=282';
+import { merge as mergeGeometries } from './env.js?v=283';
+import { buildBlocks } from './blocks.js?v=283';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=282';
-import { solids } from './solids.js?v=282';
+import { boxM, materials } from './kit.js?v=283';
+import { solids } from './solids.js?v=283';
 export { boxM };
 
 export const SITE = {
@@ -384,9 +384,9 @@ export function buildCity(env) {
     im.castShadow = true; g.add(im, il);
     { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.55)'); gr.addColorStop(1,'rgba(0,0,0,0)'); bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
       const bt=new THREE.CanvasTexture(bc); const bgeo=new THREE.PlaneGeometry(1.6,1.6); bgeo.rotateX(-Math.PI/2);
-      const blobs=new THREE.InstancedMesh(bgeo,new THREE.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}),spots.length);
+      const blobs=new THREE.InstancedMesh(bgeo,new THREE.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide,opacity:0.95}),spots.length); blobs.name='blob-lamps'; blobs.frustumCulled=false; /* v283 instanced culling */
       spots.forEach((p,i)=>{d.position.set(p[0]+0.5,0.19,p[1]+0.35);d.rotation.y=0;d.updateMatrix();blobs.setMatrixAt(i,d.matrix);});
-      blobs.renderOrder=2; blobs.userData.ghost=true; g.add(blobs); } /* v282 lamp grounding all tiers */
+      blobs.renderOrder=3; blobs.userData.ghost=true; g.add(blobs); } /* v282 lamp grounding all tiers */
   }
 
   /* ---- the surrounding city: glazed office blocks on stone bases ---- */

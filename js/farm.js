@@ -11,9 +11,9 @@
    big tree left clear of facade, tree right, fields right/back, road front.
    South plot (-54,152), local +z front faces east road. No interiors yet. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=282';
-import { places } from './places.js?v=282';
-import { lawnMat } from './street.js?v=282';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=283';
+import { places } from './places.js?v=283';
+import { lawnMat } from './street.js?v=283';
 export const FARM_AT = { x: -54, z: 152, w: 34, d: 26 };
 export function buildFarm(env) {
   const M0 = materials(env), std = (o) => new THREE.MeshStandardMaterial(o);

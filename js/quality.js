@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=282';
+import { merge } from './env.js?v=283';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -202,8 +202,8 @@ export function applyQuality(env, q) {
           gl_Position = projectionMatrix * viewMatrix * wp; }`,
       fragmentShader: `uniform float uTime, uDay, uDirect; uniform vec3 uSunDir; varying vec3 vW; varying vec2 vP;
         vec2 ripple(vec2 p, float t){
-          float a = sin(p.x*4.6+t*1.9)+sin(p.y*3.8-t*1.5)+sin((p.x+p.y)*2.9+t*1.1)+sin(p.x*9.0-t*2.6)*0.5;
-          float b = cos(p.x*3.9-t*1.4)+cos(p.y*5.1+t*1.8)+cos((p.x-p.y)*2.4-t*0.9)+cos(p.y*8.0+t*2.2)*0.5;
+          float a = sin(p.x*2.2+t*1.4)+sin(p.y*1.9-t*1.1)+sin((p.x+p.y)*1.5+t*0.8)+sin(p.x*4.4-t*1.9)*0.35; /* v283 finer cells read as mosaic tiles */
+          float b = cos(p.x*2.0-t*1.0)+cos(p.y*2.5+t*1.3)+cos((p.x-p.y)*1.3-t*0.7)+cos(p.y*4.0+t*1.6)*0.35;
           return vec2(a,b)/3.5; }
         void main(){
           float r = length(vP); if (r > 7.55) discard;
@@ -215,7 +215,7 @@ export function applyQuality(env, q) {
           vec3 sky = mix(vec3(0.05,0.07,0.12), vec3(0.55,0.74,0.90), uDay);
           vec3 col = mix(deep, sky, 0.10 + 0.65*fres);
           col += sky * (0.22 + 0.55*max(rip.x*rip.y,0.0)) * smoothstep(0.15,0.85,abs(rip.x)+abs(rip.y)) * uDay;
-          col *= 0.55 + 0.85*smoothstep(-0.8,1.0,rip.x-rip.y); col += vec3(0.75,0.88,0.95)*pow(max(rip.x,0.0),3.0)*0.35*uDay; /* v281 bands+sparkle visible in still */
+          col *= 0.78 + 0.42*smoothstep(-0.8,1.0,rip.x-rip.y); col += vec3(0.75,0.88,0.95)*pow(max(rip.x,0.0),3.0)*0.18*uDay; /* v283 softer bands, still readable */
           float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 90.0);
           col += vec3(1.0,0.92,0.78) * glint * 3.2 * uDay;
           float foam = smoothstep(7.05, 7.5, r) * (0.35 + 0.3*sin(r*14.0 - uTime*2.2));
