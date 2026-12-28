@@ -150,7 +150,7 @@ function rigged(env, gltf, base) {
     if (!LQ) LQ = LG.map((b) => (b ? b.quaternion.clone() : null)); else LG.forEach((b, i) => { if (b) LQ[i].copy(b.quaternion); });
     if (s.legs) { legsOut(LG[0], LG[2], s.legs); legsOut(LG[1], LG[3], s.legs); }   /* in the car: shins forward into the footwell */
   }
-  function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
+  function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = false; onceT = a.getClip().duration / sp - 0.02; a.setEffectiveWeight(onceW); return onceT; }   /* v269 motion blending: sit/stand/board/alight fade in like the door, no snap */
   update(0, { speed: 0, run: false });
   const dur = (name, speed) => (A[name] ? A[name].getClip().duration / (speed || 1.25) - 0.02 : 0);
   let headB = null; root.traverse((o) => { if (!headB && o.isSkinnedMesh && o.skeleton) headB = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });   /* the head the skin hangs on, not a same-named node elsewhere in the file */

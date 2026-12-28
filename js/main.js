@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { lifts } from './lift.js?v=241';
 import { leds } from './led.js?v=241';
-import { pickQuality, createEnv } from './env.js?v=241';
+import { pickQuality, createEnv } from './env.js?v=269';
 import { buildCity, SITE, roadSD } from './city.js?v=268';
 import { buildStudio } from './studio.js?v=241';
 import { createVehicles } from './vehicles.js?v=241';
@@ -10,11 +10,11 @@ import { buildLandmarks } from './landmarks.js?v=241';
 import { buildStreet } from './street.js?v=241';
 import { createDrive } from './drive.js?v=241';
 import { createUI } from './ui.js?v=241';
-import { createFoot } from './foot.js?v=268';
+import { createFoot } from './foot.js?v=269';
 import { who as WHO } from './who.js?v=241';
 import { places } from './places.js?v=241';
 import { solids } from './solids.js?v=241';
-import { createLife } from './npc/life.js?v=241';
+import { createLife } from './npc/life.js?v=269';
 import { tags } from './npc/tags.js?v=241';
 import { mic } from './npc/mic.js?v=241';
 import { chat } from './npc/chat.js?v=241';
@@ -37,6 +37,7 @@ import { createWeather } from './weather.js?v=241';
 import { createFeatures } from './features.js?v=241';
 import { createDrone } from './drone.js?v=268';
 import { destinations } from './shell-logic.js?v=268';
+import { applyQuality } from './quality.js?v=269';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -136,6 +137,7 @@ async function boot() {
   const drone = W.drone = createDrone(env, () => foot.active ? foot.st : drive.st, flash, destinations(SITE.STOPS));
   document.addEventListener('click', (e) => {
     if (tour.autoOn && e.target.closest && e.target.closest('#modebar button')) tour.cancelAuto(); }, true);
+  W.quality = applyQuality(env, q);   /* v269 real-world quality pass, before the shaders compile */
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
   await new Promise((res) => { const tEnd = performance.now() + 12000; const chk = () => (loaded >= total || performance.now() > tEnd ? res() : setTimeout(chk, 80)); chk(); });

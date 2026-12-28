@@ -10,7 +10,7 @@ import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL }
 import { mouthfuls, HOLD } from './acts.js?v=241';
 export { mouthfuls };
 import { createVoice } from './voice.js?v=241';
-import { createCrowd } from './crowd.js?v=241';
+import { createCrowd } from './crowd.js?v=269';
 import { createCompany } from './company.js?v=241';
 import { createStaff } from './staff.js?v=241';
 import { createCommute } from './commute.js?v=241';

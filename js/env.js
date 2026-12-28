@@ -219,7 +219,7 @@ export async function createEnv(canvas, q, manager) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, setScale, get scale() { return scale; }, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
+  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, setScale, get scale() { return scale; }, get composer() { return composer; }, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

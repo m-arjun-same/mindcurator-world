@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { roadSD } from './city.js?v=268';
 import { createVox } from './vox.js?v=241';
-import { fuse } from './env.js?v=241';
+import { fuse } from './env.js?v=269';
 
 const STEP = 0.36, DROP = 0.7, TALL = 1.72, NEAR = 30, FAR = 64;
 const list = [], extra = [];

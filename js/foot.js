@@ -8,7 +8,7 @@ import { lifts } from './lift.js?v=241';
 import { solids } from './solids.js?v=241';
 import { places } from './places.js?v=241';
 import { roadSD } from './city.js?v=268';
-import { createCharacter } from './character.js?v=241';
+import { createCharacter } from './character.js?v=269';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */

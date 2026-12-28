@@ -19,7 +19,7 @@ const DOORS = { 'free-sample': [-0.65, 0.08, -0.15], quote: [0, 0.1, 3.8], paper
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export function createCrowd(env, { life, people, player, solids, places, drive, foot, q }) {
-  const N = q.tier === 0 ? 3 : q.tier === 1 ? 6 : 9, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;
+  const N = q.tier === 0 ? 3 : q.tier === 1 ? 7 : 10, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;   /* v269: a livelier pavement, still capped by tier */
   const G = new THREE.Group(); G.userData.ghost = true; env.scene.add(G); let resting = false;
   const cap = () => { const d = window.MCW && MCW.day; return d && d.night > 0.6 ? Math.ceil(N / 3) : N; };
   const list = [], lanes = [], benches = [], doors = []; let state = 0, clock = 0, t = 0, serial = 0;
