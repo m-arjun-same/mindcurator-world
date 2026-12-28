@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=281';
+import { merge } from './env.js?v=282';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +86,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
 export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
 export const workItems = () => (window.MC && MC.WORK) || [];
-export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=281' /* asset pin, see env.js */, manager); };
+export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=282' /* asset pin, see env.js */, manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
 export const ACCENT = '#f26a1b';   /* Sample D orange: buttons, rules, live pill */
 /* Sample D bright-minimal screens, toned per building so each display belongs
@@ -129,7 +129,7 @@ export function screen(env, w, h, draw, o = {}) {
     const bz = Math.max(4, Math.round(Math.min(W, H) * 0.011)), bar = Math.max(24, Math.round(H * 0.055));
     g.fillStyle = T.frame; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(bz, bz, W - 2 * bz, H - 2 * bz); g.clip();
-    g.translate(bz, bz); g.scale((W - 2 * bz) / W, (H - 2 * bz) / H); draw(g, W, H); g.restore();
+    g.translate(bz, bz + bar); g.scale((W - 2 * bz) / W, (H - bar - 2 * bz) / H); draw(g, W, H); /* v282 chrome bar was clipping billboard title/LIVE line */ g.restore();
     /* white top bar, Sample D */
     g.fillStyle = T.bg; g.fillRect(bz, bz, W - 2 * bz, bar);
     g.fillStyle = T.accent; g.beginPath(); g.arc(bz + bar * 0.55, bz + bar / 2, bar * 0.14, 0, 7); g.fill();
@@ -300,8 +300,8 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 9.5, 0x66705c /* v281 earth/grass-toned quadrant slabs, grid near-zero */ /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
-    cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 6.0, 0x7c7a72), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
+    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 14, 0x66705c /* v281 earth/grass-toned quadrant slabs, grid near-zero */ /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
+    cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 11.0, 0x83817a) /* v282 seams soft */, basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xcabfa8), brick: tinted('white_sandstone_bricks_03', 1.25, 0xd8cbb2), /* v281 distance white blowout */
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
     planter: tinted('concrete_wall_008', 2.1, 0x8a8b8c),   /* planter walls and beds: cast concrete, mid grey (they were near-black steel slabs) */
@@ -383,7 +383,7 @@ function limb(a, b, r0, r1, bow = 0, seg = 4, rad = 8, flare = 0) {
 export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree nobody stands under (far lawns, parks): fewer, larger clumps */
   const R = rnd(seed * 7919 + 13), s = h / 6, sp = ((seed % 3) + 3) % 3, small = h < 4.6;
   const th = h * (small ? 0.44 : [0.37, 0.31, 0.42][sp]), rx = h * [0.42, 0.34, 0.44][sp], ry = h * [0.34, 0.38, 0.3][sp] /* v280 fuller crowns, less lollipop */, cy = y + h - ry * 1.02;
-  const tint = [[1.0, 1.05, 0.74], [0.92, 1.0, 0.72], [1.08, 1.1, 0.68]][sp], lean = (R() - 0.5) * 0.22 * s, r0 = (0.118 + 0.014 * s) * s, bowT = (R() < 0.5 ? -1 : 1) * (0.07 + R() * 0.1) * s;
+  const tint = [[0.98, 1.02, 0.74], [0.97, 1.01, 0.74], [0.99, 1.03, 0.73]][sp] /* v282 one crown colour */, lean = (R() - 0.5) * 0.22 * s, r0 = (0.118 + 0.014 * s) * s, bowT = (R() < 0.5 ? -1 : 1) * (0.07 + R() * 0.1) * s;
   const base = V(x, y, z), fork = V(x + lean, y + th, z + (R() - 0.5) * 0.2 * s), top = V(x + lean * 1.3, cy + ry * 0.25, fork.z);
   K.add('bark', limb(base, fork, r0, r0 * 0.7, bowT, 8, 12, 1.0)); K.add('bark', limb(fork, top, r0 * 0.7, r0 * 0.22, (R() - 0.5) * 0.15 * s, 4, 7));
   /* the lobes of the crown: a lower ring, an upper ring, the top and the heart */

@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=281';
-import { gpuTier } from './shell-logic.js?v=281';
+import AVG from './texavg.js?v=282';
+import { gpuTier } from './shell-logic.js?v=282';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-const V = '?v=281'; /* asset pin: sky/textures unchanged, do not re-download every version */
+const V = '?v=282'; /* asset pin: sky/textures unchanged, do not re-download every version */
 
 /* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
 export function pickQuality() {
@@ -33,8 +33,8 @@ export function pickQuality() {
 function tierValues(tier, o) {
   const dpr = o.dpr;
   if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 80 /* v281 tight shadow camera: grounding shadows readable */, composer: true, ao: true, sky: '4k', aniso: 8 }; /* v278 q=high lag: capped DPR/shadow/aniso */
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 55 /* v281 */, composer: false, ao: false, sky: '2k', aniso: 8 }; /* v279: mid = direct render, no composer/bloom/grade (ACES only) */
-  return { name: 'low', dpr: o.soft ? 0.85 : Math.min(dpr, 1.25), shadow: 1024, span: 42 /* v281 low/soft texel 0.082: car cast stays on */, composer: false, ao: false, sky: '2k', aniso: 4 }; /* v279 cheap default */
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 62 /* v282 */, composer: false, ao: false, sky: '2k', aniso: 8 }; /* v279: mid = direct render, no composer/bloom/grade (ACES only) */
+  return { name: 'low', dpr: o.soft ? 0.85 : Math.min(dpr, 1.25), shadow: 1024, span: 52 /* v282 wider, aim near car */, composer: false, ao: false, sky: '2k', aniso: 4 }; /* v279 cheap default */
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -71,7 +71,7 @@ export async function createEnv(canvas, q, manager) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(q.shadow, q.shadow);
-  const sc = sun.shadow.camera; sc.near = 20; sc.far = 760;
+  const sc = sun.shadow.camera; sc.near = 1; sc.far = 900; /* v282 */
   sc.left = -q.span; sc.right = q.span; sc.top = q.span; sc.bottom = -q.span; sc.updateProjectionMatrix();
   sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.03 + (q.span * 2 / q.shadow) * 0.55; sun.shadow.radius = 2; /* v281 normalBias was pushing shadows off small props */
   scene.add(sun, sun.target);

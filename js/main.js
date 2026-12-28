@@ -1,43 +1,43 @@
 /* Mind Curator World — entry point. Loads, builds the world in steps so the blueprint keeps drawing, then runs the one frame loop. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=281';
-import { leds } from './led.js?v=281';
-import { pickQuality, createEnv } from './env.js?v=281';
-import { buildCity, SITE, roadSD } from './city.js?v=281';
-import { buildStudio } from './studio.js?v=281';
-import { createVehicles } from './vehicles.js?v=281';
-import { buildLandmarks } from './landmarks.js?v=281';
-import { buildStreet } from './street.js?v=281';
-import { createDrive } from './drive.js?v=281';
-import { createUI } from './ui.js?v=281';
-import { createFoot } from './foot.js?v=281';
-import { who as WHO } from './who.js?v=281';
-import { places } from './places.js?v=281';
-import { solids } from './solids.js?v=281';
-import { createLife } from './npc/life.js?v=281';
-import { tags } from './npc/tags.js?v=281';
-import { mic } from './npc/mic.js?v=281';
-import { chat } from './npc/chat.js?v=281';
-import { brain, mountBrains } from './npc/brain.js?v=281';
-import { team } from './team.js?v=281';
-import { buildHome } from './home.js?v=281';
-import { buildFlats } from './flats.js?v=281';
-import { buildFarm } from './farm.js?v=281';
-import { buildStadium } from './stadium.js?v=281';
-import { buildCEO2 } from './ceo2.js?v=281';
-import { createResume } from './resume.js?v=281';
-import { createDay } from './daynight.js?v=281';
-import { createTraffic } from './traffic.js?v=281';
-import { createRides } from './rides.js?v=281';
-import { rideInput } from './rides-logic.js?v=281';
-import { lod } from './lod.js?v=281';
-import { createShell } from './shell.js?v=281';
-import { createTour } from './tour.js?v=281';
-import { createWeather } from './weather.js?v=281';
-import { createFeatures } from './features.js?v=281';
-import { createDrone } from './drone.js?v=281';
-import { destinations } from './shell-logic.js?v=281';
-import { applyQuality } from './quality.js?v=281';
+import { lifts } from './lift.js?v=282';
+import { leds } from './led.js?v=282';
+import { pickQuality, createEnv } from './env.js?v=282';
+import { buildCity, SITE, roadSD } from './city.js?v=282';
+import { buildStudio } from './studio.js?v=282';
+import { createVehicles } from './vehicles.js?v=282';
+import { buildLandmarks } from './landmarks.js?v=282';
+import { buildStreet } from './street.js?v=282';
+import { createDrive } from './drive.js?v=282';
+import { createUI } from './ui.js?v=282';
+import { createFoot } from './foot.js?v=282';
+import { who as WHO } from './who.js?v=282';
+import { places } from './places.js?v=282';
+import { solids } from './solids.js?v=282';
+import { createLife } from './npc/life.js?v=282';
+import { tags } from './npc/tags.js?v=282';
+import { mic } from './npc/mic.js?v=282';
+import { chat } from './npc/chat.js?v=282';
+import { brain, mountBrains } from './npc/brain.js?v=282';
+import { team } from './team.js?v=282';
+import { buildHome } from './home.js?v=282';
+import { buildFlats } from './flats.js?v=282';
+import { buildFarm } from './farm.js?v=282';
+import { buildStadium } from './stadium.js?v=282';
+import { buildCEO2 } from './ceo2.js?v=282';
+import { createResume } from './resume.js?v=282';
+import { createDay } from './daynight.js?v=282';
+import { createTraffic } from './traffic.js?v=282';
+import { createRides } from './rides.js?v=282';
+import { rideInput } from './rides-logic.js?v=282';
+import { lod } from './lod.js?v=282';
+import { createShell } from './shell.js?v=282';
+import { createTour } from './tour.js?v=282';
+import { createWeather } from './weather.js?v=282';
+import { createFeatures } from './features.js?v=282';
+import { createDrone } from './drone.js?v=282';
+import { destinations } from './shell-logic.js?v=282';
+import { applyQuality } from './quality.js?v=282';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -69,7 +69,7 @@ async function boot() {
   await stage(0.75, 'Building the car');
   const vehicles = createVehicles(env), car = vehicles.proxy;
   /* where the shadow map is coarse (the low tier) the car's own cast shadow would be a row of blocks: it keeps its soft contact shadow instead */
-  if (q.span * 2 / q.shadow > 0.085) for (const c of [vehicles.ceo, vehicles.taxi]) c.group.traverse((o) => { o.castShadow = false; });
+  for (const c of [vehicles.ceo, vehicles.taxi]) c.group.traverse((o) => { if (o.isMesh && !o.userData.ghost) o.castShadow = true; }); /* v282 cast all tiers */
   const drive = createDrive(env, car, city, looks);
   const foot = await createFoot(env, drive, car);
   const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
@@ -137,10 +137,13 @@ async function boot() {
   const drone = W.drone = createDrone(env, () => foot.active ? foot.st : drive.st, flash, destinations(SITE.STOPS));
   document.addEventListener('click', (e) => {
     if (tour.autoOn && e.target.closest && e.target.closest('#modebar button')) tour.cancelAuto(); }, true);
-  W.quality = applyQuality(env, q);   /* v269 real-world quality pass, before the shaders compile */
+  W.quality = applyQuality(env, q);
+  if (qs.get('debug')) { const dh=document.createElement('div'); dh.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;background:rgba(0,0,0,.75);color:#0f0;font:12px monospace;padding:6px 8px;border-radius:6px;pointer-events:none'; document.body.append(dh);
+    setInterval(()=>{ let cast=0; vehicles.ceo.group.traverse(o=>{if(o.isMesh&&o.castShadow)cast++;});
+      dh.textContent='tier '+q.name+(q.soft?' soft':'')+' shadowMap '+env.renderer.shadowMap.enabled+' sunCast '+env.sun.castShadow+' map '+env.sun.shadow.mapSize.x+' span '+q.span+' carCast '+cast+' sunI '+env.sun.intensity.toFixed(2); },500); } /* v282 debug */   /* v269 real-world quality pass, before the shaders compile */
   await stage(0.85, 'Setting the light');
   /* wait for the textures, then draw once so every shader is ready before the drawing lifts */
-  await new Promise((res) => { const tEnd = performance.now() + 12000; const chk = () => (loaded >= total || performance.now() > tEnd ? res() : setTimeout(chk, 80)); chk(); });
+  await new Promise((res) => { const tEnd = performance.now() + (q.soft || q.tier === 0 ? 4000 : 12000) /* v282 soft load */; const chk = () => (loaded >= total || performance.now() > tEnd ? res() : setTimeout(chk, 80)); chk(); });
   drive.update(1 / 60, false); env.renderer.compile(env.scene, env.camera); env.render();
   await stage(1, 'Ready');
 
@@ -236,9 +239,9 @@ async function boot() {
     const at = startAt(); for (let i = 0; i < 600 && W.state === 'start'; i++) { places.update(1 / 30, at, at.on); const p = places.list.find((q) => q.want); if (!p || (!p.loading && (!p.vox || p.vox.ready))) break; await beat(); }
     if (W.state === 'start') { await beat(); if (env.renderer.compileAsync && env.renderer.extensions.has('KHR_parallel_shader_compile')) await env.renderer.compileAsync(env.scene, env.camera); else env.renderer.compile(env.scene, env.camera); await beat(); }
     /* and one picture of everything, in view or not: each shader is used once and each texture and mesh goes up to the card now, not the first time he turns to look at it */
-    if (W.state === 'start') { const un = []; env.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.frustumCulled) { o.frustumCulled = false; un.push(o); } }); try { env.render(); } finally { for (const o of un) o.frustumCulled = true; } await beat(); }
+    if (W.state === 'start' && !q.soft && q.tier > 0) { const un = []; /* v282 soft: full-scene warm render blocked start */ env.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.frustumCulled) { o.frustumCulled = false; un.push(o); } }); try { env.render(); } finally { for (const o of un) o.frustumCulled = true; } await beat(); }
   } catch (e) { console.error(e); } warm = true; W.__warm = true; })();
-  ui.gate = () => warm;
+  ui.gate = () => warm || performance.now() - T0 > (q.soft ? 25000 : 90000); /* v282 start never held 60-90s */
   mountBrains(); mic.mount(); chat.mount();
   const go = () => { W.state = 'driving'; driving = true; document.body.classList.add('started'); if (foot.who.load) Promise.resolve(foot.who.load()).then(() => { /* the coded client needs no extra buttons or files */ if (WHO.kind === 'client' && !foot.who.client) { console.warn('client:', 'asked for, and he is the CEO'); WHO.dbg(WHO.ver() + ' \u00b7 CEO in place of the client (see the note)'); } }); if (!foot.active) drive.park(false); drive.setMode('chase'); ui.hud(true); resume.begin(); };
   resume.mount();
@@ -251,7 +254,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=281'), M = materials(env), mod = await import('./lm/' + id + '.js?v=281'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=282'), M = materials(env), mod = await import('./lm/' + id + '.js?v=282'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
@@ -259,7 +262,7 @@ async function solo(env, manager, id, ready) {
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
   /* &in=1: with its inside, doors standing open */
-  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=281')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=282')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);

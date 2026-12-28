@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=281';
-import { buildBlocks } from './blocks.js?v=281';
+import { merge as mergeGeometries } from './env.js?v=282';
+import { buildBlocks } from './blocks.js?v=282';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=281';
-import { solids } from './solids.js?v=281';
+import { boxM, materials } from './kit.js?v=282';
+import { solids } from './solids.js?v=282';
 export { boxM };
 
 export const SITE = {
@@ -382,6 +382,11 @@ export function buildCity(env) {
     const im = new THREE.InstancedMesh(lamp, col, spots.length), il = new THREE.InstancedMesh(led, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), spots.length), d = new THREE.Object3D();
     spots.forEach((p, i) => { solids.circle(p[0], p[1], 0.14); d.position.set(p[0], 0, p[1]); d.rotation.y = p[2]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); il.setMatrixAt(i, d.matrix); });
     im.castShadow = true; g.add(im, il);
+    { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.55)'); gr.addColorStop(1,'rgba(0,0,0,0)'); bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
+      const bt=new THREE.CanvasTexture(bc); const bgeo=new THREE.PlaneGeometry(1.6,1.6); bgeo.rotateX(-Math.PI/2);
+      const blobs=new THREE.InstancedMesh(bgeo,new THREE.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}),spots.length);
+      spots.forEach((p,i)=>{d.position.set(p[0]+0.5,0.19,p[1]+0.35);d.rotation.y=0;d.updateMatrix();blobs.setMatrixAt(i,d.matrix);});
+      blobs.renderOrder=2; blobs.userData.ghost=true; g.add(blobs); } /* v282 lamp grounding all tiers */
   }
 
   /* ---- the surrounding city: glazed office blocks on stone bases ---- */

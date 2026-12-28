@@ -4,7 +4,7 @@
    integrated wing/splitter narrower than the body. No downloads, no models.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=281';
+import { merge as mergeGeometries } from './env.js?v=282';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -385,9 +385,9 @@ export function buildCar(env, opts = {}) {
   if (opts.lambo) { /* no body squash: v271 scale misaligned arches/wheels and flattened the cabin */
     for (const sx of [-1, 1]) { /* sculpted side intake behind the door: recessed scoop with paint slats, not a rectangle */
       const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), trim);
-      scoop.scale.set(0.11, 0.3, 0.68); scoop.position.set(sx * 0.87, 0.64, -0.72); /* v281 shaped intake, not oval */ scoop.rotation.x = 0.1; body.add(scoop);
+      scoop.scale.set(0.17, 0.3, 0.68); scoop.position.set(sx * 0.96, 0.64, -0.72) /* v282 proud of body hw~0.96, was buried */; /* v281 shaped intake, not oval */ scoop.rotation.x = 0.1; body.add(scoop);
       for (let i = 0; i < 3; i++) { const slat = new THREE.Mesh(RB(0.03, 0.035, 0.62 - i * 0.1, 0.012), paint);
-        slat.position.set(sx * 0.94, 0.52 + i * 0.12, -0.74 + i * 0.03); slat.rotation.x = 0.1; body.add(slat); } } }
+        slat.position.set(sx * 1.02, 0.52 + i * 0.12, -0.74 + i * 0.03); slat.rotation.x = 0.1; body.add(slat); } } }
   /* taxi livery: checker band and lettering down both flanks, a roof sign that lights at night */
   let signMat = null;
   if (opts.taxi) {
@@ -442,7 +442,7 @@ export function buildCar(env, opts = {}) {
   /* soft contact shadow, so the car sits on the road even where the shadow map is coarse */
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 64);
     gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.88, toneMapped: false, polygonOffset /* v280 contact shadow reads default tier */: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1 /* v282 blob above plaza slab */, toneMapped: false, polygonOffset /* v280 contact shadow reads default tier */: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; sh.renderOrder = 2; sh.userData.ghost = true; car.add(sh); /* v281 contact always reads daylight */ }
 
   /* cabin detail only draws near the car (or with someone in it): far away the glass reads on its own */

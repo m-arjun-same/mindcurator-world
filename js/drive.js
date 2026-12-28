@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=281';
-import { autoRoute } from './tour-logic.js?v=281';
+import { SITE, roadSD } from './city.js?v=282';
+import { autoRoute } from './tour-logic.js?v=282';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -181,7 +181,7 @@ export function createDrive(env, car, city, looks) {
     ribbon.uniforms.uT.value = clock; ribbon.uniforms.uP.value = prog; ribbon.uniforms.uOn.value = damp(ribbon.uniforms.uOn.value, driving && !docked() && target >= 0 && prog < 0.985 ? 1 : 0, 3, dt);
     /* the sun's shadow map follows the car, leaning towards what is ahead */
     if (cam.ext) env.aimSun(cam.ext.aim.x, cam.ext.aim.z);
-    else if (docked()) { const b = stops[at], L = looks[b.id]; env.aimSun((b.x + L.x) / 2, (b.z + L.z) / 2); } else env.aimSun(st.x + Math.sin(st.th) * 40, st.z + Math.cos(st.th) * 40);
+    else if (docked()) { const b = stops[at], L = looks[b.id]; env.aimSun((b.x + L.x) / 2, (b.z + L.z) / 2); } else env.aimSun(st.x + Math.sin(st.th) * 10, st.z + Math.cos(st.th) * 10) /* v282 was 40m ahead: car at shadow frustum edge (span42) = no shadow */;
   }
   layRoute(); place();
   return {

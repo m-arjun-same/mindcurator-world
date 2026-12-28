@@ -1,8 +1,9 @@
 /* CEO BUILDING rebuilt measured from image-ed6b7e14, plan approved Jai 2026-12-27.
    Wide base, wave ribbons, sail back-left open front, warm glass under waves. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=281';
-import { places } from './places.js?v=281';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=282';
+import { places } from './places.js?v=282';
+import { lawnMat } from './street.js?v=282';
 export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
@@ -12,7 +13,7 @@ export function buildCEO2(env) {
     glass: std({ color: 0x55727a, roughness: .08, transparent: true, opacity: .66, /* v281 grounded fins, not floating */ envMapIntensity: 1.4, depthWrite: false }),
     warm: std({ color: 0x6b4c30, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }), /* daynight zero midday */ /* v280 no midday glow */
     dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 }),
-    plaza: std({ color: 0x7a7260, roughness: .95, envMapIntensity: .18 }), grass: std({ color: 0x47683a, roughness: 1 }) /* v280 */
+    plaza: std({ color: 0x7a7260, roughness: .95, envMapIntensity: .18 }), grass: lawnMat(env) /* v282 one lawn material */ /* v280 */
   });
   const G = new THREE.Group(); G.position.set(CEO2_AT.x, 0, CEO2_AT.z); env.scene.add(G);
   const K = kit(M), B = (k,w,h,d,x,y,z)=>K.box(k,w,h,d,x,y,z);
@@ -61,6 +62,7 @@ export function buildCEO2(env) {
   const sign=plaque(env,'CEO BUILDING',15,2.1,{bg:'#f7f3e8',fg:'#1f2124',edge:0xd9a441,border:'#d9a441',glow:.2,size:.66,weight:800});
   sign.position.set(8,12.5,34); G.add(sign);
   for(const [x,z] of [[-62,36],[62,36]]) { B('dark',.5,4,.5,x,2,z); K.add('leaf',leafBlob(x,6.4,z,3.4,2.8,3.4,70,x,.5)); }
+  for(const [x,z] of [[-30,-20],[-2,-20],[-16,-8]]) B('white',3.2,44,3.2,x,22,z); /* v282 fin/sail bases grounded to plaza */
   K.done(G);
   places.add({id:'ceo-building',name:'CEO Building',box:{x0:CEO2_AT.x-60,x1:CEO2_AT.x+60,z0:CEO2_AT.z-46,z1:CEO2_AT.z+46},roots:[G],yMax:124});
   return {group:G,at:CEO2_AT};

@@ -4,7 +4,7 @@
    A person is a small machine: loops that blend (idle, walk, sit, talk), one-off moves laid over them (wave, point), and
    three things done by hand after the clips each frame: the head turns to what he is looking at, an arm reaches for a
    point (a cup, a keyboard, his mouth), and what he holds stays in his hand. Nothing here knows about any building. */
-import { calm, SIT_PACE } from '../still.js?v=281';
+import { calm, SIT_PACE } from '../still.js?v=282';
 import * as THREE from 'three';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
@@ -145,7 +145,7 @@ export function createPeople(env) {
   let loader = null; const models = new Map(); let motions = null, refHip = 1;
   const getLoader = () => loader || (loader = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader()));
   const blobGeo = new THREE.PlaneGeometry(1, 1); blobGeo.rotateX(-Math.PI / 2);
-  const blobMat = new THREE.MeshBasicMaterial({ map: softTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false });
+  const blobMat = new THREE.MeshBasicMaterial({ map: softTex(), transparent: true, depthWrite: false, depthTest: false, opacity: 0.95, polygonOffset: true /* v282 */, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false });
   const hip = (root) => { let y = 1; root.traverse((o) => { if (o.name === 'Hips') y = o.position.y; }); return y; };
 
   function loadMotions() { return motions || (motions = getLoader().then((l) => l.loadAsync(DIR + 'motions.glb' + ver())).then((g) => { refHip = hip(g.scene); const m = {}; for (const c of g.animations) m[c.name] = c.name === 'Sit idle' ? calm(c) : c; return m; })); }
@@ -183,7 +183,7 @@ export function createPeople(env) {
         const t = new THREE.CanvasTexture(c); t.flipY = src.flipY; t.colorSpace = src.colorSpace; t.wrapS = src.wrapS; t.wrapT = src.wrapT; t.anisotropy = src.anisotropy; const m = b.material.clone(); m.map = t; if (o.dressMat) Object.assign(m, o.dressMat); b.material = m; dyed.push(m); dyed.push(t); } catch (e) { /* a picture that cannot be read: he keeps what he came in */ } });
     const rig = rigOf(body), mixer = new THREE.AnimationMixer(body), hipK = hip(body) / refHip, A = {};
     const action = (name) => { if (A[name]) return A[name]; const src = clips[name]; if (!src) return null; const c = src.clone(); for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= hipK; } A[name] = mixer.clipAction(c); if (name === 'Sit idle') A[name].timeScale = SIT_PACE; return A[name]; };
-    const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 2; blob.userData.ghost = true; blob.scale.set(0.85, 1, 0.85); o.host.add(blob); o.host.add(root);
+    const blob = new THREE.Mesh(blobGeo, blobMat); blob.renderOrder = 2; blob.userData.ghost = true; blob.scale.set(1.05, 1, 1.05); o.host.add(blob); o.host.add(root);
     const HB = [rig.B.Spine2, rig.B.Neck, rig.B.Head, rig.B.Spine, rig.B.Spine1, rig.B.LeftLeg, rig.B.RightLeg];
     const LOOPS = { idle: 'Idle', walk: 'Walk', sit: 'Sit idle', talk: 'Talk', talk2: 'Talk with gestures', phone: 'Phone call', text: 'Texting' }, w = {}, seed = Math.random() * 100;
     for (const key in LOOPS) { const a = action(LOOPS[key]); w[key] = 0; if (a) { a.play(); a.setEffectiveWeight(0); a.time = Math.random() * a.getClip().duration; } }

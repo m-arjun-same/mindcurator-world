@@ -2,12 +2,12 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=281';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=281';
-import { solids } from './solids.js?v=281';
-import { cityLots } from './blocks.js?v=281';
+import { SITE, roadSD } from './city.js?v=282';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=282';
+import { solids } from './solids.js?v=282';
+import { cityLots } from './blocks.js?v=282';
 
-export function buildStreet(env, M) {
+export function buildStreet(env, M) { const treeSpots=[]; const blobTree=(x,y,z,h)=>treeSpots.push([x,y,z,h]);
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
   /* no tree in a functional area: clear of the helipad/helicopter (pad 30,-40.5 r7, rotor + approach)
      and clear of every carriageway; park/forecourt trees elsewhere stay */
@@ -54,7 +54,7 @@ export function buildStreet(env, M) {
         if (Math.abs(x) - w / 2 < 74 || Math.abs(z) - d / 2 < 74) continue;
         if (cityLots.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 9 && Math.abs(k.z - z) < (k.d + d) / 2 + 9) || parks.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 8 && Math.abs(k.z - z) < (k.d + d) / 2 + 8)) continue;
         parks.push({ x, z, w, d }); K.box('granite', w + 0.5, 0.14, d + 0.5, x, yy + 0.07, z); K.box('paving', w, 0.16, d, x, yy + 0.08, z); lawnBox(K, w - 4, 0.19, d - 4, x, yy + 0.095, z, 1);
-        if (!lowTier && parks.length % 3 === 0 && Math.hypot(x, z) < 240) for (let j = 0; j < 1; j++) { const tx = x + (Q() - 0.5) * (w - 9), tz = z + (Q() - 0.5) * (d - 9); if (!treeClear(tx, tz)) continue; tree(treeKit(tx, tz), tx, yy + 0.19, tz, 7 + Q() * 4, Math.round(Q() * 9999), 1); solids.circle(tx, tz, 0.22); } } }
+        if (!lowTier && parks.length % 3 === 0 && Math.hypot(x, z) < 240) for (let j = 0; j < 1; j++) { const tx = x + (Q() - 0.5) * (w - 9), tz = z + (Q() - 0.5) * (d - 9); if (!treeClear(tx, tz)) continue; blobTree(tx,yy+0.19,tz,9); tree(treeKit(tx, tz), tx, yy + 0.19, tz, 7 + Q() * 4, Math.round(Q() * 9999), 1); solids.circle(tx, tz, 0.22); } } }
     /* along the streets, wherever neither a block nor a landmark stands, the open paving becomes a small park: a kerbed lawn
        with a stone path across it and trees, so no stop looks out over an empty square */
     { const Q = rnd(7373), C0 = S.A + 7.5, C1 = 52.5, yy = Y;
@@ -65,11 +65,11 @@ export function buildStreet(env, M) {
           strip(f, 'granite', a0 - 0.2, a1 + 0.2, sd * (C0 - 0.2), sd * (C1 + 0.2), 0.11, yy); strip(f, 'lawn', a0, a1, sd * C0, sd * C1, 0.14, yy);
           const cm = (C0 + C1) / 2 + (Q() - 0.5) * 12; strip(f, 'paving', a0 - 0.2, a1 + 0.2, sd * (cm - 1.1), sd * (cm + 1.1), 0.155, yy);
           if (a1 - a0 > 26) { const am = (a0 + a1) / 2; strip(f, 'paving', am - 1.1, am + 1.1, sd * (C0 - 0.2), sd * (C1 + 0.2), 0.155, yy); }
-          const n = Math.round((a1 - a0) * (lowTier ? 0.008 : 0.018)); for (let i = 0; i < n; i++) { const ta = a0 + 2 + Q() * (a1 - a0 - 4); let tc = C0 + 2 + Q() * (C1 - C0 - 4); if (Math.abs(tc - cm) < 2.6) tc = cm + 3; if (a1 - a0 > 26 && Math.abs(ta - (a0 + a1) / 2) < 2.6) continue; const p = f(ta, sd * tc); if (!treeClear(p[0], p[1])) continue; tree(treeKit(p[0], p[1]), p[0], yy + 0.14, p[1], 6.5 + Q() * 4.5, Math.round(Q() * 9999), tc > 24 || lowTier ? 1 : 0); solids.circle(p[0], p[1], 0.22); } } } }
+          const n = Math.round((a1 - a0) * (lowTier ? 0.008 : 0.018)); for (let i = 0; i < n; i++) { const ta = a0 + 2 + Q() * (a1 - a0 - 4); let tc = C0 + 2 + Q() * (C1 - C0 - 4); if (Math.abs(tc - cm) < 2.6) tc = cm + 3; if (a1 - a0 > 26 && Math.abs(ta - (a0 + a1) / 2) < 2.6) continue; const p = f(ta, sd * tc); if (!treeClear(p[0], p[1])) continue; blobTree(p[0],yy+0.14,p[1],9); tree(treeKit(p[0], p[1]), p[0], yy + 0.14, p[1], 6.5 + Q() * 4.5, Math.round(Q() * 9999), tc > 24 || lowTier ? 1 : 0); solids.circle(p[0], p[1], 0.22); } } } }
     /* either side of the Studio's approach, between the roundabout and its terrace: two lawns with trees */
     { const Q = rnd(8181); for (const sx of [-1, 1]) { const x0 = 12, x1 = 46, z0 = -50, z1 = -31, cx = sx * (x0 + x1) / 2, cz = (z0 + z1) / 2;
         K.box('granite', x1 - x0 + 0.4, 0.11, z1 - z0 + 0.4, cx, Y + 0.055, cz); lawnBox(K, x1 - x0, 0.14, z1 - z0, cx, Y + 0.07, cz); if (sx < 0) K.box('paving', x1 - x0 + 0.4, 0.155, 2.2, cx, Y + 0.0775, cz + 4); else { K.box('paving', 8.4, 0.155, 2.2, 16, Y + 0.0775, cz + 4); K.box('paving', 6.4, 0.155, 2.2, 43, Y + 0.0775, cz + 4); } /* east path stops either side of the helipad, never across it */
-        for (let i = 0; i < 1; i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; if (!treeClear(tx, tz)) continue; tree(treeKit(tx, tz), tx, Y + 0.14, tz, 7 + Q() * 4, Math.round(Q() * 9999), lowTier ? 1 : 0); solids.circle(tx, tz, 0.22); } } }
+        for (let i = 0; i < 1; i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; if (!treeClear(tx, tz)) continue; blobTree(tx,Y+0.14,tz,9); tree(treeKit(tx, tz), tx, Y + 0.14, tz, 7 + Q() * 4, Math.round(Q() * 9999), lowTier ? 1 : 0); solids.circle(tx, tz, 0.22); } } }
     noCast(K.done(root)); for (const t of TK.values()) t.done(root);
     for (const s of S.STOPS) { if (!s.fore || s.gate) continue; const K2 = kit(LM), w = s.w, d = s.d, zb = -d / 2 - 0.8, zl = -(L0 - 0.3 - (S.A + 5 + d / 2)) + 0.8;
       if (zb - zl < 3) continue; const x0 = -w / 2 - 4.5, x1 = w / 2 + 4.5, zc = (zb + zl) / 2, dz = zb - zl;
@@ -81,6 +81,11 @@ export function buildStreet(env, M) {
       if (env.q && env.q.tier === 2) shrubs(K2, x0 + 0.6, zb - 1.4, x1 - 0.6, zb - 0.3, 0.04, Math.round(R() * 99) + 11, 0.8);
       noCast(K2.done(s.fore)); }
   }
+  { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.65,'rgba(0,0,0,0.28)'); gr.addColorStop(1,'rgba(0,0,0,0)'); bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
+    const bt=new THREE.CanvasTexture(bc); const bgeo=new THREE.PlaneGeometry(1,1); bgeo.rotateX(-Math.PI/2);
+    const blobs=new THREE.InstancedMesh(bgeo,new THREE.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}),Math.max(1,treeSpots.length));
+    const d=new THREE.Object3D(); treeSpots.forEach((p,i)=>{d.position.set(p[0]+1.2,p[1]+0.06,p[2]+0.8);d.scale.set(7.5,1,7.5);d.rotation.y=0;d.updateMatrix();blobs.setMatrixAt(i,d.matrix);});
+    blobs.count=treeSpots.length; blobs.renderOrder=2; blobs.userData.ghost=true; root.add(blobs); } /* v282 tree grounding all tiers */
   return root;
 }
 
@@ -108,7 +113,7 @@ function tufts(cx, y, cz, w, d, seed, gap) {
       for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(P[i][0], P[i][1], P[i][2]); nor.push(0, 1, 0); uv.push(P[i][3], P[i][4]); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
 let _lawn = null;
-function lawnMat(env) { if (_lawn) return _lawn;
+export function lawnMat(env) /* v282 shared */ { if (_lawn) return _lawn;
   _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 1.7), normalMap: env.tex('leafy_grass_nor.jpg', false, 1.7), normalScale: new THREE.Vector2(0.3, 0.3), color: 0x2c4724, /* v281 textured natural, no mint */ roughness: 0.97 /* v280 no mint sheet */, metalness: 0, envMapIntensity: 0.22 /* v278 mint lawn calmed */ }));
   /* a lawn is never one green: lusher and drier patches metres across, finer mottling within them, and the faint bands a mower leaves */
   { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.04, 1.0, 0.88 ), vec3( 0.9, 0.97, 0.93 ), smoothstep( 0.25, 0.75, lq ) ) * ( 0.95 + 0.1 * lp ) * ( 0.985 + 0.03 * band ); }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }

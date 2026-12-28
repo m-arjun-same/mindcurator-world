@@ -2,8 +2,9 @@
    Built by Kai, own three.js code. Elliptical bowl 150x110, twisted translucent
    petal roof open centre, woven silver facade, glass concourse, pitch+seats. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=281';
-import { places } from './places.js?v=281';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=282';
+import { places } from './places.js?v=282';
+import { lawnMat } from './street.js?v=282';
 export const STADIUM_AT = { x: 185, z: 165, w: 150, d: 110 };
 export function buildStadium(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
@@ -17,7 +18,7 @@ export function buildStadium(env) {
     seat: std({ color: 0x3d4a63, roughness: .9 }), seat2: std({ color: 0x5a6d8f, roughness: .9 }),
     pitch: std({ color: 0x4da33f, roughness: 1 }), pitch2: std({ color: 0x5cb54c, roughness: 1 }),
     white: std({ color: 0xf4f1e8, roughness: .9 }), plaza: std({ color: 0xd8d2c4, roughness: .95 }),
-    grass: std({ color: 0x74b254, roughness: 1 }), dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 })
+    grass: lawnMat(env) /* v282 one lawn, was mint */, dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 })
   });
   const tex=(draw,w=512,h=512)=>{ const c=document.createElement('canvas'); c.width=w;c.height=h; draw(c.getContext('2d'),w,h);
     const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; };
