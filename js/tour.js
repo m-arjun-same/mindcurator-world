@@ -7,7 +7,7 @@
    and gate) is kept in this browser. Free roam, teleport and the mode bar
    keep working; they just do not advance the journey out of order. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=280';
+import { TOUR_STEPS, cleanState, currentStep, currentIndex, gate, isComplete, talkCap, startTalk, talkStatus, finishTalk, createAuto, autoEvent, autoResume, AUTO_TALK_CAP, autoPathWorld, walkStep, createDriver, easeAngle, clamp } from './tour-logic.js?v=281';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance, hooks) {
@@ -133,8 +133,8 @@ export function createTour(env, stops, onAdvance, hooks) {
      current target, visible across the city, never blocking the view up close */
   const beacon = new THREE.Group();
   const pillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.6, 3.6, 42, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.16,
+    new THREE.CylinderGeometry(1.5, 2.1, 42, 24, 1, true), /* v281 subtler beacon */
+    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.07,
       side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   pillar.position.y = 21;
   const arrow = new THREE.Mesh(

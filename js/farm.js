@@ -11,13 +11,13 @@
    big tree left clear of facade, tree right, fields right/back, road front.
    South plot (-54,152), local +z front faces east road. No interiors yet. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=280';
-import { places } from './places.js?v=280';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=281';
+import { places } from './places.js?v=281';
 export const FARM_AT = { x: -54, z: 152, w: 34, d: 26 };
 export function buildFarm(env) {
   const M0 = materials(env), std = (o) => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
-    white: std({ color: 0xe9e2d2, roughness: .94, envMapIntensity: .32 }),
+    white: std({ color: 0xcbbfa6, roughness: .94, envMapIntensity: .12 }), /* v281 blowout */
     white2: std({ color: 0xdcd2bc, roughness: .95, envMapIntensity: .28 }),
     fenceM: std({ color: 0xe3dac6, roughness: .95 }),
     timberD: std({ color: 0x6e4f33, roughness: .82 }),
@@ -26,8 +26,8 @@ export function buildFarm(env) {
     innerWarm: std({ color: 0x4e3a26, roughness: .95, emissive: 0xff9a3c, emissiveIntensity: .38 }),
     innerDark: std({ color: 0x4a3a2c, roughness: .95, emissive: 0xff8a30, emissiveIntensity: .22 }),
     dark: std({ color: 0x2b2d30, roughness: .45, metalness: .5 }),
-    grass: std({ color: 0x74b254, roughness: 1 }), field: std({ color: 0x8cc863, roughness: 1 }),
-    field2: std({ color: 0x5f9f45, roughness: 1 }), soil: std({ color: 0x6b5138, roughness: 1 }),
+    grass: std({ color: 0x446636, roughness: 1 }), field: std({ color: 0x55763e, roughness: 1 }), /* v281 no mint */
+    field2: std({ color: 0x496b38, roughness: 1 }), soil: std({ color: 0x6b5138, roughness: 1 }),
     path: std({ color: 0xd9d2c2, roughness: .95 }),
     lit: std({ color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 1.7 })
   });

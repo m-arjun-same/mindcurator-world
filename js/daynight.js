@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=280';
+import { SITE } from './city.js?v=281';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -104,7 +104,7 @@ export function createDay(env, foot) {
   const glow = new Map(), lit = new Map(); let scanT = 0;
   function scan() {
     scene.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshStandardMaterial || m.userData.ownGlow || glow.has(m) || lit.has(m)) continue;
-      if (m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05) { glow.set(m, m.emissiveIntensity); continue; }
+      if (m.emissiveIntensity > 0 && !m.emissiveMap && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05) { glow.set(m, m.emissiveIntensity); continue; } /* v281 signs/screens (emissiveMap) keep glow; plain emissive = lit windows */
       if (m.metalness >= 0.9 && m.roughness <= 0.1 && !m.transparent && !m.emissiveMap && m.normalMap) { const t = panes.t.clone(); t.repeat.copy(m.normalMap.repeat).multiplyScalar(4 / panes.N);   /* the normal map holds four panes a side: one cell of ours to one pane of glass */ t.needsUpdate = true; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.needsUpdate = true; lit.set(m, t); }
       else if (m.userData.panes && !m.emissiveMap && !m.transparent) { const t = panes.t.clone(), b = m.userData.panes; t.repeat.set(1 / (b[0] * panes.N), 1 / (b[1] * panes.N)); t.needsUpdate = true; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.needsUpdate = true; lit.set(m, t); } } });
   }
@@ -132,7 +132,7 @@ export function createDay(env, foot) {
     r.toneMappingExposure = lerp(lerp(base.exp, 1.09, night), 0.84, inside);
     pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.62 * lampsOn * lerp(0.35, 1, night);
     for (const h of heads) h.m.color.copy(h.c).multiplyScalar(lerp(0.22, 1.25, lampsOn));
-    for (const [m, v] of glow) m.emissiveIntensity = v * (1 + 1.95 * night);
+    for (const [m, v] of glow) m.emissiveIntensity = v * (0.04 + 2.9 * Math.max(night, lampsOn)) * (1 - inside) + v * inside; /* v281 zero lit windows midday, on at dusk, interiors lit */
     for (const [m] of lit) m.emissiveIntensity = 1.85 * lampsOn * lerp(0.3, 1, night);
     if (clk) { const t = api.time; if (t !== clkT) clk.textContent = clkT = t; }
   }

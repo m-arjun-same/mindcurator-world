@@ -4,7 +4,7 @@
    integrated wing/splitter narrower than the body. No downloads, no models.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=280';
+import { merge as mergeGeometries } from './env.js?v=281';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -273,7 +273,7 @@ export function buildCar(env, opts = {}) {
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = env.aniso;
   const plate = new THREE.MeshStandardMaterial({ map: pt, roughness: 0.5, metalness: 0 });
   const p1 = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.11, 0.012, 2, 0.005), plate); p1.position.set(0, 0.50, 2.41); body.add(p1);
-  const p2 = p1.clone(); p2.position.set(0, 0.58, -2.41); body.add(p2);
+  const p2 = p1.clone(); p2.position.set(0, 0.40, -2.43); p2.rotation.y = Math.PI; body.add(p2); /* v281 rear plate was hidden behind panel, unrotated */
 
   /* door mirrors: painted housing, glass face, stalk — hung on each door so they travel with it */
   const mirrorGlass = new THREE.MeshPhysicalMaterial({ color: 0x9fb4c0, metalness: 1, roughness: 0.03, envMapIntensity: 1.7 });
@@ -334,7 +334,7 @@ export function buildCar(env, opts = {}) {
       ex.rotation.x = Math.PI / 2; ex.position.set(sx * 0.52, 0.32, -2.38); body.add(ex);
       const bore = new THREE.Mesh(new THREE.CircleGeometry(0.027, 24), trim);
       bore.position.set(sx * 0.52, 0.32, -2.432); bore.rotation.y = Math.PI; body.add(bore); }
-    const rearPanel = new THREE.Mesh(RB(1.18, 0.2, 0.045, 0.03) /* v280 smaller panel */, new THREE.MeshStandardMaterial({ map: TX.honey, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 }));
+    const rearPanel = new THREE.Mesh(RB(1.18, 0.2, 0.045, 0.03) /* v280 smaller panel */, new THREE.MeshStandardMaterial({ map: TX.honey, color: 0xa8adb3, roughness: 0.45, metalness: 0.45, envMapIntensity: 0.9 })); /* v281 not black slab */
     rearPanel.position.set(0, 0.56, -2.375); rearPanel.rotation.x = 0.1; body.add(rearPanel);
     const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.016, 24), chrome);
     badge.rotation.x = Math.PI / 2; badge.position.set(0, 0.86, -2.36); body.add(badge);
@@ -385,7 +385,7 @@ export function buildCar(env, opts = {}) {
   if (opts.lambo) { /* no body squash: v271 scale misaligned arches/wheels and flattened the cabin */
     for (const sx of [-1, 1]) { /* sculpted side intake behind the door: recessed scoop with paint slats, not a rectangle */
       const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), trim);
-      scoop.scale.set(0.16, 0.42, 0.82); scoop.position.set(sx * 0.88, 0.62, -0.72); scoop.rotation.x = 0.1; body.add(scoop);
+      scoop.scale.set(0.11, 0.3, 0.68); scoop.position.set(sx * 0.87, 0.64, -0.72); /* v281 shaped intake, not oval */ scoop.rotation.x = 0.1; body.add(scoop);
       for (let i = 0; i < 3; i++) { const slat = new THREE.Mesh(RB(0.03, 0.035, 0.62 - i * 0.1, 0.012), paint);
         slat.position.set(sx * 0.94, 0.52 + i * 0.12, -0.74 + i * 0.03); slat.rotation.x = 0.1; body.add(slat); } } }
   /* taxi livery: checker band and lettering down both flanks, a roof sign that lights at night */
@@ -442,8 +442,8 @@ export function buildCar(env, opts = {}) {
   /* soft contact shadow, so the car sits on the road even where the shadow map is coarse */
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 64);
     gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.62, polygonOffset /* v280 contact shadow reads default tier */: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.022; car.add(sh); }
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.88, toneMapped: false, polygonOffset /* v280 contact shadow reads default tier */: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; sh.renderOrder = 2; sh.userData.ghost = true; car.add(sh); /* v281 contact always reads daylight */ }
 
   /* cabin detail only draws near the car (or with someone in it): far away the glass reads on its own */
   if (env.pre) { const _wp = new THREE.Vector3(); env.pre.push((camera) => {

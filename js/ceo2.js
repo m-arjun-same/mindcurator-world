@@ -1,18 +1,18 @@
 /* CEO BUILDING rebuilt measured from image-ed6b7e14, plan approved Jai 2026-12-27.
    Wide base, wave ribbons, sail back-left open front, warm glass under waves. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=280';
-import { places } from './places.js?v=280';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=281';
+import { places } from './places.js?v=281';
 export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
     white: std({ color: 0x8d8471, roughness: .88, envMapIntensity: .08 }),
-    white2: std({ color: 0xc9bda6, roughness: .7, envMapIntensity: .15 }), /* v280 not blown */
-    glass: std({ color: 0x9fc2c9, roughness: .05, transparent: true, opacity: .48, envMapIntensity: 1.4, depthWrite: false }),
-    warm: std({ color: 0x7a5636, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .16 }), /* v280 no midday glow */
+    white2: std({ color: 0xb3a488, roughness: .7, envMapIntensity: .15 }), /* v280 not blown */
+    glass: std({ color: 0x55727a, roughness: .08, transparent: true, opacity: .66, /* v281 grounded fins, not floating */ envMapIntensity: 1.4, depthWrite: false }),
+    warm: std({ color: 0x6b4c30, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }), /* daynight zero midday */ /* v280 no midday glow */
     dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 }),
-    plaza: std({ color: 0x948c78, roughness: .95, envMapIntensity: .18 }), grass: std({ color: 0x47683a, roughness: 1 }) /* v280 */
+    plaza: std({ color: 0x7a7260, roughness: .95, envMapIntensity: .18 }), grass: std({ color: 0x47683a, roughness: 1 }) /* v280 */
   });
   const G = new THREE.Group(); G.position.set(CEO2_AT.x, 0, CEO2_AT.z); env.scene.add(G);
   const K = kit(M), B = (k,w,h,d,x,y,z)=>K.box(k,w,h,d,x,y,z);

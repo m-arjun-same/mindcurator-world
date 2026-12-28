@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=280';
+import { merge } from './env.js?v=281';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +86,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
 export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
 export const workItems = () => (window.MC && MC.WORK) || [];
-export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=280' /* asset pin, see env.js */, manager); };
+export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=281' /* asset pin, see env.js */, manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
 export const ACCENT = '#f26a1b';   /* Sample D orange: buttons, rules, live pill */
 /* Sample D bright-minimal screens, toned per building so each display belongs
@@ -290,7 +290,7 @@ export function materials(env) {
     lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.04, envMapIntensity: 1.55, normalMap: paneNormals(env, 2.9, 5.2), normalScale: new THREE.Vector2(0.3, 0.3) }),
     glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.05, envMapIntensity: 1.45, normalMap: paneNormals(env, 1.6, 3.3), normalScale: new THREE.Vector2(0.3, 0.3) }),
     glassDark: std({ color: 0x1b1f24, metalness: 1, roughness: 0.05, envMapIntensity: 1.35, normalMap: paneNormals(env, 1.6, 3.3), normalScale: new THREE.Vector2(0.3, 0.3) }),                         /* dark tinted glazing */
-    glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.12, /* v280 windows not lit midday (daynight raises at night) */ envMapIntensity: 1.45 }), /* a window with a warm lit room behind */
+    glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0, /* v281 zero midday (daynight raises at night) */ envMapIntensity: 1.45 }), /* a window with a warm lit room behind */
     glassClear: std({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.22, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), /* see-through low-iron glass */
     /* metals */
     alu: std({ color: 0xb4b8bc, metalness: 1, roughness: 0.38, normalMap: brushedNor, normalScale: new THREE.Vector2(0.3, 0.3) }), dark: std({ color: 0x3b3e44, metalness: 0.7, roughness: 0.45, normalMap: brushedNor, normalScale: new THREE.Vector2(0.25, 0.25) }),
@@ -300,18 +300,18 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 5.2, 0x7d7a72 /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
+    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 9.5, 0x66705c /* v281 earth/grass-toned quadrant slabs, grid near-zero */ /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
     cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 6.0, 0x7c7a72), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
-    limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
+    limestone: tinted('stone_tile_wall', 2.8, 0xcabfa8), brick: tinted('white_sandstone_bricks_03', 1.25, 0xd8cbb2), /* v281 distance white blowout */
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
     planter: tinted('concrete_wall_008', 2.1, 0x8a8b8c),   /* planter walls and beds: cast concrete, mid grey (they were near-black steel slabs) */
     /* wood: grain along V */
     /* (the wood scans are far more orange than wood is by daylight: each is pulled part of the way to grey) */
     cedar: env.grade(wood('japanese_cedar_planks', 1.7, false), 0.6), deck: env.grade(wood('wood_floor_deck', 1.8, true, 0xe2d6c6), 0.55), oak: env.grade(wood('oak_wood_planks', 1.6, true, 0xe6ddd0), 0.6), timber: wood('brown_planks_09', 2.2, true),
     /* the rest */
-    soil: std({ color: 0x33291f, roughness: 1, normalMap: soilNor, normalScale: new THREE.Vector2(0.35, 0.35) }), cream: std({ color: 0xd9b98a, roughness: 0.72, normalMap: plasterNor, normalScale: new THREE.Vector2(0.18, 0.18) }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
+    soil: std({ color: 0x33291f, roughness: 1, normalMap: soilNor, normalScale: new THREE.Vector2(0.35, 0.35) }), cream: std({ color: 0xd9b98a, roughness: 0.72, normalMap: plasterNor, normalScale: new THREE.Vector2(0.18, 0.18) }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, /* daynight scales to ~0 midday v281 */ roughness: 0.9 }),
     water: new THREE.MeshPhysicalMaterial({ color: 0x16303a, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.55 }),
-    leaf: std({ map: leafTexture(env), alphaTest: 0.22, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xa9bc8e, emissive: 0x101c0a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), normalMap: barkNor, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
+    leaf: std({ map: leafTexture(env), alphaTest: 0.22, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0x5f7a4a, emissive: 0x000000, emissiveIntensity: 0, /* v281 one dark unified crown, no pale balls */ roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), normalMap: barkNor, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
   };
   /* foliage is lit by its crown's outward normal on both faces: a card seen from behind is not turned to face inward and go black */
   M.leaf.onBeforeCompile = (sh) => { sh.uniforms.uLeafT = { value: 0 }; (window.__mcwLeaf = window.__mcwLeaf || []).push(sh.uniforms.uLeafT); sh.vertexShader = ('uniform float uLeafT;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 lp = modelMatrix * vec4(position, 1.0); float sw = sin(uLeafT * 1.4 + lp.x * 0.35 + lp.z * 0.27) + 0.5 * sin(uLeafT * 2.3 + lp.z * 0.8); transformed.x += sw * 0.018 * smoothstep(1.0, 7.0, lp.y); transformed.z += sw * 0.012 * smoothstep(1.0, 7.0, lp.y); }'); sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));
@@ -321,7 +321,7 @@ export function materials(env) {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.11;')
     /* a leaf card is not a sheet of plastic: the sun's sheen off the flat of the cards was what turned the lit side of every crown pale grey */
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.06; reflectedLight.indirectSpecular *= 0.06;'); };
-  M.pavers.userData.stain = 1.9; M.pavers.userData.bays = 4.8; M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
+  M.pavers.userData.stain = 1.25; /* v281 no bay grid on unbuilt land */ M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
   /* glass with no pane lines of its own: how wide a pane and how high a storey the rooms behind it are, for the lights after dark */
