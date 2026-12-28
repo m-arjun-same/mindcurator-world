@@ -4,8 +4,8 @@
    a long look-book table, a desk at the back glass where three sites can be tried on a tablet.
    Same local metres as js/lm/showroom.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=271';
-import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=271';
+import { kit, V, workScreen, workImg, workItems, cover } from '../kit.js?v=273';
+import { furniture, fittings, roomMats, settle, room, FONT, cloth } from '../inkit.js?v=273';
 import { RM } from '../lm/showroom.js?v=241';
 import { ledScreen } from '../led.js?v=241';
 

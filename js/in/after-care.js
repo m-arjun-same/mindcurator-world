@@ -4,8 +4,8 @@
    a stool at the bench and a bench by the door.
    Same local metres as js/lm/after-care.js. */
 import * as THREE from 'three';
-import { kit, V } from '../kit.js?v=271';
-import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=271';
+import { kit, V } from '../kit.js?v=273';
+import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=273';
 import { RM } from '../lm/after-care.js?v=241';
 
 export default async function ({ env, manager, M: M0 }, host) {

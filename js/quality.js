@@ -1,4 +1,6 @@
-/* Mind Curator World — v269/v271 real-world quality pass (Step 1 sample + every-texture step).
+/* Mind Curator World — v273 texture calm (v271 proof: TV-static speckle everywhere). Root cause was
+   high-frequency grain at world-scale UVs plus a normal-scale boost; now low-frequency variation only,
+   small normal scales, and materials that already carry a photo map are left alone.
    Code-only, no downloads: IBL/PBR/normal/AO/tone-mapping grade of the materials already
    in the world, procedural textures, a displaced sett ring, instanced alpha-cut grass,
    leaf translucency (subsurface fake), planar reflection + animated normals on the
@@ -6,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=269';
+import { merge } from './env.js?v=273';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -40,30 +42,30 @@ export function applyQuality(env, q) {
       img.data[i + 2] = inv * 255; img.data[i + 3] = 255; }
     g.putImageData(img, 0, 0); }, false);
   const grainH = (seed, scale, amp) => (x, y) => vnoise(x / scale + seed, y / scale + seed * 2) * amp
-    + vnoise(x / 3.1 + seed * 5, y / 3.1) * amp * 0.45;
+    + vnoise(x / (scale * 0.37) + seed * 5, y / (scale * 0.37)) * amp * 0.3;   /* low frequency only: no speckle */
   const roughTex = (seed, base, spread) => { const t = canvasTex(256, 256, (g, w, h) => {
       const img = g.createImageData(w, h);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4;
-        const v = Math.max(8, Math.min(255, base + (vnoise(x / 14 + seed, y / 14) - 0.5) * spread
-          + (vnoise(x / 3.7, y / 3.7 + seed) - 0.5) * spread * 0.5));
+        const v = Math.max(8, Math.min(255, base + (vnoise(x / 42 + seed, y / 42) - 0.5) * spread
+          + (vnoise(x / 15, y / 15 + seed) - 0.5) * spread * 0.35));
         img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
       g.putImageData(img, 0, 0); }, false); return t; };
   const PBR_SETS = {
     /* brushed metal: long horizontal streaks */
-    metal: { nor: heightNor(256, 256, (x, y) => vnoise(x / 90, y / 1.6) * 0.5 + vnoise(x / 22, y / 4) * 0.2, 1.5),
-      rough: roughTex(11, 96, 70), ns: 0.35 },
+    metal: { nor: heightNor(256, 256, (x, y) => vnoise(x / 110, y / 9) * 0.4 + vnoise(x / 34, y / 18) * 0.15, 0.7),
+      rough: roughTex(11, 104, 34), ns: 0.12 },
     /* cast concrete / plaster: fine aggregate + slow undulation */
-    stone: { nor: heightNor(256, 256, grainH(23, 9, 0.8), 2.0), rough: roughTex(29, 218, 46), ns: 0.55 },
+    stone: { nor: heightNor(256, 256, grainH(23, 46, 0.5), 0.8), rough: roughTex(29, 218, 22), ns: 0.16 },
     /* asphalt / dark matte: coarse aggregate */
-    dark: { nor: heightNor(256, 256, grainH(37, 5, 1), 2.6), rough: roughTex(41, 224, 40), ns: 0.7 },
+    dark: { nor: heightNor(256, 256, grainH(37, 38, 0.55), 0.9), rough: roughTex(41, 224, 20), ns: 0.18 },
     /* soil / bark / wood-brown: fibrous vertical grain */
-    fibre: { nor: heightNor(256, 256, (x, y) => vnoise(x / 2.2, y / 26) * 0.8 + vnoise(x / 7, y / 60) * 0.4, 2.2),
-      rough: roughTex(53, 232, 36), ns: 0.6 },
+    fibre: { nor: heightNor(256, 256, (x, y) => vnoise(x / 14, y / 60) * 0.5 + vnoise(x / 30, y / 90) * 0.25, 0.9),
+      rough: roughTex(53, 232, 18), ns: 0.18 },
     /* painted / coloured matte: orange-peel */
-    paint: { nor: heightNor(256, 256, grainH(67, 6, 0.45), 1.2), rough: roughTex(71, 150, 60), ns: 0.3 },
+    paint: { nor: heightNor(256, 256, grainH(67, 52, 0.3), 0.6), rough: roughTex(71, 150, 28), ns: 0.1 },
   };
   for (const set of Object.values(PBR_SETS)) for (const t of [set.nor, set.rough]) {
-    t.repeat.set(3, 3); t.anisotropy = env.aniso; }
+    t.repeat.set(1, 1); t.anisotropy = env.aniso; }
   stats.textured = 0;
   const classify = (m) => {
     const c = m.color, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -82,15 +84,15 @@ export function applyQuality(env, q) {
       if (!m || seen.has(m) || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) continue;
       seen.add(m); stats.graded++;
       for (const t of [m.map, m.normalMap, m.roughnessMap, m.aoMap]) if (t) t.anisotropy = env.aniso;
-      if (!m.emissiveMap && !m.transparent && !(m.alphaTest > 0) && m.roughness >= 0.28 && m.color) {
+      if (!m.map && !m.emissiveMap && !m.transparent && !(m.alphaTest > 0) && m.roughness >= 0.28 && m.color) {   /* photo-mapped surfaces keep their own texture */
         const set = PBR_SETS[classify(m)];
         if (!m.normalMap) { m.normalMap = set.nor; m.normalScale = new THREE.Vector2(set.ns, set.ns); stats.textured++; }
         if (!m.roughnessMap && !m.map) { m.roughnessMap = set.rough; m.needsUpdate = true; }
       }
       if (m.metalness >= 0.85 && m.roughness <= 0.12) m.envMapIntensity = Math.min(1.7, Math.max(m.envMapIntensity, 1.35));       /* glass/metal drink the sky */
       else if (m.roughness >= 0.85 && m.metalness < 0.2) m.envMapIntensity = Math.min(m.envMapIntensity, 0.62);                    /* matte stone/wood stop washing out */
-      if (m.normalMap && m.normalScale) m.normalScale.multiplyScalar(1.18).clampScalar(0, 1.7);                                   /* seams and grain read from the street */
-      if (m.emissive && m.emissiveIntensity >= 0.9 && m.emissive.getHex() !== 0) m.emissiveIntensity = Math.min(2.2, m.emissiveIntensity * 1.18); /* lit things reach the bloom threshold */
+      if (m.normalMap && m.normalScale) m.normalScale.clampScalar(0, 0.85);                                                            /* cap only: v271 boost made static */
+      if (m.emissive && m.emissiveIntensity >= 0.9 && m.emissive.getHex() !== 0) m.emissiveIntensity = Math.min(1.6, m.emissiveIntensity); /* no emissive lift: arrows/signs glowed */
       /* subsurface scattering, faked cheap: sun through the leaves lights the shaded side warm */
       if (m.alphaTest > 0 && m.vertexColors && m.map) {
         const base = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
@@ -107,7 +109,7 @@ export function applyQuality(env, q) {
     gr.addColorStop(0, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
   const aoMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, toneMapped: false,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 0.85 });
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 0.5 });
   const aoStrip = (x, z, len, rotY, flip) => {
     const geo = new THREE.PlaneGeometry(1.15, len); geo.rotateX(-Math.PI / 2);
     if (flip) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
@@ -133,8 +135,8 @@ export function applyQuality(env, q) {
   /* ---- displacement + procedural textures: a sett ring around the pool, stones never level ---- */
   const stoneTex = canvasTex(256, 256, (g, w, h) => { const R = rnd(269);
     g.fillStyle = '#6d6a63'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) { const v = 78 + R() * 70; g.fillStyle = `rgb(${v},${v * 0.98 | 0},${v * 0.92 | 0})`; g.fillRect(R() * w, R() * h, 1.6, 1.6); }
-    g.strokeStyle = 'rgba(28,26,22,0.85)'; g.lineWidth = 3;
+    for (let i = 0; i < 1400; i++) { const v = 92 + R() * 26; g.fillStyle = `rgb(${v},${v * 0.98 | 0},${v * 0.94 | 0})`; g.fillRect(R() * w, R() * h, 2.4, 2.4); }
+    g.strokeStyle = 'rgba(52,50,46,0.4)'; g.lineWidth = 2;
     for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } });
   const stoneNor = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h);
     const height = (x, y) => { const jx = Math.min(x % 64, 64 - x % 64), jy = Math.min(y % 64, 64 - y % 64);
@@ -159,16 +161,16 @@ export function applyQuality(env, q) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: stoneTex, normalMap: stoneNor,
-      normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.45 }));
+      normalScale: new THREE.Vector2(0.35, 0.35), vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.45 }));
     m.receiveShadow = true; root.add(m); }
 
   /* ---- instancing + alpha-cut foliage + procedural generation: grass clumps on the Studio lawns ---- */
   { const bladeTex = canvasTex(128, 128, (g, w, h) => { const R = rnd(77); g.clearRect(0, 0, w, h);
       for (let i = 0; i < 90; i++) { const x = 8 + R() * (w - 16), lean = (R() - 0.5) * 34, top = 6 + R() * 46, wd = 2 + R() * 2.4;
-        g.fillStyle = `hsl(${76 + R() * 28},${34 + R() * 16}%,${30 + R() * 16}%)`;
+        g.fillStyle = `hsl(${82 + R() * 22},${36 + R() * 14}%,${20 + R() * 11}%)`;
         g.beginPath(); g.moveTo(x - wd / 2, h); g.quadraticCurveTo(x - wd * 0.2 + lean * 0.4, h * 0.55, x + lean, top);
         g.quadraticCurveTo(x + wd * 0.2 + lean * 0.4, h * 0.55, x + wd / 2, h); g.fill(); } });
-    const p1 = new THREE.PlaneGeometry(0.6, 0.44); p1.translate(0, 0.2, 0);
+    const p1 = new THREE.PlaneGeometry(0.34, 0.27); p1.translate(0, 0.125, 0);
     const p2 = p1.clone(); p2.rotateY(Math.PI / 2);
     const geo = merge([p1, p2]);
     const mat = new THREE.MeshStandardMaterial({ map: bladeTex, alphaTest: 0.42, alphaToCoverage: true,
@@ -177,7 +179,7 @@ export function applyQuality(env, q) {
       sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
         `#include <begin_vertex>
         #ifdef USE_INSTANCING
-          float bendK = smoothstep(0.0, 0.44, position.y);
+          float bendK = smoothstep(0.0, 0.27, position.y);
           transformed.x += sin(uTime * 1.7 + instanceMatrix[3].x * 0.55 + instanceMatrix[3].z * 0.43) * 0.035 * bendK * bendK;
         #endif`); };
     mat.customProgramCacheKey = () => 'mcw-grass-wind';
@@ -189,9 +191,9 @@ export function applyQuality(env, q) {
       if (Math.abs(z + 36.5) < 1.9) continue;                    /* never on the lawn paths */
       if (Math.hypot(x - 30, z + 40.5) < 10.5) continue;         /* never at the helipad */
       d.position.set(x, 0.282, z); d.rotation.y = R() * Math.PI;
-      const s = 0.5 + R() * 0.55; d.scale.set(s, s * (0.8 + R() * 0.5), s); d.updateMatrix();
+      const s = 0.65 + R() * 0.6; d.scale.set(s, s * (0.85 + R() * 0.45), s); d.updateMatrix();
       inst.setMatrixAt(placed, d.matrix);
-      inst.setColorAt(placed, c.setHSL(0.23 + R() * 0.04, 0.28, 0.78 + R() * 0.2));
+      inst.setColorAt(placed, c.setHSL(0.24 + R() * 0.03, 0.32, 0.5 + R() * 0.14));   /* was near-white: pale confetti */
       placed++;
     }
     inst.count = placed; stats.grass = placed;
@@ -234,13 +236,13 @@ export function applyQuality(env, q) {
           return vec2(a, b) / 3.0; }
         void main() {
           vec2 rip = ripple(vW.xz, uTime);
-          vec2 uv = vP.xy / max(vP.w, 0.0001) + rip * 0.009;
+          vec2 uv = vP.xy / max(vP.w, 0.0001) + rip * 0.014;
           vec3 refl = texture2D(tReflect, clamp(uv, 0.001, 0.999)).rgb;
           vec3 viewDir = normalize(cameraPosition - vW);
           vec3 n = normalize(vec3(rip.x * 0.14, 1.0, rip.y * 0.14));
           float fres = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-          vec3 deep = mix(vec3(0.02, 0.035, 0.05), vec3(0.10, 0.19, 0.23), uDay);
-          vec3 col = mix(deep, refl * (0.75 + 0.65 * uDay), 0.66 + 0.3 * fres);
+          vec3 sky = mix(vec3(0.03, 0.05, 0.08), vec3(0.36, 0.52, 0.62), uDay);
+          vec3 col = mix(sky, refl * (0.95 + 0.75 * uDay), 0.55 + 0.35 * fres);   /* bright sky base: reflection RT alone read as dark camouflage */
           float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 220.0);
           col += vec3(1.0, 0.9, 0.74) * glint * 2.4 * uDay;
           if (uDirect > 0.5) { col = col / (col + 0.6) * 1.35; col = pow(col, vec3(0.4545)); }
@@ -283,8 +285,8 @@ export function applyQuality(env, q) {
     _dir.copy(env.sun.position).sub(env.sun.target.position).normalize();          /* toward the sun, world */
     _nm.getNormalMatrix(camera.matrixWorldInverse);
     uSunView.value.copy(_dir).applyMatrix3(_nm).normalize();
-    const elev = _dir.y, mistK = THREE.MathUtils.clamp(1 - Math.abs(elev - 0.04) / 0.3, 0, 1);
-    for (const m of mists) { m.material.opacity = mistK * (tier === 0 ? 0.32 : 0.5);
+    const elev = _dir.y, mistK = THREE.MathUtils.clamp(1 - Math.abs(elev - 0.02) / 0.16, 0, 1);
+    for (const m of mists) { m.material.opacity = mistK * (tier === 0 ? 0.08 : 0.13);
       m.position.x += Math.sin(now / 9000 + m.position.z) * 0.0016; }
     if (dof) { const want = document.body.classList.contains('photo') ? 1 : 0;
       dof.uniforms.uOn.value += (want - dof.uniforms.uOn.value) * 0.12;

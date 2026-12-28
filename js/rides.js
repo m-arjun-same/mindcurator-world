@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { solids } from './solids.js?v=241';
 import { places } from './places.js?v=241';
-import { roadSD } from './city.js?v=271';
+import { roadSD } from './city.js?v=273';
 import { stepSpeed, heliLift } from './rides-logic.js?v=241';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -253,7 +253,7 @@ export function createRides(env) {
   const PAD = { x: 30, z: -40.5, y: 0.19, r: 7 };
   { const padTexC = document.createElement('canvas'); padTexC.width = padTexC.height = 512;
     const c = padTexC.getContext('2d'); c.fillStyle = '#3c3f44'; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill();
-    for (let i = 0; i < 9000; i++) { const t = Math.random(); c.fillStyle = t < 0.5 ? 'rgba(18,19,22,0.3)' : 'rgba(150,152,158,0.16)';
+    for (let i = 0; i < 1800; i++) { const t = Math.random(); c.fillStyle = t < 0.5 ? 'rgba(18,19,22,0.14)' : 'rgba(150,152,158,0.08)';
       c.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
     c.strokeStyle = '#e8c832'; c.lineWidth = 13; c.beginPath(); c.arc(256, 256, 228, 0, 7); c.stroke();
     c.strokeStyle = '#f2f2ee'; c.lineWidth = 7; c.beginPath(); c.arc(256, 256, 196, 0, 7); c.stroke();

@@ -3,7 +3,7 @@
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=271';
+import { SITE } from './city.js?v=273';
 import { HOMES } from './npc/days.js?v=241';
 
 
@@ -34,16 +34,16 @@ export function buildBlocks(env, g, mats, KERB) {
      Canvas facades: stone/glass/brick variants, lit windows, roofs, bases. */
   const facade=(base,win,cols,rows)=>{ const c=document.createElement('canvas'); c.width=512;c.height=512;
     const x=c.getContext('2d'); x.fillStyle=base;x.fillRect(0,0,512,512);
-    for(let i=0;i<2600;i++){ x.fillStyle='rgba(0,0,0,'+(Math.random()*.06)+')'; x.fillRect(Math.random()*512,Math.random()*512,3,3); }
+    for(let i=0;i<500;i++){ x.fillStyle='rgba(0,0,0,'+(Math.random()*.03)+')'; x.fillRect(Math.random()*512,Math.random()*512,4,4); }
     const cw=512/cols, ch=512/rows;
     for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){ const lit=Math.random()<.28;
       x.fillStyle=lit?'#ffd9a0':win; x.fillRect(q*cw+7,r*ch+9,cw-14,ch-18);
       x.fillStyle='rgba(255,255,255,.35)'; x.fillRect(q*cw+7,r*ch+9,cw-14,5);
       x.strokeStyle='rgba(30,34,40,.55)'; x.strokeRect(q*cw+7,r*ch+9,cw-14,ch-18); }
     const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=env.aniso||8; return t; };
-  const styles=[['#d8cfbc','#5f7d8c'],['#b9c4c9','#46606e'],['#c9a68a','#5a6d78'],['#e6e1d4','#6d8a96'],['#9fb0b8','#3f5a68']];
-  const facadeMats=styles.map(([b,w])=>new THREE.MeshStandardMaterial({map:facade(b,w,8,10),roughness:.72,envMapIntensity:.45}));
-  const roofMat=new THREE.MeshStandardMaterial({color:0x4a4d52,roughness:.95});
+  const styles=[['#b8ab94','#546e7c'],['#97a5ab','#3f5663'],['#ab8a6e','#4f606a'],['#c2bba9','#5d7682'],['#84969e','#364e5a']];   /* v273: neighbour was a blown white slab */
+  const facadeMats=styles.map(([b,w])=>new THREE.MeshStandardMaterial({map:facade(b,w,8,10),roughness:.86,envMapIntensity:.3}));
+  const roofMat=new THREE.MeshStandardMaterial({color:0x55585e,roughness:.96,envMapIntensity:.3});
   const baseMat=new THREE.MeshStandardMaterial({color:0x8a7f6d,roughness:.9});
   const avoid=[[-112,-78,62,52],[-54,152,48,42],[185,165,92,68],[0,-98,55,45]];
   let built=0;

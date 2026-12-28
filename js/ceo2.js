@@ -1,7 +1,7 @@
 /* CEO BUILDING rebuilt measured from image-ed6b7e14, plan approved Jai 2026-12-27.
    Wide base, wave ribbons, sail back-left open front, warm glass under waves. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=271';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=273';
 import { places } from './places.js?v=241';
 export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {

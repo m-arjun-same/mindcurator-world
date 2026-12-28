@@ -2,8 +2,8 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=269';
-import { SITE, boxM } from './city.js?v=271';
+import { merge as mergeGeometries } from './env.js?v=273';
+import { SITE, boxM } from './city.js?v=273';
 import { places } from './places.js?v=241';
 import { ledScreen } from './led.js?v=241';
 import { makeLift } from './lift.js?v=241';
@@ -75,17 +75,17 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x5f6167); black.roughness = 0.44; black.metalness = 0.45; black.envMapIntensity = 1.02; /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x767a80); black.roughness = 0.52; black.metalness = 0.22; black.envMapIntensity = 0.85;   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
-  env.panelize(black, 3.0, 1.5, { tone: 0.07, sheen: 0.18 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
+  env.panelize(black, 3.0, 1.5, { tone: 0.04, sheen: 0.1 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
   /* (48th) no facet is ever pure black: each plane also carries the sky it is turned to, its own share by the way it faces, a little
      different from its neighbour, and fading with the daylight. It is added on top of the panel's own tone, so the joints show in shade too. */
   const skyK = { value: 1 };
   { const base = black.onBeforeCompile, key = black.customProgramCacheKey();
     black.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.uSkyK = skyK;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyK;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.30, 0.32, 0.36 ), vec3( 0.42, 0.52, 0.68 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.16 + 0.3 * fh ) * uSkyK;\n\t/* after dark the body is washed from the plinth: strongest low down, each facet taking its own share */\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.3, 0.34, 0.46 ) * ( 0.14 + 0.34 * fh ) * ( 0.25 + 0.75 * smoothstep( 62.0, 4.0, vMcwW.y ) ) * smoothstep( 0.62, 0.3, uSkyK ); }'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.34, 0.37, 0.42 ), vec3( 0.44, 0.54, 0.68 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.36 + 0.2 * fh ) * uSkyK;\n\t/* after dark the body is washed from the plinth: strongest low down, each facet taking its own share */\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.3, 0.34, 0.46 ) * ( 0.14 + 0.34 * fh ) * ( 0.25 + 0.75 * smoothstep( 62.0, 4.0, vMcwW.y ) ) * smoothstep( 0.62, 0.3, uSkyK ); }'); };
     black.customProgramCacheKey = () => key + '-sky2'; }
 
   /* ---- plinth with three long steps ---- */

@@ -5,8 +5,8 @@
    and a door out to the planted deck.
    Same local metres as js/lm/go-live.js. */
 import * as THREE from 'three';
-import { kit, workScreen, metreUV, boxM } from '../kit.js?v=271';
-import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js?v=271';
+import { kit, workScreen, metreUV, boxM } from '../kit.js?v=273';
+import { furniture, fittings, roomMats, settle, room, board, note, floorPlant, cloth } from '../inkit.js?v=273';
 import { RM } from '../lm/go-live.js?v=241';
 
 export default async function ({ env, manager, M: M0 }, host) {

@@ -2,10 +2,10 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=269';
-import { buildBlocks } from './blocks.js?v=241';
+import { merge as mergeGeometries } from './env.js?v=273';
+import { buildBlocks } from './blocks.js?v=273';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=271';
+import { boxM, materials } from './kit.js?v=273';
 import { solids } from './solids.js?v=241';
 export { boxM };
 
@@ -149,7 +149,7 @@ function roadDetail(env, g) {
   const patchTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
     x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(30,32,36,0.26)';
     x.beginPath(); x.roundRect(10, 10, W - 20, H - 20, 26); x.fill();
-    for (let i = 0; i < 7000; i++) { const t = R(); x.fillStyle = t < 0.5 ? 'rgba(8,8,10,0.35)' : 'rgba(120,122,128,0.20)'; x.fillRect(14 + R() * (W - 28), 14 + R() * (H - 28), 1.4, 1.4); }
+    for (let i = 0; i < 1600; i++) { const t = R(); x.fillStyle = t < 0.5 ? 'rgba(8,8,10,0.16)' : 'rgba(120,122,128,0.09)'; x.fillRect(14 + R() * (W - 28), 14 + R() * (H - 28), 1.6, 1.6); }
     x.strokeStyle = 'rgba(18,19,22,0.42)'; x.lineWidth = 6; x.beginPath(); x.roundRect(12, 12, W - 24, H - 24, 24); x.stroke();
     const gr = x.createRadialGradient(W / 2, H / 2, W * 0.32, W / 2, H / 2, W * 0.52);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
@@ -170,7 +170,7 @@ function roadDetail(env, g) {
   const holeTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
     x.clearRect(0, 0, W, H); const cx = W / 2, cy = H / 2;
     x.fillStyle = 'rgba(42,44,47,0.84)'; x.beginPath(); x.arc(cx, cy, 118, 0, 7); x.fill();
-    for (let i = 0; i < 5200; i++) { const t = R() * 6.283, r = Math.sqrt(R()) * 112; x.fillStyle = R() < 0.5 ? 'rgba(12,12,14,0.4)' : 'rgba(140,142,148,0.20)';
+    for (let i = 0; i < 1400; i++) { const t = R() * 6.283, r = Math.sqrt(R()) * 112; x.fillStyle = R() < 0.5 ? 'rgba(12,12,14,0.18)' : 'rgba(140,142,148,0.09)';
       x.fillRect(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1.6, 1.6); }
     for (const r of [112, 92, 58]) { x.strokeStyle = 'rgba(16,16,18,0.85)'; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
       x.strokeStyle = 'rgba(150,152,158,0.28)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r - 4, 0, 7); x.stroke(); }
@@ -199,31 +199,34 @@ export function buildCity(env) {
   {
     const R = rnd(1840);
     const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
-    x.fillStyle = '#303338' /* v189: upstream albedo rendered light grey under our 3.4 sun + env in live proof; darkened so Midday reads dark charcoal like Jai's reference */; x.fillRect(0, 0, 1024, 1024);
+    x.fillStyle = '#2b2e33' /* v189: upstream albedo rendered light grey under our 3.4 sun + env in live proof; darkened so Midday reads dark charcoal like Jai's reference */; x.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 120; i++) { const gx = R() * 1024, gy = R() * 1024, r = 40 + R() * 190, dark = R() < 0.55;
       const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
       gr.addColorStop(0, dark ? 'rgba(16,18,21,0.09)' : 'rgba(92,96,102,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
-    for (let i = 0; i < 150000; i++) { const t = R();   /* fine dense aggregate, ~8 mm a pixel on the 8 m tile */
-      x.fillStyle = t < 0.42 ? 'rgba(20,22,25,0.36)' : t < 0.82 ? 'rgba(72,75,80,0.30)' : 'rgba(112,115,120,0.22)';
-      x.fillRect(R() * 1024, R() * 1024, 1, 1); }
+    for (let i = 0; i < 26000; i++) { const t = R();   /* v273: aggregate barely-there, v271 density read as TV static */
+      x.fillStyle = t < 0.42 ? 'rgba(20,22,25,0.14)' : t < 0.82 ? 'rgba(72,75,80,0.11)' : 'rgba(112,115,120,0.08)';
+      x.fillRect(R() * 1024, R() * 1024, 1.4, 1.4); }
     /* v190: no cracks, oil stains or tile joints baked in — clean asphalt only */
     const tex = env.canvasTex(c, true, 1, 1);
     /* v271: real normal + roughness maps from an aggregate height field (was bump from the colour map) */
     const norC = document.createElement('canvas'); norC.width = norC.height = 512;
     { const g2 = norC.getContext('2d'), img = g2.createImageData(512, 512), R2 = rnd(2710);
       const H = new Float32Array(512 * 512);
-      for (let i = 0; i < 140000; i++) H[(R2() * 512 | 0) * 512 + (R2() * 512 | 0)] = 0.3 + R2() * 0.7;
+      const vn = (px, py) => { const h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+        const i = Math.floor(px), j = Math.floor(py), fx = px - i, fy = py - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+        return h(i, j) * (1 - sx) * (1 - sy) + h(i + 1, j) * sx * (1 - sy) + h(i, j + 1) * (1 - sx) * sy + h(i + 1, j + 1) * sx * sy; };
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) H[y * 512 + x] = vn(x / 26, y / 26) * 0.7 + vn(x / 7, y / 7) * 0.3;   /* smooth height, no single-pixel spikes */
       for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const i = (y * 512 + x) * 4;
         const dx = H[y * 512 + (x + 1) % 512] - H[y * 512 + (x + 511) % 512];
         const dy = H[((y + 1) % 512) * 512 + x] - H[((y + 511) % 512) * 512 + x];
-        const inv = 1 / Math.hypot(dx * 2.4, dy * 2.4, 1);
-        img.data[i] = (-dx * 2.4 * inv * 0.5 + 0.5) * 255;
-        img.data[i + 1] = (dy * 2.4 * inv * 0.5 + 0.5) * 255;
+        const inv = 1 / Math.hypot(dx * 0.9, dy * 0.9, 1);
+        img.data[i] = (-dx * 0.9 * inv * 0.5 + 0.5) * 255;
+        img.data[i + 1] = (dy * 0.9 * inv * 0.5 + 0.5) * 255;
         img.data[i + 2] = inv * 255; img.data[i + 3] = 255; }
       g2.putImageData(img, 0, 0); }
     const roadNor = env.canvasTex(norC, false, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({ name: 'mcw-road', map: tex, normalMap: roadNor, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
+    const mat = new THREE.MeshStandardMaterial({ name: 'mcw-road', map: tex, normalMap: roadNor, normalScale: new THREE.Vector2(0.18, 0.18), roughness: 0.9, metalness: 0, envMapIntensity: 0.26 /* v189: less env sheen washing the asphalt pale at Midday */ });
     const pos = [], uv = [], nor = [];
     const quad = (pts, y) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / 8, pts[i][1] / 8); nor.push(0, 1, 0); } };
     const rect = (x0, z0, x1, z1, y) => quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y);
@@ -241,16 +244,16 @@ export function buildCity(env) {
     const road = new THREE.Mesh(gm, mat); road.receiveShadow = true; g.add(road);
     /* far ground: procedural earth/grass mosaic, big soft patches so no tile grid shows */
     const farC = document.createElement('canvas'); farC.width = farC.height = 512;
-    { const x2 = farC.getContext('2d'), R3 = rnd(2711); x2.fillStyle = '#4a5138'; x2.fillRect(0, 0, 512, 512);
-      const tones = ['rgba(74,86,52,0.5)', 'rgba(96,94,62,0.42)', 'rgba(58,68,44,0.5)', 'rgba(112,102,70,0.34)', 'rgba(66,78,50,0.45)'];
+    { const x2 = farC.getContext('2d'), R3 = rnd(2711); x2.fillStyle = '#525f3e'; x2.fillRect(0, 0, 512, 512);
+      const tones = ['rgba(74,86,52,0.28)', 'rgba(92,94,62,0.22)', 'rgba(58,68,44,0.28)', 'rgba(104,100,70,0.16)', 'rgba(66,78,50,0.24)'];
       for (let i = 0; i < 260; i++) { const gx = R3() * 512, gy = R3() * 512, r = 24 + R3() * 120;
         const gr = x2.createRadialGradient(gx, gy, 0, gx, gy, r);
         gr.addColorStop(0, tones[i % tones.length]); gr.addColorStop(1, 'rgba(0,0,0,0)');
         x2.fillStyle = gr; x2.fillRect(gx - r, gy - r, r * 2, r * 2); }
-      for (let i = 0; i < 60000; i++) { const t = R3();
-        x2.fillStyle = t < 0.5 ? 'rgba(40,48,30,0.35)' : 'rgba(126,132,88,0.28)';
-        x2.fillRect(R3() * 512, R3() * 512, 1.6, 1.6); } }
-    const farTex = env.canvasTex(farC, true, 46, 46);
+      for (let i = 0; i < 5000; i++) { const t = R3();
+        x2.fillStyle = t < 0.5 ? 'rgba(40,48,30,0.12)' : 'rgba(126,132,88,0.1)';
+        x2.fillRect(R3() * 512, R3() * 512, 2.4, 2.4); } }
+    const farTex = env.canvasTex(farC, true, 13, 13);   /* 200 m tile: no repeating grid from the drone */
     const far = new THREE.Mesh(new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2),
       new THREE.MeshStandardMaterial({ map: farTex, roughness: 1, metalness: 0, envMapIntensity: 0.35 }));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.03; far.receiveShadow = true; g.add(far);
@@ -276,7 +279,7 @@ export function buildCity(env) {
     g.add(slab(c, 0.22, [granite, kerbMat]));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.16, 12, 120), new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.35, metalness: 0.9 }));
     rim.rotation.x = Math.PI / 2; rim.position.y = 0.3; rim.castShadow = true; g.add(rim);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x1c3542, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.6 }));
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x3d6070, roughness: 0.06, metalness: 0.05, envMapIntensity: 1.5 }));
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.36; g.add(pool);
   }
 
@@ -296,15 +299,15 @@ export function buildCity(env) {
       { const a = R0 + 14.6, c = 3.25, pts = [f(a - 1.05, c), f(a + 0.85, c - 0.8), f(a + 0.85, c + 0.8)];
         for (let i = 0; i < 3; i++) { const p1 = pts[i], p2 = pts[(i + 1) % 3]; strip(q, p1[0], p1[1], p2[0], p2[1], 0.22); } }
       /* direction arrows in both lanes, repeated down the street */
-      const arrow = (a, c, dir) => { const p1 = f(a - dir * 2.1, c), p2 = f(a + dir * 0.6, c); strip(q, p1[0], p1[1], p2[0], p2[1], 0.42);
-        tri(f(a + dir * 2.2, c), f(a + dir * 0.55, c - 0.85), f(a + dir * 0.55, c + 0.85)); };
+      const arrow = (a, c, dir) => { const p1 = f(a - dir * 1.6, c), p2 = f(a + dir * 0.45, c); strip(q, p1[0], p1[1], p2[0], p2[1], 0.32);
+        tri(f(a + dir * 1.65, c), f(a + dir * 0.42, c - 0.62), f(a + dir * 0.42, c + 0.62)); };
       for (const a of [52, 84, 126, 216, 296]) arrow(a, -3.25, 1);
       for (const a of [44, 64, 96, 158, 248]) arrow(a, 3.25, -1);
     };
     arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
-    const paint = new THREE.MeshStandardMaterial({ color: 0xdcd8cc, emissive: 0x2a2a26, emissiveIntensity: 0.14 /* v271: was glowing arrows */, roughness: 0.62, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xcfccc0, emissive: 0x000000, emissiveIntensity: 0 /* v273: plain paint, no glow */, roughness: 0.7, metalness: 0, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const m = new THREE.Mesh(paintGeo(q, y), paint); m.receiveShadow = true; g.add(m);
   }
 
