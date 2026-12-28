@@ -2,8 +2,8 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=274';
-import { SITE, boxM } from './city.js?v=274';
+import { merge as mergeGeometries } from './env.js?v=275';
+import { SITE, boxM } from './city.js?v=275';
 import { places } from './places.js?v=241';
 import { ledScreen } from './led.js?v=241';
 import { makeLift } from './lift.js?v=241';
@@ -75,7 +75,7 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x767a80); black.roughness = 0.52; black.metalness = 0.22; black.envMapIntensity = 0.85;   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x8d939b); black.roughness = 0.38; black.metalness = 0.35; black.envMapIntensity = 1.1; /* v275 readable glass-metal facets day+night */   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
   env.panelize(black, 3.0, 1.5, { tone: 0.04, sheen: 0.1 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
@@ -165,7 +165,7 @@ export async function buildStudio(env, manager, mats) {
   /* ---- the screen ---- */
   const cv = await screenCanvas(manager);
   const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = env.aniso;
-  const screenMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.8, roughness: 0.16, metalness: 0, envMapIntensity: 0.6 });
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.55, roughness: 0.16, metalness: 0, envMapIntensity: 0.6 });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(21, 45, 1.4), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.3, metalness: 0.9 })); bezel.position.set(-4, 36, 10.7); bezel.castShadow = true; B.add(bezel);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(20, 44), screenMat); screen.position.set(-4, 36, 11.42); B.add(screen);
   /* the screen sits in a deep frame: four black returns standing 0.9 m proud of the glass with a bright arris on their outer edge */
@@ -245,6 +245,6 @@ export async function buildStudio(env, manager, mats) {
     tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 
   let k = 0;
-  function wake(on, dt) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.2); screenMat.emissiveIntensity = 0.8 + 0.75 * k; }
+  function wake(on, dt) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.2); screenMat.emissiveIntensity = 0.55 + 0.45 * k; }
   return { group: g, wake, door, doorAt, floor: PL, get ready() { return inner; }, screenCenter: V(SITE.STUDIO.x - 4, PL + 36, SITE.STUDIO.z + 11.4), height: PL + 74 };
 }

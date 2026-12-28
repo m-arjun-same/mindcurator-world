@@ -5,8 +5,8 @@
    Level 3 (dark module): every screen: one site at three sizes, two sofas, a seat at the glass; doors to the deck and the terrace.
    Outside: tables on the level-2 balcony and under the pergola. Same local metres as js/lm/build.js (whose x is drawn at SX). */
 import * as THREE from 'three';
-import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=274';
-import { furniture, board, FONT, cloth } from '../inkit.js?v=274';
+import { kit, V, screen, workScreen, workImg, workItems, cover } from '../kit.js?v=275';
+import { furniture, board, FONT, cloth } from '../inkit.js?v=275';
 import { SX, LV } from '../lm/build.js?v=241';
 import { ledScreen } from '../led.js?v=241';
 

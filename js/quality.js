@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=274';
+import { merge } from './env.js?v=275';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -23,7 +23,7 @@ function canvasTex(w, h, draw, srgb = true) {
 }
 
 export function applyQuality(env, q) {
-  const scene = env.scene, tier = q.tier, stats = { graded: 0, leafSSS: 0, grass: 0, reflection: tier > 0, dof: false };
+  const scene = env.scene, tier = q.tier, stats = { graded: 0, leafSSS: 0, grass: 0, reflection: false, dof: false };
   const root = new THREE.Group(); root.name = 'quality-v269'; scene.add(root);
   const noReflect = [], uTime = { value: 0 }, uSunView = { value: new THREE.Vector3(0, 1, 0) };
 
@@ -164,40 +164,7 @@ export function applyQuality(env, q) {
       normalScale: new THREE.Vector2(0.35, 0.35), vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.45 }));
     m.receiveShadow = true; root.add(m); }
 
-  /* ---- instancing + alpha-cut foliage + procedural generation: grass clumps on the Studio lawns ---- */
-  { const bladeTex = canvasTex(128, 128, (g, w, h) => { const R = rnd(77); g.clearRect(0, 0, w, h);
-      for (let i = 0; i < 90; i++) { const x = 8 + R() * (w - 16), lean = (R() - 0.5) * 34, top = 6 + R() * 46, wd = 2 + R() * 2.4;
-        g.fillStyle = `hsl(${82 + R() * 22},${36 + R() * 14}%,${20 + R() * 11}%)`;
-        g.beginPath(); g.moveTo(x - wd / 2, h); g.quadraticCurveTo(x - wd * 0.2 + lean * 0.4, h * 0.55, x + lean, top);
-        g.quadraticCurveTo(x + wd * 0.2 + lean * 0.4, h * 0.55, x + wd / 2, h); g.fill(); } });
-    const p1 = new THREE.PlaneGeometry(0.34, 0.27); p1.translate(0, 0.125, 0);
-    const p2 = p1.clone(); p2.rotateY(Math.PI / 2);
-    const geo = merge([p1, p2]);
-    const mat = new THREE.MeshStandardMaterial({ map: bladeTex, alphaTest: 0.42, alphaToCoverage: true,
-      side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.35 });
-    mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = uTime;
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-        `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-          float bendK = smoothstep(0.0, 0.27, position.y);
-          transformed.x += sin(uTime * 1.7 + instanceMatrix[3].x * 0.55 + instanceMatrix[3].z * 0.43) * 0.035 * bendK * bendK;
-        #endif`); };
-    mat.customProgramCacheKey = () => 'mcw-grass-wind';
-    const N = tier === 0 ? 140 : tier === 1 ? 300 : 480, R = rnd(1234);
-    const inst = new THREE.InstancedMesh(geo, mat, N), d = new THREE.Object3D(), c = new THREE.Color();
-    let placed = 0, guard = 0;
-    while (placed < N && guard++ < N * 30) {
-      const sx = R() < 0.5 ? -1 : 1, x = sx * (13 + R() * 32), z = -49 + R() * 17;
-      if (Math.abs(z + 36.5) < 1.9) continue;                    /* never on the lawn paths */
-      if (Math.hypot(x - 30, z + 40.5) < 10.5) continue;         /* never at the helipad */
-      d.position.set(x, 0.282, z); d.rotation.y = R() * Math.PI;
-      const s = 0.65 + R() * 0.6; d.scale.set(s, s * (0.85 + R() * 0.45), s); d.updateMatrix();
-      inst.setMatrixAt(placed, d.matrix);
-      inst.setColorAt(placed, c.setHSL(0.24 + R() * 0.03, 0.32, 0.5 + R() * 0.14));   /* was near-white: pale confetti */
-      placed++;
-    }
-    inst.count = placed; stats.grass = placed;
-    inst.receiveShadow = true; inst.frustumCulled = false; root.add(inst); }
+  stats.grass = 0; /* v275: instanced grass removed entirely — confetti; clean lawn texture reads better */
 
   /* ---- volumetric fog, subtle: ground mist that only shows when the sun is low ---- */
   const mistTex = canvasTex(256, 256, (g, w, h) => { const R = rnd(55); g.clearRect(0, 0, w, h);
@@ -213,52 +180,37 @@ export function applyQuality(env, q) {
     m.renderOrder = 4; m.userData.ghost = true; root.add(m); mists.push(m); noReflect.push(m);
   }
 
-  /* ---- planar reflection + animated normals: the roundabout pool ---- */
+  /* ---- pool water v275: bright sky-reflective animated water, fresnel sky gradient +
+     moving ripple normals + sun glint. Planar RT removed: it read as mottled camouflage. ---- */
   let pool = null;
   scene.traverse((o) => { if (!pool && o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' &&
     Math.abs(o.geometry.parameters.radius - 7.55) < 0.01 && Math.abs(o.position.y - 0.36) < 0.01 &&
     Math.hypot(o.position.x, o.position.z) < 0.1) pool = o; });
   let reflect = null;
-  if (pool && tier > 0) {
-    const size = tier === 2 ? 512 : 256;
-    const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType });
-    const uniforms = { tReflect: { value: rt.texture }, uTexMat: { value: new THREE.Matrix4() },
-      uTime, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uDirect: { value: 0 } };
+  if (pool) {
+    const uniforms = { uTime, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uDirect: { value: 0 } };
     pool.material = new THREE.ShaderMaterial({ uniforms,
-      vertexShader: `uniform mat4 uTexMat; varying vec4 vP; varying vec3 vW;
-        void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vP = uTexMat * vec4(position, 1.0);
+      vertexShader: `varying vec3 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: `uniform sampler2D tReflect; uniform float uTime, uDay, uDirect; uniform vec3 uSunDir;
-        varying vec4 vP; varying vec3 vW;
+      fragmentShader: `uniform float uTime, uDay, uDirect; uniform vec3 uSunDir; varying vec3 vW;
         vec2 ripple(vec2 p, float t) {
-          float a = sin(p.x * 2.1 + t * 1.15) + sin(p.y * 1.7 - t * 0.9) + sin((p.x + p.y) * 1.3 + t * 0.6);
-          float b = cos(p.x * 1.6 - t * 0.8) + cos(p.y * 2.3 + t * 1.05) + cos((p.x - p.y) * 1.1 - t * 0.5);
+          float a = sin(p.x * 2.3 + t * 1.2) + sin(p.y * 1.9 - t * 0.95) + sin((p.x + p.y) * 1.4 + t * 0.65);
+          float b = cos(p.x * 1.8 - t * 0.85) + cos(p.y * 2.5 + t * 1.1) + cos((p.x - p.y) * 1.2 - t * 0.55);
           return vec2(a, b) / 3.0; }
         void main() {
           vec2 rip = ripple(vW.xz, uTime);
-          vec2 uv = vP.xy / max(vP.w, 0.0001) + rip * 0.014;
-          vec3 refl = texture2D(tReflect, clamp(uv, 0.001, 0.999)).rgb;
           vec3 viewDir = normalize(cameraPosition - vW);
-          vec3 n = normalize(vec3(rip.x * 0.14, 1.0, rip.y * 0.14));
-          float fres = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-          vec3 sky = mix(vec3(0.03, 0.05, 0.08), vec3(0.36, 0.52, 0.62), uDay);
-          vec3 col = mix(sky, refl * (0.95 + 0.75 * uDay), 0.55 + 0.35 * fres);   /* bright sky base: reflection RT alone read as dark camouflage */
-          float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 220.0);
-          col += vec3(1.0, 0.9, 0.74) * glint * 2.4 * uDay;
+          vec3 n = normalize(vec3(rip.x * 0.16, 1.0, rip.y * 0.16));
+          float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
+          vec3 deep = mix(vec3(0.015, 0.03, 0.05), vec3(0.05, 0.16, 0.20), uDay);
+          vec3 sky = mix(vec3(0.04, 0.06, 0.10), vec3(0.55, 0.72, 0.84), uDay);
+          vec3 col = mix(deep, sky, 0.45 + 0.5 * fres);
+          col += sky * max(rip.x * rip.y, 0.0) * 0.12 * uDay;
+          float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 240.0);
+          col += vec3(1.0, 0.92, 0.78) * glint * 2.6 * uDay;
           if (uDirect > 0.5) { col = col / (col + 0.6) * 1.35; col = pow(col, vec3(0.4545)); }
           gl_FragColor = vec4(col, 1.0); }` });
-    reflect = { rt, uniforms, cam: new THREE.PerspectiveCamera(), frame: 0, off: false, ema: 16, last: performance.now() };
-  } else if (pool) {
-    /* low tier: no second render — animated normals over the sky reflection it already has */
-    const nor = canvasTex(256, 256, (g, w, h) => { const img = g.createImageData(w, h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4;
-        const dx = Math.sin(x / w * 25.1) * 0.5 + Math.sin((x + y) / w * 12.6) * 0.5;
-        const dy = Math.cos(y / h * 25.1) * 0.5 + Math.cos((x - y) / h * 12.6) * 0.5;
-        img.data[i] = (dx * 0.32 + 0.5) * 255; img.data[i + 1] = (dy * 0.32 + 0.5) * 255; img.data[i + 2] = 235; img.data[i + 3] = 255; }
-      g.putImageData(img, 0, 0); }, false);
-    nor.repeat.set(3, 3);
-    pool.material.normalMap = nor; pool.material.normalScale = new THREE.Vector2(0.4, 0.4);
-    pool.material.needsUpdate = true; reflect = { lowNor: nor };
+    reflect = { uniforms };
   }
 
   /* ---- depth of field, photo mode + high tier only (own tilt-shift fake; vendor has no BokehPass) ---- */
@@ -292,27 +244,9 @@ export function applyQuality(env, q) {
       dof.uniforms.uOn.value += (want - dof.uniforms.uOn.value) * 0.12;
       dof.uniforms.uAspect.value = innerWidth / innerHeight; dof.enabled = dof.uniforms.uOn.value > 0.01; }
     if (!reflect) return;
-    if (reflect.lowNor) { reflect.lowNor.offset.set(now / 26000 % 1, now / 34000 % 1); return; }
-    reflect.ema += (Math.min(now - reflect.last, 100) - reflect.ema) * 0.05; reflect.last = now;
-    if (reflect.ema > 24) reflect.off = true;                                        /* smoothness wins: reflection rests */
-    if (reflect.off || (reflect.frame++ & 1) || camera.position.length() > 115) return;
-    const vc = reflect.cam, h = 0.36;
-    vc.fov = camera.fov; vc.aspect = camera.aspect; vc.near = camera.near; vc.far = camera.far;
-    vc.position.set(camera.position.x, 2 * h - camera.position.y, camera.position.z);
-    camera.getWorldDirection(_tgt); _tgt.add(camera.position); _tgt.y = 2 * h - _tgt.y;
-    _up.setFromMatrixColumn(camera.matrixWorld, 1); _up.y *= -1; vc.up.copy(_up);
-    vc.lookAt(_tgt); vc.updateMatrixWorld(); vc.projectionMatrix.copy(camera.projectionMatrix);
-    pool.updateMatrixWorld();
-    reflect.uniforms.uTexMat.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-      .multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse).multiply(pool.matrixWorld);
     reflect.uniforms.uSunDir.value.copy(_dir);
-    reflect.uniforms.uDay.value = THREE.MathUtils.clamp(elev * 3 + 0.35, 0.12, 1);
+    reflect.uniforms.uDay.value = THREE.MathUtils.clamp(elev * 3 + 0.35, 0.1, 1);
     reflect.uniforms.uDirect.value = env.composer ? 0 : 1;
-    pool.visible = false; for (const m of noReflect) m.visible = false;
-    const shAuto = env.renderer.shadowMap.autoUpdate; env.renderer.shadowMap.autoUpdate = false;
-    env.renderer.setRenderTarget(reflect.rt); env.renderer.render(scene, vc);
-    env.renderer.setRenderTarget(null); env.renderer.shadowMap.autoUpdate = shAuto;
-    pool.visible = true; for (const m of noReflect) m.visible = true;
   });
   stats.pool = !!pool;
   return stats;

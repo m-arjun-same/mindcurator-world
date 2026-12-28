@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=274';
+import { SITE } from './city.js?v=275';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -18,7 +18,7 @@ export function createDay(env, foot) {
   const base = { sun: sun.intensity, sunC: sun.color.clone(), bg: scene.backgroundIntensity, envI: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: r.toneMappingExposure };
   const dusk = new THREE.Color(0xff9a52), moonC = new THREE.Color(0x8fa6d8), fogN = new THREE.Color(0x14151c), fogD = new THREE.Color(0xb8866a), _c = new THREE.Color();
   const q = new URLSearchParams(location.search);
-  let hour = q.get('hour') != null ? +q.get('hour') : 10, night = 0, inside = 0, held = q.get('hour') != null && q.get('clock') !== 'run';
+  let hour = q.get('hour') != null ? +q.get('hour') : 10.5, night = 0, inside = 0, held = q.get('hour') != null && q.get('clock') !== 'run';
 
   /* ---- the sun's path: highest at noon exactly where the photograph has it, swinging 105 degrees to either side ---- */
   const S0 = env.sunDir.clone(), el0 = Math.asin(S0.y), az0 = Math.atan2(S0.z, S0.x), sunNow = new THREE.Vector3(), moonDir = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -61,7 +61,7 @@ export function createDay(env, foot) {
         vec3 sky = mix(dk, pd, clamp(uDay * (1.0 - own) + 0.22 * (1.0 - uDay) * (1.0 - own) * smoothstep(0.25, 0.6, lum.r), 0.0, 1.0));
         /* the sun's disc, once the photograph's no longer stands for it */
         sky += vec3(1.6, 1.05, 0.6) * (smoothstep(0.99962, 0.99982, sd) * 3.0 + pow(sd, 600.0) * 0.8 + pow(sd, 90.0) * 0.3) * (1.0 - uDay) * (1.0 - uNight) * smoothstep(-0.02, 0.01, d.y);
-        sky = mix(sky, nt + lum * vec3(0.5, 0.6, 0.9) * 0.02, uNight);
+        sky = mix(sky, nt + lum * vec3(0.5, 0.6, 0.9) * 0.02, uNight); sky = max(sky, vec3(0.16, 0.22, 0.32) * uDay * (1.0 - uNight)); /* v275: no black sky artifact by day */
         gl_FragColor = vec4(sky, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -144,7 +144,7 @@ export function createDay(env, foot) {
     get time() { const m = Math.floor(hour * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
     set(h) { hour = ((h % 24) + 24) % 24; apply(); }, hold(on) { held = on; },
     update(dt) {
-      if (!held) { hour += dt / (hour >= 6.5 && hour < 19 ? 60 : 20); if (hour >= 24) hour -= 24; }
+      if (!held) { hour += dt / (hour >= 6.5 && hour < 19 ? 240 : 90) /* v275: 1 game hour = 4 real min day; was racing to night */; if (hour >= 24) hour -= 24; }
       inside += ((foot.active && foot.inside ? 1 : 0) - inside) * Math.min(1, dt * 2.5);
       scanT -= dt; if (scanT <= 0 && (hour > 15 || hour < 7.5)) { scanT = 4; scan(); }
       apply();

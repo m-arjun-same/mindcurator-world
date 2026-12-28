@@ -2,10 +2,10 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=274';
-import { buildBlocks } from './blocks.js?v=274';
+import { merge as mergeGeometries } from './env.js?v=275';
+import { buildBlocks } from './blocks.js?v=275';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=274';
+import { boxM, materials } from './kit.js?v=275';
 import { solids } from './solids.js?v=241';
 export { boxM };
 
@@ -199,12 +199,12 @@ export function buildCity(env) {
   {
     const R = rnd(1840);
     const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
-    x.fillStyle = '#2b2e33' /* v189: upstream albedo rendered light grey under our 3.4 sun + env in live proof; darkened so Midday reads dark charcoal like Jai's reference */; x.fillRect(0, 0, 1024, 1024);
+    x.fillStyle = '#26292e' /* v189: upstream albedo rendered light grey under our 3.4 sun + env in live proof; darkened so Midday reads dark charcoal like Jai's reference */; x.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 120; i++) { const gx = R() * 1024, gy = R() * 1024, r = 40 + R() * 190, dark = R() < 0.55;
       const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
       gr.addColorStop(0, dark ? 'rgba(16,18,21,0.09)' : 'rgba(92,96,102,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
-    for (let i = 0; i < 26000; i++) { const t = R();   /* v273: aggregate barely-there, v271 density read as TV static */
+    for (let i = 0; i < 7000; i++) { const t = R();   /* v273: aggregate barely-there, v271 density read as TV static */
       x.fillStyle = t < 0.42 ? 'rgba(20,22,25,0.14)' : t < 0.82 ? 'rgba(72,75,80,0.11)' : 'rgba(112,115,120,0.08)';
       x.fillRect(R() * 1024, R() * 1024, 1.4, 1.4); }
     /* v190: no cracks, oil stains or tile joints baked in — clean asphalt only */
@@ -244,16 +244,16 @@ export function buildCity(env) {
     const road = new THREE.Mesh(gm, mat); road.receiveShadow = true; g.add(road);
     /* far ground: procedural earth/grass mosaic, big soft patches so no tile grid shows */
     const farC = document.createElement('canvas'); farC.width = farC.height = 512;
-    { const x2 = farC.getContext('2d'), R3 = rnd(2711); x2.fillStyle = '#525f3e'; x2.fillRect(0, 0, 512, 512);
-      const tones = ['rgba(74,86,52,0.28)', 'rgba(92,94,62,0.22)', 'rgba(58,68,44,0.28)', 'rgba(104,100,70,0.16)', 'rgba(66,78,50,0.24)'];
+    { const x2 = farC.getContext('2d'), R3 = rnd(2711); x2.fillStyle = '#4c5c38'; x2.fillRect(0, 0, 512, 512);
+      const tones = ['rgba(70,88,50,0.26)', 'rgba(84,96,58,0.2)', 'rgba(54,70,42,0.26)', 'rgba(92,100,64,0.13)', 'rgba(62,80,48,0.22)'];
       for (let i = 0; i < 260; i++) { const gx = R3() * 512, gy = R3() * 512, r = 24 + R3() * 120;
         const gr = x2.createRadialGradient(gx, gy, 0, gx, gy, r);
         gr.addColorStop(0, tones[i % tones.length]); gr.addColorStop(1, 'rgba(0,0,0,0)');
         x2.fillStyle = gr; x2.fillRect(gx - r, gy - r, r * 2, r * 2); }
-      for (let i = 0; i < 5000; i++) { const t = R3();
+      for (let i = 0; i < 800; i++) { const t = R3();
         x2.fillStyle = t < 0.5 ? 'rgba(40,48,30,0.12)' : 'rgba(126,132,88,0.1)';
         x2.fillRect(R3() * 512, R3() * 512, 2.4, 2.4); } }
-    const farTex = env.canvasTex(farC, true, 13, 13);   /* 200 m tile: no repeating grid from the drone */
+    const farTex = env.canvasTex(farC, true, 3, 3); /* v275: huge tile, repeat invisible, no brown grid */   /* 200 m tile: no repeating grid from the drone */
     const far = new THREE.Mesh(new THREE.PlaneGeometry(S.FAR * 2, S.FAR * 2),
       new THREE.MeshStandardMaterial({ map: farTex, roughness: 1, metalness: 0, envMapIntensity: 0.35 }));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.03; far.receiveShadow = true; g.add(far);

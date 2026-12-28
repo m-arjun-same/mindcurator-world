@@ -4,8 +4,8 @@
    exhibit carries the headline; a lounge in the side wing.
    Same local metres as js/lm/free-sample.js. */
 import * as THREE from 'three';
-import { kit, V, workScreen } from '../kit.js?v=274';
-import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js?v=274';
+import { kit, V, workScreen } from '../kit.js?v=275';
+import { furniture, fittings, roomMats, settle, room, board, note, wovenMat, rugPlane, tableLamp, floorPlant, potPlant, workWall, cloth } from '../inkit.js?v=275';
 import { RM } from '../lm/free-sample.js?v=241';
 
 export default async function ({ env, manager, M: M0 }, host) {

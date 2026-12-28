@@ -42,7 +42,7 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
     try {
       if (vehicles && s.veh) vehicles.restore(s.veh, drive); drive.teleport(s.car[0], s.car[1], s.car[2]); if (Array.isArray(s.visited)) s.visited.forEach((b, i) => { if (i < drive.visited.length) drive.visited[i] = !!b; });
       if (s.target >= 0 && s.target < drive.stops.length && drive.setTarget) drive.setTarget(s.target);
-      if (typeof s.hour === 'number' && day.set) day.set(s.hour);
+      if (typeof s.hour === 'number' && day.set) day.set(s.hour >= 7 && s.hour <= 18 ? s.hour : 10.5); /* v275: never resume into night */
       if (s.wear && foot.who && foot.who.wear) { const w = foot.who; (w.loaded || (w.load ? w.load() : Promise.resolve())).then(() => w.wear(s.wear)); }   /* what he had on */
       /* (the client) his body may still be on its way when the drive begins. Asked to get out then, the door waits for him (js/foot.js) and he was
          put where he had stood before he was out of the car at all: held there, and then got out beside the car in the middle of it (v170).

@@ -2,10 +2,10 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=274';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=274';
+import { SITE, roadSD } from './city.js?v=275';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=275';
 import { solids } from './solids.js?v=241';
-import { cityLots } from './blocks.js?v=274';
+import { cityLots } from './blocks.js?v=275';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -33,7 +33,7 @@ export function buildStreet(env, M) {
   /* no street trees: sparse trees belong in parks only */
   /* ---------- behind the plots: a back lane each side of every street with parking bays along it, and between a landmark and
      its lane a lawn with a stone edge and a few trees. Thin, flat, a handful of boxes per stop. ---------- */
-  { const LM = Object.assign({}, M, { lawn: lawnMat(env), tuft: tuftMat(env), edging: new THREE.MeshStandardMaterial({ color: 0x3b3229, roughness: 1, metalness: 0, envMapIntensity: 0.3 }), line: new THREE.MeshStandardMaterial({ color: 0xb2b3ae, roughness: 0.7 }) });
+  { const LM = Object.assign({}, M, { lawn: lawnMat(env), tuft: tuftMat(env), edging: new THREE.MeshStandardMaterial({ color: 0x6a6d66, roughness: 1, metalness: 0, envMapIntensity: 0.3 }), line: new THREE.MeshStandardMaterial({ color: 0xb2b3ae, roughness: 0.7 }) });
     const K = kit(LM), R = rnd(909), lowTier = env.q && env.q.tier === 0;
     /* a lawn does not end in a ruled line: the turf stops a hand's width short of its kerb, a strip of bare soil shows there, and
        tufts of longer grass the mower missed lean out over it */
@@ -109,7 +109,7 @@ function tufts(cx, y, cz, w, d, seed, gap) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
 let _lawn = null;
 function lawnMat(env) { if (_lawn) return _lawn;
-  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.6), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.6), normalScale: new THREE.Vector2(0.35, 0.35), color: 0x71855a, roughness: 0.97, metalness: 0, envMapIntensity: 0.24 }));
+  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.6), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.6), normalScale: new THREE.Vector2(0.18, 0.18), color: 0x7d9a5e, roughness: 0.97, metalness: 0, envMapIntensity: 0.35 }));
   /* a lawn is never one green: lusher and drier patches metres across, finer mottling within them, and the faint bands a mower leaves */
   { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.04, 1.0, 0.88 ), vec3( 0.9, 0.97, 0.93 ), smoothstep( 0.25, 0.75, lq ) ) * ( 0.95 + 0.1 * lp ) * ( 0.985 + 0.03 * band ); }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
   return _lawn; }
