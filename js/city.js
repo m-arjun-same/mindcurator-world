@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=284';
-import { buildBlocks } from './blocks.js?v=284';
+import { merge as mergeGeometries } from './env.js?v=285';
+import { buildBlocks } from './blocks.js?v=285';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=284';
-import { solids } from './solids.js?v=284';
+import { boxM, materials } from './kit.js?v=285';
+import { solids } from './solids.js?v=285';
 export { boxM };
 
 export const SITE = {
@@ -382,7 +382,7 @@ export function buildCity(env) {
     const im = new THREE.InstancedMesh(lamp, col, spots.length), il = new THREE.InstancedMesh(led, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), spots.length), d = new THREE.Object3D();
     spots.forEach((p, i) => { solids.circle(p[0], p[1], 0.14); d.position.set(p[0], 0, p[1]); d.rotation.y = p[2]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); il.setMatrixAt(i, d.matrix); });
     im.castShadow = true; g.add(im, il);
-    { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.92)'); gr.addColorStop(0.7,'rgba(0,0,0,0.92)'); gr.addColorStop(0.88,'rgba(0,0,0,0.4)'); gr.addColorStop(1,'rgba(0,0,0,0)'); /* v284 solid core */ bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
+    { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.45,'rgba(0,0,0,0.5)'); gr.addColorStop(0.8,'rgba(0,0,0,0.2)'); /* v285 tree/lamp/props moderate .5 */ gr.addColorStop(1,'rgba(0,0,0,0)'); /* v284 solid core */ bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
       const bt=new THREE.CanvasTexture(bc); const bgeo=new THREE.PlaneGeometry(2.2,2.2); bgeo.rotateX(-Math.PI/2);
       const blobs=new THREE.InstancedMesh(bgeo,new THREE.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide,opacity:0.95}),spots.length); blobs.name='blob-lamps'; blobs.frustumCulled=false; /* v283 instanced culling */
       spots.forEach((p,i)=>{d.position.set(p[0]-0.6,0.19,p[1]-0.4);d.scale.set(1,1,1);d.rotation.set(0,0,0);d.updateMatrix();blobs.setMatrixAt(i,d.matrix);}); blobs.instanceMatrix.needsUpdate=true; blobs.userData.count=spots.length; /* v284 sun-opposite, scale reset */

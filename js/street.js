@@ -2,10 +2,10 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=284';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=284';
-import { solids } from './solids.js?v=284';
-import { cityLots } from './blocks.js?v=284';
+import { SITE, roadSD } from './city.js?v=285';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=285';
+import { solids } from './solids.js?v=285';
+import { cityLots } from './blocks.js?v=285';
 
 export function buildStreet(env, M) { const treeSpots=[], propSpots=[]; const blobTree=(x,y,z,h)=>treeSpots.push([x,y,z,h]);
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -83,7 +83,7 @@ export function buildStreet(env, M) { const treeSpots=[], propSpots=[]; const bl
       if (env.q && env.q.tier === 2) shrubs(K2, x0 + 0.6, zb - 1.4, x1 - 0.6, zb - 0.3, 0.04, Math.round(R() * 99) + 11, 0.8);
       noCast(K2.done(s.fore)); }
   }
-  { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.92)'); gr.addColorStop(0.7,'rgba(0,0,0,0.92)'); gr.addColorStop(0.88,'rgba(0,0,0,0.4)'); gr.addColorStop(1,'rgba(0,0,0,0)'); /* v284 solid core */ bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
+  { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg2=bc.getContext('2d'); const gr=bg2.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.45,'rgba(0,0,0,0.5)'); gr.addColorStop(0.8,'rgba(0,0,0,0.2)'); /* v285 tree/lamp/props moderate .5 */ gr.addColorStop(1,'rgba(0,0,0,0)'); /* v284 solid core */ bg2.fillStyle=gr; bg2.fillRect(0,0,64,64);
     const bt=new THREE.CanvasTexture(bc); const bgeo=new THREE.PlaneGeometry(1,1); bgeo.rotateX(-Math.PI/2);
     const blobs=new THREE.InstancedMesh(bgeo,new THREE.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide,opacity:0.95}),Math.max(1,treeSpots.length)); blobs.name='blob-trees'; blobs.frustumCulled=false; /* v283 instanced bounds at origin culled whole mesh */
     const d=new THREE.Object3D(); treeSpots.forEach((p,i)=>{d.position.set(p[0]-1.4,p[1]+0.06,p[2]-0.9);d.scale.set(5,1,5);d.rotation.set(0,0,0);d.updateMatrix();blobs.setMatrixAt(i,d.matrix);}); /* v284 canopy-size, sun-opposite */
@@ -119,7 +119,7 @@ function tufts(cx, y, cz, w, d, seed, gap) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
 let _lawn = null;
 export function lawnMat(env) /* v282 shared */ { if (_lawn) return _lawn;
-  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 1.25), normalMap: env.tex('leafy_grass_nor.jpg', false, 1.25), normalScale: new THREE.Vector2(0.45, 0.45), color: 0xa9bc96, /* v283 scan carries green; dark tint made flat olive */ roughness: 0.97, metalness: 0, envMapIntensity: 0.25 }));
+  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 1.25), normalMap: env.tex('leafy_grass_nor.jpg', false, 1.25), normalScale: new THREE.Vector2(0.45, 0.45), color: 0xb4bda4, /* v285 desaturated tint, scan carries green */ roughness: 0.97, metalness: 0, envMapIntensity: 0.25 }));
   /* a lawn is never one green: lusher and drier patches metres across, finer mottling within them, and the faint bands a mower leaves */
-  { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.16, 1.08, 0.82 ), vec3( 0.78, 0.92, 0.84 ), smoothstep( 0.2, 0.8, lq ) ) * ( 0.9 + 0.2 * lp ) * ( 0.96 + 0.08 * band ); /* v284 large-scale patches carry to distance */ }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
+  { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.08, 1.02, 0.88 ), vec3( 0.72, 0.88, 0.82 ), smoothstep( 0.2, 0.8, lq ) ) * ( 0.84 + 0.32 * lp ) * ( 0.94 + 0.1 * band ); /* v285 desat + stronger patch contrast at distance */ }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
   return _lawn; }

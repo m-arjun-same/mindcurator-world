@@ -1,16 +1,16 @@
 /* CEO BUILDING rebuilt measured from image-ed6b7e14, plan approved Jai 2026-12-27.
    Wide base, wave ribbons, sail back-left open front, warm glass under waves. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=284';
-import { places } from './places.js?v=284';
-import { lawnMat } from './street.js?v=284';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=285';
+import { places } from './places.js?v=285';
+import { lawnMat } from './street.js?v=285';
 export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
     white: std({ color: 0x8d8471, roughness: .88, envMapIntensity: .08 }),
     white2: std({ color: 0xb3a488, roughness: .7, envMapIntensity: .15 }), /* v280 not blown */
-    glass: std({ color: 0x4a6a72, roughness: .06, metalness: .35, transparent: true, opacity: .72, envMapIntensity: 1.7, depthWrite: false }), /* v284 reflective glass, warm floor bands behind, not solid black */
+    glass: std({ color: 0x6f8f96, roughness: .03, metalness: .55, transparent: true, opacity: .62, envMapIntensity: 2.6, depthWrite: false }), /* v285 stronger env reflection, not flat teal */
     warm: std({ color: 0x8a6844, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }), /* daynight zero midday */ /* v280 no midday glow */
     dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 }),
     plaza: std({ color: 0x7a7260, roughness: .95, envMapIntensity: .18 }), grass: lawnMat(env) /* v282 one lawn material */ /* v280 */
@@ -32,7 +32,7 @@ export function buildCEO2(env) {
       g.rotateY(-a+Math.PI/2);g.translate(x+Math.cos(a)*rx,y,z+Math.sin(a)*rz);K.add('glass',g);} };
   /* plaza + stairs + ramp */
   B('grass',150,.3,125,0,.15,10); B('plaza',138,.45,108,0,.25,12);
-  for(let i=0;i<8;i++) B('plaza',26-i*1.4,.45,2.8,8,.5+i*.42,46-i*2.6);
+  for(let i=0;i<8;i++){ const top=.72+i*.42; B('plaza',26-i*1.4,top,2.8,8,top/2,46-i*2.6); } /* v285 solid stringer/risers to plaza, steps not floating slabs */
   const ramp=new THREE.BoxGeometry(34,1.2,11); ramp.rotateZ(.16); ramp.translate(-30,4.4,38); K.add('white',ramp);
   B('dark',7,1.6,3.4,-30,7.6,38); B('glass',4.6,1.3,3.2,-30,8.9,38);
   /* ground lobby */

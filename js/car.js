@@ -4,7 +4,7 @@
    integrated wing/splitter narrower than the body. No downloads, no models.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=284';
+import { merge as mergeGeometries } from './env.js?v=285';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -308,9 +308,9 @@ export function buildCar(env, opts = {}) {
     const th = new THREE.Mesh(RB(0.78, 0.15, 0.08, 0.05), trim);
     th.position.set(sx * 0.52, 0.82, -2.32); th.rotation.y = sx * 0.36; body.add(th);
     const tp = new THREE.Mesh(RB(0.72, 0.10, 0.05, 0.035), tailMat);
-    tp.position.set(sx * 0.52, 0.82, -2.355); tp.rotation.y = sx * 0.36; body.add(tp);
-    for (let i = 0; i < 4; i++) { const lens = new THREE.Mesh(RB(0.11, 0.045, 0.018, 0.008), i === 3 ? chrome : new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.12, 0.08) }));
-      lens.position.set(sx * (0.30 + i * 0.15), 0.835, -2.39 + i * 0.045); lens.rotation.y = sx * 0.36; body.add(lens); }
+    tp.position.set(sx * 0.52, 0.82, -2.375); /* v285 proud of housing, both sides equal */ tp.rotation.y = sx * 0.36; body.add(tp);
+    for (let i = 0; i < 4; i++) { const lens = new THREE.Mesh(RB(0.11, 0.045, 0.018, 0.008), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.12, 0.08) }) /* v285 all lens segments equal red, no chrome outer */);
+      lens.position.set(sx * (0.30 + i * 0.15), 0.835, -2.41 + i * 0.045); lens.rotation.y = sx * 0.36; body.add(lens); }
     for (let i = 0; i < 4; i++) { const seg = new THREE.Mesh(RB(0.018, 0.06, 0.02, 0.006), trim);
       seg.position.set(sx * (0.30 + i * 0.15), 0.82, -2.385 + i * 0.045); seg.rotation.y = sx * 0.36; body.add(seg); }
     const bp = new THREE.Mesh(RB(0.02, 0.36, 0.06, 0.008), trim);
@@ -334,8 +334,8 @@ export function buildCar(env, opts = {}) {
       ex.rotation.x = Math.PI / 2; ex.position.set(sx * 0.52, 0.32, -2.38); body.add(ex);
       const bore = new THREE.Mesh(new THREE.CircleGeometry(0.027, 24), trim);
       bore.position.set(sx * 0.52, 0.32, -2.432); bore.rotation.y = Math.PI; body.add(bore); }
-    const rearPanel = new THREE.Mesh(RB(1.18, 0.2, 0.045, 0.03) /* v280 smaller panel */, new THREE.MeshStandardMaterial({ map: TX.honey, color: 0xa8adb3, roughness: 0.45, metalness: 0.45, envMapIntensity: 0.9 })); /* v281 not black slab */
-    rearPanel.position.set(0, 0.56, -2.375); rearPanel.rotation.x = 0.1; body.add(rearPanel);
+    const rearPanel = new THREE.Mesh(RB(0.92, 0.14, 0.045, 0.03) /* v285 smaller */, new THREE.MeshStandardMaterial({ map: TX.honey, color: 0xc9ced4, roughness: 0.45, metalness: 0.45, envMapIntensity: 0.9 })); /* v285 lighter, not black slab */
+    rearPanel.position.set(0, 0.54, -2.375); rearPanel.rotation.x = 0.1; body.add(rearPanel);
     const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.016, 24), chrome);
     badge.rotation.x = Math.PI / 2; badge.position.set(0, 0.86, -2.36); body.add(badge);
     const port = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.009, 8, 24), chrome);
@@ -441,15 +441,15 @@ export function buildCar(env, opts = {}) {
 
   /* soft contact shadow, so the car sits on the road even where the shadow map is coarse */
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.88, 'rgba(0,0,0,0.45)'); /* v284 solid core to 70% radius: faint radial edge was invisible on asphalt/green */ gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 6.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1, toneMapped: false, side: THREE.DoubleSide }));
+    gr.addColorStop(0, 'rgba(0,0,0,0.68)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.68)'); gr.addColorStop(0.82, 'rgba(0,0,0,0.3)'); /* v285 alpha .68: v284 trapezoid sank wheels */ gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1, toneMapped: false, side: THREE.DoubleSide }));
     sh.name = 'blob-car'; sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; sh.renderOrder = 3; sh.frustumCulled = false; sh.userData.ghost = true; car.add(sh); car.userData.blob = sh; /* v283: unculled DoubleSide, margin past 2.02x4.8 body */ }
 
   /* cabin detail only draws near the car (or with someone in it): far away the glass reads on its own */
   if (env.pre) { const _wp = new THREE.Vector3(); env.pre.push((camera) => {
     car.getWorldPosition(_wp); cabin.visible = seen || doorK > 0.002 || door2K > 0.002 || camera.position.distanceTo(_wp) < 34;
-    const bl = car.userData.blob; if (bl && env.sun) { const dx = env.sun.position.x - env.sun.target.position.x, dz = env.sun.position.z - env.sun.target.position.z, dl = Math.hypot(dx, dz) || 1, ox = -dx / dl * 0.35, oz = -dz / dl * 0.35, th = car.rotation.y; bl.position.x = Math.cos(th) * ox - Math.sin(th) * oz; bl.position.z = Math.sin(th) * ox + Math.cos(th) * oz; } }); } /* v284 blob offset sun-opposite, world-correct */
-  const HEAD_ON = new THREE.Color(2.1, 2.2, 2.4), HEAD_OFF = new THREE.Color(0.55, 0.58, 0.62), TAIL_RUN = new THREE.Color(0.55, 0.03, 0.02), TAIL_BRAKE = new THREE.Color(1.6, 0.07, 0.04), TAIL_OFF = new THREE.Color(0.5, 0.03, 0.03);
+    const bl = car.userData.blob; if (bl && env.sun) { const dx = env.sun.position.x - env.sun.target.position.x, dz = env.sun.position.z - env.sun.target.position.z, dl = Math.hypot(dx, dz) || 1, ox = -dx / dl * 0.15, oz = -dz / dl * 0.15, th = car.rotation.y; bl.position.x = Math.cos(th) * ox - Math.sin(th) * oz; bl.position.z = Math.sin(th) * ox + Math.cos(th) * oz; } }); } /* v285 blob centred, 0.15 sun-opposite only */
+  const HEAD_ON = new THREE.Color(2.1, 2.2, 2.4), HEAD_OFF = new THREE.Color(0.55, 0.58, 0.62), TAIL_RUN = new THREE.Color(0.55, 0.03, 0.02), TAIL_BRAKE = new THREE.Color(1.6, 0.07, 0.04), TAIL_OFF = new THREE.Color(0.75, 0.05, 0.04) /* v285 equal brighter off-state */;
   let lit = 0;
   /* per frame: lights on/off, brake, steering angle, wheel spin, body pitch and roll */
   function pose(o, dt) {

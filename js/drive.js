@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=284';
-import { autoRoute } from './tour-logic.js?v=284';
+import { SITE, roadSD } from './city.js?v=285';
+import { autoRoute } from './tour-logic.js?v=285';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 

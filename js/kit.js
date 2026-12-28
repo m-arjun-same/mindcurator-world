@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=284';
+import { merge } from './env.js?v=285';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +86,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
 export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
 export const workItems = () => (window.MC && MC.WORK) || [];
-export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=284' /* asset pin, see env.js */, manager); };
+export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=285' /* asset pin, see env.js */, manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
 export const ACCENT = '#f26a1b';   /* Sample D orange: buttons, rules, live pill */
 /* Sample D bright-minimal screens, toned per building so each display belongs
@@ -300,7 +300,7 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 30, 0x6b7260 /* v284 checker contrast down, beige variation */ /* v283 checker softened */ /* v281 earth/grass-toned quadrant slabs, grid near-zero */ /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
+    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 18, 0x7a7d6e /* v285 checker tile smaller, contrast lower */ /* v283 checker softened */ /* v281 earth/grass-toned quadrant slabs, grid near-zero */ /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
     cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 11.0, 0x83817a) /* v282 seams soft */, basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xcabfa8), brick: tinted('white_sandstone_bricks_03', 1.25, 0xd8cbb2), /* v281 distance white blowout */
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
@@ -321,7 +321,7 @@ export function materials(env) {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.11;')
     /* a leaf card is not a sheet of plastic: the sun's sheen off the flat of the cards was what turned the lit side of every crown pale grey */
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.06; reflectedLight.indirectSpecular *= 0.06;'); };
-  M.pavers.userData.stain = 1.6; /* v281 no bay grid on unbuilt land */ M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
+  M.pavers.userData.stain = 1.35; /* v285 */ /* v281 no bay grid on unbuilt land */ M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
   /* glass with no pane lines of its own: how wide a pane and how high a storey the rooms behind it are, for the lights after dark */

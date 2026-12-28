@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=284';
+import { merge } from './env.js?v=285';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -202,8 +202,8 @@ export function applyQuality(env, q) {
           gl_Position = projectionMatrix * viewMatrix * wp; }`,
       fragmentShader: `uniform float uTime, uDay, uDirect; uniform vec3 uSunDir; varying vec3 vW; varying vec2 vP;
         vec2 ripple(vec2 p, float t){
-          float a = sin(p.x*2.2+t*1.4)+sin(p.y*1.9-t*1.1)+sin((p.x+p.y)*1.5+t*0.8)+sin(p.x*4.4-t*1.9)*0.35; /* v283 finer cells read as mosaic tiles */
-          float b = cos(p.x*2.0-t*1.0)+cos(p.y*2.5+t*1.3)+cos((p.x-p.y)*1.3-t*0.7)+cos(p.y*4.0+t*1.6)*0.35;
+          float a = sin(p.x*1.6+t*1.2)+sin(p.y*1.4-t*0.9)+sin((p.x+p.y)*1.1+t*0.7)+sin(p.x*3.2-t*1.6)*0.15; /* v285 coherent longer waves, not icy cells */
+          float b = cos(p.x*1.5-t*0.9)+cos(p.y*1.8+t*1.1)+cos((p.x-p.y)*1.0-t*0.6)+cos(p.y*3.0+t*1.4)*0.15;
           return vec2(a,b)/3.5; }
         void main(){
           float r = length(vP); if (r > 7.55) discard;
@@ -211,15 +211,15 @@ export function applyQuality(env, q) {
           vec3 viewDir = normalize(cameraPosition - vW);
           vec3 n = normalize(vec3(rip.x*0.85, 1.0, rip.y*0.85)); /* v280 ripple reads top-down too */
           float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-          vec3 deep = mix(vec3(0.01,0.03,0.05), vec3(0.02,0.24,0.42), uDay); /* v284 brighter midday aerial, not dark navy */ /* v280 darker depth, not pale disc */
-          vec3 sky = mix(vec3(0.05,0.07,0.12), vec3(0.55,0.74,0.90), uDay);
-          vec3 col = mix(deep, sky, 0.30 + 0.55*fres);
-          col += sky * (0.22 + 0.55*max(rip.x*rip.y,0.0)) * smoothstep(0.15,0.85,abs(rip.x)+abs(rip.y)) * uDay;
-          col *= 0.78 + 0.42*smoothstep(-0.8,1.0,rip.x-rip.y); col += vec3(0.75,0.88,0.95)*pow(max(rip.x,0.0),3.0)*0.18*uDay; /* v283 softer bands, still readable */
+          vec3 deep = mix(vec3(0.01,0.03,0.05), vec3(0.015,0.16,0.34), uDay); /* v285 deeper blue, less white/frosted */
+          vec3 sky = mix(vec3(0.05,0.07,0.12), vec3(0.38,0.58,0.78), uDay);
+          vec3 col = mix(deep, sky, 0.18 + 0.5*fres);
+          col += sky * (0.12 + 0.35*max(rip.x*rip.y,0.0)) * smoothstep(0.15,0.85,abs(rip.x)+abs(rip.y)) * uDay;
+          col *= 0.86 + 0.28*smoothstep(-0.8,1.0,rip.x-rip.y); col += vec3(0.6,0.75,0.85)*pow(max(rip.x,0.0),3.0)*0.1*uDay; /* v285 calmer bands */
           float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 90.0);
           col += vec3(1.0,0.92,0.78) * glint * 3.2 * uDay;
           float foam = smoothstep(7.05, 7.5, r) * (0.35 + 0.3*sin(r*14.0 - uTime*2.2));
-          col = mix(col, vec3(0.85,0.92,0.95), foam * uDay);
+          col = mix(col, vec3(0.7,0.82,0.88), foam * 0.6 * uDay);
           if (uDirect > 0.5) { col = col/(col+0.6)*1.35; col = pow(col, vec3(0.4545)); }
           gl_FragColor = vec4(col, 0.96); }` });
     pool.userData.ghost = true;

@@ -4,7 +4,7 @@
    teleport, map, clean view) and the street-sign minimap cluster. Pure decisions live in
    js/shell-logic.js; this file owns the DOM and the switching itself. */
 import { MODES, HINTS, modeFor, keyMode, canSwitch, roadAt, safeRoadPoint, TIMES, nearestTime,
-  destinations, nearestPlace, zoomSpan, toggleClean, HOME, PAD } from './shell-logic.js?v=284';
+  destinations, nearestPlace, zoomSpan, toggleClean, HOME, PAD } from './shell-logic.js?v=285';
 
 const ICONS = {
   walk: '<circle cx="13" cy="4.6" r="2.1"/><path d="M13 8v5.2M13 10.2l-3.4 2M13 10.2l3.2 1.6M13 13.2l-3 6.3M13 13.2l3.4 5.6"/>',
@@ -80,8 +80,8 @@ export function createShell(ctx) {
     const spot = safeRoadPoint(foot.st.x, foot.st.z, roadSD);
     const th = roadAt(spot.x, spot.z).current.road.heading(spot.x, spot.z, foot.st.th);
     drive.teleport(spot.x, spot.z, th); drive.park(true);
-    const bx = spot.x + Math.cos(th) * 1.5 + Math.sin(th) * -0.15;
-    const bz = spot.z - Math.sin(th) * 1.5 + Math.cos(th) * -0.15;
+    const bx = spot.x + Math.cos(th) * 1.95 + Math.sin(th) * -0.15; /* v285 brought-car: avatar outside door, was clipping flank/roof */
+    const bz = spot.z - Math.sin(th) * 1.95 + Math.cos(th) * -0.15;
     foot.teleport(bx, bz, th);
     if (!foot.enter()) flash('The car is beside you');
     else flash(vehicles.active === 'taxi' ? 'The taxi, brought to you' : 'Your car, brought to you');
