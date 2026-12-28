@@ -4,10 +4,10 @@
    (js/npc/brain.js), so only the one he is speaking with thinks.
    It can be folded to its input line, and moved to the other side out of the way. Walking keys work unless the line is
    in hand: Enter or T takes it up, Esc lets go. Threads are kept in this browser (the last 30 lines each). */
-import { bar } from './brain.js?v=279';
-import { tags } from './tags.js?v=279';
-import { mic } from './mic.js?v=279';
-import { team } from '../team.js?v=279';
+import { bar } from './brain.js?v=280';
+import { tags } from './tags.js?v=280';
+import { mic } from './mic.js?v=280';
+import { team } from '../team.js?v=280';
 
 const KEY = 'mcw.chat.v1', KEEP = 30, PEOPLE = 24, CHIPS = ['Come with me', 'Wait here', 'Sit with me', 'Let\u2019s get a coffee', 'You may go'];
 let btn = null, fresh = false;

@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=279';
-import { gpuTier } from './shell-logic.js?v=279';
+import AVG from './texavg.js?v=280';
+import { gpuTier } from './shell-logic.js?v=280';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-const V = '?v=279'; /* asset pin: sky/textures unchanged, do not re-download every version */
+const V = '?v=280'; /* asset pin: sky/textures unchanged, do not re-download every version */
 
 /* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
 export function pickQuality() {
@@ -59,7 +59,7 @@ export async function createEnv(canvas, q, manager) {
   groundBounce(hdr);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromEquirectangular(hdr).texture;
-  scene.environmentIntensity = 0.88;
+  scene.environmentIntensity = 0.72; /* v280 shadow contrast, no composer cost */
   const sunDir = findSun(hdr);
   hdr.dispose(); pm.dispose();
   const bg = await new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V);
@@ -68,7 +68,7 @@ export async function createEnv(canvas, q, manager) {
   scene.background = bg; scene.backgroundIntensity = 1.02;
 
   /* ---- sun: direction read from the HDR so cast shadows agree with the lighting ---- */
-  const sun = new THREE.DirectionalLight(0xfff1dc, 3.15);
+  const sun = new THREE.DirectionalLight(0xfff1dc, 3.45);
   sun.castShadow = true;
   sun.shadow.mapSize.set(q.shadow, q.shadow);
   const sc = sun.shadow.camera; sc.near = 20; sc.far = 760;

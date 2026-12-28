@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=279';
+import { merge } from './env.js?v=280';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +86,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
 export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
 export const workItems = () => (window.MC && MC.WORK) || [];
-export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=279' /* asset pin, see env.js */, manager); };
+export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=280' /* asset pin, see env.js */, manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
 export const ACCENT = '#f26a1b';   /* Sample D orange: buttons, rules, live pill */
 /* Sample D bright-minimal screens, toned per building so each display belongs
@@ -290,7 +290,7 @@ export function materials(env) {
     lobby: std({ color: 0x56616a, metalness: 1, roughness: 0.04, envMapIntensity: 1.55, normalMap: paneNormals(env, 2.9, 5.2), normalScale: new THREE.Vector2(0.3, 0.3) }),
     glassPlain: std({ color: 0x8fa3b3, metalness: 1, roughness: 0.05, envMapIntensity: 1.45, normalMap: paneNormals(env, 1.6, 3.3), normalScale: new THREE.Vector2(0.3, 0.3) }),
     glassDark: std({ color: 0x1b1f24, metalness: 1, roughness: 0.05, envMapIntensity: 1.35, normalMap: paneNormals(env, 1.6, 3.3), normalScale: new THREE.Vector2(0.3, 0.3) }),                         /* dark tinted glazing */
-    glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.38, envMapIntensity: 1.45 }), /* a window with a warm lit room behind */
+    glassW: std({ color: 0x241c16, metalness: 0.9, roughness: 0.06, emissive: 0xff9a45, emissiveIntensity: 0.12, /* v280 windows not lit midday (daynight raises at night) */ envMapIntensity: 1.45 }), /* a window with a warm lit room behind */
     glassClear: std({ color: 0xcfe0e6, metalness: 0.9, roughness: 0.04, transparent: true, opacity: 0.22, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), /* see-through low-iron glass */
     /* metals */
     alu: std({ color: 0xb4b8bc, metalness: 1, roughness: 0.38, normalMap: brushedNor, normalScale: new THREE.Vector2(0.3, 0.3) }), dark: std({ color: 0x3b3e44, metalness: 0.7, roughness: 0.45, normalMap: brushedNor, normalScale: new THREE.Vector2(0.25, 0.25) }),
@@ -300,8 +300,8 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 2.6, 0x8f8c84 /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
-    cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 3.4, 0x8e8c86), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
+    granite: tinted('granite_tile_04', 4.5), asphalt: std({ map: asphaltMap, normalMap: aggregateNor, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.86, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 5.2, 0x7d7a72 /* v280 larger, cooler: brown brick grid killed */ /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
+    cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 6.0, 0x7c7a72), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
     planter: tinted('concrete_wall_008', 2.1, 0x8a8b8c),   /* planter walls and beds: cast concrete, mid grey (they were near-black steel slabs) */
@@ -311,7 +311,7 @@ export function materials(env) {
     /* the rest */
     soil: std({ color: 0x33291f, roughness: 1, normalMap: soilNor, normalScale: new THREE.Vector2(0.35, 0.35) }), cream: std({ color: 0xd9b98a, roughness: 0.72, normalMap: plasterNor, normalScale: new THREE.Vector2(0.18, 0.18) }), lit: std({ color: 0x2a2018, emissive: 0xffb866, emissiveIntensity: 1.1, roughness: 0.9 }),
     water: new THREE.MeshPhysicalMaterial({ color: 0x16303a, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.55 }),
-    leaf: std({ map: leafTexture(env), alphaTest: 0.22, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xd6e2c2, emissive: 0x16240f, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), normalMap: barkNor, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
+    leaf: std({ map: leafTexture(env), alphaTest: 0.22, alphaToCoverage: true /* the cut edge of a leaf is eased over the samples of a pixel where the screen has them */, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, envMapIntensity: 0.62 /* the sky's light on the leaves (its mirror image is cut to 0.06 below): at 0.06 the side away from the sun had no light at all and a crown was a black silhouette */, vertexColors: true }), leafCore: std({ map: leafCoreTexture(env), color: 0xa9bc8e, emissive: 0x101c0a, emissiveIntensity: 1, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }), bark: std({ color: 0xb09c8a, map: barkTexture(env), normalMap: barkNor, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.96, metalness: 0, envMapIntensity: 0.2 })
   };
   /* foliage is lit by its crown's outward normal on both faces: a card seen from behind is not turned to face inward and go black */
   M.leaf.onBeforeCompile = (sh) => { sh.uniforms.uLeafT = { value: 0 }; (window.__mcwLeaf = window.__mcwLeaf || []).push(sh.uniforms.uLeafT); sh.vertexShader = ('uniform float uLeafT;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 lp = modelMatrix * vec4(position, 1.0); float sw = sin(uLeafT * 1.4 + lp.x * 0.35 + lp.z * 0.27) + 0.5 * sin(uLeafT * 2.3 + lp.z * 0.8); transformed.x += sw * 0.018 * smoothstep(1.0, 7.0, lp.y); transformed.z += sw * 0.012 * smoothstep(1.0, 7.0, lp.y); }'); sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + 1.5 )'));
@@ -382,7 +382,7 @@ function limb(a, b, r0, r1, bow = 0, seg = 4, rad = 8, flare = 0) {
    heart, lit from outside in. Adds to kit K under 'bark', 'leaf' and 'leafCore' through K.add only. */
 export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree nobody stands under (far lawns, parks): fewer, larger clumps */
   const R = rnd(seed * 7919 + 13), s = h / 6, sp = ((seed % 3) + 3) % 3, small = h < 4.6;
-  const th = h * (small ? 0.44 : [0.37, 0.31, 0.42][sp]), rx = h * [0.34, 0.25, 0.38][sp], ry = h * [0.3, 0.36, 0.24][sp], cy = y + h - ry * 1.02;
+  const th = h * (small ? 0.44 : [0.37, 0.31, 0.42][sp]), rx = h * [0.42, 0.34, 0.44][sp], ry = h * [0.34, 0.38, 0.3][sp] /* v280 fuller crowns, less lollipop */, cy = y + h - ry * 1.02;
   const tint = [[1.0, 1.05, 0.74], [0.92, 1.0, 0.72], [1.08, 1.1, 0.68]][sp], lean = (R() - 0.5) * 0.22 * s, r0 = (0.118 + 0.014 * s) * s, bowT = (R() < 0.5 ? -1 : 1) * (0.07 + R() * 0.1) * s;
   const base = V(x, y, z), fork = V(x + lean, y + th, z + (R() - 0.5) * 0.2 * s), top = V(x + lean * 1.3, cy + ry * 0.25, fork.z);
   K.add('bark', limb(base, fork, r0, r0 * 0.7, bowT, 8, 12, 1.0)); K.add('bark', limb(fork, top, r0 * 0.7, r0 * 0.22, (R() - 0.5) * 0.15 * s, 4, 7));
@@ -418,7 +418,7 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
 export function shrubs(K, x0, z0, x1, z1, y, seed = 1, hgt = 0.6) {
   const R = rnd(seed * 101 + 7), area = Math.abs((x1 - x0) * (z1 - z0)), n = Math.max(2, Math.round(area / 0.9));
   for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (0.1 + 0.8 * R()), z = z0 + (z1 - z0) * (0.15 + 0.7 * R()), r = 0.3 + R() * 0.3, hh = hgt * (0.6 + R() * 0.7);
-    K.add('leafCore', leafCore(x, y + hh * 0.4, z, r * 0.68, hh * 0.42, r * 0.68, seed * 53 + i, 1)); K.add(K.parts ? 'leaf2' : 'leaf', leafBlob(x, y + hh * 0.5, z, r * 1.05, hh * 0.62, r * 1.05, 30, seed * 53 + i, 0.2)); }
+    K.add('leafCore', leafCore(x, y + hh * 0.38, z, r * 0.85, hh * 0.4, r * 0.85, seed * 53 + i, 1)); K.add(K.parts ? 'leaf2' : 'leaf', leafBlob(x, y + hh * 0.52, z, r * 1.15, hh * 0.58, r * 1.15, 42, /* v280 shaped hedge, not blob */ seed * 53 + i, 0.2)); }
 }
 /* a planter box of k (default dark steel) with soil and planting; top of wall at y + h */
 export function planter(K, x, y, z, w, d, h = 0.55, seed = 1, k = 'planter', withTree = 0) {

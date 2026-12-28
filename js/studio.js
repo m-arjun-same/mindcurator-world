@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=279';
-import { SITE, boxM } from './city.js?v=279';
-import { places } from './places.js?v=279';
-import { ledScreen } from './led.js?v=279';
-import { makeLift } from './lift.js?v=279';
+import { merge as mergeGeometries } from './env.js?v=280';
+import { SITE, boxM } from './city.js?v=280';
+import { places } from './places.js?v=280';
+import { ledScreen } from './led.js?v=280';
+import { makeLift } from './lift.js?v=280';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -75,7 +75,7 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x8a929c); black.roughness = 0.62; black.metalness = 0.05; black.envMapIntensity = 0.8; /* v278 worn-metal readable, not black spiky */ /* v277 uniform readable facets */ /* v275 readable glass-metal facets day+night */   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x6e767f); black.roughness = 0.68; black.metalness = 0.05; black.envMapIntensity = 0.55; /* v280 no blown facet */ /* v278 worn-metal readable, not black spiky */ /* v277 uniform readable facets */ /* v275 readable glass-metal facets day+night */   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
   env.panelize(black, 3.0, 1.5, { tone: 0.015, sheen: 0.03 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */

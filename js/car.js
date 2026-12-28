@@ -4,7 +4,7 @@
    integrated wing/splitter narrower than the body. No downloads, no models.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=279';
+import { merge as mergeGeometries } from './env.js?v=280';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -65,8 +65,8 @@ function bodyGeometry() {
     if (inArch[a] && inArch[b] && inArch[c] && inArch[d]) continue;
     const k = Math.min(j < HALF ? j : ring - j, (j + 1) % ring < HALF ? (j + 1) % ring : ring - (j + 1) % ring), zm = (zs[s] + zs[s + 1]) / 2;
     /* a proper car, not a glass bubble: painted roof panel and A/C pillars, glass only where glass is */
-    const roofPaint = k >= BELT_J + 17 && zm > -0.72 && zm < 0.78; /* v278: integrated painted roof structure, not a stripe on glass */
-    const pillarPaint = k >= BELT_J + 1 && k < BELT_J + 17 && (zm > 0.92 || zm < -0.72);
+    const roofPaint = k >= BELT_J + 17 && zm > -0.52 && zm < 0.78; /* v280 taller rear window */ /* v278: integrated painted roof structure, not a stripe on glass */
+    const pillarPaint = k >= BELT_J + 1 && k < BELT_J + 17 && (zm > 0.92 || zm < -1.08);
     const isGlass = k >= BELT_J + 1 && zm > ZG0 && zm < ZG1 && !roofPaint && !pillarPaint, low = k < SPAN + 2 || zm > Z1 - 0.03 || zm < Z0 + 0.03;
     /* the driver's door: the left flank from the sill to the roof rail, between the pillars. It is its own panel, hung on a hinge. */
     const isDoor = j + 1 < HALF && k >= SPAN + 2 && k < 7 * SPAN && zm > DOOR.z0 && zm < DOOR.z1;
@@ -279,9 +279,9 @@ export function buildCar(env, opts = {}) {
   const mirrorGlass = new THREE.MeshPhysicalMaterial({ color: 0x9fb4c0, metalness: 1, roughness: 0.03, envMapIntensity: 1.7 });
   for (const s of [-1, 1]) {
     const host = s > 0 ? hinge : hinge2, hp = s > 0 ? HP : HP2, put = (m) => { m.position.sub(hp); host.add(m); return m; };
-    const housing = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.13, 0.24, 3, 0.035), paint); /* v278: proper mirror, not oval pod */
+    const housing = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.16, 0.30, 3, 0.04), paint); /* v280 readable mirrors */ /* v278: proper mirror, not oval pod */
     housing.position.set(s * (hw(1.02) + 0.09), 0.92, 1.02); housing.rotation.y = s * 0.1; housing.castShadow = true; put(housing);
-    const face = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.095, 0.012, 2, 0.02), mirrorGlass);
+    const face = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.125, 0.012, 2, 0.02), mirrorGlass);
     face.position.set(s * (hw(1.02) + 0.09), 0.92, 0.925); face.rotation.y = s * 0.1; put(face);
     const stalk = new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.035, 0.055, 2, 0.012), trim);
     stalk.position.set(s * (hw(1.02) + 0.015), 0.865, 1.04); stalk.rotation.z = s * 0.32; put(stalk); }
@@ -334,8 +334,8 @@ export function buildCar(env, opts = {}) {
       ex.rotation.x = Math.PI / 2; ex.position.set(sx * 0.52, 0.32, -2.38); body.add(ex);
       const bore = new THREE.Mesh(new THREE.CircleGeometry(0.027, 24), trim);
       bore.position.set(sx * 0.52, 0.32, -2.432); bore.rotation.y = Math.PI; body.add(bore); }
-    const rearPanel = new THREE.Mesh(RB(1.44, 0.3, 0.045, 0.03), new THREE.MeshStandardMaterial({ map: TX.honey, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 }));
-    rearPanel.position.set(0, 0.60, -2.375); rearPanel.rotation.x = 0.1; body.add(rearPanel);
+    const rearPanel = new THREE.Mesh(RB(1.18, 0.2, 0.045, 0.03) /* v280 smaller panel */, new THREE.MeshStandardMaterial({ map: TX.honey, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 }));
+    rearPanel.position.set(0, 0.56, -2.375); rearPanel.rotation.x = 0.1; body.add(rearPanel);
     const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.016, 24), chrome);
     badge.rotation.x = Math.PI / 2; badge.position.set(0, 0.86, -2.36); body.add(badge);
     const port = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.009, 8, 24), chrome);
@@ -442,7 +442,7 @@ export function buildCar(env, opts = {}) {
   /* soft contact shadow, so the car sits on the road even where the shadow map is coarse */
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 64);
     gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 5.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.62, polygonOffset /* v280 contact shadow reads default tier */: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.022; car.add(sh); }
 
   /* cabin detail only draws near the car (or with someone in it): far away the glass reads on its own */

@@ -109,7 +109,7 @@ export function destinations(stops) {
     }
     return { id: s.id, name: s.name, kind: 'stop', index: i, car: { x: s.x, z: s.z, th: s.th }, foot };
   });
-  out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -4.9, th: -Math.PI / 2 }, foot: { x: -58, z: -12.5, th: Math.PI } });
+  out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -3.25, th: -Math.PI / 2 } /* v280 lane centre, not half on lawn */, foot: { x: -58, z: -12.5, th: Math.PI } });
   out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
   out.push({ id: 'farm-house', name: 'Farm House', kind: 'extra', car: { x: 3.25, z: 152, th: 0 }, foot: { x: -16, z: 152, th: -Math.PI / 2 } });
   out.push({ id: 'stadium', name: 'Stadium', kind: 'extra', car: { x: 185, z: 245, th: Math.PI }, foot: { x: 185, z: 165, th: Math.PI } });

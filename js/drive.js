@@ -1,7 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=279';
-import { autoRoute } from './tour-logic.js?v=279';
+import { SITE, roadSD } from './city.js?v=280';
+import { autoRoute } from './tour-logic.js?v=280';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -35,7 +35,7 @@ export function createDrive(env, car, city, looks) {
     if (target < 0) { pts = []; total = 1; rg.setDrawRange(0, 0); return; }
     const raw = routeTo(stops[target], st.x, st.z, st.th), curve = new THREE.CatmullRomCurve3(raw, false, 'centripetal');
     const len = curve.getLength(), n = Math.min(NP, Math.max(8, Math.round(len / 1.2)));
-    pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.16;
+    pts = curve.getSpacedPoints(n - 1); total = len; prog = 0; const w = 0.26; /* v280 readable ribbon */
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, n - 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
       rpos.set([pts[i].x + nx, 0.045, pts[i].z + nz, pts[i].x - nx, 0.045, pts[i].z - nz], i * 6); ruv.set([i / (n - 1), 0, i / (n - 1), 1], i * 4);
