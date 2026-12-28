@@ -4,7 +4,7 @@
    Ground ENTRANCE|BILLIARDS|GARAGE|AQUARIUM; L1 MEETING|MEDIA|GOLF;
    L2 STUDIO LOUNGE|GYM under glass-bottom POOL; top CEO ROOM + pool terrace. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=273';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=274';
 import { places, plotBox, seatsOf } from './places.js?v=241';
 import { makeLift } from './lift.js?v=241';
 export const CEO_AT = { x: -112, z: -78, w: 104, d: 56 };
