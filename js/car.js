@@ -4,7 +4,7 @@
    integrated wing/splitter narrower than the body. No downloads, no models.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=283';
+import { merge as mergeGeometries } from './env.js?v=284';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -441,13 +441,14 @@ export function buildCar(env, opts = {}) {
 
   /* soft contact shadow, so the car sits on the road even where the shadow map is coarse */
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(0,0,0,0.88)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.85, 'rgba(0,0,0,0.28)'); /* v283 blob guarantee: core+margin must read past bodywork */ gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 6.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1, toneMapped: false, side: THREE.DoubleSide }));
+    gr.addColorStop(0, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.88, 'rgba(0,0,0,0.45)'); /* v284 solid core to 70% radius: faint radial edge was invisible on asphalt/green */ gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 6.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 1, toneMapped: false, side: THREE.DoubleSide }));
     sh.name = 'blob-car'; sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; sh.renderOrder = 3; sh.frustumCulled = false; sh.userData.ghost = true; car.add(sh); car.userData.blob = sh; /* v283: unculled DoubleSide, margin past 2.02x4.8 body */ }
 
   /* cabin detail only draws near the car (or with someone in it): far away the glass reads on its own */
   if (env.pre) { const _wp = new THREE.Vector3(); env.pre.push((camera) => {
-    car.getWorldPosition(_wp); cabin.visible = seen || doorK > 0.002 || door2K > 0.002 || camera.position.distanceTo(_wp) < 34; }); }
+    car.getWorldPosition(_wp); cabin.visible = seen || doorK > 0.002 || door2K > 0.002 || camera.position.distanceTo(_wp) < 34;
+    const bl = car.userData.blob; if (bl && env.sun) { const dx = env.sun.position.x - env.sun.target.position.x, dz = env.sun.position.z - env.sun.target.position.z, dl = Math.hypot(dx, dz) || 1, ox = -dx / dl * 0.35, oz = -dz / dl * 0.35, th = car.rotation.y; bl.position.x = Math.cos(th) * ox - Math.sin(th) * oz; bl.position.z = Math.sin(th) * ox + Math.cos(th) * oz; } }); } /* v284 blob offset sun-opposite, world-correct */
   const HEAD_ON = new THREE.Color(2.1, 2.2, 2.4), HEAD_OFF = new THREE.Color(0.55, 0.58, 0.62), TAIL_RUN = new THREE.Color(0.55, 0.03, 0.02), TAIL_BRAKE = new THREE.Color(1.6, 0.07, 0.04), TAIL_OFF = new THREE.Color(0.5, 0.03, 0.03);
   let lit = 0;
   /* per frame: lights on/off, brake, steering angle, wheel spin, body pitch and roll */

@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=283';
-import { gpuTier } from './shell-logic.js?v=283';
+import AVG from './texavg.js?v=284';
+import { gpuTier } from './shell-logic.js?v=284';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-const V = '?v=283'; /* asset pin: sky/textures unchanged, do not re-download every version */
+const V = '?v=284'; /* asset pin: sky/textures unchanged, do not re-download every version */
 
 /* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
 export function pickQuality() {

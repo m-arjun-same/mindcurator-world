@@ -1,17 +1,17 @@
 /* CEO BUILDING rebuilt measured from image-ed6b7e14, plan approved Jai 2026-12-27.
    Wide base, wave ribbons, sail back-left open front, warm glass under waves. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=283';
-import { places } from './places.js?v=283';
-import { lawnMat } from './street.js?v=283';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=284';
+import { places } from './places.js?v=284';
+import { lawnMat } from './street.js?v=284';
 export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
   const M = Object.assign({}, M0, {
     white: std({ color: 0x8d8471, roughness: .88, envMapIntensity: .08 }),
     white2: std({ color: 0xb3a488, roughness: .7, envMapIntensity: .15 }), /* v280 not blown */
-    glass: std({ color: 0x2e4a52, roughness: .12, transparent: true, opacity: .78, envMapIntensity: .8, depthWrite: false }), /* v283 dark glass midday, not pale panels */
-    warm: std({ color: 0x6b4c30, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }), /* daynight zero midday */ /* v280 no midday glow */
+    glass: std({ color: 0x4a6a72, roughness: .06, metalness: .35, transparent: true, opacity: .72, envMapIntensity: 1.7, depthWrite: false }), /* v284 reflective glass, warm floor bands behind, not solid black */
+    warm: std({ color: 0x8a6844, roughness: .85, emissive: 0xff9a3c, emissiveIntensity: .5 }), /* daynight zero midday */ /* v280 no midday glow */
     dark: std({ color: 0x2b2d30, roughness: .5, metalness: .4 }),
     plaza: std({ color: 0x7a7260, roughness: .95, envMapIntensity: .18 }), grass: lawnMat(env) /* v282 one lawn material */ /* v280 */
   });

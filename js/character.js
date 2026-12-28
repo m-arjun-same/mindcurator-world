@@ -16,11 +16,11 @@
      blob             a soft shadow kept under his feet by the controller
      dispose()
 */
-import { calm, SIT_PACE } from './still.js?v=283';
+import { calm, SIT_PACE } from './still.js?v=284';
 import * as THREE from 'three';
-import { OUTFITS, BARE } from './outfits.js?v=283';
-import { legsOut } from './npc/people.js?v=283';
-import { who as WHO } from './who.js?v=283';
+import { OUTFITS, BARE } from './outfits.js?v=284';
+import { legsOut } from './npc/people.js?v=284';
+import { who as WHO } from './who.js?v=284';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
@@ -160,7 +160,7 @@ function rigged(env, gltf, base) {
 /* a soft shadow: a dark pool that fades to nothing at its edge, laid just above the floor */
 function softBlob() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(0,0,0,0.86)'); gr.addColorStop(0.35, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.16)');   /* dark enough at the core to read on a dark floor indoors; the controller thins it out of doors */ gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  gr.addColorStop(0, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.88, 'rgba(0,0,0,0.4)'); /* v284 solid core */   /* dark enough at the core to read on a dark floor indoors; the controller thins it out of doors */ gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
   m.name = 'blob-avatar'; m.renderOrder = 3; m.frustumCulled = false; m.visible = false; m.userData.ghost = true; return m; /* v283 unculled */

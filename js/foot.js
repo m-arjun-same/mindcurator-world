@@ -4,11 +4,11 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=283';
-import { solids } from './solids.js?v=283';
-import { places } from './places.js?v=283';
-import { roadSD } from './city.js?v=283';
-import { createCharacter } from './character.js?v=283';
+import { lifts } from './lift.js?v=284';
+import { solids } from './solids.js?v=284';
+import { places } from './places.js?v=284';
+import { roadSD } from './city.js?v=284';
+import { createCharacter } from './character.js?v=284';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -42,7 +42,7 @@ export async function createFoot(env, drive, car) {
      stands, turned to the car, with his right hand on the door's trailing edge to open it or push it shut */
   const local = (lx, lz) => { const f = drive.st.th; return { x: drive.st.x + Math.cos(f) * lx + Math.sin(f) * lz, z: drive.st.z - Math.sin(f) * lx + Math.cos(f) * lz }; };
   const seat = () => local(SEAT.side, -SEAT.back);
-  const beside = () => local(SEAT.side + who.side, -SEAT.back);
+  const beside = () => local(Math.max(SEAT.side + who.side, 1.78), -SEAT.back); /* v284 exit clear of flank+door swing, was clipping wheel/door */
   const atDoor = () => local(SEAT.side + who.side - 0.07, -SEAT.back - 0.57);
   const TURN = -0.35, CLIP = 1.5;
   /* someone else has the wheel (chauf: company.js says so): then the door that is his is the passenger's. pass: he is sitting in that seat.
@@ -228,7 +228,7 @@ export async function createFoot(env, drive, car) {
        person's feet came 6% of the picture above its bottom edge out of doors and below it under a roof; qa: client-camera-test-v168.mjs) */
     const cl = !!who.client && mode !== 'sat' && mode !== 'sit';
     const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : cl ? EYE - 0.25 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
-    { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(1.05, 1, 1.05 + 0.8 * sunLen * k); b.visible = !(seated || pin); /* v283 teleport/walk paths left blob visible=false */ b.material.opacity = seated || pin ? 0 : roofY ? 1 : 0.9; }
+    { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(1.4, 1, 1.4 + 0.8 * sunLen * k) /* v284 1.4m solid avatar blob */; b.visible = !(seated || pin); /* v283 teleport/walk paths left blob visible=false */ b.material.opacity = seated || pin ? 0 : 1; }
     const far = pin && pin.cam ? pin.cam : look.dist + (cl ? 0.5 : 0), want = pin && pin.fly ? far : mode === 'lift' && look.cap ? Math.min(far, look.cap) : roofY ? Math.min(far, 2.7) : far, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
     let d = want;
     for (let i = 1; i <= 12; i++) { const k = want * i / 12, x = hx + sx * k, y = hy + sy * k + 0.2, z = hz + sz * k; if (solids.blocked(x, z, 0.2) || places.solid(x, y, z) || places.solid(x, y - 0.25, z) || places.solid(x, y + 0.2, z)) { d = Math.max(0.45, want * (i - 1.5) / 12); break; } }

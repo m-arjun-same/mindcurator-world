@@ -11,9 +11,9 @@
    big tree left clear of facade, tree right, fields right/back, road front.
    South plot (-54,152), local +z front faces east road. No interiors yet. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=283';
-import { places } from './places.js?v=283';
-import { lawnMat } from './street.js?v=283';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=284';
+import { places } from './places.js?v=284';
+import { lawnMat } from './street.js?v=284';
 export const FARM_AT = { x: -54, z: 152, w: 34, d: 26 };
 export function buildFarm(env) {
   const M0 = materials(env), std = (o) => new THREE.MeshStandardMaterial(o);
@@ -65,7 +65,7 @@ export function buildFarm(env) {
   const battens = (x0, x1, y, h, z) => { for (let x = x0; x <= x1 + .01; x += .58) B('timberD', .07, h, .06, x, y, z); };
 
   /* ---------- site: lawn, fields right/back, path, slatted fence + gate ---------- */
-  B('grass', 62, .14, 56, 0, .07, 0);
+  B('grass', 62, .14, 56, 0, .07, 0); B('asphalt', 7, .16, 30, -5, .15, 14); B('soil', 8.2, .13, 30, -5, .12, 14); /* v284 dirt/asphalt drive to gate, not flat green road */
   for (let i = 0; i < 7; i++) B(i % 2 ? 'field' : 'field2', 56, .1, 3.6, 2, .15, -32 - i * 3.8);
   for (let i = 0; i < 6; i++) { B(i % 2 ? 'field' : 'field2', 3.4, .12, 46, 27 + i * 3.6, .16, -2);
     B('soil', .4, .13, 46, 28.9 + i * 3.6, .17, -2); }

@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=283';
+import { merge } from './env.js?v=284';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -211,9 +211,9 @@ export function applyQuality(env, q) {
           vec3 viewDir = normalize(cameraPosition - vW);
           vec3 n = normalize(vec3(rip.x*0.85, 1.0, rip.y*0.85)); /* v280 ripple reads top-down too */
           float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-          vec3 deep = mix(vec3(0.01,0.03,0.05), vec3(0.008,0.09,0.17), uDay); /* v280 darker depth, not pale disc */
+          vec3 deep = mix(vec3(0.01,0.03,0.05), vec3(0.02,0.24,0.42), uDay); /* v284 brighter midday aerial, not dark navy */ /* v280 darker depth, not pale disc */
           vec3 sky = mix(vec3(0.05,0.07,0.12), vec3(0.55,0.74,0.90), uDay);
-          vec3 col = mix(deep, sky, 0.10 + 0.65*fres);
+          vec3 col = mix(deep, sky, 0.30 + 0.55*fres);
           col += sky * (0.22 + 0.55*max(rip.x*rip.y,0.0)) * smoothstep(0.15,0.85,abs(rip.x)+abs(rip.y)) * uDay;
           col *= 0.78 + 0.42*smoothstep(-0.8,1.0,rip.x-rip.y); col += vec3(0.75,0.88,0.95)*pow(max(rip.x,0.0),3.0)*0.18*uDay; /* v283 softer bands, still readable */
           float glint = pow(max(dot(reflect(-uSunDir, n), viewDir), 0.0), 90.0);
