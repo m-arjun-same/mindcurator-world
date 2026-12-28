@@ -3,8 +3,8 @@
    stays clean ground — paving, lawns and parks from js/street.js. No geometry, no colliders,
    no billboard, no map labels for filler blocks. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=278';
-import { HOMES } from './npc/days.js?v=278';
+import { SITE } from './city.js?v=279';
+import { HOMES } from './npc/days.js?v=279';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

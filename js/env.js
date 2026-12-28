@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=278';
-import { gpuTier } from './shell-logic.js?v=278';
+import AVG from './texavg.js?v=279';
+import { gpuTier } from './shell-logic.js?v=279';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-const V = '?v=278'; /* asset pin: sky/textures unchanged, do not re-download every version */
+const V = '?v=279'; /* asset pin: sky/textures unchanged, do not re-download every version */
 
 /* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
 export function pickQuality() {
@@ -33,8 +33,8 @@ export function pickQuality() {
 function tierValues(tier, o) {
   const dpr = o.dpr;
   if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 110, composer: true, ao: true, sky: '4k', aniso: 8 }; /* v278 q=high lag: capped DPR/shadow/aniso */
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.5), shadow: 2048, span: 78 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
-  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 82, composer: false, ao: false, sky: '2k', aniso: 8 };
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 78, composer: false, ao: false, sky: '2k', aniso: 8 }; /* v279: mid = direct render, no composer/bloom/grade (ACES only) */
+  return { name: 'low', dpr: o.soft ? 0.85 : Math.min(dpr, 1.25), shadow: 1024, span: 70, composer: false, ao: false, sky: '2k', aniso: 4 }; /* v279 cheap default */
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -87,7 +87,7 @@ export async function createEnv(canvas, q, manager) {
   aimSun(0, 0);
 
   /* ---- image pipeline ---- */
-  let composer = null, aoPass = null, gradePass = null; const _camPrev = new THREE.Vector3(), _camDelta = new THREE.Vector3(); let blurK = 0;
+  let composer = null, aoPass = null, gradePass = null, bloomPass = null; const _camPrev = new THREE.Vector3(), _camDelta = new THREE.Vector3(); let blurK = 0;
   function buildComposer() {
     const rt = new THREE.WebGLRenderTarget(innerWidth * q.dpr, innerHeight * q.dpr, { type: THREE.HalfFloatType, samples: q.soft ? 0 : 2 });
     composer = new EffectComposer(renderer, rt);
@@ -102,14 +102,15 @@ export async function createEnv(canvas, q, manager) {
           this.scene.traverse((o) => { if (o.visible && (o.userData.ghost || o.isSprite || o.material && (o.material.alphaTest > 0 || o.material.transparent && o.material.depthWrite === false))) /* v278: sky dome/clouds in GTAO = black sky shards */ {   /* nor steam, smoke, flames and stains: they have no body to shade and showed as dark squares */ o.visible = false; cache.push(o); } }); }; }
       composer.addPass(aoPass);
     }
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.11, 0.38, 1.48 /* v278: paint halo */));
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.11, 0.38, 1.48); composer.addPass(bloomPass); /* high tier only: composer exists only there */
     /* v278 filmic grade + high-tier motion-blur fake (radial, speed-driven, capped) */
     gradePass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uBlur: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float uBlur; varying vec2 vUv;
-        void main(){ vec2 d = (vUv - 0.5) * uBlur; vec3 c = texture2D(tDiffuse, vUv).rgb * 0.4;
-          c += texture2D(tDiffuse, vUv - d).rgb * 0.2; c += texture2D(tDiffuse, vUv - d * 2.0).rgb * 0.12;
-          c += texture2D(tDiffuse, vUv + d).rgb * 0.18; c += texture2D(tDiffuse, vUv + d * 2.0).rgb * 0.1;
+        void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+          if (uBlur > 0.0005) { vec2 d = (vUv - 0.5) * uBlur; c *= 0.4;
+            c += texture2D(tDiffuse, vUv - d).rgb * 0.2; c += texture2D(tDiffuse, vUv - d * 2.0).rgb * 0.12;
+            c += texture2D(tDiffuse, vUv + d).rgb * 0.18; c += texture2D(tDiffuse, vUv + d * 2.0).rgb * 0.1; } /* v279: blur taps only when moving, high tier */
           float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(lum), c, 1.07); c = (c - 0.5) * 1.045 + 0.5;
           c *= 1.0 - 0.16 * smoothstep(0.45, 0.95, length(vUv - 0.5) * 1.6);
@@ -120,7 +121,7 @@ export async function createEnv(canvas, q, manager) {
   if (q.composer) buildComposer();
 
   const baseDpr = q.dpr; let scale = 1;
-  function setScale(s) { s = Math.max(0.62, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(0.75, baseDpr * scale); resize(); return scale; }
+  function setScale(s) { s = Math.max(0.5, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(0.65, baseDpr * scale); resize(); return scale; }
   function resize() {
     const w = innerWidth, h = innerHeight;
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -144,10 +145,13 @@ export async function createEnv(canvas, q, manager) {
   /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
   function stepDown() {
     /* v278: forced q=high must still step down or it lags forever */
-    if (q.ao && aoPass) { q.ao = false; aoPass.enabled = false; return true; }
-    if (q.shadow > 2048) { q.shadow = 2048; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; return true; }
-    if (composer) { composer.dispose(); composer = null; q.composer = false; return true; }
-    if (q.dpr > 1) { q.dpr = Math.max(1, q.dpr - 0.25); resize(); return true; }
+    if (q.ao && aoPass && aoPass.enabled) { q.ao = false; aoPass.enabled = false; return true; }
+    if (bloomPass && bloomPass.enabled) { bloomPass.enabled = false; return true; }
+    if (gradePass && gradePass.enabled) { gradePass.enabled = false; return true; }
+    if (composer) { composer.dispose(); composer = null; q.composer = false; aoPass = bloomPass = gradePass = null; return true; }
+    if (q.shadow > 1024) { q.shadow = 1024; sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; return true; }
+    if (scale > 0.52) { setScale(scale - 0.18); return true; }
+    if (q.dpr > 0.7) { q.dpr = Math.max(0.7, q.dpr - 0.2); resize(); return true; }
     return false;
   }
 

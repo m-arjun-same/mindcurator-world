@@ -5,7 +5,8 @@
 const KEY = 'mcw.save.v1', VER = 1, r2 = (v) => Math.round(v * 100) / 100;
 export function createResume({ drive, foot, day, life, places, lifts, vehicles }) {
   let saved = null, on = false, acc = 0, hold = null, veil = null, how = null;
-  try { if (/[?&]fresh\b/.test(location.search)) localStorage.removeItem(KEY); else saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+  const fresh = /[?&]fresh(?:=1)?\b/.test(location.search); /* v279 ?fresh=1: ignore save (10:30 start), do NOT delete/overwrite it */
+  try { if (!fresh) saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
   if (saved && (saved.v !== VER || !Array.isArray(saved.car) || saved.car.some((n) => typeof n !== 'number' || n !== n))) saved = null;
   function snap() {
     const s = drive.st, f = foot.st, c = life.carry, o = { v: VER, at: Date.now(), car: [r2(s.x), r2(s.z), r2(s.th)], foot: false, me: null, inside: false, hour: r2(day.hour), visited: drive.visited.map((b) => (b ? 1 : 0)), target: drive.stops.indexOf(drive.target), carry: null, wear: (foot.who && foot.who.outfit) || null, veh: vehicles ? vehicles.snap(drive) : null };
@@ -17,7 +18,7 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
     return o;
   }
   let wait = false;   /* (the client) he is still to be put where he was: what is kept is not written over meanwhile */
-  function save() { if (!on || hold || wait) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
+  function save() { if (!on || hold || wait || fresh) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
   function clear() { on = false; saved = null; try { localStorage.removeItem(KEY); } catch (e) {} }
   /* can he walk away from (x, z) on the floor at y? Steps of a quarter metre over ground he can stand on must get him a metre and a half off:
      a spot shut in by a screen, a fixture or a wall does not count as somewhere to be put */

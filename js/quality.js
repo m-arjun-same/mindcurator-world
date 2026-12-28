@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=278';
+import { merge } from './env.js?v=279';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -191,7 +191,7 @@ export function applyQuality(env, q) {
     /* v278 wave-shader sea, adapted to the pool: displaced disc, Gerstner-ish ripple
        normals, fresnel sky reflection, sun glint, foam rim. Snow: not-fit, no snow in scene. */
     pool.geometry.dispose();
-    pool.geometry = new THREE.PlaneGeometry(15.2, 15.2, 72, 72);
+    const seg = tier === 0 ? 28 : tier === 1 ? 44 : 72; pool.geometry = new THREE.PlaneGeometry(15.2, 15.2, seg, seg); /* v279 pool by tier */
     const uniforms = { uTime, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uDirect: { value: 0 } };
     pool.material = new THREE.ShaderMaterial({ uniforms, transparent: true,
       vertexShader: `uniform float uTime; varying vec3 vW; varying vec2 vP;

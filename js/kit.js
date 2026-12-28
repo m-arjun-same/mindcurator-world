@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=278';
+import { merge } from './env.js?v=279';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +86,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
 export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
 export const workItems = () => (window.MC && MC.WORK) || [];
-export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=278' /* asset pin, see env.js */, manager); };
+export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=279' /* asset pin, see env.js */, manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */
 export const ACCENT = '#f26a1b';   /* Sample D orange: buttons, rules, live pill */
 /* Sample D bright-minimal screens, toned per building so each display belongs
@@ -391,7 +391,7 @@ export function tree(K, x, y, z, h = 6, seed = 1, lite = 0) {   /* lite: a tree 
   for (let i = 0; i < nl; i++) { const a = a0 + (i + (R() - 0.5) * 0.5) / nl * TAU, q = 0.56 + R() * 0.1; L.push([top.x + Math.cos(a) * rx * q, cy - ry * (0.22 + R() * 0.16), top.z + Math.sin(a) * rx * q, rx * (0.47 + R() * 0.09), 1]); }
   for (let i = 0; i < 4; i++) { const a = a0 + 0.5 + (i + (R() - 0.5) * 0.5) / 4 * TAU, q = 0.36 + R() * 0.08; L.push([top.x + Math.cos(a) * rx * q, cy + ry * (0.24 + R() * 0.14), top.z + Math.sin(a) * rx * q, rx * (0.44 + R() * 0.08), 0]); }
   L.push([top.x, cy + ry * 0.62, top.z, rx * 0.43, 0]); if (sp !== 2) L.push([top.x, cy - ry * 0.02, top.z, rx * 0.56, 0]);
-  const per = Math.round([120, 180, 240][TIER] * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1) * (lite ? 0.42 : 1)), sz0 = (0.23 + 0.11 * s) * [1.4, 1.12, 1][TIER] * (lite ? 1.5 : 1);
+  const per = Math.round([96, 150, 210][TIER] /* v279 revert card increase */ * (sp === 2 ? 0.8 : 1) * (small ? 0.7 : 1) * (lite ? 0.42 : 1)), sz0 = (0.23 + 0.11 * s) * [1.4, 1.12, 1][TIER] * (lite ? 1.5 : 1);
   const A = { pos: [], nor: [], uv: [], col: [] }, Bq = K.parts ? { pos: [], nor: [], uv: [], col: [] } : A, up = new THREE.Vector3(), ax = new THREE.Vector3(), bx = new THREE.Vector3(), d = new THREE.Vector3();
   L.forEach(([lx, ly, lz, lr, low], li) => {
     const c = V(lx, ly, lz), lry = lr * flat, hue = 0.96 + R() * 0.08, lum = 0.95 + R() * 0.1;
