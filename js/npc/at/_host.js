@@ -4,14 +4,14 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=217drone1';
+import { tags } from '../tags.js?v=218studio2';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=217drone1';
-import { FULL } from '../life.js?v=217drone1';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=217drone1';
-import { embody } from '../mindbody.js?v=217drone1';
-import { lifts } from '../../lift.js?v=217drone1';
-import { days } from '../days.js?v=217drone1';
+import { CANCEL, armTo } from '../people.js?v=218studio2';
+import { FULL } from '../life.js?v=218studio2';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from '../brain.js?v=218studio2';
+import { embody } from '../mindbody.js?v=218studio2';
+import { lifts } from '../../lift.js?v=218studio2';
+import { days } from '../days.js?v=218studio2';
 
 const V = THREE.Vector3;
 

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const src = readFileSync(new URL('js/interior-studio.js', root), 'utf8');
 const SPEC = eval('(' + src.slice(src.indexOf('export const STUDIO204 = ') + 25, src.indexOf('};', src.indexOf('export const STUDIO204 = ')) + 1).replace(/UP/g, '4.6') + ')');
-assert.ok(src.includes("KG.add('glassClear', panel)"), 'stair balustrade is ghost (seen, not collided)');
+assert.ok(src.includes("KG.add('railGlass', panel)"), 'stair balustrade is ghost (seen, not collided)');
 assert.ok(src.includes('i >= ST.steps - 4'), 'outer glass ends before the landing exit');
 const places = readFileSync(new URL('js/places.js', root), 'utf8');
 const foot = readFileSync(new URL('js/foot.js', root), 'utf8');

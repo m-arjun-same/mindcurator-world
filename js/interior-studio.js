@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=217drone1';
-import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=217drone1';
+import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=218studio2';
+import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=218studio2';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;
@@ -41,9 +41,9 @@ const EDGE0 = -3.5;
 export const STUDIO204 = {
   aq: { x: 11.6, z: 1.1, r: 2.2, base: 0.35, top: 8.7 },   /* v205: tank+stair shifted south so the climb clears the deck edge (z=-3.5) overhead */
   stair: { steps: 28, rise: UP / 28, r: 3.3, treadW: 1.5, startDeg: 95, sweepDeg: 225, landing: { x0: 13.8, x1: 15.4, z0: -2.4, z1: -0.2, y: UP }, galleryEdgeX: 14.5 },   /* v205 climb fix: 1.15m treads + solid glass in 0.25m vox cells blocked the 0.28m-radius walker (rim-hit); wider stair, balustrade ghost, landing clear of the walk line */
-  reception: { x: -6.6, z: 8.6, rx: 3.1, rz: 1.05, top: 1.1, chair: [-6.3, 6.95] },
-  sofa: { x: 0.2, z: 1.8, len: 4.6, faceDeg: 90, chaise: [-0.7, 5.7], table: [2.3, 1.8] },
-  fish: { species: ['clownfish', 'blue-tang', 'yellow-tang', 'anthias', 'chromis'], counts: [18, 30, 44] },
+  reception: { x: -7.0, z: 4.6, rx: 3.1, rz: 1.05, top: 1.1, chair: [-6.7, 2.95] },
+  sofa: { x: 1.5, z: 1.8, len: 4.6, faceDeg: 90, chaise: [0.7, 5.6], table: [3.7, 1.8] },
+  fish: { species: ['clownfish', 'blue-tang', 'yellow-tang', 'anthias', 'chromis'], counts: [14, 24, 34] },
   oldStair: false
 };
 export async function buildInterior(env, manager, o) {
@@ -56,19 +56,19 @@ export async function buildInterior(env, manager, o) {
     floor: (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
       g.fillStyle = '#ded9d1'; g.fillRect(0, 0, 1024, 1024);
       let sd = 424242; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-      for (let v = 0; v < 9; v++) { let x = R() * 1024, y = R() * 1024; g.strokeStyle = v % 4 === 0 ? 'rgba(170,140,95,0.34)' : 'rgba(110,112,118,0.30)'; g.lineWidth = 1 + R() * 1.6; g.beginPath(); g.moveTo(x, y);
-        for (let k = 0; k < 6; k++) { x += 90 + R() * 130; y += (R() - 0.5) * 90; g.lineTo(x, y); } g.stroke(); }
+      for (let v = 0; v < 26; v++) { let x = R() * 1024, y = R() * 1024; g.strokeStyle = v % 3 === 0 ? 'rgba(158,116,64,0.62)' : 'rgba(84,88,98,0.58)'; g.lineWidth = 1.6 + R() * 3.4; g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 9; k++) { x += 70 + R() * 110; y += (R() - 0.5) * 150; g.lineTo(x, y); } g.stroke(); g.strokeStyle = 'rgba(255,252,246,0.5)'; g.lineWidth = 1; g.stroke(); }
       g.strokeStyle = 'rgba(150,146,138,0.5)'; g.lineWidth = 2;
       for (const t of [0, 512, 1024]) { g.beginPath(); g.moveTo(t, 0); g.lineTo(t, 1024); g.stroke(); g.beginPath(); g.moveTo(0, t); g.lineTo(1024, t); g.stroke(); }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.16, 0.16); t.anisotropy = env.aniso || 8;
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.11, 0.11); t.anisotropy = env.aniso || 8;
       return std({ map: t, color: 0xffffff, roughness: 0.1, metalness: 0.04, envMapIntensity: 1.35 }); })(),
-    wall: std({ color: 0xe3d5bd, roughness: 0.94, envMapIntensity: 0.35 }), plate: std({ color: 0xcbb99e, roughness: 0.55, metalness: 0.18, envMapIntensity: 0.6 }), ceil: std({ color: 0xe9e1d2, roughness: 0.92 }), raft: std({ color: 0x4a3a2c, roughness: 0.95 }), rug: std({ color: 0xa5937c, roughness: 1 }), rugB: std({ color: 0x7d6f5c, roughness: 1 }), shade: std({ color: 0xd8cfbf, roughness: 0.9, emissive: 0xffd9a8, emissiveIntensity: 0.35 }), lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.8, 1.3) }),
+    wall: std({ color: 0xe3d5bd, roughness: 0.94, envMapIntensity: 0.35 }), plate: std({ color: 0xcbb99e, roughness: 0.55, metalness: 0.18, envMapIntensity: 0.6 }), ceil: std({ color: 0xf0e2c8, roughness: 0.92, emissive: 0x8a5c28, emissiveIntensity: 0.16 }), raft: std({ color: 0x4a3a2c, roughness: 0.95 }), rug: std({ color: 0xa5937c, roughness: 1 }), rugB: std({ color: 0x7d6f5c, roughness: 1 }), shade: std({ color: 0xd8cfbf, roughness: 0.9, emissive: 0xffd9a8, emissiveIntensity: 0.35 }), lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.8, 1.3) }),
     marbleDark: std({ color: 0x2b2d31, roughness: 0.22, metalness: 0.1, envMapIntensity: 1.1 }), stonePale: std({ color: 0xd6cfc2, roughness: 0.42, envMapIntensity: 0.7 }),
     rock: std({ color: 0x8a8378, roughness: 0.95, flatShading: true }), sand: std({ color: 0xd9c9a3, roughness: 1 }),
-    coralO: std({ color: 0xe86a1c, roughness: 0.8, emissive: 0x7a2c04, emissiveIntensity: 0.55, flatShading: true }),
-    coralP: std({ color: 0x8a5aa8, roughness: 0.8, emissive: 0x2c1440, emissiveIntensity: 0.5, flatShading: true }),
-    coralG: std({ color: 0x4a9a5c, roughness: 0.8, emissive: 0x0e2c14, emissiveIntensity: 0.5, flatShading: true }),
-    coralPink: std({ color: 0xd86aa0, roughness: 0.75, emissive: 0x40122a, emissiveIntensity: 0.5, flatShading: true }),
+    coralO: std({ color: 0xff7a1e, roughness: 0.8, emissive: 0x7a2c04, emissiveIntensity: 0.95, flatShading: true }),
+    coralP: std({ color: 0x8a5aa8, roughness: 0.8, emissive: 0x2c1440, emissiveIntensity: 0.9, flatShading: true }),
+    coralG: std({ color: 0x4a9a5c, roughness: 0.8, emissive: 0x0e2c14, emissiveIntensity: 0.9, flatShading: true }),
+    coralPink: std({ color: 0xd86aa0, roughness: 0.75, emissive: 0x40122a, emissiveIntensity: 0.9, flatShading: true }),
     coralCream: std({ color: 0xe6d7b8, roughness: 0.85, emissive: 0x33270f, emissiveIntensity: 0.35, flatShading: true }),
     rock2: std({ color: 0x6f6a72, roughness: 0.92, flatShading: true }), rock3: std({ color: 0x9a8d7a, roughness: 0.95, flatShading: true }),
     treadMetal: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -81,14 +81,14 @@ export async function buildInterior(env, manager, o) {
     /* (49th) the hall sofas are upholstered in a woven wool, drawn here: warp and weft in two tones, a fleck through it. They read as grey plastic before */
     weave: std({ color: 0xe9e1d1, roughness: 0.96, envMapIntensity: 0.3 }),
     weaveD: std({ color: 0xb8a58c, roughness: 0.98 }), hide: std({ color: 0x6b5340, roughness: 0.7 }),
-    glassClear: M0.glassClear, alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.75) }),
+    glassClear: M0.glassClear, railGlass: std({ color: 0xbfe4ee, transparent: true, opacity: 0.38, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide, emissive: 0x2a4a55, emissiveIntensity: 0.35 }), alu: tint(M0.alu, 0x9a9da2, 0.6), soil: M0.soil, light: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.7) }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.75, 0.95) }),
     paper: std({ color: 0xe6e2d8, roughness: 0.8 }), ink: std({ color: 0x15161a, roughness: 0.6 })
   };
   own.push(M.light, M.glow);
   const K = kit(M), KB = kit(M) /* furniture: walked round, never stood on */, KG = kit(M) /* what hangs: in nobody's way */, seats = [];
   /* the light the lines and lamps leave on stone and wall: soft warm pools, added over what is there */
   const poolT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,226,190,1)'); r.addColorStop(0.5, 'rgba(255,214,170,0.38)'); r.addColorStop(1, 'rgba(255,200,150,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const poolM = new THREE.MeshBasicMaterial({ map: poolT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3, toneMapped: false, fog: false }); own.push(poolM);
+  const poolM = new THREE.MeshBasicMaterial({ map: poolT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42, toneMapped: false, fog: false }); own.push(poolM);
   const lights = new THREE.Group(); lights.userData.ghost = true; lights.userData.fuse = true; G.add(lights);
   const aoT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(20,14,8,0.55)'); r.addColorStop(0.65, 'rgba(20,14,8,0.28)'); r.addColorStop(1, 'rgba(20,14,8,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const aoM = new THREE.MeshBasicMaterial({ map: aoT, transparent: true, depthWrite: false, opacity: 0.85 }); own.push(aoM);
@@ -110,8 +110,7 @@ export async function buildInterior(env, manager, o) {
   /* v204 warm cove: a glowing perimeter slot under the ceiling edge + recessed spots between the lines */
   for (const [w, d, x, z] of [[wx - 1.6, 0.14, cx, R.z0 + 0.85], [wx - 1.6, 0.14, cx, R.z1 - 0.85], [0.14, wz - 1.6, R.x0 + 0.85, cz], [0.14, wz - 1.6, R.x1 - 0.85, cz]]) KG.box('glow', w, 0.03, d, x, CH - 0.32, z);
   for (let x = R.x0 + 4.3; x < R.x1 - 2; x += 3.6) for (let z = -8; z < R.z1 - 2; z += 4.3) KG.cyl('glow', 0.07, 0.07, 0.02, x, CH - 0.36, z, 12);
-  /* between the lines of light the ceiling is hung with dark felt rafts, a hand below the slab: the lid of the hall has depth, and the lines sit in slots */
-  for (let x = R.x0 + 2.5 + 1.8; x < R.x1 - 1.6; x += 3.6) for (let z = EDGE0 + 0.4; z < R.z1 - 3; z += 4.3) KG.box('raft', 2.9, 0.09, 3.9, x, CH - 0.34, z + 1.95);
+  /* v218: dark ceiling rafts/duct boxes removed — warm cove ceiling only (proof: black boxes overhead) */
   /* what those lines leave on the open floor of the hall, and on the plate walls either side */
   for (let x = R.x0 + 2.5; x < 14; x += 3.6) pool(x, 0.045, (EDGE0 + R.z1) / 2, 4.6, R.z1 - EDGE0 + 1.5);
   pool(R.x0 + 0.012, 5.2, 4.5, 15, 9, Math.PI / 2); pool(cx, CH - 2.6, R.z0 + 0.012, wx - 2, 6, 0);
@@ -137,17 +136,17 @@ export async function buildInterior(env, manager, o) {
   edge(V(GX, 0, EDGE), V(GX, 0, -2.4)); edge(V(GX, 0, -0.2), V(GX, 0, LZ));
   edge(V(GX, 0, LZ), V(LX, 0, LZ)); edge(V(LX, 0, LZ), V(LX, 0, R.z1));
   /* columns in dark plate under the edges */
-  for (const [x, z] of [[-6, EDGE - 0.4], [3, EDGE - 0.4], [GX - 0.1, EDGE - 0.4], [GX + 0.3, LZ - 0.4], [LX + 0.4, LZ + 0.4]]) K.box('plate', 0.5, UP - 0.3, 0.5, x, (UP - 0.3) / 2, z);
+  for (const [x, z] of [[-6, EDGE - 0.4], [3, EDGE - 0.4], [GX - 0.1, EDGE - 0.4], ]) K.box('plate', 0.5, UP - 0.3, 0.5, x, (UP - 0.3) / 2, z);
 
   /* old west stair removed (v204): the aquarium spiral is the only stair; deck rail runs full width above */
 
   /* ---- reception: sculptural curved oval island (Jai reference) — smooth rounded concrete body, pale stone top,
      thin dark reveal line, layered oval ceiling canopy with warm cove + pendants above, chair behind for Kiran ---- */
   { const RC = STUDIO204.reception, dx = RC.x, dz = RC.z;
-    const body = new THREE.CylinderGeometry(1, 0.9, 0.98, 56); body.scale(RC.rx, 1, RC.rz); body.translate(dx, 0.51, dz); KB.add('stonePale', metreUV(body));
+    const body = new THREE.CylinderGeometry(1, 0.9, 0.98, 56); body.scale(RC.rx, 1, RC.rz); body.translate(dx, 0.51, dz); KB.add('plate', metreUV(body));
     const reveal = new THREE.CylinderGeometry(1.005, 1.005, 0.035, 56); reveal.scale(RC.rx, 1, RC.rz); reveal.translate(dx, 0.93, dz); KB.add('ink', reveal);
     const top = new THREE.CylinderGeometry(1, 1, 0.09, 56); top.scale(RC.rx + 0.18, 1, RC.rz + 0.14); top.translate(dx, 1.055, dz); KB.add('floor', metreUV(top));
-    KB.box('brass', 1.5, 0.16, 0.03, dx, 0.62, dz + RC.rz + 0.02);
+    KB.box('brass', 2.4, 0.3, 0.04, dx, 0.62, dz + RC.rz + 0.03); KG.box('glow', 4.6, 0.05, 0.04, dx, 0.97, dz + RC.rz + 0.06);
     /* chair behind (north side), facing the entrance; Kiran sits here (js/npc/at/studio.js) */
     const chx = RC.chair[0], chz = RC.chair[1];
     KB.rbox('hide', 0.52, 0.07, 0.5, chx, 0.47, chz, 0.03); KB.rbox('hide', 0.5, 0.62, 0.07, chx, 0.82, chz - 0.26, 0.03);
@@ -158,7 +157,7 @@ export async function buildInterior(env, manager, o) {
     /* layered oval ceiling canopy + cove + pendants */
     for (const [sc, y] of [[1.25, 4.85], [1.05, 4.62]]) { const disc = new THREE.CylinderGeometry(1, 1, 0.14, 48); disc.scale(RC.rx * sc, 1, RC.rz * sc + 0.7); disc.translate(dx, y, dz); KG.add('ceil', disc);
       const ring = new THREE.TorusGeometry(1, 0.035, 8, 64); ring.rotateX(Math.PI / 2); ring.scale(RC.rx * sc - 0.25, RC.rz * sc + 0.45, 1); ring.translate(dx, y - 0.09, dz); KG.add('glow', ring); }
-    for (const px of [dx - 1.9, dx, dx + 1.9]) { KG.cyl('steel', 0.008, 0.008, 1.15, px, 4.0, dz, 6); KG.cyl('brass', 0.05, 0.16, 0.22, px, 3.32, dz, 20); KG.cyl('glow', 0.09, 0.09, 0.03, px, 3.2, dz, 16); }
+    for (const px of [dx - 1.9, dx, dx + 1.9]) { KG.cyl('steel', 0.01, 0.01, 1.3, px, 3.95, dz, 6); KG.cyl('brass', 0.07, 0.24, 0.3, px, 3.18, dz, 20); KG.cyl('glow', 0.15, 0.15, 0.04, px, 3.02, dz, 16); }
     aoDisc(dx, dz, 8.6, 4.4); pool(dx, 0.05, dz, 8.5, 4.6); pool(dx, 1.115, dz, 5.6, 2.2);
     (seats.things || (seats.things = [])).push(['reception', dx, 0.02, dz + 1.8, 'the curved reception desk']); }
   /* two long oak benches on black steel, facing the work */
@@ -177,7 +176,7 @@ export async function buildInterior(env, manager, o) {
     for (let i = 0; i < n; i++) { const t = -(l - 0.4) / 2 + (i + 0.5) * cw; seats.push([x + Math.cos(face) * t + Math.sin(face) * 0.02, y, z - Math.sin(face) * t + Math.cos(face) * 0.02, face]); } };
   const table = (x, y, z, w, d) => { KB.rbox('oak', w, 0.05, d, x, y + 0.36, z, 0.02); KB.box('steel', w - 0.3, 0.33, 0.05, x, y + 0.17, z); };
   /* west wall: wood-slat panel with backlit display shelves behind reception (reference), objects on the shelves */
-  { const wx0 = R.x0 + 0.12, z0 = 5.0, z1 = 11.8;
+  { const wx0 = R.x0 + 0.12, z0 = 0.6, z1 = 7.6;
     for (let z = z0; z < z1; z += 0.34) KB.box('cedar', 0.06, 4.3, 0.26, wx0, 2.17, z + 0.15);
     for (let i = 0; i < 4; i++) { const y = 0.75 + i * 0.92; KB.box('oak', 0.42, 0.05, z1 - z0 - 0.5, wx0 + 0.28, y, (z0 + z1) / 2);
       KG.box('glow', 0.03, 0.03, z1 - z0 - 0.6, wx0 + 0.1, y + 0.78, (z0 + z1) / 2);
@@ -204,28 +203,29 @@ export async function buildInterior(env, manager, o) {
   const AQ = STUDIO204.aq, ST = STUDIO204.stair, SF = STUDIO204.sofa;
   let fishList = [], fishT = 0;
   { /* rug under the sectional + coffee table, polished marble showing round it */
-    const rug = new THREE.CylinderGeometry(1, 1, 0.025, 48); rug.scale(3.6, 1, 3.1); rug.translate(1.1, 0.035, 2.7); KG.add('rug', rug);
+    const rug = new THREE.CylinderGeometry(1, 1, 0.025, 48); rug.scale(3.6, 1, 3.1); rug.translate(2.2, 0.035, 2.7); KG.add('rug', rug);
     aoDisc(SF.x + 0.4, SF.z + 0.6, 4.6, 6.4); aoDisc(AQ.x, AQ.z, 7.6, 7.6); aoDisc(AQ.x - 3.05, AQ.z + 0.4, 3.4, 6.2);
     /* curved sectional: long run facing the tank + angled chaise toward the entrance + ottoman */
     sofa(SF.x, 0.045, SF.z, SF.len, Math.PI / 2);
+    sofa(SF.x + 0.55, 0.045, SF.z - 2.85, 2.1, Math.PI / 2 - 0.58); /* curved return toward the tank */
     sofa(SF.chaise[0], 0.045, SF.chaise[1], 2.5, Math.PI / 2 - 0.62);
-    KB.rbox('weave', 1.35, 0.42, 0.95, 1.15, 0.26, 5.9, 0.12);
+    KB.rbox('weave', 1.35, 0.42, 0.95, 2.2, 0.26, 5.9, 0.12);
     /* round marble coffee table between sofa and tank, brass tray + books + glass */
     KB.cyl('floor', 0.62, 0.62, 0.05, SF.table[0], 0.42, SF.table[1], 36); KB.cyl('marbleDark', 0.3, 0.4, 0.4, SF.table[0], 0.22, SF.table[1], 24);
     KB.cyl('brass', 0.32, 0.32, 0.025, SF.table[0], 0.46, SF.table[1], 28);
     KB.rbox('ink', 0.32, 0.03, 0.24, SF.table[0] - 0.05, 0.49, SF.table[1] + 0.08, 0.008); KB.rbox('paper', 0.28, 0.018, 0.21, SF.table[0] - 0.04, 0.513, SF.table[1] + 0.07, 0.005);
     carafe(KB, SF.table[0] + 0.28, 0.445, SF.table[1] - 0.25, 2);
-    floorLamp(KB, -1.5, 0.045, -1.6, 'steel');
+    floorLamp(KB, -0.2, 0.045, -1.6, 'steel');
     /* tank: dark marble base + ceiling disc, glass, blue water, sand, rock reef, coral */
     KB.cyl('marbleDark', AQ.r + 0.16, AQ.r + 0.26, AQ.base, AQ.x, AQ.base / 2 + 0.02, AQ.z, 56);
     const sand = new THREE.CylinderGeometry(AQ.r - 0.08, AQ.r - 0.08, 0.08, 44); sand.translate(AQ.x, AQ.base + 0.05, AQ.z); KG.add('sand', sand);
     let rs = 13579; const RR = () => (rs = (rs * 9301 + 49297) % 233280) / 233280;
-    for (let i = 0; i < 11; i++) { const y = 0.75 + i * 0.72, sc = 1.25 - i * 0.085, rock = new THREE.IcosahedronGeometry(sc, 1);
+    for (let i = 0; i < 11; i++) { const y = 0.75 + i * 0.72, sc = 0.92 - i * 0.062, rock = new THREE.IcosahedronGeometry(sc, 1);
       const pa = rock.attributes.position; for (let v = 0; v < pa.count; v++) { const k = 0.82 + RR() * 0.36; pa.setXYZ(v, pa.getX(v) * k, pa.getY(v) * k * 1.2, pa.getZ(v) * k * 0.88); }
-      rock.computeVertexNormals(); rock.rotateY(i * 1.7); rock.translate(AQ.x + Math.sin(i * 2.3) * 0.34, y, AQ.z + Math.cos(i * 1.9) * 0.3);
+      rock.computeVertexNormals(); rock.rotateY(i * 1.7); rock.translate(AQ.x + 0.35 + Math.sin(i * 2.3) * 0.26, y, AQ.z + Math.cos(i * 1.9) * 0.24);
       KB.add(['rock', 'rock2', 'rock3'][i % 3], rock); }
     /* detailed coral: branching staghorn, brain, plate, anemone — orange/purple/green/pink/cream, SSS-look emissive */
-    const tier = (env.q && env.q.tier) || 0, nCl = [15, 21, 27][tier];
+    const tier = (env.q && env.q.tier) || 0, nCl = [22, 30, 38][tier];
     let cs = 987654; const CR = () => (cs = (cs * 9301 + 49297) % 233280) / 233280;
     const coralKeys = ['coralO', 'coralP', 'coralG', 'coralPink', 'coralCream'];
     const branch = (k, x, y, z, dx, dy, dz, len, rad, depth) => {
@@ -236,28 +236,28 @@ export async function buildInterior(env, manager, o) {
       const tip = new THREE.SphereGeometry(rad * 1.15, 6, 5); tip.translate(tx, ty, tz); KB.add(k, tip);
       if (depth <= 0) return;
       for (let i = 0; i < 2; i++) branch(k, tx, ty, tz, dx + (CR() - 0.5) * 1.1, dy + 0.25 + CR() * 0.4, dz + (CR() - 0.5) * 1.1, len * 0.72, rad * 0.7, depth - 1); };
-    for (let i = 0; i < nCl; i++) { const a = CR() * Math.PI * 2, rr = 0.5 + CR() * 1.25, y = 0.7 + CR() * 6.4, k = coralKeys[i % 5];
+    for (let i = 0; i < nCl; i++) { const a = CR() * Math.PI * 2, rr = 0.55 + CR() * 1.3, y = 0.7 + CR() * 6.8, k = coralKeys[i % 5];
       const x = AQ.x + Math.cos(a) * rr, z = AQ.z + Math.sin(a) * rr, kind = i % 4;
-      if (kind === 0) branch(k, x, y, z, Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35, 0.42 + CR() * 0.3, 0.045, 3);
-      else if (kind === 1) { const g = new THREE.SphereGeometry(0.24 + CR() * 0.2, 12, 9); g.scale(1, 0.62, 1); g.translate(x, y, z); KB.add(k, g);
+      if (kind === 0) branch(k, x, y, z, Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35, 0.62 + CR() * 0.42, 0.07, 3);
+      else if (kind === 1) { const g = new THREE.SphereGeometry(0.36 + CR() * 0.28, 12, 9); g.scale(1, 0.62, 1); g.translate(x, y, z); KB.add(k, g);
         for (let t = 0; t < 3; t++) { const ring = new THREE.TorusGeometry(0.1 + t * 0.07, 0.016, 5, 18); ring.rotateX(Math.PI / 2); ring.translate(x, y + 0.1 - t * 0.045, z); KB.add(k, ring); } }
-      else if (kind === 2) for (let t = 0; t < 3; t++) { const g = new THREE.CylinderGeometry(0.34 - t * 0.08, 0.2 - t * 0.04, 0.05, 18); g.translate(x + t * 0.05, y + t * 0.14, z); KB.add(k, g); }
-      else for (let t = 0; t < 14; t++) { const aa = CR() * 6.28, r2 = CR() * 0.2, g = new THREE.ConeGeometry(0.028, 0.22 + CR() * 0.16, 5);
+      else if (kind === 2) for (let t = 0; t < 3; t++) { const g = new THREE.CylinderGeometry(0.5 - t * 0.11, 0.3 - t * 0.06, 0.06, 18); g.translate(x + t * 0.05, y + t * 0.14, z); KB.add(k, g); }
+      else for (let t = 0; t < 14; t++) { const aa = CR() * 6.28, r2 = CR() * 0.3, g = new THREE.ConeGeometry(0.045, 0.34 + CR() * 0.24, 5);
         g.rotateZ((CR() - 0.5) * 0.7); g.translate(x + Math.cos(aa) * r2, y + 0.1, z + Math.sin(aa) * r2); KB.add(k, g); } }
     const water = new THREE.Mesh(new THREE.CylinderGeometry(AQ.r - 0.07, AQ.r - 0.07, AQ.top - AQ.base - 0.15, 56, 1, true),
-      new THREE.MeshPhysicalMaterial({ color: 0x14507e, transparent: true, opacity: 0.3, roughness: 0.06, metalness: 0, envMapIntensity: 1.25, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshPhysicalMaterial({ color: 0x0d6fc0, emissive: 0x064a86, emissiveIntensity: 0.55, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0, envMapIntensity: 1.25, depthWrite: false, side: THREE.DoubleSide }));
     water.position.set(AQ.x, (AQ.base + AQ.top) / 2, AQ.z); water.renderOrder = 3; water.userData.ghost = true; G.add(water); own.push(water.material);
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(AQ.r, AQ.r, AQ.top - AQ.base, 64, 1, true),
-      new THREE.MeshPhysicalMaterial({ color: 0xd6ecf2, transparent: true, opacity: 0.15, roughness: 0.03, metalness: 0, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshPhysicalMaterial({ color: 0xd6ecf2, transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide }));
     glass.position.set(AQ.x, (AQ.base + AQ.top) / 2, AQ.z); glass.renderOrder = 4; glass.userData.ghost = true; glass.name = 'aquarium-glass'; G.add(glass); own.push(glass.material);
     KG.cyl('marbleDark', AQ.r + 0.32, AQ.r + 0.32, 0.5, AQ.x, AQ.top + 0.25, AQ.z, 56);
     const ring = new THREE.TorusGeometry(AQ.r - 0.22, 0.04, 8, 64); ring.rotateX(Math.PI / 2); ring.translate(AQ.x, AQ.top - 0.07, AQ.z); KG.add('glow', ring);
     KG.cyl('glow', AQ.r - 0.45, AQ.r - 0.45, 0.03, AQ.x, AQ.top - 0.05, AQ.z, 44);
     /* warm cove rings in the ceiling over tank + lounge (reference) */
-    for (const [x, z, r] of [[AQ.x, AQ.z, 3.6], [1.1, 2.7, 4.4]]) {
+    for (const [x, z, r] of [[AQ.x, AQ.z, 3.6], [2.2, 2.7, 4.4], [-7.0, 4.6, 3.4]]) {
       const disc = new THREE.CylinderGeometry(r, r, 0.12, 56); disc.translate(x, CH - 0.42, z); KG.add('ceil', disc);
       const cr = new THREE.TorusGeometry(r - 0.3, 0.045, 8, 72); cr.rotateX(Math.PI / 2); cr.translate(x, CH - 0.52, z); KG.add('glow', cr); }
-    pool(AQ.x, 0.055, AQ.z, 8, 8); pool(1.1, 0.055, 2.7, 8, 7);
+    pool(AQ.x, 0.055, AQ.z, 8, 8); pool(2.2, 0.055, 2.7, 8, 7);
     /* ---- REAL FISH: procedural modeling per species — lathed streamlined body, shaped dorsal/pectoral/tail
        fins, painted eyes/gills/stripes (clean canvas), varied size/speed/depth, motion-blended swimming ---- */
     const speciesTex = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 256; draw(c.getContext('2d'));
@@ -266,16 +266,16 @@ export async function buildInterior(env, manager, o) {
       g.fillStyle = '#ffffff'; g.beginPath(); g.arc(u - 3, 30, 3.5, 0, 6.29); g.fill(); }
       g.strokeStyle = 'rgba(20,16,12,0.35)'; g.lineWidth = 3; for (const u of [0, 128, 256]) { g.beginPath(); g.arc(u, 58, 26, 0.4, 2.7); g.stroke(); } };
     const SPECIES = [
-      { name: 'clownfish', size: 0.34, tall: 0.62, flat: 0.42, tail: 0xf2781c, tex: speciesTex((g) => { g.fillStyle = '#f2781c'; g.fillRect(0, 0, 256, 256);
+      { name: 'clownfish', size: 0.85, tall: 0.62, flat: 0.42, tail: 0xf2781c, tex: speciesTex((g) => { g.fillStyle = '#f2781c'; g.fillRect(0, 0, 256, 256);
         for (const y of [52, 128, 205]) { g.fillStyle = '#1c1c20'; g.fillRect(0, y - 17, 256, 34); g.fillStyle = '#ffffff'; g.fillRect(0, y - 13, 256, 26); } eyes(g); }) },
-      { name: 'blue-tang', size: 0.5, tall: 0.72, flat: 0.34, tail: 0xffd23e, tex: speciesTex((g) => { g.fillStyle = '#2456d8'; g.fillRect(0, 0, 256, 256);
+      { name: 'blue-tang', size: 1.15, tall: 0.72, flat: 0.34, tail: 0xffd23e, tex: speciesTex((g) => { g.fillStyle = '#2456d8'; g.fillRect(0, 0, 256, 256);
         g.fillStyle = '#10182e'; g.beginPath(); g.ellipse(128, 130, 120, 62, 0, 0, 6.29); g.fill(); g.fillStyle = '#2456d8'; g.beginPath(); g.ellipse(128, 132, 92, 40, 0, 0, 6.29); g.fill(); eyes(g); }) },
-      { name: 'yellow-tang', size: 0.46, tall: 0.8, flat: 0.32, tail: 0xf5c81e, tex: speciesTex((g) => { const gr = g.createLinearGradient(0, 0, 0, 256);
+      { name: 'yellow-tang', size: 1.05, tall: 0.8, flat: 0.32, tail: 0xf5c81e, tex: speciesTex((g) => { const gr = g.createLinearGradient(0, 0, 0, 256);
         gr.addColorStop(0, '#ffd94a'); gr.addColorStop(1, '#e8a812'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); eyes(g); }) },
-      { name: 'anthias', size: 0.3, tall: 0.55, flat: 0.4, tail: 0xff8a5c, tex: speciesTex((g) => { const gr = g.createLinearGradient(0, 0, 0, 256);
+      { name: 'anthias', size: 0.8, tall: 0.55, flat: 0.4, tail: 0xff8a5c, tex: speciesTex((g) => { const gr = g.createLinearGradient(0, 0, 0, 256);
         gr.addColorStop(0, '#ff7a9c'); gr.addColorStop(0.55, '#ff9a5c'); gr.addColorStop(1, '#ffc46b'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
         g.fillStyle = 'rgba(190,60,120,0.55)'; g.fillRect(0, 96, 256, 10); eyes(g); }) },
-      { name: 'chromis', size: 0.28, tall: 0.58, flat: 0.4, tail: 0x3ec8b8, tex: speciesTex((g) => { const gr = g.createLinearGradient(0, 0, 0, 256);
+      { name: 'chromis', size: 0.75, tall: 0.58, flat: 0.4, tail: 0x3ec8b8, tex: speciesTex((g) => { const gr = g.createLinearGradient(0, 0, 0, 256);
         gr.addColorStop(0, '#2e9ad8'); gr.addColorStop(1, '#3ec8a0'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); eyes(g); }) }];
     const finShape = (pts) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); return new THREE.ShapeGeometry(sh); };
@@ -296,7 +296,7 @@ export async function buildInterior(env, manager, o) {
     const nFish = STUDIO204.fish.counts[tier];
     const spGeo = SPECIES.map(fishBody);
     const spMat = SPECIES.map((sp) => { const m = new THREE.MeshStandardMaterial({ map: sp.tex, roughness: 0.38, metalness: 0.05,
-      emissive: 0xffffff, emissiveMap: sp.tex, emissiveIntensity: 0.34, side: THREE.DoubleSide, envMapIntensity: 0.9 }); own.push(m); return m; });
+      emissive: 0xffffff, emissiveMap: sp.tex, emissiveIntensity: 0.62, side: THREE.DoubleSide, envMapIntensity: 0.9 }); own.push(m); return m; });
     const tailMat = SPECIES.map((sp) => { const m = new THREE.MeshStandardMaterial({ color: sp.tail, roughness: 0.45, transparent: true, opacity: 0.88,
       emissive: sp.tail, emissiveIntensity: 0.38, side: THREE.DoubleSide }); own.push(m); return m; });
     for (let i = 0; i < nFish; i++) { const si = i % SPECIES.length, sp = SPECIES[si];
@@ -306,7 +306,7 @@ export async function buildInterior(env, manager, o) {
       const tail = new THREE.Mesh(tailGeo, tailMat[si]); tail.scale.setScalar(0.9 + sp.tall * 0.35); tailPivot.add(tail); grp.add(tailPivot);
       const sc = sp.size * (0.78 + FR() * 0.55); grp.scale.set(sc, sc * (0.9 + FR() * 0.25), sc);
       fishGroup.add(grp);
-      fishList.push({ grp, tailPivot, species: sp.name, r: 0.7 + FR() * 1.2, y: 1.0 + FR() * 6.6, a: FR() * Math.PI * 2,
+      fishList.push({ grp, tailPivot, species: sp.name, r: 1.25 + FR() * 0.55, y: 1.1 + FR() * 6.4, a: FR() * Math.PI * 2,
         sp: (0.1 + FR() * 0.2) * (FR() < 0.85 ? 1 : -1), phase: FR() * 6.28, bobAmp: 0.08 + FR() * 0.16, size: sc }); }
     /* spiral stair wrapping the LEFT side of the tank: PBR dark-metal treads, steel stringers, glass + handrail */
     const pt = (aDeg, r, y) => { const a = aDeg * Math.PI / 180; return V(AQ.x + Math.cos(a) * r, y, AQ.z + Math.sin(a) * r); };
@@ -319,8 +319,8 @@ export async function buildInterior(env, manager, o) {
          Outer glass ends 4 treads before the landing so the exit east is open. */
       for (const r of [ST.r - ST.treadW / 2 + 0.03, ST.r + ST.treadW / 2 - 0.03]) {
         if (r > ST.r && i >= ST.steps - 4) continue;
-        const panel = boxM(0.02, 0.92, 0.54); panel.rotateY(-a); panel.translate(AQ.x + Math.cos(a) * r, y + 0.46, AQ.z + Math.sin(a) * r); KG.add('glassClear', panel);
-        KG.bar('stairSteel', pt(a0, r, y0 + 0.98), pt(a1, r, y1 + 0.98), 0.045, 0.03); } }
+        const panel = boxM(0.035, 0.92, 0.54); panel.rotateY(-a); panel.translate(AQ.x + Math.cos(a) * r, y + 0.46, AQ.z + Math.sin(a) * r); KG.add('railGlass', panel); KG.cyl('brass', 0.022, 0.022, 0.95, AQ.x + Math.cos(a) * r, y + 0.48, AQ.z + Math.sin(a) * r, 8);
+        KG.bar('brass', pt(a0, r, y0 + 0.98), pt(a1, r, y1 + 0.98), 0.07, 0.045); } }
     const LD = ST.landing;
     K.box('stairSteel', LD.x1 - LD.x0, 0.3, LD.z1 - LD.z0, (LD.x0 + LD.x1) / 2, UP - 0.15, (LD.z0 + LD.z1) / 2);
     K.box('oak', LD.x1 - LD.x0, 0.022, LD.z1 - LD.z0, (LD.x0 + LD.x1) / 2, UP + 0.011, (LD.z0 + LD.z1) / 2, 'x');
@@ -331,15 +331,17 @@ export async function buildInterior(env, manager, o) {
   const hang = (m, x, y, z, ry, k = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(k); G.add(m); own.push(m.material); return m; };
   const board = (id, x, y, z, ry, k) => { const d = DRAW[id]; return hang(screen(env, d[0], d[1], d[2], d[3]), x, y, z, ry, k); };
   /* under the deck: live work, four real sites */
-  for (let i = 0; i < 4; i++) { const x = cx + (i - 1.5) * 7.6, s = await workScreen(env, manager, i, 5.4, 3.04, { px: 1024 }); hang(s, x, 1.95, R.z0 + 0.07, 0); K.box('steel', 5.52, 3.16, 0.05, x, 1.95, R.z0 + 0.03); }
-  board('livework', cx, 3.85, R.z0 + 0.07, 0, 1);
+  for (let i = 0; i < 4; i++) { const x = cx + (i - 1.5) * 5.6, s = await workScreen(env, manager, i, 3.5, 1.97, { px: 1024 }); hang(s, x, 1.65, R.z0 + 0.07, 0); K.box('steel', 3.62, 2.09, 0.05, x, 1.65, R.z0 + 0.03); }
+  board('livework', cx, 3.35, R.z0 + 0.07, 0, 0.62);
   /* on the deck: three more */
-  for (let i = 0; i < 3; i++) { const x = -5.5 + i * 7.2, s = await workScreen(env, manager, 4 + i, 5.6, 3.15, { px: 1024 }); hang(s, x, UP + 2.4, R.z0 + 0.1, 0); K.box('steel', 5.72, 3.27, 0.04, x, UP + 2.4, R.z0 + 0.075); }
-  board('process', R.x0 + 0.06, 7.1, 4.2, Math.PI / 2, 1);
-  board('packages', R.x1 - 0.06, 2.2, -4.2, -Math.PI / 2, 0.72);
-  board('contact', 15.3, 2.2, R.z1 - 0.06, Math.PI, 0.72);
-  board('facts', R.x1 - 0.06, UP + 2.5, -5.4, -Math.PI / 2, 0.8);
+  for (let i = 0; i < 3; i++) { const x = -5.5 + i * 5.4, s = await workScreen(env, manager, 4 + i, 3.8, 2.14, { px: 1024 }); hang(s, x, UP + 2.1, R.z0 + 0.1, 0); K.box('steel', 3.92, 2.26, 0.04, x, UP + 2.1, R.z0 + 0.075); }
+  board('process', R.x0 + 0.06, 6.6, -7.6, Math.PI / 2, 0.58);
+  board('packages', R.x1 - 0.06, 2.2, -4.2, -Math.PI / 2, 0.55);
+  board('contact', 15.3, 2.2, R.z1 - 0.06, Math.PI, 0.55);
+  board('facts', R.x1 - 0.06, UP + 2.5, -5.4, -Math.PI / 2, 0.6);
 
+  for (const [x, y, z, c, i, d] of [[-7, 3.6, 4.6, 0xffc98a, 55, 16], [2.2, 4.2, 2.7, 0xffd9a8, 60, 18], [-12.4, 2.6, 4.1, 0xffbe78, 35, 12], [AQ.x - 2.6, 4.6, AQ.z + 2.2, 0x3f9ad8, 45, 13]]) {
+    const pl = new THREE.PointLight(c, i, d, 1.6); pl.position.set(x, y, z); pl.userData.ghost = true; G.add(pl); }
   for (const m of K.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   for (const m of KB.done(G)) { m.castShadow = false; m.receiveShadow = false; m.userData.block = true; }
   for (const m of KG.done(G)) { m.castShadow = false; m.receiveShadow = false; m.userData.ghost = true; }

@@ -34,7 +34,7 @@ assert.ok(reception.chair[1] < reception.z - reception.rz + 0.2, 'reception chai
 assert.ok(reception.x + reception.rx < -3.3, 'reception clears the doorway passage');
 assert.ok(reception.x < sofa.x && sofa.x < aq.x, 'entrance composition: reception left, sofa centre, aquarium right');
 assert.ok(fish.species.length >= 4, 'at least four fish species');
-assert.deepStrictEqual(fish.counts, [18, 30, 44], 'tiered fish counts');
+assert.deepStrictEqual(fish.counts, [14, 24, 34], 'tiered fish counts (bigger fish, fewer)');
 for (const needle of ['aquarium-glass', 'aquarium-fish', 'clownfish', 'blue-tang', 'yellow-tang', 'anthias', 'LatheGeometry',
   'tailPivot', 'motion blending', 'treadMetal', 'metalness: 0.88', 'aoDisc', 'branching staghorn', 'curved oval island',
   'backlit display shelves', 'old west stair removed'])
@@ -46,5 +46,15 @@ assert.ok(m, 'windsock position found');
 assert.ok(Math.hypot(+m[1], +m[2]) > 5.45 + 2, 'windsock outside rotor disc + 2m');
 const studio = readFileSync(new URL('../js/npc/at/studio.js', import.meta.url), 'utf8');
 assert.ok(!studio.includes('stand: true'), 'receptionist seated');
-assert.ok(studio.includes('chair: [-6.3, 6.95]'), 'receptionist chair matches the island');
+assert.ok(studio.includes('chair: [-6.7, 2.95]'), 'receptionist chair matches the island');
 console.log('studio interior ok');
+
+/* v218 entrance-composition proof fixes */
+assert.ok(reception.z < 6 && reception.z > 3, 'reception deep enough to read from entrance, not beside door');
+assert.ok(sofa.x > 1 && sofa.x < 3, 'sectional centre of hall');
+assert.ok(!_src0.includes("KG.box('raft'"), 'no black ceiling raft/duct boxes');
+assert.ok(!_src0.includes('[LX + 0.4, LZ + 0.4]'), 'no column crossing the aquarium');
+for (const needle of ['railGlass', 'PointLight(0xffc98a'.slice(0,10), '0x0d6fc0', 'size: 1.15', 'curved return toward the tank'])
+  assert.ok(_src0.includes(needle), 'v218 builds: ' + needle);
+assert.ok(!_src0.includes('workScreen(env, manager, i, 5.4'), 'huge blocking screens shrunk');
+console.log('v218 entrance composition ok');
