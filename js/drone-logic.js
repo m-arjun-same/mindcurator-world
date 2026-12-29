@@ -5,11 +5,11 @@
 export const DRONE_LIMITS = { distMin: 18, distMax: 1350, pitchMin: 0.12, pitchMax: 1.45, yMin: 4, yMax: 620 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* Whole World frames the entire map incl. lake/beach (x -360..345, z -316..345);
-   portrait phones pull further back so the width still fits. */
+/* Whole World frames Plan A: mountain/lake west, city centre, beach/sea east
+   (x -380..320, z -260..220); portrait phones pull further back. */
 export function wholeWorld(aspect = 1.6) {
   const fit = clamp(aspect / 1.5, 0.55, 1);
-  return { id: 'world', name: 'Whole World', x: -30, z: 0, y: 0, dist: Math.round(1010 / fit), pitch: 1.02, yaw: 0.6 }; /* Plan A core + interim nature */
+  return { id: 'world', name: 'Whole World', x: -25, z: -15, y: 0, dist: Math.round(960 / fit), pitch: 1.02, yaw: 0.6 };
 }
 export function dronePlaces(stops, extra = {}) {
   const out = [wholeWorld(extra.aspect)];
@@ -20,9 +20,11 @@ export function dronePlaces(stops, extra = {}) {
       : { id: s.id, name: s.name, x: p.x, z: p.z, y: 8, dist: 105, pitch: 0.62, yaw: 0.7 });
   }
   out.push(
-    { id: 'lake', name: 'Lake', x: -150, z: -170, y: 0, dist: 118, pitch: 0.55, yaw: 0.6 }, /* v221 closer: ducks readable */
-    { id: 'beach', name: 'Beach', x: -205, z: -302, y: 0, dist: 128, pitch: 0.5, yaw: 0.25 }, /* v221 closer: foam readable */
-    { id: 'bridge', name: 'Bridge', x: -150, z: -238, y: 2, dist: 125, pitch: 0.6, yaw: 0.8 },
+    { id: 'lake', name: 'Lake', x: -205, z: -135, y: 0, dist: 150, pitch: 0.55, yaw: 0.6 },
+    { id: 'mountain', name: 'Mountain', x: -300, z: -185, y: 18, dist: 190, pitch: 0.5, yaw: 0.7 },
+    { id: 'beach', name: 'Beach', x: 168, z: -80, y: 0, dist: 150, pitch: 0.5, yaw: -0.5 },
+    { id: 'marina', name: 'Marina', x: 172, z: 85, y: 0, dist: 145, pitch: 0.55, yaw: -0.6 },
+    { id: 'bridge', name: 'Bridge', x: -110, z: -205, y: 2, dist: 120, pitch: 0.6, yaw: 0.8 },
     { id: 'park', name: 'Park', x: -140, z: 0, y: 0, dist: 110, pitch: 0.65, yaw: 0.7 },
     { id: 'helipad', name: 'Helipad', x: 145, z: 165, y: 0, dist: 75, pitch: 0.65, yaw: 0.7 },
     { id: 'home', name: 'Home', x: -205, z: 35, y: 4, dist: 80, pitch: 0.62, yaw: 0.7 }

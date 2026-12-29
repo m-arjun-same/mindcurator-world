@@ -2,13 +2,13 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=224plana1';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=224plana1';
-import { solids } from './solids.js?v=224plana1';
-import { cityLots } from './blocks.js?v=224plana1';
-import { inNatureZone } from './nature-logic.js?v=224plana1';
-import { nearPad } from './shell-logic.js?v=224plana1';
-import { PLAN, planRoadSD, plotHalf } from './plan-a-logic.js?v=224plana1';
+import { SITE } from './city.js?v=225plana2';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=225plana2';
+import { solids } from './solids.js?v=225plana2';
+import { cityLots } from './blocks.js?v=225plana2';
+import { inNatureZone } from './nature-logic.js?v=225plana2';
+import { nearPad } from './shell-logic.js?v=225plana2';
+import { PLAN, planRoadSD, plotHalf } from './plan-a-logic.js?v=225plana2';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -63,11 +63,12 @@ export function buildStreet(env, M) {
     const P = PLAN.park, pw = P.x1 - P.x0, pd = P.z1 - P.z0;
     K.box('granite', pw + 0.4, 0.11, pd + 0.4, P.x, Y + 0.055, P.z);
     lawnBox(K, pw, 0.14, pd, P.x, Y + 0.07, P.z);
-    K.box('paving', pw + 0.4, 0.155, 2.2, P.x, Y + 0.0775, P.z + 18);
-    K.box('paving', 2.2, 0.155, pd + 0.4, P.x + 18, Y + 0.0775, P.z);
+    /* v225 park paths/pond/playground drawn by citylife + nature */
     for (let i = 0; i < (lowTier ? 8 : 16); i++) {
       const tx = P.x0 + 6 + R() * (pw - 12), tz = P.z0 + 6 + R() * (pd - 12);
-      if (Math.abs(tz - (P.z + 18)) < 3 || Math.abs(tx - (P.x + 18)) < 3) continue;
+      if (Math.hypot((tx + 152) / 21, (tz + 20) / 15) < 1) continue;   /* pond */
+      if (Math.hypot((tx + 126) / 23, (tz - 14) / 15) < 1) continue;   /* track/playground */
+      if (Math.abs(tz - 2) < 3) continue;                              /* main path */
       if (plant(treeKit(tx, tz), tx, Y + 0.14, tz, 7 + R() * 4, Math.round(R() * 9999), lowTier ? 1 : 0)) solids.circle(tx, tz, 0.22);
     }
     /* rear lawn behind each landmark plot (local frame of its forecourt group) */

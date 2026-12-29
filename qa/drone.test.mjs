@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { dronePlaces, wholeWorld, createDroneState, droneEnter, droneExit,
   droneFlyTo, droneNext, dronePrev, droneStep, droneCameraPos, DRONE_LIMITS } from '../js/drone-logic.js';
 
-/* v217 drone: Whole World + 13 buildings + Lake/Beach/Bridge/Park/Helipad/Home */
+/* v225 drone: Whole World + 13 buildings + Lake/Mountain/Beach/Marina/Bridge/Park/Helipad/Home */
 const stops = ['studio','understand','free-sample','quote','papers','build','approval','showroom',
   'packages','go-live','handover','after-care','contact'].map((id, i) => ({ id, name: id, lm: { x: i * 10, z: -50 } }));
 const places = dronePlaces(stops, { aspect: 1.6 });
-assert.equal(places.length, 1 + 13 + 6, 'whole world + 13 + 6 places');
-for (const n of ['Whole World','Lake','Beach','Bridge','Park','Helipad','Home','papers'])
+assert.equal(places.length, 1 + 13 + 8, 'whole world + 13 + 8 places');
+for (const n of ['Whole World','Lake','Mountain','Beach','Marina','Bridge','Park','Helipad','Home','papers'])
   assert.ok(places.some((p) => p.name === n), 'dropdown has ' + n);
 assert.ok(wholeWorld(0.5).dist > wholeWorld(1.6).dist, 'portrait pulls back to frame whole map');
 assert.ok(wholeWorld(1.6).dist >= 700, 'whole world overview distance');
@@ -47,5 +47,5 @@ for (const k of ['KeyG', 'Escape', 'stopImmediatePropagation', 'sel.addEventList
   assert.ok(drone.includes(k), 'drone.js has ' + k);
 assert.ok(shell.includes('Drone view (G)'), 'Drone button in toolbar');
 assert.ok(main.includes('drone.active') && main.includes('drone.tick(dt)'), 'main freezes player + drone camera');
-assert.ok(index.includes('MC.V = 224') && index.includes("MC.PIN = '224plana1'"), 'v217 pins');
+assert.ok(index.includes('MC.V = 225') && index.includes("MC.PIN = '225plana2'"), 'v217 pins');
 console.log('drone ok: ' + places.length + ' places, whole-world dist ' + places[0].dist);

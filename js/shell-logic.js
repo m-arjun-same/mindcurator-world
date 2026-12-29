@@ -3,8 +3,8 @@
    place, zoom). Adapted from Slop New York's HUD (mrdoob/slop-newyork, MIT): their mode bar,
    time-of-day pills, teleport menu and street-sign minimap, rebuilt for this world's layout.
    No DOM, no three.js: qa/shell.test.mjs runs this in Node. */
-import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=224plana1';
-import { PLAN, ROADS_PLAN, planRoadSD } from './plan-a-logic.js?v=224plana1';
+import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=225plana2';
+import { PLAN, ROADS_PLAN, planRoadSD } from './plan-a-logic.js?v=225plana2';
 export { NATURE_POINTS };
 
 export const MODES = [
@@ -62,8 +62,8 @@ export const ROADS = [
   ...ROADS_PLAN.map((r) => ({ name: r.name,
     sd: (x, z) => sdBox(x, z, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, (r.x1 - r.x0) / 2, (r.z1 - r.z0) / 2),
     heading: (x, z, face) => along(face, (r.x1 - r.x0) > (r.z1 - r.z0) ? [Math.PI / 2, -Math.PI / 2] : [0, Math.PI]) })),
-  { name: 'Lake Loop', sd: (x, z) => natureRoadSD(x, z),
-    heading: (x, z, face) => { const a = Math.atan2(x + 150, -(z + 170)); return along(face, [Math.PI / 2 - a, -Math.PI / 2 - a, Math.PI, 0]); } }
+  { name: 'Bridge Road', sd: (x, z) => natureRoadSD(x, z),
+    heading: (x, z, face) => along(face, [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) }
 ];
 /* the road he is on (or nearest), and the nearest other road as the cross street */
 export function roadAt(x, z) {
@@ -111,7 +111,7 @@ export function destinations(stops) {
   out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -205, z: PLAN.homeLane.z + 1.3, th: Math.PI / 2 }, foot: { x: HOME.x, z: HOME.z + 10, th: Math.PI } });
   out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 145, z: 183.25, th: Math.PI / 2 }, foot: { x: PAD.x - 10, z: PAD.z, th: Math.PI / 2 } });
   out.push({ id: 'park', name: 'Park', kind: 'extra', car: { x: -140, z: PLAN.homeLane.z + 1.3, th: Math.PI / 2 }, foot: { x: PLAN.park.x, z: PLAN.park.z, th: 0 } });
-  for (const d of NATURE_DESTS) out.push(d);   /* interim nature: Lake / Beach / Bridge (v225 relocates) */
+  for (const d of NATURE_DESTS) out.push(d);   /* Plan A nature: Lake / Beach / Bridge / Marina */
   return out;
 }
 /* the nearest point properly on the carriageway, for bringing the car to him or a map click.

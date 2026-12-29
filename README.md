@@ -104,9 +104,28 @@ WebGL/DOM code for this world. No Slop New York assets are shipped.
 
 ## GLSL Studies techniques
 
-Procedural shader functions adapted from GLSL Studies by Gokay Aydogan
+Procedural shader functions adapted from GLSL Studies by Gökay Aydoğan
 (https://github.com/gokayfem/glsl-studies, MIT licence), ported into three.js
-materials in our own code. v224: `urban/lib/01_asphalt_aggregate_and_tar_crack`
-hash/value-noise/fbm aggregate detail in the asphalt material (`js/city.js`,
-tier-gated). Planned v225 nature/beach: terrain, liquids, foams, fur, feather,
-leaves and plants studies for mountain/lake/sea/animals.
+materials in our own code (`js/nature.js`, `js/animals.js`, `js/city.js`),
+HD detail tier-gated. v224: `urban/lib/01_asphalt_aggregate_and_tar_crack`.
+v225 Plan A nature/beach/animals studies adapted: terrain
+`05_basalt_headland`, `01_glacial_trough`, `09_granite_tarn`,
+`28_corniced_ridge`, `23_redwood_ravine` (erosion gullies, strata, snow);
+liquids `12_deep_water_swell`, `08_shoreline_swash_and_retreat`,
+`13_shore_break`, `15_river_riffle_over_cobbles`,
+`14_rain_rings_on_a_pond`; foam `02_breaking_sea_foam_lace_web`; fur
+`fur/04_red_fox_brush` + `fur/lib` strand sheen (fox/dogs/squirrel/rabbit);
+animal `01_feather`, `15_feather_barbule_hooklets`, `13_fish_scales`;
+leaves/plants vein detail; construction `08_flemish_brick_bond`,
+`12_dry_stone_wall`, `14_cobblestones`, `15_glass_curtain_wall`; urban
+`06_exposed_aggregate_sidewalk_slab`, `07_tactile_paving_truncated_domes`,
+`08_cast_iron_manhole_tread_pattern`, `04_wet_asphalt_puddle_and_oil_slick`.
+
+MIT License — Copyright (c) 2026 Gökay Aydoğan. Permission is hereby granted,
+free of charge, to any person obtaining a copy of this software and associated
+documentation files, to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, subject to including the above
+copyright notice and this permission notice in all copies or substantial
+portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND.

@@ -77,13 +77,13 @@ for (const [x, z] of [[-40, 60], [55, 185], [0, 0], [-128, 180]])
 /* water + swimming: lake/river/sea deep, shore shallow, land dry */
 assert.equal(waterAt(LAKE.x, LAKE.z).kind, 'lake');
 assert.ok(waterAt(LAKE.x, LAKE.z).depth > SWIM.enter, 'lake centre swimmable');
-assert.equal(waterAt(RIVER.x, -262).kind, 'river');
-assert.ok(waterAt(RIVER.x, -262).depth > SWIM.enter, 'river centre swimmable');
-assert.equal(waterAt(-205, SEA.z - 24).kind, 'sea');
-assert.ok(waterAt(-205, SEA.z - 24).depth > SWIM.enter, 'sea swimmable');
+assert.equal(waterAt(0, RIVER.z).kind, 'river');
+assert.ok(waterAt(0, RIVER.z).depth > SWIM.enter, 'river centre swimmable');
+assert.equal(waterAt(SEA.x + 46, -40).kind, 'sea');
+assert.ok(waterAt(SEA.x + 46, -40).depth > SWIM.enter, 'sea swimmable');
 assert.equal(waterAt(0, 60), null, 'city street is dry');
-assert.equal(waterAt(-112, -132), null, 'fountain plaza is not swimmable');
-assert.ok(waterAt(LAKE.x + LAKE.r - 3, LAKE.z).depth < SWIM.enter, 'shore is a wade');
+assert.equal(waterAt(-110, -205), null, 'bridge deck is not swimmable');
+assert.ok(waterAt(LAKE.x + LAKE.rx - 3, LAKE.z).depth < SWIM.enter, 'shore is a wade');
 assert.equal(swimState(false, waterAt(LAKE.x, LAKE.z)), true, 'enters swim deep');
 assert.equal(swimState(true, { depth: 0.7 }), true, 'hysteresis holds swim');
 assert.equal(swimState(true, { depth: 0.4 }), false, 'exits at the shore');
@@ -137,11 +137,11 @@ assert.ok(nature.includes('0x9a6a48'), 'bridge rails rusted');
 assert.ok(!citylife.includes('PETROL'), 'petrol removed in Plan A');
 assert.ok(city.includes('rust bloom'), 'manhole rust');
 assert.ok(!weather.includes('roundabout pool'), 'pool caustics removed');
-assert.ok(weather.includes('RingGeometry(45, 54.6'), 'lake shore caustics');
+assert.ok(weather.includes('RingGeometry(38, 47'), 'lake shore caustics');
 
 assert.ok(PHYSICS_FEATURES.breakers === 0, 'no breakers in Plan A');
-assert.ok(index.includes('MC.V = 224'), 'MC.V=209');
-assert.ok(index.includes("MC.PIN = '224plana1'"), 'pin 224plana1');
+assert.ok(index.includes('MC.V = 225'), 'MC.V=209');
+assert.ok(index.includes("MC.PIN = '225plana2'"), 'pin 225plana2');
 console.log('physics ok: brake 30km/h ' + PHYSICS_FEATURES.brakeDist30kmh + ' m, 100km/h ' +
   PHYSICS_FEATURES.brakeDist100kmh + ' m, jump ' + PHYSICS_FEATURES.jumpHeight +
   ' m, swim x' + SWIM.speed + ', rain->rainbow cycle, animals/wind/wash/rust/caustics wired');

@@ -1,9 +1,9 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=224plana1';
-import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=224plana1';
-import { labelVisible } from './shell-logic.js?v=224plana1';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=224plana1';
+import { SITE } from './city.js?v=225plana2';
+import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=225plana2';
+import { labelVisible } from './shell-logic.js?v=225plana2';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=225plana2';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -77,7 +77,7 @@ const anchor = (s) => s.lm || S.STUDIO;
    site is drawn once; each redraw blits the window onto it and adds labels, the destination
    marker and the player arrow with its view cone. The full map (M) is the same drawing fitted
    to the screen. North is up (-z): Plan A boulevards run down the page. ---------- */
-const MW = { x0: -360, x1: 360, z0: -350, z1: 360, sc: 2 };   /* v207: north to the sea */
+const MW = { x0: -390, x1: 370, z0: -285, z1: 265, sc: 2 };   /* v225 Plan A: mountain west, sea east */
 let mapLayer = null;
 function radarLayer() {
   if (mapLayer) return mapLayer;
@@ -92,12 +92,15 @@ function radarLayer() {
   lawn(PLAN.park.x, PLAN.park.z, PLAN.park.x1 - PLAN.park.x0, PLAN.park.z1 - PLAN.park.z0);
   lawn(PLAN.home.x, PLAN.home.z, 30, 26); lawn(PLAN.pad.x, PLAN.pad.z, 34, 30);
   lawn(7.5, -102, 70, 110); lawn(7.5, 15, 70, 100); lawn(7.5, 125, 70, 95);
-  /* v207 nature: meadow, lake, river, beach, sea */
-  g.fillStyle = 'rgba(32,66,44,0.55)'; g.fillRect(-360, -332, 300, 234);
-  g.fillStyle = '#123a52'; g.fillRect(-360, -350, 450, 38);                    /* sea */
-  g.fillStyle = '#8a7a56'; g.fillRect(-360, -316, 430, 34);                    /* beach sand */
-  g.fillStyle = '#175d7d'; g.beginPath(); g.arc(-150, -170, 55, 0, 7); g.fill();   /* lake */
-  g.fillRect(-157, -316, 14, 102);                                             /* river */
+  /* v225 Plan A nature: mountain/lake west, river north, beach/sea/marina east */
+  g.fillStyle = 'rgba(32,66,44,0.55)'; g.fillRect(-390, -285, 286, 227);       /* west forest/mountain */
+  g.fillRect(-390, -285, 540, 78);                                             /* north bank */
+  g.fillStyle = '#123a52'; g.fillRect(184, -285, 186, 550);                    /* sea east */
+  g.fillStyle = '#8a7a56'; g.fillRect(150, -214, 36, 428);                     /* beach sand */
+  g.fillStyle = '#175d7d'; g.beginPath(); g.ellipse(-205, -135, 58, 46, 0, 0, 7); g.fill(); /* lake */
+  g.fillRect(-214, -214, 412, 18);                                             /* river north */
+  g.beginPath(); g.ellipse(172, 85, 38, 47, 0, 0, 7); g.fill();               /* marina */
+  g.beginPath(); g.ellipse(-152, -20, 17, 11.5, 0, 0, 7); g.fill();           /* park pond */
   /* roads: a pale edge under a darker carriageway */
   const road = (draw, w) => {
     g.lineCap = 'butt';
@@ -107,9 +110,9 @@ function radarLayer() {
   for (const r of ROADS_PLAN) road(() => { const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     if (r.x1 - r.x0 > r.z1 - r.z0) { g.moveTo(r.x0, cz); g.lineTo(r.x1, cz); } else { g.moveTo(cx, r.z0); g.lineTo(cx, r.z1); } },
     Math.min(r.x1 - r.x0, r.z1 - r.z0));
-  road(() => { g.arc(-150, -170, 68, 0, 7); }, 9);                             /* interim lake loop + bridge (v225) */
-  road(() => { g.moveTo(-76, 0); g.lineTo(-76, -170); }, 9);                   /* connector */
-  road(() => { g.moveTo(-205, -196); g.lineTo(-205, -290); }, 8);              /* beach spur */
+  road(() => { g.moveTo(-110, -232); g.lineTo(-110, -186); g.lineTo(-98, -174); g.lineTo(-46.5, -165); }, 9); /* bridge road */
+  road(() => { g.moveTo(55, -190); g.lineTo(142, -176); }, 8);                 /* beach access */
+  road(() => { g.moveTo(152, 180); g.lineTo(168, 140); g.lineTo(164, 128); }, 8); /* marina access */
   g.strokeStyle = 'rgba(230,226,214,0.4)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
   for (const [x1, z1, x2, z2] of [[PLAN.westX, PLAN.zMin, PLAN.westX, PLAN.zMax], [PLAN.eastX, PLAN.zMin, PLAN.eastX, PLAN.zMax], [-160, 180, 155, 180]]) {
     g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke();
@@ -142,7 +145,7 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
     const a = anchor(s); put(s.name.toUpperCase(), X(a.x), Y(a.z), target === i);
   });
   if (full || labelVisible(span, 'place')) { put('HOME', X(PLAN.home.x), Y(PLAN.home.z), false); put('HELIPAD', X(PLAN.pad.x), Y(PLAN.pad.z - 12), false); put('PARK', X(PLAN.park.x), Y(PLAN.park.z), false);
-    put('LAKE', X(-150), Y(-170), false); put('BEACH', X(-205), Y(-300), false); put('BRIDGE', X(-150), Y(-248), false); }
+    put('LAKE', X(-205), Y(-135), false); put('MOUNTAIN', X(-300), Y(-185), false); put('BEACH', X(164), Y(-80), false); put('MARINA', X(172), Y(85), false); put('BRIDGE', X(-110), Y(-222), false); put('SEA', X(250), Y(-40), false); }
 }
 function radarArrow(g, x, y, th, dpr) {
   g.save(); g.translate(x, y); g.rotate(-th + Math.PI);

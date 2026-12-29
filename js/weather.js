@@ -5,8 +5,8 @@
    wind, and animated caustics on the lake shore and the
    lake shallows. State machine is pure (js/weather-logic.js). */
 import * as THREE from 'three';
-import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=224plana1';
-import { LAKE } from './nature-logic.js?v=224plana1';
+import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=225plana2';
+import { LAKE } from './nature-logic.js?v=225plana2';
 export { WEATHER_FEATURES };
 
 export function buildWeather(env, wetMats = []) {
@@ -114,7 +114,7 @@ export function buildWeather(env, wetMats = []) {
     caustics.push({ tex, sp: 0.014 + R() * 0.012 });
     return m;
   }
-  caustic(new THREE.RingGeometry(45, 54.6, 96), LAKE.x, LAKE.waterY - 0.025, LAKE.z, 9, 0.3);   /* lake shallows */
+  const lakeCaustic = caustic(new THREE.RingGeometry(38, 47, 96), LAKE.x, LAKE.waterY - 0.025, LAKE.z, 9, 0.3); lakeCaustic.scale.set(1.18, 0.92, 1); /* lake shallows, ellipse */
 
   let t = 0, puddleK = -1;
   function tick(dt, who) {

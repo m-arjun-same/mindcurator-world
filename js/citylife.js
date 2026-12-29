@@ -1,12 +1,12 @@
-/* Mind Curator World v224 Plan A city life: bus shelters, park centre-west, Build cafe, signs, bins, ATM/vending/post, ped signals, lamp glow (spheres only, no cones). */
+/* MindCurator World v225 Plan A city life: bus shelters, park pond+paths+playground centre-west, Build cafe, signs, bins, ATM/vending/post, ped signals, lamp glow (spheres only, no cones). */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=224plana1';
-import { places } from './places.js?v=224plana1';
-import { kit, bench, planter, tree } from './kit.js?v=224plana1';
-import { pedWalk } from './traffic-logic.js?v=224plana1';
+import { solids } from './solids.js?v=225plana2';
+import { places } from './places.js?v=225plana2';
+import { kit, bench, planter, tree } from './kit.js?v=225plana2';
+import { pedWalk } from './traffic-logic.js?v=225plana2';
 import { BUS_SHELTERS, PARK, CAFE, DIRECTION_SIGNS, STREET_PLATES, DUSTBINS,
   PED_SIGNALS, ATM, VENDING, POST_BOX, LAMP_HEADS, CITYLIFE_FEATURES }
-  from './citylife-logic.js?v=224plana1';
+  from './citylife-logic.js?v=225plana2';
 export { CITYLIFE_FEATURES };
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -135,6 +135,12 @@ export function buildCityLife(env, M) {
   /* ---------- the park centre-west ---------- */
   {
     const P = PARK, lawnY = 0.29;
+    /* clean park paths: pond ring + main east-west path + branch to playground */
+    const pathMat = std({ color: 0xb8a888, roughness: 0.95, envMapIntensity: 0.3 });
+    ellipse(P.pond.x, P.pond.z, P.pond.rx + 4.6, P.pond.rz + 4.6, pathMat, 0.315, P.pond.rx + 2.2, P.pond.rz + 2.2);
+    box(g, pathMat, 62, 0.04, 2.6, -136, 0.31, P.pathZ);
+    box(g, pathMat, 2.6, 0.04, 24, -126, 0.31, 12);
+    box(g, pathMat, 2.6, 0.04, 30, -166, 0.31, -12);
     /* jogging ring: red-brown, two lanes, white lane lines */
     const trackTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
       x.fillStyle = '#8a4632'; x.fillRect(0, 0, W, H);
@@ -213,7 +219,7 @@ export function buildCityLife(env, M) {
     }
     P.trees.forEach((t, i) => { tree(K, t.x, lawnY, t.z, 6.5 + i, 2080 + i * 17, 0); solids.circle(t.x, t.z, 0.22); });
     board(P.sign.x, P.sign.z, P.sign.ry, 1.7, 0.5, 2.1,
-      signMat(['Studio Park', 'play · jogging track'], { w: 1.7, h: 0.5, bg: '#14532d' }), true);
+      signMat(['Studio Park', 'pond · play · jogging track'], { w: 1.7, h: 0.5, bg: '#14532d' }), true);
   }
 
   /* ---------- outdoor cafe seating at the Build cafe front ---------- */

@@ -4,7 +4,7 @@
    the next place, progress kept in this browser. It only guides: free roam,
    teleport and the mode bar keep working, arriving by any means counts. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanDone, currentStep, currentIndex, arrive, isComplete } from './tour-logic.js?v=224plana1';
+import { TOUR_STEPS, cleanDone, currentStep, currentIndex, arrive, isComplete } from './tour-logic.js?v=225plana2';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance) {

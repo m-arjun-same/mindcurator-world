@@ -1,7 +1,7 @@
 /* v224 Plan A city life layout (pure): bus shelters, park, cafe, signs, bins,
    ATM/vending/post box, ped signals, lamp heads. All off the carriageway.
    Petrol pump removed (old-arm filler; simplify rather than ship toy version). */
-import { PLAN, lampSpots } from './plan-a-logic.js?v=224plana1';
+import { PLAN, lampSpots } from './plan-a-logic.js?v=225plana2';
 
 export const BUS_BOXES = { west: [-96, -84], east: [64, 76] };
 export const BUS_SHELTERS = [
@@ -11,16 +11,17 @@ export const BUS_SHELTERS = [
 /* park centre-west (js/street.js lays the lawn on this rect) */
 export const PARK = {
   x: PLAN.park.x, z: PLAN.park.z, x0: PLAN.park.x0, x1: PLAN.park.x1, z0: PLAN.park.z0, z1: PLAN.park.z1,
-  pathZ: PLAN.park.z + 18,
-  track: { x: PLAN.park.x - 6, z: PLAN.park.z - 4, rx: 24, rz: 15, width: 1.8, lanes: 2 },
-  surfacing: { x: PLAN.park.x - 6, z: PLAN.park.z - 4, rx: 20, rz: 11 },
-  swings: { x: PLAN.park.x - 18, z: PLAN.park.z - 10, len: 4, seats: 2 },
-  slide: { x: PLAN.park.x + 4, z: PLAN.park.z - 10, ry: Math.PI / 2 },
-  seesaw: { x: PLAN.park.x - 6, z: PLAN.park.z - 13, len: 3.6 },
-  climbing: { x: PLAN.park.x - 6, z: PLAN.park.z - 4, r: 1.9 },
-  benches: [{ x: PLAN.park.x - 16, z: PLAN.park.z + 14, th: 0 }, { x: PLAN.park.x + 8, z: PLAN.park.z + 14, th: 0 }],
-  trees: [{ x: PLAN.park.x0 + 5, z: PLAN.park.z0 + 5 }, { x: PLAN.park.x1 - 5, z: PLAN.park.z0 + 5 }],
-  sign: { x: PLAN.park.x1 - 2, z: PLAN.park.z + 18, ry: Math.PI / 2 }
+  pathZ: 2,
+  pond: { x: -152, z: -20, rx: 17, rz: 11.5 },
+  track: { x: -126, z: 14, rx: 19, rz: 11.5, width: 1.8, lanes: 2 },
+  surfacing: { x: -126, z: 14, rx: 15.5, rz: 8.5 },
+  swings: { x: -134, z: 9, len: 4, seats: 2 },
+  slide: { x: -118, z: 9, ry: Math.PI / 2 },
+  seesaw: { x: -126, z: 19, len: 3.6 },
+  climbing: { x: -126, z: 13, r: 1.9 },
+  benches: [{ x: -152, z: -3, th: Math.PI }, { x: -120, z: 29, th: 0 }, { x: -166, z: 12, th: Math.PI / 2 }],
+  trees: [{ x: -170, z: -37 }, { x: -110, z: -37 }, { x: -170, z: 33 }, { x: -110, z: 33 }],
+  sign: { x: -107, z: 2, ry: Math.PI / 2 }
 };
 /* cafe seating on the Build forecourt (Build -128,150 facing south street) */
 export const CAFE = {
@@ -63,7 +64,7 @@ export const LAMP_HEADS = lampSpots().map(([x, z, ry]) => ({
 }));
 export const CITYLIFE_FEATURES = {
   busShelters: BUS_SHELTERS.length, busShelterBenches: BUS_SHELTERS.length,
-  park: { playAreas: 1, slides: 1, swings: PARK.swings.seats, seesaws: 1, climbingFrames: 1,
+  park: { playAreas: 1, pond: 1, paths: 3, slides: 1, swings: PARK.swings.seats, seesaws: 1, climbingFrames: 1,
     joggingTracks: 1, trackLanes: PARK.track.lanes, benches: PARK.benches.length, trees: PARK.trees.length },
   cafe: { tables: CAFE.tables.length, chairs: CAFE.tables.length * CAFE.chairsPerTable,
     umbrellas: 0, planters: CAFE.planters.length },

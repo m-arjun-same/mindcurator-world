@@ -1,159 +1,107 @@
-/* v207 water/nature: lake/river/beach/sea/bridge geometry, walker + car ground
-   continuity over the bridge arch, destinations, helipad clearance.
-   Pure logic imported directly; the visual module is read as source (it imports three). */
+/* v225 Plan A nature: mountain/lake west, river north, bridge NW, park pond,
+   beach/sea east, marina SE. Old loop/connector/spur gone. Pure logic + source. */
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, SEA, PLAZA, BRIDGE, bridgePoint, bridgeDeckY,
-  natureRoadSD, natureGroundAt, inNatureZone, NATURE_FEATURES, NATURE_DESTS, NATURE_POINTS, bridgeLamps, DUCK, BOARDWALK }
-  from '../js/nature-logic.js';
+import { LAKE, POND, RIVER, BEACH, SEA, MARINA, BRIDGE, bridgeDeckY, bridgeLamps,
+  lakeSD, riverSD, marinaSD, shoreX, terrainHeight, MOUNTAINS, natureRoadSD,
+  natureGroundAt, inNatureZone, waterAt, NATURE_FEATURES, NATURE_DESTS, NATURE_POINTS,
+  DUCK, BOARDWALK } from '../js/nature-logic.js';
 import { destinations, PAD, PAD_CLEAR, nearPad } from '../js/shell-logic.js';
-
+import { planRoadSD } from '../js/plan-a-logic.js';
 const root = new URL('../', import.meta.url);
 const src = (p) => readFileSync(new URL(p, root), 'utf8');
-const nature = src('js/nature.js'), main = src('js/main.js'), index = src('index.html');
-
-/* feature table: everything the batch asked for, counted */
+const nature = src('js/nature.js'), animals = src('js/animals.js'), index = src('index.html');
 const F = NATURE_FEATURES;
-assert.equal(LAKE.x, -150); assert.equal(LAKE.z, -170); assert.ok(LAKE.r >= 50 && LAKE.r <= 60, 'lake r~55');
-assert.ok(SEA.z < -260, 'sea further north than z=-260');
-assert.ok(F.lake.ducks >= 5 && F.lake.fishShadows >= 8 && F.lake.reeds >= 150, 'ducks, fish shadows, reeds');
-assert.ok(F.waterfall.sheets >= 3 && F.beach.palms >= 6 && F.beach.boat === 1, 'waterfall sheets, palms, boat');
-assert.ok(F.sea.foamStrips >= 2 && F.bridge.lamps >= 4 && F.bridge.railings === 2, 'foam, bridge lamps/railings');
-assert.ok(F.fountain.jets >= 9 && F.hills >= 4 && F.forestTrees >= 60 && F.birds >= 7, 'fountain, hills, forest, birds');
-assert.ok(F.forestTrees <= 130, 'forest stays sparse');
-for (const word of ['ducks', 'fish', 'reeds', 'waterfall', 'foam', 'palms', 'boat', 'birds',
-  'fountain', 'jets', 'hills', 'forest', 'bridge', 'railings', 'watermat', 'envmapintensity'])
-  assert.ok(nature.toLowerCase().includes(word), 'nature.js builds ' + word);
-assert.ok(main.includes('buildNature(env)') && main.includes('nature.tick(dt'), 'built and ticked from main.js');
-assert.ok(src('js/places.js').includes('natureGroundAt'), 'walker ground hook in places');
-assert.ok(src('js/drive.js').includes('natureGroundAt'), 'car ground hook in drive');
-assert.ok(src('js/city.js').includes('natureRoadSD'), 'nature roads are carriageway in roadSD');
 
-/* bridge geometry: arch rises over the river, deck ends flush with the loop road */
-assert.ok(Math.abs(bridgeDeckY(0) - (BRIDGE.deckY + BRIDGE.rise)) < 1e-9, 'deck peak = road + rise');
-assert.ok(Math.abs(bridgeDeckY(BRIDGE.tMax) - BRIDGE.deckY) < 1e-9, 'deck end flush');
-assert.ok(Math.abs(bridgeDeckY(-BRIDGE.tMax) - BRIDGE.deckY) < 1e-9, 'deck start flush');
-const mid = bridgePoint(0);
-assert.ok(Math.abs(mid.x - RIVER.x) < 1 && mid.z < LAKE.z - LAKE.r, 'bridge crosses the river north of the lake');
-assert.ok(bridgeDeckY(0) > RIVER.waterY + 1.4, 'clearance over river water');
+/* composition exactly as sample */
+assert.equal(LAKE.x, -205); assert.equal(LAKE.z, -135);
+assert.ok(MOUNTAINS.every((m) => m.x < -180 && m.z < -90), 'mountain peaks NW/west');
+assert.ok(terrainHeight(-300, -190) > 18, 'real mountain height, displaced terrain');
+assert.equal(terrainHeight(-80, -125), 0, 'no mountain on Studio');
+assert.equal(terrainHeight(LAKE.x, LAKE.z), 0, 'lake basin not mountain');
+assert.ok(RIVER.z === -205 && riverSD(0, -205) < -8 && riverSD(150, -203) < 0, 'river north to sea');
+assert.ok(BEACH.x0 === 150 && BEACH.promenadeX === 138, 'beach east, promenade x138');
+assert.ok(shoreX(-80) > 170 && waterAt(230, -40).kind === 'sea', 'sea east');
+assert.ok(MARINA.x > 150 && MARINA.z > 50 && marinaSD(MARINA.x, MARINA.z) < -30, 'marina SE');
+assert.ok(POND.x > -175 && POND.x < -105 && POND.z > -42 && POND.z < 38, 'pond in park');
+assert.ok(F.lake.ducks >= 6 && F.lake.ducklings >= 5 && F.lake.koi >= 12 && F.lake.reeds >= 500, 'ducks/ducklings/koi/reeds');
+assert.ok(F.beach.palms >= 18 && F.marina.boats >= 16 && F.marina.docks >= 4 && F.marina.breakwater, 'palms/marina');
+assert.ok(F.bridge.lamps >= 4 && F.bridge.railings === 2 && F.treelineCards >= 300, 'bridge/tree line');
+assert.deepEqual(F.roads, ['bridge', 'beach-access', 'marina-access'], 'only Plan A nature roads');
+/* old nature layout/roads removed */
+assert.ok(natureRoadSD(-150, -238) > 20, 'old loop north gone');
+assert.ok(natureRoadSD(-76, -100) > 20, 'old connector gone');
+assert.ok(natureRoadSD(-205, -260) > 20, 'old beach spur gone');
+assert.ok(!/LOOP|CONNECTOR|SPUR|WATERFALL|FOUNTAIN/.test(src('js/nature-logic.js')), 'old constants removed');
+assert.ok(!nature.includes('fountain') && !nature.includes('waterfall'), 'old fountain/waterfall removed');
 
-/* walker sim: ground along the bridge centre line is continuous within one step
-   (places STEP 0.36 up / DROP 0.7 down) at walking stride, both ways */
-for (const dir of [1, -1]) {
-  let prev = null, peak = 0;
-  for (let s = 0; s <= 1.0001; s += 0.25 / (LOOP.r * 0.9)) {
-    const t = dir * (-0.45 + s * 0.9), p = bridgePoint(t), y = natureGroundAt(p.x, p.z);
-    assert.ok(y != null && isFinite(y), 'ground exists on bridge line t=' + t.toFixed(3));
-    if (prev != null) {
-      assert.ok(y - prev <= 0.36, 'no step up taller than STEP at t=' + t.toFixed(3) + ': ' + prev + ' -> ' + y);
-      assert.ok(prev - y <= 0.7, 'no drop deeper than DROP at t=' + t.toFixed(3));
-      assert.ok(Math.abs(y - prev) < 0.12, 'deck is smooth at stride scale');
-    }
-    peak = Math.max(peak, y); prev = y;
-  }
-  assert.ok(Math.abs(peak - bridgeDeckY(0)) < 0.02, 'walker reaches the arch peak');
-  assert.ok(Math.abs(prev - 0.18) < 1e-9, 'walker comes down to loop road height');
+/* bridge: arch over river at x=-110, ends flush, lamps outside deck */
+assert.equal(BRIDGE.x, -110);
+assert.ok(Math.abs(bridgeDeckY(BRIDGE.z) - (BRIDGE.deckY + BRIDGE.rise)) < 1e-9, 'deck peak');
+assert.ok(Math.abs(bridgeDeckY(BRIDGE.z + BRIDGE.halfSpan) - BRIDGE.deckY) < 1e-9, 'deck end flush');
+assert.ok(bridgeDeckY(BRIDGE.z) > RIVER.waterY + 1.4, 'clearance over river');
+for (const lamp of bridgeLamps())
+  assert.ok(Math.abs(lamp.x - BRIDGE.x) > BRIDGE.width / 2 && Math.abs(lamp.headX - BRIDGE.x) > BRIDGE.width / 2,
+    'pole AND head outside deck');
+let prev = null;
+for (let z = -232; z <= -186; z += 0.5) { /* walker/car ground over bridge arch */
+  const x = -110;
+  const y = natureGroundAt(x, z);
+  assert.ok(y != null && isFinite(y), 'ground bridge line z=' + z);
+  if (prev != null) assert.ok(Math.abs(y - prev) < 0.16, 'deck smooth z=' + z + ' ' + prev + '->' + y);
+  prev = y;
 }
-/* car sim: deck height along the road, carriageway margin for the kerb rule (M=1.05) */
-for (let t = -Math.PI; t < Math.PI; t += 0.02) {
-  const p = bridgePoint(t);
-  assert.ok(natureRoadSD(p.x, p.z) < -4, 'loop centreline well inside carriageway');
-  assert.ok(natureGroundAt(p.x, p.z) != null, 'car ground exists all round the loop');
-}
-for (let z = 0; z >= CONNECTOR.z1 + 4; z -= 2) {
-  assert.ok(natureRoadSD(CONNECTOR.x, z) < -1.2, 'connector centreline inside kerb margin z=' + z);
-  const y = natureGroundAt(CONNECTOR.x, z);
-  assert.ok(y >= 0 && y <= 0.18, 'connector ramp height sane z=' + z);
-}
-assert.ok(natureGroundAt(CONNECTOR.x, 0) < 0.03, 'connector meets Maker\'s Row near y 0');
-for (let z = SPUR.z0 - 6; z >= SPUR.z1 + 4; z -= 2)
-  assert.ok(natureRoadSD(SPUR.x, z) < -3.5 && natureGroundAt(SPUR.x, z) === 0.18, 'spur drivable z=' + z);
-/* junction: connector reaches the loop, spur reaches the loop */
-assert.ok(natureRoadSD(CONNECTOR.x, -170) < 0, 'connector meets loop');
-assert.ok(natureRoadSD(SPUR.x, -210) < 0, 'spur meets loop');
 
-/* ground ownership: nature floors its zone only — studio, home, helipad untouched */
-assert.equal(natureGroundAt(0, -98), null, 'Studio ground untouched');
-assert.equal(natureGroundAt(-58, -21.5), null, 'Home ground untouched');
-assert.equal(natureGroundAt(PAD.x, PAD.z), null, 'helipad ground untouched');
-assert.ok(!inNatureZone(PAD.x, PAD.z, PAD_CLEAR), 'helipad clear zone outside nature zone');
-for (const p of [LAKE, PLAZA, mid, ...NATURE_POINTS, ...NATURE_DESTS.flatMap((d) => [d.car, d.foot])])
-  assert.ok(!nearPad(p.x, p.z), 'nothing nature within 18m of helipad: ' + JSON.stringify(p));
-assert.equal(natureGroundAt(LAKE.x, LAKE.z), 0.1, 'lake bed wading ground');
-assert.ok(natureGroundAt(-198, -302) === 0.2, 'beach sand ground');
-assert.ok(natureGroundAt(PLAZA.x, PLAZA.z) === 0.22, 'fountain plaza ground');
+/* ground ownership: city/home/helipad/buildings untouched */
+assert.equal(natureGroundAt(-80, -125), null, 'Studio untouched');
+assert.equal(natureGroundAt(-205, 35), null, 'Home untouched');
+assert.equal(natureGroundAt(PAD.x, PAD.z), null, 'helipad untouched');
+assert.equal(natureGroundAt(86, -168), null, 'Contact untouched');
+assert.equal(natureGroundAt(92, 146), null, 'Approval untouched');
+assert.ok(!inNatureZone(PAD.x, PAD.z, 2), 'helipad not in nature zone');
+for (const p of NATURE_POINTS) if (p.name !== 'Marina' && p.name !== 'Sea')
+  assert.ok(!nearPad(p.x, p.z), 'nature point clear of helipad ' + p.name);
+assert.equal(natureGroundAt(LAKE.x, LAKE.z), 0.1, 'lake bed');
+assert.equal(natureGroundAt(160, -80), 0.2, 'beach sand');
+assert.equal(natureGroundAt(POND.x, POND.z), 0.14, 'pond bed');
 
-/* destinations: Lake / Beach / Bridge in the teleport list, spots on road / ground */
+/* water */
+assert.equal(waterAt(LAKE.x, LAKE.z).kind, 'lake');
+assert.equal(waterAt(0, -205).kind, 'river');
+assert.equal(waterAt(230, 0).kind, 'sea');
+assert.equal(waterAt(MARINA.x, MARINA.z).kind, 'marina');
+assert.equal(waterAt(POND.x, POND.z).kind, 'pond');
+assert.equal(waterAt(BRIDGE.x, BRIDGE.z), null, 'bridge deck not water');
+assert.equal(waterAt(0, 60), null, 'city dry');
+
+/* destinations on nature roads / ground, road-clear of Plan A carriageway props */
 const dests = destinations([]);
-for (const id of ['lake', 'beach', 'bridge']) {
+assert.deepEqual(dests.map((d) => d.id), ['home', 'helipad', 'park', 'lake', 'beach', 'bridge', 'marina']);
+for (const id of ['lake', 'beach', 'bridge', 'marina']) {
   const d = dests.find((q) => q.id === id);
-  assert.ok(d, id + ' destination exists');
-  assert.ok(natureRoadSD(d.car.x, d.car.z) < -2, id + ' car spot on the new road');
-  assert.ok(natureGroundAt(d.car.x, d.car.z) != null, id + ' car spot has ground');
-  assert.ok(natureGroundAt(d.foot.x, d.foot.z) != null, id + ' foot spot has ground');
+  assert.ok(natureRoadSD(d.car.x, d.car.z) < -2, id + ' car on nature road');
+  assert.ok(natureGroundAt(d.foot.x, d.foot.z) != null, id + ' foot ground');
+  assert.ok(!nearPad(d.car.x, d.car.z) && !nearPad(d.foot.x, d.foot.z), id + ' clear of helipad');
 }
-assert.ok(Math.abs(natureGroundAt(dests.find((d) => d.id === 'bridge').foot.x,
-  dests.find((d) => d.id === 'bridge').foot.z) - bridgeDeckY(0)) < 0.05, 'bridge foot spot on the deck peak');
-assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points include nature');
-assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
+assert.ok(Math.abs(natureGroundAt(-113.4, -205) - bridgeDeckY(-205)) < 0.01, 'bridge foot on deck');
+/* nature roads never cross buildings: sample centrelines clear of plots (x bands) */
+for (const [x, z] of [[-110, -205], [100, -188], [168, 150]])
+  assert.ok(planRoadSD(x, z) > -7, 'nature road sample sane ' + x + ',' + z);
 
-/* version pins */
-assert.ok(index.includes('MC.V = 224'), 'MC.V=208');
-assert.ok(index.includes('224plana1'), 'pin bumped to 224plana1');
-for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
-  assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
-
-console.log('nature.test.mjs: all checks passed');
-/* v211 real ducks/fish/lake + per-location footpaths */
-{
-  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
-  for (const k of ['featherTex', 'greenHead', 'chestnut', 'wake', 'lily', 'boardwalk', 'promenade', 'SphereGeometry(r, 28, 20)'])
-    assert.ok(nat.includes(k), 'nature has ' + k);
-  assert.ok(!nat.includes('fishShadows ----------'), 'old fish-shadow block gone');
-}
-/* v213 proof fixes */
-{
-  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
-  assert.ok(nat.includes('pier below deck'), 'bridge pier not blocking deck');
-  assert.ok(nat.includes('pole AND head outside deck'), 'bridge lamps outside deck');
-  assert.ok(nat.includes('no rocks on/near bridge'), 'rocks clear of bridge');
-  assert.ok(nat.includes('smooth sand, no checker'), 'beach sand smooth');
-  assert.ok(NATURE_FEATURES.lake.reeds >= 500, 'dense reeds');
-}
-
-/* v215 proof-fail fixes */
-{
-  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
-  for (const lamp of bridgeLamps()) {
-    assert.ok(Math.abs(lamp.poleR - LOOP.r) > BRIDGE.width / 2, 'lamp pole outside deck');
-    assert.ok(Math.abs(lamp.headR - LOOP.r) > BRIDGE.width / 2, 'lamp head outside deck/railing');
-  }
-  assert.ok(DUCK.scale >= 1.5 && DUCK.bodyLen >= 1.5 && !DUCK.legsInWater, 'bigger elongated mallards, no legs in water');
-  for (const part of ['speculum', 'curledTail', 'greenHead', 'yellowBill', 'whiteRing'])
-    assert.ok(DUCK.parts.includes(part), 'duck part ' + part);
-  for (const k of ['speculum patch', 'curled drake tail', 'yellow flat bill', 'noise-displaced ribbon', 'curved trunk', 'drooping fronds', 'bow + sail facing sea', 'continuous handrail', 'no dune wedge'])
-    assert.ok(nat.includes(k), 'nature v215 has ' + k);
-  const arcLen = (BOARDWALK.a1 - BOARDWALK.a0) * BOARDWALK.r;
-  assert.ok(arcLen / BOARDWALK.planks <= BOARDWALK.plankDepth, 'boardwalk planks continuous, spacing ' + (arcLen / BOARDWALK.planks).toFixed(2));
-  assert.ok(BOARDWALK.handrail, 'boardwalk handrail');
-  const city = readFileSync(new URL('js/city.js', root), 'utf8');
-  assert.ok(!city.includes('0x0f7a3e') && !city.includes('F.cycle'), 'v216 no green cycle lane in road (Jai)');
-  const foot = readFileSync(new URL('js/footpath.js', root), 'utf8');
-  assert.ok(foot.includes('#d9ae1e') && foot.includes('tactile along road edge'), 'tactile strip yellow on road edge visible');
-}
-console.log('nature v215 ok');
-
-/* v219 beach foam irregular + wet sand; ducks spread clear of boardwalk */
-{
-  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
-  assert.ok(nat.includes('shoreNoise') && nat.includes('Wet-sand band') && !nat.includes('rect(-380, -1.6, 90, 1.6'),
-    'foam noise ribbon + wet sand, no straight stripes');
-  assert.ok(nat.includes('spread over open water, clear of SE boardwalk'), 'ducks spread');
-  const cx = [-26, 2, 24, -14, 14, -34], cz = [-18, -26, -6, 8, 16, 4];
-  for (let i = 0; i < 6; i++) {
-    assert.ok(Math.hypot(cx[i], cz[i]) + 16 < 55, 'duck ' + i + ' orbit inside lake, clear of deck ring');
-    for (let j = i + 1; j < 6; j++)
-      assert.ok(Math.hypot(cx[i] - cx[j], cz[i] - cz[j]) >= 18, 'duck centres apart ' + i + '/' + j);
-  }
-}
-console.log('nature v219 ok');
+/* animals + GLSL source wiring */
+for (const k of ['ducklings', 'speculum patch', 'curled drake tail', 'yellow flat bill',
+  'koi', 'school', 'alpha-cut', 'drooping fronds', 'breakwater', 'promenade',
+  'smooth sand, no checker, no dune wedge', 'pole AND head outside deck',
+  '05_basalt_headland', '12_deep_water_swell', '08_shoreline_swash', '15_river_riffle',
+  '02_breaking_sea_foam', '01_feather', '15_feather_barbule', '12_dry_stone_wall',
+  '14_cobblestones', '07_tactile_paving', '08_cast_iron_manhole', 'onBeforeCompile',
+  'watermat'.toLowerCase(), 'envMapIntensity'])
+  assert.ok(nature.toLowerCase().includes(k.toLowerCase()), 'nature.js has ' + k);
+for (const k of ['fox', 'red_fox_brush', 'squirrel', 'rabbit', 'furify', 'tail.rotation.z'])
+  assert.ok(animals.includes(k), 'animals.js has ' + k);
+assert.ok(DUCK.scale >= 1.5 && DUCK.parts.includes('speculum') && !DUCK.legsInWater, 'mallard spec');
+assert.ok(BOARDWALK.handrail && BOARDWALK.planks >= 100, 'boardwalk continuous + handrail');
+assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap points');
+assert.ok(src('js/ui.js').includes('MARINA') && src('js/ui.js').includes('MOUNTAIN'), 'radar labels Plan A');
+assert.ok(index.includes('MC.V = 225') && index.includes("MC.PIN = '225plana2'"), 'v225 pins');
+console.log('nature v225 ok: mountain/lake west, river/bridge north, beach/marina east');

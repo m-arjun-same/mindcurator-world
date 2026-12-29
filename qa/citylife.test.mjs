@@ -117,11 +117,11 @@ for (const p of CITYLIFE_POINTS) assert.ok(planRoadSD(p.x, p.z) > 0.3, 'nothing 
 
 /* destinations unchanged: same extras, in the same order */
 assert.deepEqual(destinations([]).map((d) => d.id),
-  ['home', 'helipad', 'park', 'lake', 'beach', 'bridge'], 'teleport destinations Plan A');
+  ['home', 'helipad', 'park', 'lake', 'beach', 'bridge', 'marina'], 'teleport destinations Plan A');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 224'), 'MC.V=224');
-assert.ok(index.includes("MC.PIN = '224plana1'"), 'pin 224plana1 in index');
+assert.ok(index.includes('MC.V = 225'), 'MC.V=225');
+assert.ok(index.includes("MC.PIN = '225plana2'"), 'pin 225plana2 in index');
 for (const p of ['js/main.js', 'js/citylife.js', 'js/city.js', 'index.html'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 

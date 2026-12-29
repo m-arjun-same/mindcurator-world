@@ -1,14 +1,26 @@
-/* Mind Curator World — v209 animals (biology): two dogs trotting the park
-   and the lake shore (legs in diagonal pairs, tails wagging), two cats
-   that sit and stroll (cafe forecourt, park bench), butterflies over the
-   flowers (one instanced draw, wings flapped in the shader), pigeons
-   pecking the fountain plaza. All code-modelled, tier counts, motion
-   blended between idle and gait by speed. No sounds. */
+/* MindCurator World v225 animals: dogs (fur shader, trot/tail), cats, red fox
+   (fur 04_red_fox_brush dual-layer sheen adapted, glsl-studies MIT) in mountain
+   forest, squirrel + rabbit + pigeons in the park, butterflies. Code-only,
+   tier counts, gait blended by speed. Ducks/koi/birds live in js/nature.js. */
 import * as THREE from 'three';
+import { natureGroundAt } from './nature-logic.js?v=225plana2';
+/* fur strand sheen (Kajiya-Kay style stripes), tier-gated by caller */
+function furify(mat, kind) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec2 vFurUv;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vFurUv = uv;');
+    sh.fragmentShader = 'varying vec2 vFurUv;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      `#include <color_fragment>
+       float strand = sin(vFurUv.x*${kind === 'fox' ? '120.' : '90.'} + sin(vFurUv.y*22.)*2.4);
+       diffuseColor.rgb *= ${kind === 'fox' ? '.84 + .24*strand' : '.88 + .18*strand'};`);
+  };
+  mat.customProgramCacheKey = () => 'fur-' + kind;
+  return mat;
+}
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-export const ANIMALS_FEATURES = { dogs: 2, cats: 2, butterflies: 'instanced', pigeons: 7 };
+export const ANIMALS_FEATURES = { dogs: 2, cats: 2, fox: 1, squirrel: 1, rabbit: 1, butterflies: 'instanced', pigeons: 7 };
 
 function limb(mat, r, len) {
   const pivot = new THREE.Group();
@@ -20,7 +32,7 @@ function limb(mat, r, len) {
 }
 function quadruped(o) {
   const g = new THREE.Group(), body = new THREE.Group(); body.position.y = o.leg + o.r * 0.72; g.add(body);
-  const coat = std({ color: o.color, roughness: 0.92, envMapIntensity: 0.4 });
+  const coat = furify(std({ color: o.color, roughness: 0.92, envMapIntensity: 0.4 }), o.fur || 'dog');
   const dark = std({ color: 0x2a2320, roughness: 0.85 });
   const trunk = new THREE.Mesh(new THREE.SphereGeometry(o.r, 20, 14), coat);
   trunk.scale.set(0.82, 0.88, o.len / o.r); trunk.castShadow = true; body.add(trunk);
@@ -43,6 +55,15 @@ function quadruped(o) {
   const tail = new THREE.Group(); tail.position.set(0, o.r * 0.42, -o.len * 0.95); body.add(tail);
   const tailM = new THREE.Mesh(new THREE.CylinderGeometry(o.r * 0.1, o.r * 0.2, o.tail, 8), coat);
   tailM.position.y = o.tail / 2; tailM.castShadow = true; tail.add(tailM);
+  if (o.bushy) { const brush = new THREE.Mesh(new THREE.SphereGeometry(o.r * 0.62, 18, 14), coat);
+    brush.scale.set(0.72, o.tail / (o.r * 1.1), 0.72); brush.position.y = o.tail * 0.52;
+    brush.castShadow = true; tail.add(brush);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(o.r * 0.4, 14, 10),
+      std({ color: 0xf4efe4, roughness: 0.95 }));
+    tip.scale.set(0.7, 1.15, 0.7); tip.position.y = o.tail * 0.94; tail.add(tip); }
+  if (o.chest) { const patch = new THREE.Mesh(new THREE.SphereGeometry(o.r * 0.8, 16, 12),
+      std({ color: o.chest, roughness: 0.95 }));
+    patch.scale.set(0.72, 0.9, 0.9); patch.position.set(0, -o.r * 0.28, o.len * 0.78); body.add(patch); }
   tail.rotation.x = o.tailUp;                       /* up over the back / curled */
   const legs = [];
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
@@ -56,13 +77,13 @@ export function buildAnimals(env) {
   const tier = env.q ? env.q.tier : 1, low = tier === 0;
   const root = new THREE.Group(); env.scene.add(root);
   let seed = 20921; const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const anim = { t: 0, dogs: [], cats: [], pigeons: [], flies: null };
+  const anim = { t: 0, dogs: [], cats: [], fox: null, squirrel: null, rabbit: null, pigeons: [], flies: null };
 
   /* wanderer: picks waypoints in its patch, blends gait by speed */
   function wanderer(model, patch, speed, gaitHz) {
     const a = { ...model, patch, speed, gaitHz, x: patch.cx, z: patch.cz, th: R() * 6.3,
       tx: patch.cx, tz: patch.cz, v: 0, phase: R() * 6.3, rest: 0, sit: 0, sitWant: 0 };
-    a.g.position.set(a.x, patch.y, a.z); root.add(a.g); return a;
+    a.g.position.set(a.x, patch.ground ? patch.ground(a.x, a.z) : patch.y, a.z); root.add(a.g); return a;
   }
   function stepWander(a, dt, canSit) {
     const dx = a.tx - a.x, dz = a.tz - a.z, dist = Math.hypot(dx, dz);
@@ -87,7 +108,7 @@ export function buildAnimals(env) {
     a.sit = damp(a.sit, a.sitWant, 3, dt);
     a.phase += dt * a.gaitHz * Math.PI * 2 * Math.min(1, a.v / a.speed + 0.001);
     const gait = Math.min(1, a.v / (a.speed * 0.7)) * (1 - a.sit);
-    a.g.position.set(a.x, a.patch.y, a.z); a.g.rotation.y = a.th;
+    a.g.position.set(a.x, a.patch.ground ? a.patch.ground(a.x, a.z) : a.patch.y, a.z); a.g.rotation.y = a.th;
     /* diagonal pairs trot; idle breathing; sit drops the hindquarters */
     a.legs.forEach((l, i) => { l.rotation.x = Math.sin(a.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.62 * gait
       + (i > 1 ? a.sit * 1.15 : -a.sit * 0.12); });
@@ -103,7 +124,7 @@ export function buildAnimals(env) {
     { color: 0xb98a56, muzzle: 0x8a6844, r: 0.21, len: 0.34, leg: 0.4, tail: 0.42, tailUp: 2.2,
       patch: { cx: -146, cz: -8, rx: 18, rz: 12, y: 0.29 }, speed: 1.55 },
     { color: 0x4a4038, muzzle: 0xd8cfc2, r: 0.19, len: 0.31, leg: 0.37, tail: 0.38, tailUp: 2.35,
-      patch: { cx: -104, cz: -118, rx: 13, rz: 7, y: 0.2 }, speed: 1.4 }
+      patch: { cx: -150, cz: -100, rx: 12, rz: 6, y: 0.2 }, speed: 1.4 }
   ];
   for (const s of dogSpec) {
     const m = quadruped(s); m.bodyY = m.body.position.y; m.sitDrop = 0.1;
@@ -123,7 +144,28 @@ export function buildAnimals(env) {
     anim.cats.push(a);
   }
 
-  /* pigeons pecking the fountain plaza */
+  /* red fox in the mountain forest west of the lake: orange coat, white chest
+     and brush tip, dark ear backs, ground follows the terrain */
+  {
+    const m = quadruped({ color: 0xb85a26, muzzle: 0xf0e6d4, chest: 0xf4efe4, fur: 'fox',
+      r: 0.2, len: 0.36, leg: 0.38, tail: 0.52, tailUp: 1.85, pointy: true, bushy: true });
+    const a = wanderer(m, { cx: -284, cz: -112, rx: 17, rz: 13, y: 0.18,
+      ground: (x, z) => { const n = natureGroundAt(x, z); return n != null ? n : 0.18; } }, 1.7, 2.0);
+    a.bodyY = m.body.position.y; a.sitDrop = 0.09; anim.fox = a;
+  }
+  /* squirrel (park, quick darts + upright pauses) and rabbit (park lawn hops) */
+  {
+    const m = quadruped({ color: 0x8a5a34, muzzle: 0xd8c2a4, chest: 0xe8dcc4, fur: 'squirrel',
+      r: 0.085, len: 0.14, leg: 0.11, tail: 0.3, tailUp: 0.55, pointy: true, bushy: true });
+    const a = wanderer(m, { cx: -164, cz: 24, rx: 9, rz: 7, y: 0.29 }, 1.5, 3.4);
+    a.bodyY = m.body.position.y; a.sitDrop = 0.05; anim.squirrel = a;
+    const m2 = quadruped({ color: 0x9a8d7c, muzzle: 0xe8e2d4, chest: 0xf0eadc, fur: 'rabbit',
+      r: 0.13, len: 0.2, leg: 0.16, tail: 0.09, tailUp: 2.6, pointy: true, bushy: true });
+    m2.headG.children.forEach((c) => { if (c.geometry && c.geometry.type === 'ConeGeometry') c.scale.set(0.55, 2.1, 0.55); });
+    const a2 = wanderer(m2, { cx: -126, cz: -30, rx: 11, rz: 6, y: 0.29 }, 1.25, 2.6);
+    a2.bodyY = m2.body.position.y; a2.sitDrop = 0.06; anim.rabbit = a2;
+  }
+  /* pigeons pecking by the park pond */
   const pigeonN = low ? 5 : 7;
   for (let i = 0; i < pigeonN; i++) {
     const g = new THREE.Group();
@@ -145,9 +187,9 @@ export function buildAnimals(env) {
         std({ color: 0xc25a4a, roughness: 0.8 }));
       foot.scale.y = 0.55; foot.position.set(sx * 0.035, 0.025, 0.02); g.add(foot);   /* v215 short feet, not stick legs */
     }
-    const a = { g, headG, x: -112 + (R() - 0.5) * 11, z: -124 + (R() - 0.5) * 7, th: R() * 6.3,
+    const a = { g, headG, x: -140 + (R() - 0.5) * 14, z: -6 + (R() - 0.5) * 8, th: R() * 6.3,
       tx: 0, tz: 0, rest: R() * 3, ph: R() * 9, v: 0 };
-    a.tx = a.x; a.tz = a.z; g.position.set(a.x, 0.22, a.z); root.add(g);
+    a.tx = a.x; a.tz = a.z; g.position.set(a.x, 0.29, a.z); root.add(g);
     anim.pigeons.push(a);
   }
 
@@ -166,7 +208,7 @@ export function buildAnimals(env) {
     const spots = [];
     for (let i = 0; i < n; i++) {
       const lake = i % 2 === 0;
-      spots.push(lake ? { cx: -104 + R() * 26, cz: -128 + R() * 20, y: 0.9 }
+      spots.push(lake ? { cx: -168 + R() * 40, cz: -112 + R() * 26, y: 0.9 }
                       : { cx: -168 + R() * 56, cz: -36 + R() * 68, y: 0.95 });
       ph[i] = R() * 20; const c = cols[i % cols.length]; col.set(c, i * 3);
     }
@@ -201,8 +243,9 @@ export function buildAnimals(env) {
 
   function tick(dt, who) {
     /* v220: animals only animate within 110 m of a patch (was: always, world-wide) */
-    if (who && !anim.dogs.concat(anim.cats).some((a) => Math.hypot(who.x - a.patch.cx, who.z - a.patch.cz) < 110)
-      && Math.hypot(who.x + 112, who.z + 124) >= 110) return;
+    const herd = anim.dogs.concat(anim.cats, [anim.fox, anim.squirrel, anim.rabbit].filter(Boolean));
+    if (who && !herd.some((a) => Math.hypot(who.x - a.patch.cx, who.z - a.patch.cz) < 120)
+      && Math.hypot(who.x + 140, who.z + 6) >= 120) return;
     anim.t += dt; const t = anim.t;
     for (const d of anim.dogs) {
       stepWander(d, dt, false);
@@ -214,14 +257,23 @@ export function buildAnimals(env) {
       c.tail.rotation.z = Math.sin(t * 1.8 + c.phase * 5) * 0.35 + c.sit * 0.7;
       c.tail.rotation.x = 1.5 - c.sit * 0.9;
     }
+    if (anim.fox) { stepWander(anim.fox, dt, true);
+      anim.fox.tail.rotation.z = Math.sin(t * 1.6 + anim.fox.phase) * 0.22;
+      anim.fox.tail.rotation.x = 1.85 + Math.sin(t * 2.2) * 0.08; }
+    if (anim.squirrel) { stepWander(anim.squirrel, dt, true);
+      anim.squirrel.tail.rotation.x = 0.55 + Math.sin(t * 5.2) * 0.16 * (1 - anim.squirrel.sit); }
+    if (anim.rabbit) { stepWander(anim.rabbit, dt, true);
+      const hop = Math.min(1, anim.rabbit.v / anim.rabbit.speed);
+      anim.rabbit.g.position.y += Math.abs(Math.sin(t * 7.5)) * 0.09 * hop;
+      anim.rabbit.headG.rotation.x = -0.15 + Math.sin(t * 3.1) * 0.08; }
     for (const p of anim.pigeons) {
       const dx = p.tx - p.x, dz = p.tz - p.z, dist = Math.hypot(dx, dz);
       if (dist < 0.3) { p.rest -= dt; p.v = 0;
-        if (p.rest <= 0) { p.tx = -112 + (R() - 0.5) * 12; p.tz = -124 + (R() - 0.5) * 8; p.rest = 1.5 + R() * 4; } }
+        if (p.rest <= 0) { p.tx = -140 + (R() - 0.5) * 16; p.tz = -6 + (R() - 0.5) * 9; p.rest = 1.5 + R() * 4; } }
       else { const want = Math.atan2(dx, dz); let d = want - p.th;
         d = Math.atan2(Math.sin(d), Math.cos(d)); p.th += Math.max(-3 * dt, Math.min(3 * dt, d * dt * 5));
         p.v = 0.42; p.x += Math.sin(p.th) * p.v * dt; p.z += Math.cos(p.th) * p.v * dt; }
-      p.g.position.set(p.x, 0.22 + Math.abs(Math.sin(t * 11 + p.ph)) * 0.012 * (p.v ? 1 : 0), p.z);
+      p.g.position.set(p.x, 0.29 + Math.abs(Math.sin(t * 11 + p.ph)) * 0.012 * (p.v ? 1 : 0), p.z);
       p.g.rotation.y = p.th;
       /* peck in bursts when still; head bobs as it walks */
       const peck = p.v ? Math.sin(t * 11 + p.ph) * 0.18
