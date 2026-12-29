@@ -95,8 +95,8 @@ assert.ok(lr + lg + lb < 0xb2 + 0xcb + 0x94, 'lawn deepened from 0xb2cb94');
 assert.ok(street.includes("edging: new THREE.MeshStandardMaterial({ color: 0x3b3229"), 'soil edges kept');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 214'), 'MC.V bumped to 208 (v208 city/park)');
-assert.ok(index.includes("MC.PIN = '214foot2'"), 'pin bumped');
+assert.ok(index.includes('MC.V = 215'), 'MC.V bumped to 208 (v208 city/park)');
+assert.ok(index.includes("MC.PIN = '215fix2'"), 'pin bumped');
 console.log('roads ok: zebra ' + F.counts.zebraTotal + ', ramps ' + F.counts.kerbRamps + ', breakers ' +
   F.counts.speedBreakers + ', drains ' + F.counts.drains + ', parking ' + F.counts.parkingBays +
   ', bus ' + F.counts.busStops + ', bikes ' + F.counts.bikeSymbols);

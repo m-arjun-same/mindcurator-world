@@ -1,8 +1,20 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
+import { PAPERS_PORTALS as P } from '../js/papers-logic.js';
 const src = readFileSync(new URL('../js/lm/papers.js', import.meta.url), 'utf8');
-for (const k of ['portal plaza', 'PAPERS', 'curtain', 'falls.push', 'wet reflective', '0x2a7fff', '0xffb02a', '0xff3a30'])
+for (const k of ['portal plaza', 'PAPERS', 'curtain', 'falls.push', 'wet reflective'])
   assert.ok(src.includes(k), 'papers portal plaza has ' + k);
 assert.ok(src.includes('curtain.userData.ghost = true'), 'walk through waterfall curtains');
 assert.ok(!src.includes('ПАРК') && !src.includes('СЛАВИ'), 'no foreign text copied');
 console.log('papers portal plaza ok');
+
+/* v215 proof-fail: portals in front plaza facing road, all colours, fountain+basin */
+assert.equal(P.xs.length, 5, 'five portals in a row');
+assert.equal(new Set(P.colours).size, 5, 'five distinct colours');
+assert.ok(P.z < P.plotHalfDepth && P.z > 5, 'portals inside front plaza, not footpath edge: z=' + P.z);
+assert.equal(P.facing, '+z', 'portals face the road');
+assert.ok(Math.max(...P.xs.map(Math.abs)) + P.width / 2 <= 20.5, 'row within plot width');
+assert.ok(P.fountain.basin && P.fountain.splash && P.fountain.jetsPerPortal >= 60, 'fountain jets + basin + splash');
+for (const k of ['PAPERS_PORTALS.xs', 'basinWater', 'splash', 'back-glow', 'facing road'])
+  assert.ok(src.includes(k), 'papers v215 has ' + k);
+console.log('papers v215 portals ok');

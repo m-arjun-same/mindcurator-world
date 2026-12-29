@@ -1,6 +1,7 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=214foot2';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=214foot2';
+import { swingDoors } from '../inkit.js?v=215fix2';
+import { PAPERS_PORTALS } from '../papers-logic.js?v=215fix2';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=215fix2';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
@@ -9,7 +10,7 @@ const ST = 0.62 /* a slab's thickness as the concept has it: a thick sheet with 
 const _xa = -8.2 + 5.3 + (0.9 - 1.4) * 0.8605 + _ht - 0.3, _xb = -8.2 + 10.6 + (0.9 - 1.4) * 0.8605 - _ht + 0.5, _b = (_xb - _xa - 0.8) / 3;
 export const RM = { Y: 0.28, GZ: 0.9, da: _xa + 0.4 + _b, db: _xa + 0.4 + 2 * _b, DH: 2.5, px0: -2.75, px1: 0.1, x0: -9.25, x1: 10.45, z0: -3.25, z1: -0.35, C: 5.3, PC: 2.9 };
 const doors = [], falls = [];
-export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); for (const f of falls) { f.tex.offset.y -= dt * f.sp; if (f.jets) { const pos = f.jets.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const u = ((i % 18) / 18 + performance.now() / 900) % 1; pos.setY(i, 0.25 + u * 1.5 - u * u * 1.45); } pos.needsUpdate = true; } } } };
+export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); for (const f of falls) { f.tex.offset.y -= dt * f.sp; if (f.jets) { const pos = f.jets.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const u = ((i % 24) / 24 + performance.now() / 900) % 1; pos.setY(i, 0.25 + u * 1.5 - u * u * 1.45); } pos.needsUpdate = true; } } } };
 
 /* honed travertine, made here: warm beige, fine horizontal bedding streaks, rows of small dark pits. 4 m x 8 m per tile. */
 /* stone turned from the sun is still lit by the whole sky: a fill that fades with the daylight, so nothing glows after dark (51st) */
@@ -160,43 +161,57 @@ export default async function ({ env, manager, M: M0 }, G) {
   /* ---------- v212 Papers portal plaza (Jai reference): stone portal frames with lit
      waterfall curtains, fountain jets, wet striped paving, PAPERS sign ---------- */
   {
-    const cols = [0x2a7fff, 0xffb02a, 0xff3a30, 0x2aff7a, 0xb04aff];
+    const cols = PAPERS_PORTALS.colours;   /* v215 all five colours in a row facing road */
     const fallCanvas = document.createElement('canvas'); fallCanvas.width = 256; fallCanvas.height = 256;
     { const g = fallCanvas.getContext('2d'), R2 = rnd(212); g.clearRect(0, 0, 256, 256);
       for (let i = 0; i < 420; i++) { const x = R2() * 256;
         g.strokeStyle = 'rgba(240,250,255,' + (0.25 + R2() * 0.65) + ')'; g.lineWidth = 0.8 + R2() * 2.2;
         g.beginPath(); g.moveTo(x, R2() * -30); g.lineTo(x + (R2() - 0.5) * 5, 286); g.stroke(); } }
     /* striped stone paving bands + shallow wet reflective sheet over the plaza */
-    for (let i = 0; i < 9; i++) K.box(i % 2 ? 'pJoint' : 'trav', 42, 0.05, 0.95, 0, 0.025, 9.6 + i * 0.98);
+    for (let i = 0; i < 9; i++) K.box(i % 2 ? 'pJoint' : 'trav', 38, 0.05, 0.95, 0, 0.025, 4.9 + i * 0.98);   /* v215 plaza in front of building, inside plot */
     const wet = new THREE.Mesh(new THREE.PlaneGeometry(42, 9),
       new THREE.MeshPhysicalMaterial({ color: 0x24333c, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.55, envMapIntensity: 1.6, depthWrite: false }));
-    wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.065, 13.4); wet.receiveShadow = true;
+    wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.065, 8.9); wet.receiveShadow = true;
     wet.userData.ghost = true; wet.renderOrder = 2; G.add(wet);
-    const portalX = [-16.5, -8.5, 4.5, 12.5, 19.5];
+    const portalX = PAPERS_PORTALS.xs;   /* v215 row across front plaza, not on footpath edge */
     portalX.forEach((px, i) => {
-      const H = 7.6 - Math.abs(i - 2) * 0.35, W = 6.2, z = 13.6;
+      const H = PAPERS_PORTALS.height - Math.abs(i - 2) * 0.3, W = PAPERS_PORTALS.width, z = PAPERS_PORTALS.z;
       for (const sd of [-1, 1]) K.box('trav', 1.15, H, 1.25, px + sd * (W / 2 - 0.57), H / 2, z);
       K.box('trav', W, 1.05, 1.25, px, H - 0.52, z);
       K.box('dark', W + 0.15, 0.16, 1.4, px, H + 0.08, z);
       const tex = env.canvasTex(fallCanvas, true, 1, 1);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2.2, 1.6);
       const curtain = new THREE.Mesh(new THREE.PlaneGeometry(W - 2.1, H - 1.15, 1, 8),
-        new THREE.MeshBasicMaterial({ map: tex, color: cols[i], transparent: true, opacity: 0.82, depthWrite: false, side: THREE.DoubleSide }));
+        new THREE.MeshBasicMaterial({ map: tex, color: cols[i], transparent: true, opacity: 0.94, depthWrite: false, side: THREE.DoubleSide }));
       curtain.position.set(px, (H - 1.15) / 2 + 0.08, z); curtain.userData.ghost = true; curtain.renderOrder = 5; G.add(curtain);
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.6, 0.5),
         new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.5, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.set(px, 0.09, z + 0.9); glow.userData.ghost = true; glow.renderOrder = 3; G.add(glow);
+      /* coloured back-glow so each curtain reads its colour from the road */
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(W - 2.0, H - 1.1),
+        new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }));
+      back.position.set(px, (H - 1.1) / 2 + 0.08, z - 0.32); back.userData.ghost = true; back.renderOrder = 4; G.add(back);
+      /* shallow basin + splash ring at the curtain foot */
+      K.box('pJoint', W - 1.4, 0.22, 1.7, px, 0.11, z + 0.95);
+      const basinWater = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.7, 1.4),
+        new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.55, depthWrite: false }));
+      basinWater.rotation.x = -Math.PI / 2; basinWater.position.set(px, 0.24, z + 0.95);
+      basinWater.userData.ghost = true; basinWater.renderOrder = 3; G.add(basinWater);
+      const splash = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.15, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, depthWrite: false, side: THREE.DoubleSide }));
+      splash.rotation.x = -Math.PI / 2; splash.position.set(px, 0.27, z + 0.95);
+      splash.userData.ghost = true; splash.renderOrder = 4; G.add(splash);
       /* fountain jets in front of each curtain */
-      const N = 54, pos = new Float32Array(N * 3);
+      const N = PAPERS_PORTALS.fountain.jetsPerPortal, pos = new Float32Array(N * 3);
       for (let j = 0; j < N; j++) { pos[j * 3] = px - 1.8 + (j % 3) * 1.8 + (R() - 0.5) * 0.2; pos[j * 3 + 1] = 0.4; pos[j * 3 + 2] = z + 1.15 + (R() - 0.5) * 0.25; }
       const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const jets = new THREE.Points(jg, new THREE.PointsMaterial({ color: cols[i], size: 0.13, transparent: true, opacity: 0.9, depthWrite: false }));
+      const jets = new THREE.Points(jg, new THREE.PointsMaterial({ color: cols[i], size: 0.17, transparent: true, opacity: 0.95, depthWrite: false }));
       jets.userData.ghost = true; jets.renderOrder = 6; jets.frustumCulled = false; G.add(jets);
       falls.push({ tex, sp: 0.9 + i * 0.08, jets });
     });
     const sign = plaque(env, 'PAPERS', 4.6, 0.95, { bg: '#1c1a18', fg: '#ffffff', edge: 0x15120f, size: 0.72, glow: 0.9 });
-    sign.position.set(4.5, 7.05, 14.32); sign.userData.ghost = true; G.add(sign);
-    plat(-19.5, 11.2, 2.4); plat(17.5, 11.2, 2.4); box(-19.5, 15.8, 2.2, 0.8, 0.5, 61); box(17.5, 15.8, 2.2, 0.8, 0.5, 67);
+    sign.position.set(0, PAPERS_PORTALS.height - 0.55, PAPERS_PORTALS.z + 0.72); sign.userData.ghost = true; G.add(sign);   /* v215 PAPERS sign on centre portal, facing road */
+    plat(-17.5, 6.2, 2.4); plat(17.5, 6.2, 2.4); box(-17.5, 10.6, 2.2, 0.8, 0.5, 61); box(17.5, 10.6, 2.2, 0.8, 0.5, 67);
   }
   for (const m of KS.done(G)) { m.castShadow = false; m.receiveShadow = false; }
   K.done(G);

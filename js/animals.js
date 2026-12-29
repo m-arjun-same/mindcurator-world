@@ -129,7 +129,8 @@ export function buildAnimals(env) {
     const g = new THREE.Group();
     const grey = std({ color: [0x8d9299, 0x6e747c, 0xa8adb3][i % 3], roughness: 0.9 });
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), grey);
-    body.scale.set(0.85, 0.9, 1.35); body.position.y = 0.16; body.castShadow = true; g.add(body);
+    body.scale.set(0.85, 0.9, 1.5); body.position.y = 0.14; body.castShadow = true; g.add(body);
+    for (const sx of [-1, 1]) { const wing = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), std({ color: 0x565d66, roughness: 0.9 })); wing.scale.set(0.3, 0.5, 1.5); wing.position.set(sx * 0.085, 0.17, -0.02); g.add(wing); }
     const neck = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10),
       std({ color: 0x3f7a6a, roughness: 0.55, metalness: 0.35, envMapIntensity: 0.9 }));
     neck.position.set(0, 0.24, 0.11); g.add(neck);
@@ -142,7 +143,7 @@ export function buildAnimals(env) {
     for (const sx of [-1, 1]) {
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 6),
         std({ color: 0xc25a4a, roughness: 0.8 }));
-      foot.position.set(sx * 0.035, 0.045, 0.02); g.add(foot);
+      foot.scale.y = 0.55; foot.position.set(sx * 0.035, 0.025, 0.02); g.add(foot);   /* v215 short feet, not stick legs */
     }
     const a = { g, headG, x: -112 + (R() - 0.5) * 11, z: -124 + (R() - 0.5) * 7, th: R() * 6.3,
       tx: 0, tz: 0, rest: R() * 3, ph: R() * 9, v: 0 };

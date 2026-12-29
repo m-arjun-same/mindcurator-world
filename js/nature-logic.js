@@ -22,6 +22,15 @@ export const BOAT = { x: -228, z: -332 };
 export const BRIDGE = { tMax: 0.30, rise: 2.0, deckY: 0.18, width: 9.6, lamps: 4 };
 export const bridgePoint = (t, r = LOOP.r) => ({ x: LOOP.x + r * Math.sin(t), z: LOOP.z - r * Math.cos(t) });
 export const bridgeDeckY = (t) => BRIDGE.deckY + BRIDGE.rise * Math.pow(Math.cos(Math.min(1, Math.abs(t) / BRIDGE.tMax) * Math.PI / 2), 2);
+/* v215 bridge lamps: pole AND head outside the deck edge (deck half-width 4.8) */
+export const bridgeLamps = () => Array.from({ length: BRIDGE.lamps }, (_, i) => {
+  const t = -0.21 + i * 0.14, s = i % 2 ? 1 : -1;
+  return { t, side: s, poleR: LOOP.r + s * (BRIDGE.width / 2 + 0.65), headR: LOOP.r + s * (BRIDGE.width / 2 + 0.18) };
+});
+/* v215 mallard spec: bigger elongated ducks on the water, full part list */
+export const DUCK = { scale: 1.6, bodyLen: 1.55, parts: ['body', 'breast', 'wings', 'speculum', 'curledTail', 'neck', 'greenHead', 'whiteRing', 'yellowBill', 'eyes', 'wake'], legsInWater: false };
+/* v215 boardwalk: continuous deck (plank spacing <= plank depth) + handrail */
+export const BOARDWALK = { a0: 0.55, a1: 1.85, r: LAKE.r + 3.4, planks: 132, plankDepth: 0.62, handrail: true };
 
 export const NATURE_FEATURES = {
   lake: { r: LAKE.r, waterY: LAKE.waterY, ducks: 6, fishShadows: 10, reeds: 560 },

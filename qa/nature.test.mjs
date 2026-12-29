@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, SEA, PLAZA, BRIDGE, bridgePoint, bridgeDeckY,
-  natureRoadSD, natureGroundAt, inNatureZone, NATURE_FEATURES, NATURE_DESTS, NATURE_POINTS }
+  natureRoadSD, natureGroundAt, inNatureZone, NATURE_FEATURES, NATURE_DESTS, NATURE_POINTS, bridgeLamps, DUCK, BOARDWALK }
   from '../js/nature-logic.js';
 import { destinations, PAD, PAD_CLEAR, nearPad } from '../js/shell-logic.js';
 
@@ -98,8 +98,8 @@ assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points in
 assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 214'), 'MC.V=208');
-assert.ok(index.includes('214foot2'), 'pin bumped to 214foot2');
+assert.ok(index.includes('MC.V = 215'), 'MC.V=208');
+assert.ok(index.includes('215fix2'), 'pin bumped to 215fix2');
 for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 
@@ -115,8 +115,30 @@ console.log('nature.test.mjs: all checks passed');
 {
   const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
   assert.ok(nat.includes('pier below deck'), 'bridge pier not blocking deck');
-  assert.ok(nat.includes('lamp outside deck edge'), 'bridge lamps outside deck');
+  assert.ok(nat.includes('pole AND head outside deck'), 'bridge lamps outside deck');
   assert.ok(nat.includes('no rocks on/near bridge'), 'rocks clear of bridge');
   assert.ok(nat.includes('smooth sand, no checker'), 'beach sand smooth');
   assert.ok(NATURE_FEATURES.lake.reeds >= 500, 'dense reeds');
 }
+
+/* v215 proof-fail fixes */
+{
+  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
+  for (const lamp of bridgeLamps()) {
+    assert.ok(Math.abs(lamp.poleR - LOOP.r) > BRIDGE.width / 2, 'lamp pole outside deck');
+    assert.ok(Math.abs(lamp.headR - LOOP.r) > BRIDGE.width / 2, 'lamp head outside deck/railing');
+  }
+  assert.ok(DUCK.scale >= 1.5 && DUCK.bodyLen >= 1.5 && !DUCK.legsInWater, 'bigger elongated mallards, no legs in water');
+  for (const part of ['speculum', 'curledTail', 'greenHead', 'yellowBill', 'whiteRing'])
+    assert.ok(DUCK.parts.includes(part), 'duck part ' + part);
+  for (const k of ['speculum patch', 'curled drake tail', 'yellow flat bill', 'wash band', 'curved trunk', 'drooping fronds', 'bow + sail facing sea', 'continuous handrail', 'no dune wedge'])
+    assert.ok(nat.includes(k), 'nature v215 has ' + k);
+  const arcLen = (BOARDWALK.a1 - BOARDWALK.a0) * BOARDWALK.r;
+  assert.ok(arcLen / BOARDWALK.planks <= BOARDWALK.plankDepth, 'boardwalk planks continuous, spacing ' + (arcLen / BOARDWALK.planks).toFixed(2));
+  assert.ok(BOARDWALK.handrail, 'boardwalk handrail');
+  const city = readFileSync(new URL('js/city.js', root), 'utf8');
+  assert.ok(city.includes('continuous green') && city.includes('0x0f7a3e') && city.includes('opacity: 0.94'), 'cycle lane clear continuous green');
+  const foot = readFileSync(new URL('js/footpath.js', root), 'utf8');
+  assert.ok(foot.includes('#c9a227') && foot.includes('yellow-grey tactile'), 'tactile strip yellow-grey visible');
+}
+console.log('nature v215 ok');

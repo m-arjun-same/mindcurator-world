@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=214foot2';
+import { merge } from './env.js?v=215fix2';
 
 export { THREE, RoundedBoxGeometry, merge };
 /* v209 wind: one shared clock uniform; main.js advances it each frame.

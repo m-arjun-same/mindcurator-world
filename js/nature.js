@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=214foot2';
-import { fuse } from './env.js?v=214foot2';
-import { windify } from './kit.js?v=214foot2';
+import { solids } from './solids.js?v=215fix2';
+import { fuse } from './env.js?v=215fix2';
+import { windify } from './kit.js?v=215fix2';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=214foot2';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=214foot2';
+  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=215fix2';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=215fix2';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -197,10 +197,10 @@ export function buildNature(env) {
   { const geo = new THREE.PlaneGeometry(1150, 430, hi ? 110 : 64, hi ? 44 : 26);
     geo.rotateX(-Math.PI / 2); geo.translate(-130, 0, SEA.z - 212);
     flatMesh(geo, waterMat(0x175d7d, 0.13, 0.4, SEA.z), SEA.waterY, 3); }
-  for (let i = 0; i < NATURE_FEATURES.sea.foamStrips; i++) {
-    const f = flatMesh(rect(-380, -1.1, 90, 1.1, 6), M.foam.clone(), 0.325, 4);
-    f.position.z = -309 - i * 6.5; f.material.opacity = 0.5 - i * 0.12;
-    anim.foam.push({ m: f, z: f.position.z, ph: i * 1.7, amp: 1.6 - i * 0.3 });
+  for (let i = 0; i < NATURE_FEATURES.sea.foamStrips; i++) {   /* v215 animated white wash band on the shoreline */
+    const f = flatMesh(rect(-380, -1.6, 90, 1.6, 6), M.foam.clone(), 0.335, 4);
+    f.position.z = -310.6 - i * 3.4; f.material.opacity = 0.88 - i * 0.2;
+    anim.foam.push({ m: f, z: f.position.z, ph: i * 1.7, amp: 1.35 - i * 0.25, wash: true });
   }
   { /* gentle foam where lake meets sand */
     const f = flatMesh(annulus(LAKE.x, LAKE.z, LAKE.r - 1.6, LAKE.r - 0.2, 128, 6), M.foam.clone(), LAKE.waterY + 0.012, 4);
@@ -252,14 +252,16 @@ export function buildNature(env) {
     const pim = new THREE.InstancedMesh(postG, M.rail, posts.length)   /* v209 rusted posts too */, d = new THREE.Object3D();
     posts.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, 0, 0); d.updateMatrix(); pim.setMatrixAt(i, d.matrix); });
     pim.castShadow = true; g.add(pim);
-    for (let i = 0; i < BRIDGE.lamps; i++) { /* lamps at the quarter points, alternating sides */
-      const t = -0.21 + i * 0.14, s = i % 2 ? 1 : -1;
-      const p = bridgePoint(t, LOOP.r + s * (BRIDGE.width / 2 + 0.45)), y = bridgeDeckY(t); /* v213 lamp outside deck edge */
+    for (const lamp of bridgeLamps()) { /* v215 pole AND head outside deck/railing */
+      const { t } = lamp, p = bridgePoint(t, lamp.poleR), y = bridgeDeckY(t);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 4.6, 10), M.steel);
       pole.position.set(p.x, y + 2.3, p.z); pole.castShadow = true; g.add(pole);
+      const hp = bridgePoint(t, lamp.headR);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, Math.abs(lamp.poleR - lamp.headR) + 0.1, 8), M.steel);
+      arm.position.set((p.x + hp.x) / 2, y + 4.58, (p.z + hp.z) / 2);
+      arm.rotation.z = Math.PI / 2; arm.rotation.y = Math.PI / 2 - t; arm.rotation.order = 'YXZ'; g.add(arm);
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.3), M.lampHead);
-      const inward = bridgePoint(t, LOOP.r + s * (BRIDGE.width / 2 - 0.2));
-      head.position.set(inward.x, y + 4.62, inward.z); head.rotation.y = Math.PI / 2 - t; g.add(head);
+      head.position.set(hp.x, y + 4.62, hp.z); head.rotation.y = Math.PI / 2 - t; g.add(head);
       solids.circle(p.x, p.z, 0.12);
     }
   }
@@ -335,24 +337,29 @@ export function buildNature(env) {
       m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; return m; };
     for (let i = 0; i < NATURE_FEATURES.lake.ducks; i++) {
       const drake = i % 2 === 0, duck = new THREE.Group();
-      duck.add(sph(drake ? drakeBody : henBody, 0.34, 0.84, 0.64, 1.3, 0, 0.1, 0));                 /* body */
+      duck.scale.setScalar(DUCK.scale);   /* v215 bigger mallards, readable from shore */
+      duck.add(sph(drake ? drakeBody : henBody, 0.34, 0.84, 0.64, DUCK.bodyLen, 0, 0.1, 0));      /* elongated body */
       duck.add(sph(drake ? chestnut : henBody, 0.27, 0.8, 0.72, 0.85, 0, 0.13, 0.3));               /* breast */
-      for (const sd of [-1, 1]) { const w = sph(wingM, 0.3, 0.32, 0.42, 1.25, sd * 0.26, 0.17, -0.06); /* folded wings */
-        w.rotation.z = sd * 0.18; duck.add(w); }
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 14), drake ? whiteM : henBody);
-      tail.scale.set(1.15, 1, 0.42); tail.position.set(0, 0.27, -0.46); tail.rotation.x = -2.05; tail.castShadow = true; duck.add(tail);
+      for (const sd of [-1, 1]) { const w = sph(wingM, 0.3, 0.32, 0.42, 1.45, sd * 0.26, 0.17, -0.08); /* folded wings */
+        w.rotation.z = sd * 0.18; duck.add(w);
+        const spec = sph(std({ color: 0x2456a8, roughness: 0.4, metalness: 0.3, envMapIntensity: 0.9 }), 0.16, 0.22, 0.3, 0.85, sd * 0.335, 0.2, -0.3);
+        duck.add(spec); }   /* blue speculum patch */
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.48, 14), drake ? whiteM : henBody);
+      tail.scale.set(1.15, 1, 0.42); tail.position.set(0, 0.29, -0.56); tail.rotation.x = -2.05; tail.castShadow = true; duck.add(tail);
+      if (drake) { const curl = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 16, Math.PI * 1.5), eyeM);
+        curl.position.set(0, 0.42, -0.62); curl.rotation.set(0.4, Math.PI / 2, 0); duck.add(curl); }   /* curled drake tail feather */
       const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.34, 14), drake ? greenHead : henBody);
       neck.position.set(0, 0.34, 0.42); neck.rotation.x = 0.35; neck.castShadow = true; duck.add(neck);
       if (drake) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.032, 10, 20), whiteM);
         ring.position.set(0, 0.27, 0.4); ring.rotation.x = Math.PI / 2 - 0.35; duck.add(ring); }
       duck.add(sph(drake ? greenHead : henBody, 0.165, 0.92, 0.95, 1.08, 0, 0.52, 0.5));            /* head */
-      const beak = sph(beakM, 0.11, 0.95, 0.34, 1.45, 0, 0.49, 0.7); duck.add(beak);                 /* flat bill */
+      const beak = sph(beakM, 0.12, 1.05, 0.34, 1.6, 0, 0.49, 0.72); duck.add(beak);                  /* yellow flat bill */
       for (const sd of [-1, 1]) duck.add(sph(eyeM, 0.026, 1, 1, 1, sd * 0.125, 0.57, 0.56));        /* eyes */
       const wake = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 36),
         new THREE.MeshBasicMaterial({ color: 0xeaf6f8, transparent: true, opacity: 0.4, depthWrite: false }));
       wake.rotation.x = -Math.PI / 2; wake.position.y = -0.015; wake.renderOrder = 4; duck.add(wake);
       g.add(duck);
-      anim.ducks.push({ m: duck, wake, r: 16 + i * 5.5, sp: (0.028 + (i % 3) * 0.008) * (i % 2 ? 1 : -1), ph: i * 1.13, cx: LAKE.x + (i % 3 - 1) * 9, cz: LAKE.z + ((i / 3) | 0) * 14 - 7 });
+      anim.ducks.push({ m: duck, wake, r: 13 + i * 4.5, sp: (0.028 + (i % 3) * 0.008) * (i % 2 ? 1 : -1), ph: i * 1.13, cx: LAKE.x + 14 + (i % 3 - 1) * 8, cz: LAKE.z + 18 + ((i / 3) | 0) * 12 });   /* v215 on open water near SE shore, not shore pigeons */
     }
     /* visible modelled fish just under the surface: body, forked tail, dorsal fin */
     const fishM = std({ color: 0x8a7a4a, roughness: 0.45, metalness: 0.35, envMapIntensity: 0.8 });
@@ -450,7 +457,7 @@ export function buildNature(env) {
   }
 
   /* ---------- hills + sparse forest edge ---------- */
-  const hills = [[-308, -208, 74, 36], [-326, -252, 52, 24], [-338, -128, 66, 30], [46, -338, 84, 30], [-128, -356, 96, 23]];
+  const hills = [[-308, -208, 74, 36], [-326, -252, 52, 24], [-338, -128, 66, 30], [-352, -330, 60, 22], [86, -286, 58, 20]];   /* v215 no dune wedge in beach spawn / sea view */
   for (const [hx, hz, hr, hh] of hills) {
     const geo = new THREE.ConeGeometry(hr, hh, low ? 28 : 44, 5);
     const p = geo.attributes.position;
@@ -500,19 +507,20 @@ export function buildNature(env) {
     const palmAt = [[-262, -292], [-238, -298], [-186, -294], [-128, -296], [-96, -290], [-58, -297], [-292, -300], [-160, -289]];
     for (const [px, pz] of palmAt.slice(0, NATURE_FEATURES.beach.palms)) {
       const palm = new THREE.Group(); palm.position.set(px, 0.2, pz);
-      const lean = (R() - 0.5) * 0.34, h = 5.6 + R() * 1.8;
-      for (let i = 0; i < 5; i++) {
-        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.13 - i * 0.012, 0.16 - i * 0.012, h / 5 + 0.12, 8), M.trunk);
-        seg.position.set(Math.sin(lean) * (i + 0.5) * h / 5, (i + 0.5) * h / 5, 0);
-        seg.rotation.z = -lean; seg.castShadow = true; palm.add(seg);
+      const lean = 0.22 + R() * 0.3, h = 5.6 + R() * 1.8;   /* v215 curved trunk leaning to sea */
+      for (let i = 0; i < 7; i++) {
+        const u = (i + 0.5) / 7;
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.12 - i * 0.008, 0.15 - i * 0.008, h / 7 + 0.14, 8), M.trunk);
+        seg.position.set(lean * h * u * u, u * h, 0);
+        seg.rotation.z = -Math.atan(2 * lean * u); seg.castShadow = true; palm.add(seg);
       }
-      const topX = Math.sin(lean) * h;
-      for (let i = 0; i < 9; i++) {
-        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.38, 3.7, 7), frondM);
-        const a = i / 9 * Math.PI * 2;
-        frond.position.set(topX + Math.cos(a) * 1.5, h + 0.28, Math.sin(a) * 1.5);
-        frond.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15);
-        frond.scale.set(1, 1, 0.32); frond.castShadow = true; palm.add(frond);
+      const topX = lean * h;
+      for (let i = 0; i < 12; i++) {   /* drooping fronds, two rows */
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.34, 4.1, 7), frondM);
+        const a = i / 12 * Math.PI * 2, droop = i % 2 ? 1.5 : 1.18;
+        frond.position.set(topX + Math.cos(a) * 1.65, h + 0.34 - (i % 2) * 0.34, Math.sin(a) * 1.65);
+        frond.rotation.set(Math.sin(a) * droop, 0, -Math.cos(a) * droop);
+        frond.scale.set(1, 1, 0.3); frond.castShadow = true; palm.add(frond);
       }
       for (let i = 0; i < 3; i++) {
         const nut = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), M.trunk);
@@ -538,7 +546,7 @@ export function buildNature(env) {
     cabin.position.set(0, 0.85, -0.5); cabin.castShadow = true; boat.add(cabin);
     const bow = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.7, 14), hullM);
     bow.scale.set(1.25, 1, 0.55); bow.rotation.x = Math.PI / 2; bow.position.set(0, 0.18, 3.1); boat.add(bow);
-    boat.position.set(BOAT.x, SEA.waterY, BOAT.z); boat.rotation.y = 0.7; g.add(boat);
+    boat.position.set(BOAT.x, SEA.waterY, BOAT.z); boat.rotation.y = Math.PI - 0.25; g.add(boat);   /* v215 bow + sail facing sea (-z) */
     anim.boat = boat;
   }
 
@@ -575,20 +583,30 @@ export function buildNature(env) {
     const plankM = std({ map: woodTex, bumpMap: woodTex, bumpScale: 0.3, roughnessMap: woodTex, roughness: 0.92, envMapIntensity: 0.3 });
     const plankM2 = std({ color: 0x5d4226, roughness: 0.92, envMapIntensity: 0.28 });
     /* boardwalk: wooden planks on posts along the south-east shore arc */
-    const a0 = 0.55, a1 = 1.85, SEG = low ? 34 : 52;
-    const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, 0.62), plankM, SEG);
-    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 8), plankM2, SEG);
-    const d = new THREE.Object3D();
+    const { a0, a1, r: rr } = BOARDWALK, SEG = low ? 88 : BOARDWALK.planks;   /* v215 continuous deck, no gaps */
+    const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, BOARDWALK.plankDepth), plankM, SEG);
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.05, 8), plankM2, SEG);
+    const rails = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), plankM2, SEG - 1);
+    const d = new THREE.Object3D(); let prevPost = null;
     for (let i = 0; i < SEG; i++) {
-      const a = a0 + (a1 - a0) * i / (SEG - 1), rr = LAKE.r + 3.4;
+      const a = a0 + (a1 - a0) * i / (SEG - 1);
       const x = LAKE.x + Math.cos(a) * rr, z = LAKE.z + Math.sin(a) * rr;
       d.position.set(x, 0.52, z); d.rotation.set(0, -a, 0); d.scale.set(1, 1, 1); d.updateMatrix();
       planks.setMatrixAt(i, d.matrix);
-      const px = LAKE.x + Math.cos(a) * (rr - 1.15), pz = LAKE.z + Math.sin(a) * (rr - 1.15);
-      d.position.set(px, 0.95, pz); d.updateMatrix(); posts.setMatrixAt(i, d.matrix);
-      if (i % 4 === 0) solids.circle(px, pz, 0.12);
+      const px = LAKE.x + Math.cos(a) * (rr - 1.18), pz = LAKE.z + Math.sin(a) * (rr - 1.18);
+      d.position.set(px, 1.0, pz); d.updateMatrix(); posts.setMatrixAt(i, d.matrix);
+      if (prevPost) {   /* continuous handrail along the lake edge */
+        const A = new THREE.Vector3(prevPost[0], 1.52, prevPost[1]), B = new THREE.Vector3(px, 1.52, pz);
+        const dir = B.clone().sub(A);
+        d.position.copy(A).addScaledVector(dir, 0.5);
+        d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        d.scale.set(1, dir.length(), 1); d.updateMatrix(); rails.setMatrixAt(i - 1, d.matrix);
+        d.quaternion.identity(); d.scale.set(1, 1, 1);
+      }
+      prevPost = [px, pz];
+      if (i % 6 === 0) solids.circle(px, pz, 0.12);
     }
-    planks.castShadow = planks.receiveShadow = true; posts.castShadow = true; g.add(planks, posts);
+    planks.castShadow = planks.receiveShadow = true; posts.castShadow = rails.castShadow = true; g.add(planks, posts, rails);
     /* v214 beach promenade: warm sand-stone slabs, clear grain + joints (not white) */
     const sandStoneTex = env.canvasTex(canvas(512, 512, (x, W, H) => {
       x.fillStyle = '#7d6242'; x.fillRect(0, 0, W, H);
@@ -632,7 +650,7 @@ export function buildNature(env) {
     for (const f of anim.foam) {
       if (f.pulse) f.m.material.opacity = 0.3 + 0.22 * Math.sin(t * 1.4 + f.ph);
       else { f.m.position.z = f.z + Math.sin(t * 0.55 + f.ph) * f.amp;
-        f.m.material.opacity = 0.34 + 0.2 * Math.sin(t * 0.55 + f.ph + 1.2); }
+        f.m.material.opacity = (f.wash ? 0.68 : 0.34) + 0.24 * Math.sin(t * 0.55 + f.ph + 1.2); }
     }
     for (const f of anim.falls) f.tex.offset.y -= dt * f.sp;
     if (anim.boat) { anim.boat.position.y = SEA.waterY + Math.sin(t * 0.9) * 0.14;

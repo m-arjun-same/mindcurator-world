@@ -5,12 +5,12 @@
    junctions = ref3 brick corner plazas; lake boardwalk + beach promenade in nature.js;
    residential W/S arms = plain concrete slabs (existing pavers, nothing added). */
 import * as THREE from 'three';
-import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_ZONES } from './footpath-logic.js?v=214foot2';
-import { solids } from './solids.js?v=214foot2';
-import { places } from './places.js?v=214foot2';
-import { kit, tree } from './kit.js?v=214foot2';
-import { inNatureZone } from './nature-logic.js?v=214foot2';
-import { nearPad } from './shell-logic.js?v=214foot2';
+import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_ZONES } from './footpath-logic.js?v=215fix2';
+import { solids } from './solids.js?v=215fix2';
+import { places } from './places.js?v=215fix2';
+import { kit, tree } from './kit.js?v=215fix2';
+import { inNatureZone } from './nature-logic.js?v=215fix2';
+import { nearPad } from './shell-logic.js?v=215fix2';
 
 const Y = 0.15;
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
@@ -39,13 +39,13 @@ function brickTex(env, dark) {
 }
 function tactileTex(env) {
   return env.canvasTex(canvas(128, 256, (g, W, H) => {
-    g.fillStyle = '#8f8f88'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#c9a227'; g.fillRect(0, 0, W, H);   /* v215 yellow-grey tactile, clearly visible on granite */
     for (let y = 0; y < H; y += 32) {
-      g.fillStyle = '#7c7c76'; g.fillRect(6, y + 4, W - 12, 15);
-      g.fillStyle = '#a8a8a0'; g.fillRect(6, y + 4, W - 12, 5);
-      g.fillStyle = '#8f8f8a'; g.fillRect(0, y, W, 3);
+      g.fillStyle = '#8a6d14'; g.fillRect(6, y + 6, W - 12, 16);
+      g.fillStyle = '#e8c84a'; g.fillRect(6, y + 6, W - 12, 6);
+      g.fillStyle = '#6e5a20'; g.fillRect(0, y, W, 3);
     }
-    g.fillStyle = '#8f8f8a'; g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H);
+    g.fillStyle = '#6e5a20'; g.fillRect(0, 0, 4, H); g.fillRect(W - 4, 0, 4, H);
   }), true, 1, 1);
 }
 function blueSignTex(env, arm) {
@@ -159,7 +159,7 @@ export function buildFootpath(env, streetRoot, M) {
       flatQuad(graniteMat, [[cx - 3.1, -56], [cx + 3.1, -56], [cx + 3.1, -26], [cx - 3.1, -26]],
         [[0, 0], [6.2 / 3.6, 0], [6.2 / 3.6, 30 / 3.6], [0, 30 / 3.6]], Y + 0.008); /* v214 mid-grey granite FULL footpath width */
       flatQuad(new THREE.MeshStandardMaterial({ map: tactileTex(env), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-        [[cx + sx * 0.55, -56], [cx + sx * 1.15, -56], [cx + sx * 1.15, -26], [cx + sx * 0.55, -26]],
+        [[cx + sx * 0.45, -56], [cx + sx * 1.25, -56], [cx + sx * 1.25, -26], [cx + sx * 0.45, -26]],   /* v215 wider tactile strip */
         [[0, 0], [1, 0], [1, 30], [0, 30]], Y + 0.016);                            /* tactile strip */
       for (let z = -54; z < -28; z += 4) {
         hedge(cx - sx * 1.65, z + 2, 0.6, 3.9, 0.55);                              /* low hedge, road side */

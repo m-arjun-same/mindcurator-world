@@ -2,12 +2,12 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=214foot2';
-import { buildBlocks } from './blocks.js?v=214foot2';
+import { merge as mergeGeometries } from './env.js?v=215fix2';
+import { buildBlocks } from './blocks.js?v=215fix2';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=214foot2';
-import { solids } from './solids.js?v=214foot2';
-import { natureRoadSD } from './nature-logic.js?v=214foot2';
+import { boxM, materials } from './kit.js?v=215fix2';
+import { solids } from './solids.js?v=215fix2';
+import { natureRoadSD } from './nature-logic.js?v=215fix2';
 export { boxM };
 
 export const SITE = {
@@ -274,16 +274,13 @@ function roadFeatures(env, g, LIB) {
       quad(o, [at(f, a - 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.46, 0.014), at(f, a - 0.6, sd * 6.46, 0.014)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     flat(o, tex, 0.014, 0.5); }
 
-  /* v213 cycle lane: visible green band + white boundary + bike symbols */
+  /* v215 cycle lane: clear continuous green (not mint, not segmented) + bike symbols */
   { const o = mk();
     for (const [key, f] of ARMS) for (const sd of [-1, 1])
-      for (let a = 34; a < 328; a += 6) {
-        if (F.crossings[key].some(c => a < c + 3 && a + 6 > c - 3)) continue;
-        quad(o, [at(f, a, sd * 4.95, 0.013), at(f, a + 6, sd * 4.95, 0.013), at(f, a + 6, sd * 6.28, 0.013), at(f, a, sd * 6.28, 0.013)],
-          [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      }
-    const m = new THREE.Mesh(geo(o), new THREE.MeshStandardMaterial({ color: 0x1e7a4a, roughness: 0.8, metalness: 0,
-      transparent: true, opacity: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      quad(o, [at(f, 30, sd * 4.95, 0.013), at(f, 330, sd * 4.95, 0.013), at(f, 330, sd * 6.28, 0.013), at(f, 30, sd * 6.28, 0.013)],
+        [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    const m = new THREE.Mesh(geo(o), new THREE.MeshStandardMaterial({ color: 0x0f7a3e, roughness: 0.8, metalness: 0,
+      transparent: true, opacity: 0.94, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     m.receiveShadow = true; m.renderOrder = 1; g.add(m); }
 
   /* bike symbols in the cycle lane, facing the way that side travels; paused at crossings,
