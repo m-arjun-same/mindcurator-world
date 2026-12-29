@@ -33,5 +33,20 @@ assert.ok(places.find((p) => p.id === 'lake').dist <= 130, 'lake closer');
 assert.ok(places.find((p) => p.id === 'beach').dist <= 140, 'beach closer');
 for (const l of bridgeLamps()) assert.ok(Math.abs(l.poleR - 68) > BRIDGE.width / 2 + 1, 'lamp pole outside deck');
 const index = src('index.html');
-assert.ok(index.includes('MC.V = 221') && index.includes("MC.PIN = '221roadclear1'"), 'v221 pins');
+/* v222 lawn/grass ground quads clipped out of carriageway: connector verges split */
+const nat = src('js/nature.js');
+assert.ok(!nat.includes('rect(-92, -112, -64, 4'), 'old lawn quad across connector+W arm gone');
+assert.ok(nat.includes('rect(-92, -112, -81.5, -7.5') && nat.includes('rect(-70.5, -112, -64, -7.5'), 'verges split clear');
+for (const [x0, z0, x1, z1] of [[-92, -112, -81.5, -7.5], [-70.5, -112, -64, -7.5]])
+  for (let x = x0; x <= x1; x += 2) for (let z = z0; z <= z1; z += 4)
+    assert.ok(!onCarriageway(x, z), `lawn ${x},${z} on road`);
+/* sample every carriageway: no ground-zone rect (lawn/footpath/plaza) may cover it.
+   Zone rects audited: studio granite, arm bands, connector verges, beach promenade. */
+const zones = [[4.7, -57.5, 11.5, -24.5], [-11.5, -57.5, -4.7, -24.5],
+  [-92, -112, -81.5, -7.5], [-70.5, -112, -64, -7.5], [-330, -286.5, 40, -281.5]];
+for (let a = 24; a < 340; a += 4) for (const c of [-5, 0, 5])
+  for (const [x, z] of [[a, c], [-a, c], [c, a]])
+    for (const [x0, z0, x1, z1] of zones)
+      assert.ok(!(x > x0 && x < x1 && z > z0 && z < z1), `ground zone covers road ${x},${z}`);
+assert.ok(index.includes('MC.V = 222') && index.includes("MC.PIN = '222lawn1'"), 'v222 pins');
 console.log('roadclear ok');

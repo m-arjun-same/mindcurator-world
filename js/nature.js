@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=221roadclear1';
-import { fuse } from './env.js?v=221roadclear1';
-import { windify } from './kit.js?v=221roadclear1';
+import { solids } from './solids.js?v=222lawn1';
+import { fuse } from './env.js?v=222lawn1';
+import { windify } from './kit.js?v=222lawn1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=221roadclear1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=221roadclear1';
+  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=222lawn1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=222lawn1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -150,7 +150,8 @@ export function buildNature(env) {
 
   /* ---------- ground: meadow, shore, beach, beds (raised clear of the city paving) ---------- */
   flatMesh(rect(-380, -332, -60, -98, 15), M.grass, 0.165);                    /* meadow / forest floor */
-  flatMesh(rect(-92, -112, -64, 4, 15), M.grass, 0.165);                       /* connector verges */
+  flatMesh(rect(-92, -112, -81.5, -7.5, 15), M.grass, 0.165);                  /* v222 connector verges: split clear of connector road AND W-arm carriageway (was one quad across both) */
+  flatMesh(rect(-70.5, -112, -64, -7.5, 15), M.grass, 0.165);
   flatMesh(annulus(LAKE.x, LAKE.z, LAKE.r - 3, LAKE.r + 7, 128, 7), M.sand, 0.2);   /* sand shore ring */
   flatMesh(disc(LAKE.x, LAKE.z, LAKE.r + 1, 4, 96, 9), M.bed, 0.1);            /* lake bed */
   flatMesh(rect(BEACH.x0, BEACH.z1, BEACH.x1, BEACH.z0, 22), M.sand, 0.2);      /* beach */
@@ -647,7 +648,8 @@ export function buildNature(env) {
         x.fillRect(R() * W, R() * H, 1.7, 1.7); }
     }), true, 1, 1);
     const sandStoneM = std({ map: sandStoneTex, bumpMap: sandStoneTex, bumpScale: 0.3, roughnessMap: sandStoneTex, roughness: 0.94, envMapIntensity: 0.3 });
-    flatMesh(rect(-330, -286.5, 40, -281.5, 5), sandStoneM, 0.24);
+    flatMesh(rect(-330, -286.5, -210.5, -281.5, 5), sandStoneM, 0.24); /* v222 promenade split clear of spur carriageway */
+    flatMesh(rect(-199.5, -286.5, 40, -281.5, 5), sandStoneM, 0.24);
     flatMesh(rect(-330, -281.7, 40, -281.3, 5), M.stone, 0.245);
   }
 
