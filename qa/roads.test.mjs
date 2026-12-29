@@ -21,11 +21,11 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /* footpath slabs: light, neutral grey (no brown cast), large slabs, subtle joints, no speckle */
 for (const key of ['base', 'plazaBase']) {
   const [r, g, b] = rgb(SLAB[key]);
-  assert.ok(r > 185 && g > 185 && b > 185, key + ' is light grey, got ' + SLAB[key]);
+  assert.ok(r > 175 && r < 205 && g > 175 && b > 175, key + ' is light grey, got ' + SLAB[key]);
   assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 4, key + ' has no brown/colour cast, got ' + SLAB[key]);
 }
-assert.ok(SLAB.slabM[0] >= 2 && SLAB.slabM[1] >= 1.2, 'large slabs, got ' + SLAB.slabM);
-assert.ok(SLAB.tileM >= 4, 'tile covers metres, not a small grid');
+assert.ok(SLAB.slabM[0] >= 1.6 && SLAB.slabM[1] >= 0.8, 'large slabs, got ' + SLAB.slabM);
+assert.ok(SLAB.tileM >= 3.6, 'tile covers metres, not a small grid');
 assert.ok(SLAB.jointPx <= 4, 'subtle joints');
 assert.ok(SLAB.speckle > 0 && SLAB.speckle <= 1200, 'v210 subtle granite speckle only, no noise grid');
 assert.ok(!kit.includes('concrete_pavers_02'), 'brown photo pavers no longer used for footpaths');
@@ -95,8 +95,8 @@ assert.ok(lr + lg + lb < 0xb2 + 0xcb + 0x94, 'lawn deepened from 0xb2cb94');
 assert.ok(street.includes("edging: new THREE.MeshStandardMaterial({ color: 0x3b3229"), 'soil edges kept');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 212'), 'MC.V bumped to 208 (v208 city/park)');
-assert.ok(index.includes("MC.PIN = '212papers1'"), 'pin bumped');
+assert.ok(index.includes('MC.V = 213'), 'MC.V bumped to 208 (v208 city/park)');
+assert.ok(index.includes("MC.PIN = '213fix1'"), 'pin bumped');
 console.log('roads ok: zebra ' + F.counts.zebraTotal + ', ramps ' + F.counts.kerbRamps + ', breakers ' +
   F.counts.speedBreakers + ', drains ' + F.counts.drains + ', parking ' + F.counts.parkingBays +
   ', bus ' + F.counts.busStops + ', bikes ' + F.counts.bikeSymbols);

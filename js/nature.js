@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=212papers1';
-import { fuse } from './env.js?v=212papers1';
-import { windify } from './kit.js?v=212papers1';
+import { solids } from './solids.js?v=213fix1';
+import { fuse } from './env.js?v=213fix1';
+import { windify } from './kit.js?v=213fix1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=212papers1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=212papers1';
+  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=213fix1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=213fix1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -33,7 +33,7 @@ export function buildNature(env) {
       x.fillRect(R() * W, R() * H, 1 + R() * sMax, 1 + R() * sMax * 2.2); }
   });
   const grassTex = env.canvasTex(speckle('#4a6b34', ['rgba(46,84,34,0.20)', 'rgba(112,148,66,0.16)', 'rgba(70,104,44,0.5)', 'rgba(140,168,92,0.35)'], 26000, 1.6), true, 1, 1);
-  const sandTex = env.canvasTex(speckle('#d9c49a', ['rgba(190,164,116,0.20)', 'rgba(240,226,190,0.18)', 'rgba(168,142,98,0.4)', 'rgba(250,240,214,0.4)'], 16000, 1.4), true, 1, 1);
+  const sandTex = env.canvasTex(speckle('#dec9a2', ['rgba(198,174,128,0.10)', 'rgba(242,230,198,0.09)', 'rgba(186,162,118,0.14)', 'rgba(250,240,214,0.12)'], 7000, 1.1), true, 1, 1); /* v213 smooth sand, no checker */
   const asphaltTex = env.canvasTex(speckle('#33363b', ['rgba(20,22,25,0.16)', 'rgba(92,96,102,0.10)', 'rgba(24,26,30,0.4)', 'rgba(112,115,120,0.28)'], 30000, 1.2), true, 1, 1);
   const plazaTex = env.canvasTex(canvas(512, 512, (x, W, H) => {
     x.fillStyle = '#c9c6bd'; x.fillRect(0, 0, W, H);
@@ -153,7 +153,7 @@ export function buildNature(env) {
   flatMesh(rect(-92, -112, -64, 4, 15), M.grass, 0.165);                       /* connector verges */
   flatMesh(annulus(LAKE.x, LAKE.z, LAKE.r - 3, LAKE.r + 7, 128, 7), M.sand, 0.2);   /* sand shore ring */
   flatMesh(disc(LAKE.x, LAKE.z, LAKE.r + 1, 4, 96, 9), M.bed, 0.1);            /* lake bed */
-  flatMesh(rect(BEACH.x0, BEACH.z1, BEACH.x1, BEACH.z0, 9), M.sand, 0.2);      /* beach */
+  flatMesh(rect(BEACH.x0, BEACH.z1, BEACH.x1, BEACH.z0, 22), M.sand, 0.2);      /* beach */
   flatMesh(rect(-380, -282, 70, -252, 15), M.grass, 0.165);                    /* grass behind the beach */
   flatMesh(rect(RIVER.x - RIVER.half - 3.5, SEA.z - 2, RIVER.x + RIVER.half + 3.5, RIVER.z0 + 8, 7), M.sand, 0.19); /* river banks */
   flatMesh(rect(RIVER.x - RIVER.half - 1, SEA.z - 2, RIVER.x + RIVER.half + 1, RIVER.z0 + 8, 9), M.bed, 0.1);
@@ -225,7 +225,7 @@ export function buildNature(env) {
     }
     for (const s of [-1, 1]) { /* piers on both banks */
       const p = bridgePoint(s * 0.19);
-      box(M.stone, 2.2, 2.4, BRIDGE.width - 1, p.x, 0.55, p.z, -s * 0.19);
+      box(M.stone, 2.2, 2.4, BRIDGE.width - 1, p.x, bridgeDeckY(s * 0.19) - 1.65, p.z, Math.PI / 2 - s * 0.19); /* v213 pier below deck, never through it */
     }
     /* railings: posts + two rails each side; solids keep walker and bike on the deck */
     const postG = new THREE.CylinderGeometry(0.045, 0.045, 1.05, 8);
@@ -254,11 +254,11 @@ export function buildNature(env) {
     pim.castShadow = true; g.add(pim);
     for (let i = 0; i < BRIDGE.lamps; i++) { /* lamps at the quarter points, alternating sides */
       const t = -0.21 + i * 0.14, s = i % 2 ? 1 : -1;
-      const p = bridgePoint(t, LOOP.r + s * (BRIDGE.width / 2 - 0.55)), y = bridgeDeckY(t);
+      const p = bridgePoint(t, LOOP.r + s * (BRIDGE.width / 2 + 0.45)), y = bridgeDeckY(t); /* v213 lamp outside deck edge */
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 4.6, 10), M.steel);
       pole.position.set(p.x, y + 2.3, p.z); pole.castShadow = true; g.add(pole);
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.3), M.lampHead);
-      const inward = bridgePoint(t, LOOP.r + s * (BRIDGE.width / 2 - 1.4));
+      const inward = bridgePoint(t, LOOP.r + s * (BRIDGE.width / 2 - 0.2));
       head.position.set(inward.x, y + 4.62, inward.z); head.rotation.y = Math.PI / 2 - t; g.add(head);
       solids.circle(p.x, p.z, 0.12);
     }
@@ -400,7 +400,7 @@ export function buildNature(env) {
     Math.hypot(x - PLAZA.x, z - PLAZA.z) > PLAZA.r + 3 && Math.abs(x - RIVER.x) > RIVER.half + 4;
   {
     const n = Math.round(NATURE_FEATURES.lake.reeds * (low ? 0.55 : 1));
-    const reed = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 1.5, 5), M.reed, n);
+    const reed = new THREE.InstancedMesh(new THREE.ConeGeometry(0.035, 1.7, 6), M.reed, n); /* v213 dense real reed blades */
     const d = new THREE.Object3D(); let placed = 0; const reedData = [];
     for (let i = 0; i < n * 3 && placed < n; i++) {
       const a = R() * Math.PI * 2, rr = LAKE.r - 2.5 + R() * 4.5;
@@ -423,7 +423,7 @@ export function buildNature(env) {
       if (i % 3 === 0) { const a = R() * Math.PI * 2, rr = LAKE.r + 4 + R() * 9; x = LAKE.x + Math.cos(a) * rr; z = LAKE.z + Math.sin(a) * rr; }
       else if (i % 3 === 1) { x = RIVER.x + (R() < 0.5 ? -1 : 1) * (RIVER.half + 1.5 + R() * 3); z = -225 - R() * 75; }
       else { x = -360 + R() * 300; z = -300 + R() * 185; }
-      if (!clearOf(x, z, 4) || z > -100) continue;
+      if (!clearOf(x, z, 4) || z > -100) continue; if (z < LAKE.z - 38 && Math.abs(Math.hypot(x - LAKE.x, z - LAKE.z) - LOOP.r) < 13) continue; /* v213 no rocks on/near bridge */
       const s = 0.35 + R() * 1.15;
       d.position.set(x, 0.16 + s * 0.32, z); d.rotation.set(R() * 3, R() * 3, R() * 3);
       d.scale.set(s, s * (0.6 + R() * 0.5), s); d.updateMatrix(); rocks.setMatrixAt(placed++, d.matrix);
@@ -450,7 +450,7 @@ export function buildNature(env) {
   }
 
   /* ---------- hills + sparse forest edge ---------- */
-  const hills = [[-308, -208, 74, 36], [-282, -292, 58, 25], [-338, -128, 66, 30], [46, -338, 84, 30], [-128, -356, 96, 23]];
+  const hills = [[-308, -208, 74, 36], [-326, -252, 52, 24], [-338, -128, 66, 30], [46, -338, 84, 30], [-128, -356, 96, 23]];
   for (const [hx, hz, hr, hh] of hills) {
     const geo = new THREE.ConeGeometry(hr, hh, low ? 28 : 44, 5);
     const p = geo.attributes.position;
@@ -508,9 +508,9 @@ export function buildNature(env) {
       }
       const topX = Math.sin(lean) * h;
       for (let i = 0; i < 9; i++) {
-        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.34, 3.1, 5), frondM);
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.38, 3.7, 7), frondM);
         const a = i / 9 * Math.PI * 2;
-        frond.position.set(topX + Math.cos(a) * 1.25, h + 0.32, Math.sin(a) * 1.25);
+        frond.position.set(topX + Math.cos(a) * 1.5, h + 0.28, Math.sin(a) * 1.5);
         frond.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15);
         frond.scale.set(1, 1, 0.32); frond.castShadow = true; palm.add(frond);
       }
@@ -532,6 +532,12 @@ export function buildNature(env) {
     const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape),
       std({ color: 0xf6f1e4, roughness: 0.85, side: THREE.DoubleSide }));
     sail.position.set(0.06, 0.85, 0.1); sail.rotation.y = Math.PI / 2; sail.castShadow = true; boat.add(sail);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.1, 20), std({ color: 0xb98d5f, roughness: 0.8 }));
+    deck.scale.set(1, 1, 2.55); deck.position.y = 0.52; boat.add(deck);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 1.7), hullM);
+    cabin.position.set(0, 0.85, -0.5); cabin.castShadow = true; boat.add(cabin);
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.7, 14), hullM);
+    bow.scale.set(1.25, 1, 0.55); bow.rotation.x = Math.PI / 2; bow.position.set(0, 0.18, 3.1); boat.add(bow);
     boat.position.set(BOAT.x, SEA.waterY, BOAT.z); boat.rotation.y = 0.7; g.add(boat);
     anim.boat = boat;
   }

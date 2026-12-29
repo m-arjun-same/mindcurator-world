@@ -4,13 +4,13 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=212papers1';
-import { solids } from './solids.js?v=212papers1';
-import { places } from './places.js?v=212papers1';
-import { roadSD } from './city.js?v=212papers1';
-import { natureGroundAt, waterAt } from './nature-logic.js?v=212papers1';
-import { jumpStep as jumpArc, swimState, SWIM } from './physics-logic.js?v=212papers1';
-import { createCharacter } from './character.js?v=212papers1';
+import { lifts } from './lift.js?v=213fix1';
+import { solids } from './solids.js?v=213fix1';
+import { places } from './places.js?v=213fix1';
+import { roadSD } from './city.js?v=213fix1';
+import { natureGroundAt, waterAt } from './nature-logic.js?v=213fix1';
+import { jumpStep as jumpArc, swimState, SWIM } from './physics-logic.js?v=213fix1';
+import { createCharacter } from './character.js?v=213fix1';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */

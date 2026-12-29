@@ -98,8 +98,8 @@ assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points in
 assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 212'), 'MC.V=208');
-assert.ok(index.includes('212papers1'), 'pin bumped to 212papers1');
+assert.ok(index.includes('MC.V = 213'), 'MC.V=208');
+assert.ok(index.includes('213fix1'), 'pin bumped to 213fix1');
 for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 
@@ -110,4 +110,13 @@ console.log('nature.test.mjs: all checks passed');
   for (const k of ['featherTex', 'greenHead', 'chestnut', 'wake', 'lily', 'boardwalk', 'promenade', 'SphereGeometry(r, 28, 20)'])
     assert.ok(nat.includes(k), 'nature has ' + k);
   assert.ok(!nat.includes('fishShadows ----------'), 'old fish-shadow block gone');
+}
+/* v213 proof fixes */
+{
+  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
+  assert.ok(nat.includes('pier below deck'), 'bridge pier not blocking deck');
+  assert.ok(nat.includes('lamp outside deck edge'), 'bridge lamps outside deck');
+  assert.ok(nat.includes('no rocks on/near bridge'), 'rocks clear of bridge');
+  assert.ok(nat.includes('smooth sand, no checker'), 'beach sand smooth');
+  assert.ok(NATURE_FEATURES.lake.reeds >= 500, 'dense reeds');
 }

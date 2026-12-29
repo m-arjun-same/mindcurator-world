@@ -24,7 +24,7 @@ export const bridgePoint = (t, r = LOOP.r) => ({ x: LOOP.x + r * Math.sin(t), z:
 export const bridgeDeckY = (t) => BRIDGE.deckY + BRIDGE.rise * Math.pow(Math.cos(Math.min(1, Math.abs(t) / BRIDGE.tMax) * Math.PI / 2), 2);
 
 export const NATURE_FEATURES = {
-  lake: { r: LAKE.r, waterY: LAKE.waterY, ducks: 6, fishShadows: 10, reeds: 260 },
+  lake: { r: LAKE.r, waterY: LAKE.waterY, ducks: 6, fishShadows: 10, reeds: 560 },
   river: { half: RIVER.half, length: RIVER.z0 - RIVER.z1 },
   waterfall: { sheets: 3, topY: WATERFALL.topY },
   beach: { palms: 8, boat: 1 },

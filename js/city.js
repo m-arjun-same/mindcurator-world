@@ -2,12 +2,12 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=212papers1';
-import { buildBlocks } from './blocks.js?v=212papers1';
+import { merge as mergeGeometries } from './env.js?v=213fix1';
+import { buildBlocks } from './blocks.js?v=213fix1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=212papers1';
-import { solids } from './solids.js?v=212papers1';
-import { natureRoadSD } from './nature-logic.js?v=212papers1';
+import { boxM, materials } from './kit.js?v=213fix1';
+import { solids } from './solids.js?v=213fix1';
+import { natureRoadSD } from './nature-logic.js?v=213fix1';
 export { boxM };
 
 export const SITE = {
@@ -274,6 +274,18 @@ function roadFeatures(env, g, LIB) {
       quad(o, [at(f, a - 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.46, 0.014), at(f, a - 0.6, sd * 6.46, 0.014)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     flat(o, tex, 0.014, 0.5); }
 
+  /* v213 cycle lane: visible green band + white boundary + bike symbols */
+  { const o = mk();
+    for (const [key, f] of ARMS) for (const sd of [-1, 1])
+      for (let a = 34; a < 328; a += 6) {
+        if (F.crossings[key].some(c => a < c + 3 && a + 6 > c - 3)) continue;
+        quad(o, [at(f, a, sd * 4.95, 0.013), at(f, a + 6, sd * 4.95, 0.013), at(f, a + 6, sd * 6.28, 0.013), at(f, a, sd * 6.28, 0.013)],
+          [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      }
+    const m = new THREE.Mesh(geo(o), new THREE.MeshStandardMaterial({ color: 0x1e7a4a, roughness: 0.8, metalness: 0,
+      transparent: true, opacity: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    m.receiveShadow = true; m.renderOrder = 1; g.add(m); }
+
   /* bike symbols in the cycle lane, facing the way that side travels; paused at crossings,
      breakers, the parking stretches and the bus stop, exactly as qa/roads.test.mjs recounts */
   { const tex = env.canvasTex(canvas(256, 160, (x, W, H) => {
@@ -288,7 +300,7 @@ function roadFeatures(env, g, LIB) {
       if (sd > 0 && F.parking[key].some(([p0, p1]) => a >= p0 - 2 && a <= p1 + 2)) continue;
       if (sd < 0 && a >= F.busStops[key][0] - 2 && a <= F.busStops[key][1] + 2) continue;
       const c = sd * F.cycle.symbolAcross, u = sd < 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]];
-      quad(o, [at(f, a - 0.85, c - 0.45, 0.016), at(f, a + 0.85, c - 0.45, 0.016), at(f, a + 0.85, c + 0.45, 0.016), at(f, a - 0.85, c + 0.45, 0.016)], u); }
+      quad(o, [at(f, a - 1.15, c - 0.58, 0.017), at(f, a + 1.15, c - 0.58, 0.017), at(f, a + 1.15, c + 0.58, 0.017), at(f, a - 1.15, c + 0.58, 0.017)], u); /* v213 bigger symbols */ }
     flat(o, tex, 0.016); }
 
   /* BUS STOP words inside each bus-stop box, reading in the outbound direction of travel */
@@ -365,7 +377,7 @@ export function buildCity(env) {
     g.add(slab(c, 0.22, [granite, kerbMat]));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.16, 12, 120), new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.35, metalness: 0.9 }));
     rim.rotation.x = Math.PI / 2; rim.position.y = 0.3; rim.castShadow = true; g.add(rim);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x0b1216, roughness: 0.03, metalness: 0.55, envMapIntensity: 1.25 }));
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(7.55, 96), new THREE.MeshPhysicalMaterial({ color: 0x1d5f7a, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.6 })); /* v213 blue reflective pool, not black disc */
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.36; g.add(pool);
   }
 

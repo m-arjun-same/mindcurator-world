@@ -5,8 +5,8 @@
    wind, and animated caustics on the roundabout pool floor and the
    lake shallows. State machine is pure (js/weather-logic.js). */
 import * as THREE from 'three';
-import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=212papers1';
-import { LAKE } from './nature-logic.js?v=212papers1';
+import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=213fix1';
+import { LAKE } from './nature-logic.js?v=213fix1';
 export { WEATHER_FEATURES };
 
 export function buildWeather(env, wetMats = []) {

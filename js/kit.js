@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=212papers1';
+import { merge } from './env.js?v=213fix1';
 
 export { THREE, RoundedBoxGeometry, merge };
 /* v209 wind: one shared clock uniform; main.js advances it each frame.
@@ -258,7 +258,7 @@ export function leafCore(cx, cy, cz, rx, ry, rz, seed, detail = 2) {
    replacing the brown photo pavers. Large slabs, subtle neutral joints, no brown, no noise speckle:
    each slab is one flat neutral tone a shade apart from its neighbours, with only very faint broad
    tonal drift across the tile. tileM = metres one canvas tile covers; slabM = one slab. */
-export const FOOTPATH_SLAB = { tileM: 4.8, slabM: [2.4, 1.2], base: '#c9c9c6', joint: '#9b9b97', jointPx: 3, speckle: 900, plazaBase: '#d2d2ce' };
+export const FOOTPATH_SLAB = { tileM: 3.6, slabM: [1.8, 0.9], base: '#b9b9b5', joint: '#8f8f8b', jointPx: 3, speckle: 900, plazaBase: '#c2c2be' }; /* v213 light grey proper scale, not blown white */
 function slabTexture(env, base, tileM, slabM) {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'), R = rnd(206), cols = Math.round(tileM / slabM[0]), rows = Math.round(tileM / slabM[1]);
@@ -307,7 +307,7 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35, envMapIntensity: 0.65 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5, envMapIntensity: 0.6 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: env.grade(tinted('granite_tile_04', 3, 0xe8e5df), 0.35) /* v206 desaturated + lightened to grey stone (tint alone left the brown scan brown) */, asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: slabMat(env, FOOTPATH_SLAB.base, FOOTPATH_SLAB.tileM, FOOTPATH_SLAB.slabM) /* v206 light grey stone slabs, code-drawn */,
+    granite: slabMat(env, '#b4b4b0', 3.6, [1.8, 0.9]) /* v213 grey granite slabs, brown tile grid gone (Studio forecourt) */, asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: slabMat(env, FOOTPATH_SLAB.base, FOOTPATH_SLAB.tileM, FOOTPATH_SLAB.slabM) /* v206 light grey stone slabs, code-drawn */,
     cobble: tinted('cobblestone_05', 1.5), paving: slabMat(env, FOOTPATH_SLAB.plazaBase, 6, [3, 1.5]) /* v206 plaza stone, lighter + larger slabs */, basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
