@@ -3,17 +3,17 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=225plana2';
+import { tags } from '../tags.js?v=226enter1';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=225plana2';
-import { FULL } from '../life.js?v=225plana2';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=225plana2';
-import { LV } from '../../lm/build.js?v=225plana2';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=225plana2';
-import { embody } from '../mindbody.js?v=225plana2';
-import { team } from '../../team.js?v=225plana2';
-import { menu as cards } from '../menu.js?v=225plana2';
-import { days } from '../days.js?v=225plana2';
+import { CANCEL, palmOf } from '../people.js?v=226enter1';
+import { FULL } from '../life.js?v=226enter1';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=226enter1';
+import { LV } from '../../lm/build.js?v=226enter1';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=226enter1';
+import { embody } from '../mindbody.js?v=226enter1';
+import { team } from '../../team.js?v=226enter1';
+import { menu as cards } from '../menu.js?v=226enter1';
+import { days } from '../days.js?v=226enter1';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };

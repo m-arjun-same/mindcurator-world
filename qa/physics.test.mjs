@@ -140,8 +140,8 @@ assert.ok(!weather.includes('roundabout pool'), 'pool caustics removed');
 assert.ok(weather.includes('RingGeometry(38, 47'), 'lake shore caustics');
 
 assert.ok(PHYSICS_FEATURES.breakers === 0, 'no breakers in Plan A');
-assert.ok(index.includes('MC.V = 225'), 'MC.V=209');
-assert.ok(index.includes("MC.PIN = '225plana2'"), 'pin 225plana2');
+assert.ok(index.includes('MC.V = 226'), 'MC.V=209');
+assert.ok(index.includes("MC.PIN = '226enter1'"), 'pin 226enter1');
 console.log('physics ok: brake 30km/h ' + PHYSICS_FEATURES.brakeDist30kmh + ' m, 100km/h ' +
   PHYSICS_FEATURES.brakeDist100kmh + ' m, jump ' + PHYSICS_FEATURES.jumpHeight +
   ' m, swim x' + SWIM.speed + ', rain->rainbow cycle, animals/wind/wash/rust/caustics wired');

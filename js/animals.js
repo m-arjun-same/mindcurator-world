@@ -3,7 +3,7 @@
    forest, squirrel + rabbit + pigeons in the park, butterflies. Code-only,
    tier counts, gait blended by speed. Ducks/koi/birds live in js/nature.js. */
 import * as THREE from 'three';
-import { natureGroundAt } from './nature-logic.js?v=225plana2';
+import { natureGroundAt } from './nature-logic.js?v=226enter1';
 /* fur strand sheen (Kajiya-Kay style stripes), tier-gated by caller */
 function furify(mat, kind) {
   mat.onBeforeCompile = (sh) => {

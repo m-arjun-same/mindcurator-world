@@ -2,9 +2,9 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=225plana2';
-import { gpuTier } from './shell-logic.js?v=225plana2';
-import { PERF } from './perf-logic.js?v=225plana2';
+import AVG from './texavg.js?v=226enter1';
+import { gpuTier } from './shell-logic.js?v=226enter1';
+import { PERF } from './perf-logic.js?v=226enter1';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -38,7 +38,10 @@ function tierValues(tier, o) {
 }
 
 export async function createEnv(canvas, q, manager) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); }
+  catch (e) { console.warn('renderer: high-performance context refused, retrying default', e);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false }); }   /* v226 */
   renderer.setPixelRatio(q.dpr);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;

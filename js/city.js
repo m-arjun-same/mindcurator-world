@@ -4,13 +4,13 @@
    lays the per-location surfaces), street lighting, backdrop blocks inland.
    Layout numbers live in js/plan-a-logic.js so QA asserts the same table. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=225plana2';
-import { buildBlocks } from './blocks.js?v=225plana2';
+import { merge as mergeGeometries } from './env.js?v=226enter1';
+import { buildBlocks } from './blocks.js?v=226enter1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=225plana2';
-import { solids } from './solids.js?v=225plana2';
-import { natureRoadSD } from './nature-logic.js?v=225plana2';
-import { PLAN, PLAN_STOPS, ROADS_PLAN, planRoadSD, lampSpots, crossings } from './plan-a-logic.js?v=225plana2';
+import { boxM, materials } from './kit.js?v=226enter1';
+import { solids } from './solids.js?v=226enter1';
+import { natureRoadSD } from './nature-logic.js?v=226enter1';
+import { PLAN, PLAN_STOPS, ROADS_PLAN, planRoadSD, lampSpots, crossings } from './plan-a-logic.js?v=226enter1';
 export { boxM };
 
 export const SITE = {

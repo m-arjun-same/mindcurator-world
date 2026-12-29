@@ -30,5 +30,5 @@ assert.ok(!city.includes('0x0f7a3e') && !/bike symbols/i.test(city), 'no cycle l
 assert.ok(city.includes("'BUS STOP'"), 'bus stop words painted');
 assert.ok(city.includes('#303338'), 'dark charcoal asphalt');
 assert.ok(city.includes('glsl-studies'), 'GLSL asphalt credit in code');
-assert.ok(index.includes('MC.V = 225') && index.includes("MC.PIN = '225plana2'"), 'v225 pins');
+assert.ok(index.includes('MC.V = 226') && index.includes("MC.PIN = '226enter1'"), 'v225 pins');
 console.log('roads ok: crossings ' + X.length);

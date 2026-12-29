@@ -1,12 +1,12 @@
 /* v224 Plan A footpaths: west boulevard granite + tactile + hedges, east boulevard brick + pits + benches, E-W beige concrete. Beach promenade is v225. */
 import * as THREE from 'three';
-import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES, footpathSegments } from './footpath-logic.js?v=225plana2';
-import { PLAN, planRoadSD } from './plan-a-logic.js?v=225plana2';
-import { solids } from './solids.js?v=225plana2';
-import { places } from './places.js?v=225plana2';
-import { kit, tree } from './kit.js?v=225plana2';
-import { inNatureZone } from './nature-logic.js?v=225plana2';
-import { nearPad } from './shell-logic.js?v=225plana2';
+import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES, footpathSegments } from './footpath-logic.js?v=226enter1';
+import { PLAN, planRoadSD } from './plan-a-logic.js?v=226enter1';
+import { solids } from './solids.js?v=226enter1';
+import { places } from './places.js?v=226enter1';
+import { kit, tree } from './kit.js?v=226enter1';
+import { inNatureZone } from './nature-logic.js?v=226enter1';
+import { nearPad } from './shell-logic.js?v=226enter1';
 
 const Y = 0.15;
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };

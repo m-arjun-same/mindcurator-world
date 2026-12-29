@@ -20,5 +20,5 @@ const places = dronePlaces([{ id: 'papers', name: 'Papers', lm: { x: -68, z: 135
 const papers = places.find((p) => p.id === 'papers');
 assert.ok(Math.abs(papers.yaw + Math.PI / 2) < 0.01 && papers.dist <= 95, 'papers front-on from west boulevard');
 assert.ok(!src('js/shell.js').includes('Roundabout'), 'no roundabout label in shell');
-assert.ok(src('index.html').includes('MC.V = 225') && src('index.html').includes("MC.PIN = '225plana2'"), 'v225 pins');
+assert.ok(src('index.html').includes('MC.V = 226') && src('index.html').includes("MC.PIN = '226enter1'"), 'v225 pins');
 console.log('roadclear ok');
