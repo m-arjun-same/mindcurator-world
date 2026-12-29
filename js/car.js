@@ -2,7 +2,7 @@
    (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED light bars and working brake lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=223lake1';
+import { merge as mergeGeometries } from './env.js?v=224plana1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -171,7 +171,7 @@ export function buildCar(env, opts = {}) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.12, 8), trim); st.rotation.z = s * 1.2; st.position.set(s * (hw(0.78) + 0.0), 0.965, 0.78); if (s > 0) st.position.sub(HP); host.add(st); }
   { const b = new THREE.Mesh(beltLine(DOOR.z0, DOOR.z1), chrome); b.position.copy(HP).negate(); hinge.add(b); }
 
-  /* taxi livery: checker band and lettering down both flanks, a roof sign that lights at night */
+  /* taxi livery: lettering + plain stripe down both flanks (no checker pattern), roof sign */
   let signMat = null;
   if (opts.taxi) {
     const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 192;
@@ -180,7 +180,7 @@ export function buildCar(env, opts = {}) {
       c.fillText('MIND CURATOR TAXI', 512, 66, 940);
       c.font = '600 34px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.fillStyle = '#33363d';
       c.fillText('CITY RIDES \u00b7 TS 09 TX 0101', 512, 112, 900);
-      for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#15161a' : '#f4f2ea'; c.fillRect(i * 32, 132 + j * 28, 32, 28); } }
+      c.fillStyle = '#15161a'; c.fillRect(0, 140, 1024, 10); c.fillStyle = '#c8871a'; c.fillRect(0, 154, 1024, 6); }
     const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = env.aniso;
     const livery = new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.4, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.54), livery);

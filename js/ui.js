@@ -1,8 +1,9 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=223lake1';
-import { labelVisible } from './shell-logic.js?v=223lake1';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=223lake1';
+import { SITE } from './city.js?v=224plana1';
+import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=224plana1';
+import { labelVisible } from './shell-logic.js?v=224plana1';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=224plana1';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,31 +13,28 @@ const V = '?v=' + (MC.PIN || MC.V || 1);
 /* ---------- the plan: one drawing used by the loader and by the map ---------- */
 /* paths are lists of [x, z] in metres; `t` 0..1 draws them progressively like a pen */
 function planPaths() {
-  const P = [], arc = (r, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([Math.cos(a) * r, Math.sin(a) * r]); } return o; };
-  P.push({ p: arc(S.R_IN, 0, Math.PI * 2, 80), w: 1 }, { p: arc(7.6, 0, Math.PI * 2, 60), w: 0.6 });
-  const R = S.R_OUT, A = S.A, a = Math.asin(A / R), f = Math.asin(S.F / R);
-  P.push({ p: arc(R, a, Math.PI / 2 - a, 20), w: 1 }, { p: arc(R, Math.PI / 2 + a, Math.PI - a, 20), w: 1 }, { p: arc(R, Math.PI + a, Math.PI * 1.5 - f, 20), w: 1 }, { p: arc(R, Math.PI * 1.5 + f, Math.PI * 2 - a, 20), w: 1 });
-  for (const s of [-1, 1]) { P.push({ p: [[s * A, R * Math.cos(a)], [s * A, 335]], w: 1 }, { p: [[R * Math.cos(a), s * A], [335, s * A]], w: 1 }, { p: [[-R * Math.cos(a), s * A], [-335, s * A]], w: 1 }, { p: [[s * S.F, -R * Math.cos(f)], [s * S.F, S.FORE_END]], w: 1 }); }
-  P.push({ p: [[-S.F, S.FORE_END], [S.F, S.FORE_END]], w: 1 }, { p: arc(S.BAY.r, 0, Math.PI * 2, 40).map(q => [q[0], q[1] + S.BAY.z]), w: 0.6 });
-  for (const s of [0]) P.push({ p: [[0, 30], [0, 335]], w: 0.4, dash: [6, 8] }, { p: [[30, 0], [335, 0]], w: 0.4, dash: [6, 8] }, { p: [[-30, 0], [-335, 0]], w: 0.4, dash: [6, 8] });
-  const cz = S.STUDIO.z, o = (l) => l.map(q => [q[0], cz + q[1]]);
-  P.push({ p: [[-42, -60], [42, -60], [42, -142], [-42, -142], [-42, -60]], w: 0.6 });
-  P.push({ p: o([[-23, 18], [23, 18], [26, -16], [-25, -17], [-23, 18]]), w: 1.4 }, { p: o([[-23, 18], [-33, 6], [-24, -6]]), w: 1 }, { p: o([[23, 18], [34, 2], [25, -10]]), w: 1 });
-  P.push({ p: o([[-14, 10], [-31, 3], [-16, -12]]), w: 0.8 }, { p: o([[7, 10], [28, -2], [22, -10]]), w: 0.8 }, { p: o([[-14.5, 11.4], [6.5, 11.4]]), w: 2.2 }, { p: o([[-9, 1], [-23, 18]]), w: 0.4 }, { p: o([[-9, 1], [23, 18]]), w: 0.4 }, { p: o([[-9, 1], [26, -16]]), w: 0.4 }, { p: o([[-9, 1], [-25, -17]]), w: 0.4 });
+  const P = [];
+  for (const r of ROADS_PLAN) P.push({ p: [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1], [r.x0, r.z0]], w: 1 });
+  for (const bx of [PLAN.westX, PLAN.eastX]) P.push({ p: [[bx, PLAN.zMin], [bx, PLAN.zMax]], w: 0.4, dash: [6, 8] });
+  for (const s of PLAN.ew) P.push({ p: [[s.x0, s.z], [s.x1, s.z]], w: 0.4, dash: [6, 8] });
+  /* Studio curved mall footprint, facing east */
+  const cx = PLAN.studio.x, cz = PLAN.studio.z;
+  P.push({ p: [[cx - 20, cz - 34], [cx + 18, cz - 34], [cx + 20, cz], [cx + 18, cz + 34], [cx - 20, cz + 34], [cx - 22, cz], [cx - 20, cz - 34]], w: 1.4 });
+  P.push({ p: [[PLAN.park.x0, PLAN.park.z0], [PLAN.park.x1, PLAN.park.z0], [PLAN.park.x1, PLAN.park.z1], [PLAN.park.x0, PLAN.park.z1], [PLAN.park.x0, PLAN.park.z0]], w: 0.6 });
   return P;
 }
-const PLAN = planPaths();
+const PLAN_PATHS = planPaths();
 function drawPlan(g, w, h, t, o) {
   o = o || {}; const dpr = o.dpr || 1, port = h > w;
-  const scale = Math.min(w / 716, h / (port ? 600 : 590)), cx = w / 2 + (o.dx || 0), cy = h / 2 - 80 * scale, fine = scale / dpr > 1.25;
+  const scale = Math.min(w / 760, h / (port ? 640 : 620)), cx = w / 2 + 30 * scale + (o.dx || 0), cy = h / 2, fine = scale / dpr > 1.25;
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.clearRect(0, 0, w, h);
   /* drafting grid */
   g.strokeStyle = 'rgba(255,255,255,0.045)'; g.lineWidth = dpr; g.beginPath();
   for (let x = -400; x <= 400; x += 20) { g.moveTo(X(x), 0); g.lineTo(X(x), h); } for (let z = -400; z <= 400; z += 20) { g.moveTo(0, Y(z)); g.lineTo(w, Y(z)); } g.stroke();
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const n = PLAN.length;
-  PLAN.forEach((pa, i) => {
+  const n = PLAN_PATHS.length;
+  PLAN_PATHS.forEach((pa, i) => {
     const a = i / n * 0.72, k = Math.max(0, Math.min(1, (t - a) / 0.28)); if (k <= 0) return;
     const p = pa.p; let len = 0; const seg = []; for (let j = 1; j < p.length; j++) { const l = Math.hypot(p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1]); seg.push(l); len += l; }
     let left = len * k; g.beginPath(); g.moveTo(X(p[0][0]), Y(p[0][1]));
@@ -48,10 +46,9 @@ function drawPlan(g, w, h, t, o) {
   const note = Math.max(0, Math.min(1, (t - 0.55) / 0.3)); if (note > 0) {
     g.globalAlpha = note; g.fillStyle = 'rgba(236,240,246,0.72)'; g.strokeStyle = 'rgba(236,240,246,0.5)'; g.lineWidth = dpr; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
     const dim = (x1, z1, x2, z2, label, off) => { g.beginPath(); g.moveTo(X(x1), Y(z1)); g.lineTo(X(x2), Y(z2)); const tx = 4 * dpr; g.moveTo(X(x1) - tx, Y(z1) + tx); g.lineTo(X(x1) + tx, Y(z1) - tx); g.moveTo(X(x2) - tx, Y(z2) + tx); g.lineTo(X(x2) + tx, Y(z2) - tx); g.stroke(); g.fillText(label, (X(x1) + X(x2)) / 2 + (off ? off[0] : 6) * dpr, (Y(z1) + Y(z2)) / 2 + (off ? off[1] : -9) * dpr); };
-    if (fine) { dim(-S.R_OUT, 34, S.R_OUT, 34, '\u00d8 46.0', [-18, 11]); dim(48, -81, 48, -115, '34.0', [8, 0]); dim(-23, -148, 23, -148, '46.0', [-12, 11]);
-    g.fillText('MIND CURATOR STUDIO', X(-23), Y(-166)); g.fillText('H 74.6', X(-23), Y(-166) + 14 * dpr);
-    g.fillText('TURNTABLE BAY', X(8), Y(S.BAY.z)); g.fillText('STILL POOL', X(-11), Y(0)); }
-    else g.fillText('STUDIO', X(-23), Y(-158));
+    if (fine) { dim(PLAN.westX, 200, PLAN.eastX, 200, '95.0', [-18, 11]); dim(-120, -190, -120, 190, '380.0', [8, 0]);
+    g.fillText('MIND CURATOR STUDIO', X(PLAN.studio.x - 20), Y(PLAN.studio.z - 44)); g.fillText('PLAN A WATERFRONT BOULEVARD', X(-120), Y(-205)); }
+    else g.fillText('STUDIO', X(PLAN.studio.x - 20), Y(PLAN.studio.z - 44));
     /* north point */
     const nx = X(port ? 250 : 300), ny = Y(port ? -120 : -110); g.beginPath(); g.moveTo(nx, ny + 14 * dpr); g.lineTo(nx, ny - 14 * dpr); g.lineTo(nx - 4 * dpr, ny - 6 * dpr); g.stroke(); g.fillText('N', nx - 3.5 * dpr, ny - 24 * dpr);
     g.globalAlpha = 1;
@@ -61,12 +58,10 @@ function drawPlan(g, w, h, t, o) {
     g.globalAlpha = note; g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; g.textBaseline = 'middle';
     S.STOPS.forEach((s, i) => {
       const a = anchor(s), px = X(a.x), py = Y(a.z), next = o.target === i, seen = o.visited && o.visited[i];
-      if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d, name = s.name.toUpperCase(), tw = g.measureText(name).width;
+      if (s.lm) { const h = plotHalf(s), ew = h.hx * 2, ed = h.hz * 2, name = s.name.toUpperCase(), tw = g.measureText(name).width;
         g.lineWidth = dpr; g.strokeStyle = 'rgba(236,240,246,0.75)'; g.strokeRect(px - ew / 2 * scale, py - ed / 2 * scale, ew * scale, ed * scale); g.beginPath(); g.moveTo(px - ew / 2 * scale, py - ed / 2 * scale); g.lineTo(px + ew / 2 * scale, py + ed / 2 * scale); g.globalAlpha = note * 0.35; g.stroke(); g.globalAlpha = note;
         g.fillStyle = 'rgba(236,240,246,' + (next ? 1 : 0.72) + ')';
-        if (s.arm === 'S') g.fillText(name, px + ew / 2 * scale + 6 * dpr, py);                                   /* beside the plot */
-        else { const k = S.STOPS.filter(q => q.arm === s.arm && q.lm).indexOf(s), dir = s.arm === 'W' ? 1 : -1, row = (k % 2) * 13 * dpr, edge = s.gate ? -dir * (ed / 2 * scale) : dir * (ed / 2 * scale);
-          g.fillText(name, Math.max(4 * dpr, Math.min(w - tw - 4 * dpr, px - tw / 2)), py + edge + dir * (11 * dpr + row) * (s.gate ? -1 : 1)); } }
+        g.fillText(name, Math.max(4 * dpr, Math.min(w - tw - 4 * dpr, px - tw / 2)), py + ed / 2 * scale + 11 * dpr); }
       if (next) { g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); }
       else if (seen) { g.fillStyle = 'rgba(236,240,246,0.6)'; g.beginPath(); g.arc(px, py, 2.5 * dpr, 0, 7); g.fill(); }
     });
@@ -81,7 +76,7 @@ const anchor = (s) => s.lm || S.STUDIO;
    green lawns (adapted from Slop New York's minimap, MIT). One cached static layer of the whole
    site is drawn once; each redraw blits the window onto it and adds labels, the destination
    marker and the player arrow with its view cone. The full map (M) is the same drawing fitted
-   to the screen. North is up: +z (Launch Road) is down the page. ---------- */
+   to the screen. North is up (-z): Plan A boulevards run down the page. ---------- */
 const MW = { x0: -360, x1: 360, z0: -350, z1: 360, sc: 2 };   /* v207: north to the sea */
 let mapLayer = null;
 function radarLayer() {
@@ -91,13 +86,12 @@ function radarLayer() {
   const g = c.getContext('2d');
   g.setTransform(MW.sc, 0, 0, MW.sc, -MW.x0 * MW.sc, -MW.z0 * MW.sc);
   g.fillStyle = '#0c1524'; g.fillRect(MW.x0, MW.z0, MW.x1 - MW.x0, MW.z1 - MW.z0);
-  /* lawns: the grounds behind the plots, the Studio garden, the roundabout island */
+  /* lawns: park centre-west, home + helipad grounds, between-boulevard blocks */
   g.fillStyle = 'rgba(32,66,44,0.75)';
   const lawn = (x, z, w, d) => g.fillRect(x - w / 2, z - d / 2, w, d);
-  lawn(0, -101, 92, 90); lawn(-58, -21.5, 26, 22); lawn(30, -40.5, 30, 30);
-  lawn(182, 27, 318, 30); lawn(182, -27, 318, 30); lawn(-182, 27, 318, 30); lawn(-182, -27, 318, 30);
-  lawn(27, 182, 30, 318); lawn(-27, 182, 30, 318);
-  g.beginPath(); g.arc(0, 0, S.R_IN, 0, 7); g.fill();
+  lawn(PLAN.park.x, PLAN.park.z, PLAN.park.x1 - PLAN.park.x0, PLAN.park.z1 - PLAN.park.z0);
+  lawn(PLAN.home.x, PLAN.home.z, 30, 26); lawn(PLAN.pad.x, PLAN.pad.z, 34, 30);
+  lawn(7.5, -102, 70, 110); lawn(7.5, 15, 70, 100); lawn(7.5, 125, 70, 95);
   /* v207 nature: meadow, lake, river, beach, sea */
   g.fillStyle = 'rgba(32,66,44,0.55)'; g.fillRect(-360, -332, 300, 234);
   g.fillStyle = '#123a52'; g.fillRect(-360, -350, 450, 38);                    /* sea */
@@ -110,35 +104,29 @@ function radarLayer() {
     g.strokeStyle = 'rgba(122,138,166,0.55)'; g.lineWidth = w + 0.8; g.beginPath(); draw(); g.stroke();
     g.strokeStyle = '#0a0f1a'; g.lineWidth = w; g.beginPath(); draw(); g.stroke();
   };
-  road(() => { g.moveTo(16, 0); g.lineTo(400, 0); }, S.A * 2);
-  road(() => { g.moveTo(-16, 0); g.lineTo(-400, 0); }, S.A * 2);
-  road(() => { g.moveTo(0, 16); g.lineTo(0, 400); }, S.A * 2);
-  road(() => { g.moveTo(0, -14); g.lineTo(0, S.FORE_END); }, S.F * 2);
-  road(() => { g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); }, S.R_OUT - S.R_IN);
-  road(() => { g.arc(-150, -170, 68, 0, 7); }, 9);                             /* lake loop + bridge */
+  for (const r of ROADS_PLAN) road(() => { const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    if (r.x1 - r.x0 > r.z1 - r.z0) { g.moveTo(r.x0, cz); g.lineTo(r.x1, cz); } else { g.moveTo(cx, r.z0); g.lineTo(cx, r.z1); } },
+    Math.min(r.x1 - r.x0, r.z1 - r.z0));
+  road(() => { g.arc(-150, -170, 68, 0, 7); }, 9);                             /* interim lake loop + bridge (v225) */
   road(() => { g.moveTo(-76, 0); g.lineTo(-76, -170); }, 9);                   /* connector */
   road(() => { g.moveTo(-205, -196); g.lineTo(-205, -290); }, 8);              /* beach spur */
   g.strokeStyle = 'rgba(230,226,214,0.4)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
-  for (const [x1, z1, x2, z2] of [[30, 0, 400, 0], [-30, 0, -400, 0], [0, 30, 0, 400], [0, -24, 0, -54]]) {
+  for (const [x1, z1, x2, z2] of [[PLAN.westX, PLAN.zMin, PLAN.westX, PLAN.zMax], [PLAN.eastX, PLAN.zMin, PLAN.eastX, PLAN.zMax], [-160, 180, 155, 180]]) {
     g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke();
   }
   g.setLineDash([]);
   /* footprints */
   g.fillStyle = '#46536b'; g.strokeStyle = 'rgba(140,156,184,0.7)'; g.lineWidth = 0.5;
   S.STOPS.forEach((s) => {
-    const a = anchor(s);
-    if (s.lm) { const ew = s.arm === 'S' ? s.d : s.w, ed = s.arm === 'S' ? s.w : s.d;
-      g.beginPath(); g.rect(a.x - ew / 2, a.z - ed / 2, ew, ed); g.fill(); g.stroke(); }
-    else { g.beginPath(); g.moveTo(-23, a.z + 18); g.lineTo(23, a.z + 18); g.lineTo(34, a.z + 2);
-      g.lineTo(26, a.z - 16); g.lineTo(-25, a.z - 17); g.lineTo(-33, a.z + 6); g.closePath(); g.fill(); g.stroke(); }
+    const a = anchor(s), h = plotHalf(s);
+    g.beginPath(); g.rect(a.x - h.hx, a.z - h.hz, h.hx * 2, h.hz * 2); g.fill(); g.stroke();
   });
-  g.beginPath(); g.rect(-58 - 9, -21.5 - 7, 18, 14); g.fill(); g.stroke();          /* Home */
-  g.fillStyle = '#39445a'; g.beginPath(); g.arc(30, -40.5, 7, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(245,197,24,0.8)'; g.lineWidth = 0.6; g.beginPath(); g.arc(30, -40.5, 6.4, 0, 7); g.stroke();
+  g.beginPath(); g.rect(PLAN.home.x - 9, PLAN.home.z - 7, 18, 14); g.fill(); g.stroke();          /* Home */
+  g.fillStyle = '#39445a'; g.beginPath(); g.arc(PLAN.pad.x, PLAN.pad.z, 7, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(245,197,24,0.8)'; g.lineWidth = 0.6; g.beginPath(); g.arc(PLAN.pad.x, PLAN.pad.z, 6.4, 0, 7); g.stroke();
   mapLayer = c; return c;
 }
-const ROAD_LABELS = [[128, -9.5, 'SHOWROOM STREET'], [-128, -9.5, "MAKER'S ROW"], [10.5, 158, 'LAUNCH ROAD'],
-  [8.5, -38, 'STUDIO AVENUE'], [14.5, 14.5, 'RING ROAD']];
+const ROAD_LABELS = [[PLAN.westX - 14, -100, 'WEST BOULEVARD'], [PLAN.eastX + 14, 20, 'EAST BOULEVARD'], [7.5, -176, 'RIVER STREET'], [7.5, -51, 'UNDERSTAND STREET'], [7.5, 59, 'SAMPLE STREET'], [-80, 169, 'BUILD STREET']];
 function radarLabels(g, X, Y, span, target, dpr, full) {
   const drawn = [];
   const put = (text, x, y, strong) => {
@@ -153,7 +141,7 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
   if (full || labelVisible(span, 'place')) S.STOPS.forEach((s, i) => {
     const a = anchor(s); put(s.name.toUpperCase(), X(a.x), Y(a.z), target === i);
   });
-  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false);
+  if (full || labelVisible(span, 'place')) { put('HOME', X(PLAN.home.x), Y(PLAN.home.z), false); put('HELIPAD', X(PLAN.pad.x), Y(PLAN.pad.z - 12), false); put('PARK', X(PLAN.park.x), Y(PLAN.park.z), false);
     put('LAKE', X(-150), Y(-170), false); put('BEACH', X(-205), Y(-300), false); put('BRIDGE', X(-150), Y(-248), false); }
 }
 function radarArrow(g, x, y, th, dpr) {

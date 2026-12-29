@@ -15,7 +15,7 @@ Own code, no build step, plain ES modules served as static files (GitHub Pages).
 | `index.html`, `css/world.css` | The page: loader, start screen, HUD, panel, plan, plain page |
 | `js/main.js` | Boot, loading progress, the one frame loop |
 | `js/env.js` | Renderer, quality tiers, HDRI sky and lighting, sun and shadows, post-processing |
-| `js/city.js` | Roads, roundabout, kerbs, paving, road paint, turntable bay, street lighting |
+| `js/city.js`, `js/plan-a-logic.js` | Plan A waterfront boulevard: two N-S boulevards + E-W streets (no roundabout), kerbs, paving, white road paint, bays, street lighting |
 | `js/blocks.js` | The surrounding city blocks and skyline |
 | `js/studio.js` | The Studio landmark |
 | `js/kit.js` | The shared building kit: metre-true geometry, the material library, signs, screens of the studio's real work, planting and street furniture |
@@ -101,3 +101,12 @@ helicopter, and the HUD shell (Walk/Drive/Cycle/Fly mode bar, time-of-day toolba
 map, sound and clean view, and the street-sign radar minimap/full map) were adapted from studying
 Slop New York by mrdoob (https://github.com/mrdoob/slop-newyork, MIT licence), rebuilt in our own
 WebGL/DOM code for this world. No Slop New York assets are shipped.
+
+## GLSL Studies techniques
+
+Procedural shader functions adapted from GLSL Studies by Gokay Aydogan
+(https://github.com/gokayfem/glsl-studies, MIT licence), ported into three.js
+materials in our own code. v224: `urban/lib/01_asphalt_aggregate_and_tar_crack`
+hash/value-noise/fbm aggregate detail in the asphalt material (`js/city.js`,
+tier-gated). Planned v225 nature/beach: terrain, liquids, foams, fur, feather,
+leaves and plants studies for mountain/lake/sea/animals.

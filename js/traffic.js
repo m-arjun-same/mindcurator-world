@@ -1,15 +1,11 @@
-/* Mind Curator World — traffic: signal heads at the three roundabout entries.
-   Adapted from Slop New York's street signals and procedural car materials (MIT, mrdoob), rebuilt
-   for our left-hand roundabout in WebGL. No ambient cars drive around (Jai, 2026-12-13); the only
-   moving cars are the CEO car and taxi. Paint, glass, tyre tread and plates are procedural canvas
-   textures; nothing is downloaded. */
+/* Mind Curator World v224 — traffic signals at Plan A boulevard/E-W junctions. No ambient cars (Jai): only CEO car, taxi, motorcycle, bicycle, helicopter. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=223lake1';
+import { merge as mergeGeometries } from './env.js?v=224plana1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { solids } from './solids.js?v=223lake1';
-import { ARMS, signalState } from './traffic-logic.js?v=223lake1';
+import { solids } from './solids.js?v=224plana1';
+import { ARMS, signalState } from './traffic-logic.js?v=224plana1';
 
-const ARM_TH = { S: 0, E: Math.PI / 2, W: -Math.PI / 2 };   // local +z = outbound, local x = -across
+const JUNCTIONS = []; for (const bx of [-40, 55]) for (const jz of [-165, -40, 70, 180]) JUNCTIONS.push({ bx, jz, arm: bx < 0 ? 'W' : 'E' });
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 
@@ -73,21 +69,21 @@ function pedTexture(env, walk) {
 function buildSignals(env, T, root) {
   const dark = new THREE.MeshStandardMaterial({ color: 0x1c1e21, roughness: 0.48, metalness: 0.85 });
   const yellow = new THREE.MeshStandardMaterial({ color: 0xd8a41c, roughness: 0.5, metalness: 0.4 });
-  const heads = {};
-  for (const arm of ARMS) {
-    const G = new THREE.Group(); G.rotation.y = ARM_TH[arm]; root.add(G);
+  const heads = { W: [], E: [], X: [] };
+  for (const J of JUNCTIONS) for (const flip of [0, Math.PI]) { const arm = J.arm;
+    const G = new THREE.Group(); G.position.set(J.bx, 0, J.jz); G.rotation.y = flip; root.add(G);
     const parts = [];
     const add = (geo, x, y, z, rz = 0, rx = 0) => { geo.rotateX(rx); geo.rotateZ(rz); geo.translate(x, y, z); parts.push(geo); };
     /* main pole on the entry-side pavement, arm over the entry lane, head facing approaching traffic */
-    add(new THREE.CylinderGeometry(0.07, 0.1, 5.9, 14), -7.3, 3.1, 31);
-    add(new THREE.CylinderGeometry(0.16, 0.2, 0.55, 14), -7.3, 0.42, 31);
-    add(new THREE.CylinderGeometry(0.045, 0.045, 4.5, 10), -5.1, 5.95, 31, Math.PI / 2);
-    add(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), -3.0, 5.68, 31);
+    add(new THREE.CylinderGeometry(0.07, 0.1, 5.9, 14), -7.3, 3.1, 11.5);
+    add(new THREE.CylinderGeometry(0.16, 0.2, 0.55, 14), -7.3, 0.42, 11.5);
+    add(new THREE.CylinderGeometry(0.045, 0.045, 4.5, 10), -5.1, 5.95, 11.5, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), -3.0, 5.68, 11.5);
     /* far-side repeater pole across the road */
-    add(new THREE.CylinderGeometry(0.06, 0.09, 4.4, 14), 7.3, 2.35, 26.5);
-    add(new THREE.CylinderGeometry(0.15, 0.19, 0.5, 14), 7.3, 0.4, 26.5);
+    add(new THREE.CylinderGeometry(0.06, 0.09, 4.4, 14), 7.3, 2.35, -11.5);
+    add(new THREE.CylinderGeometry(0.15, 0.19, 0.5, 14), 7.3, 0.4, -11.5);
     const frame = new THREE.Mesh(mergeGeometries(parts), dark); frame.castShadow = true; G.add(frame);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.115, 0.34, 14), yellow); band.position.set(-7.3, 1.5, 31); G.add(band);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.115, 0.34, 14), yellow); band.position.set(-7.3, 1.5, 11.5); G.add(band);
     const lenses = [], glows = [];
     const head = (x, y, z, s) => {
       const box = new THREE.Mesh(new RoundedBoxGeometry(0.42 * s, 1.12 * s, 0.34 * s, 2, 0.05 * s), dark);
@@ -108,22 +104,22 @@ function buildSignals(env, T, root) {
       });
       lenses.push(set);
     };
-    head(-3.0, 4.85, 31, 1.15);
-    head(7.3, 3.6, 26.5, 0.95);
+    head(-3.0, 4.85, 11.5, 1.15);
+    head(7.3, 3.6, -11.5, 0.95);
     /* pedestrian signal on the main pole, facing the crossing's pavement */
     const pedBox = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.46, 0.22, 2, 0.04), dark);
-    pedBox.position.set(-7.05, 2.65, 31); pedBox.rotation.y = -Math.PI / 2; G.add(pedBox);
+    pedBox.position.set(-7.05, 2.65, 11.5); pedBox.rotation.y = -Math.PI / 2; G.add(pedBox);
     const pedMats = [pedTexture(env, false), pedTexture(env, true)].map((map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.12 }));
-    const pedFaces = pedMats.map((m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.38), m); p.position.set(-7.22, 2.65, 31); p.rotation.y = -Math.PI / 2; G.add(p); return p; });
+    const pedFaces = pedMats.map((m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.38), m); p.position.set(-7.22, 2.65, 11.5); p.rotation.y = -Math.PI / 2; G.add(p); return p; });
     /* solids for the poles, in world space */
-    const wp = (lx, lz) => { const th = ARM_TH[arm]; return [lx * Math.cos(th) + lz * Math.sin(th), -lx * Math.sin(th) + lz * Math.cos(th)]; };
-    for (const [lx, lz] of [[-7.3, 31], [7.3, 26.5]]) { const p = wp(lx, lz); solids.circle(p[0], p[1], 0.16); }
-    heads[arm] = { lenses, pedMats, pedFaces };
+    const wp = (lx, lz) => [J.bx + lx * Math.cos(flip) + lz * Math.sin(flip), J.jz - lx * Math.sin(flip) + lz * Math.cos(flip)];
+    for (const [lx, lz] of [[-7.3, 11.5], [7.3, -11.5]]) { const pp = wp(lx, lz); solids.circle(pp[0], pp[1], 0.16); }
+    heads[arm].push({ lenses, pedMats, pedFaces });
   }
   const DIM = new THREE.Color(0.09, 0.09, 0.09);
   return { set(t, night) {
-    for (const arm of ARMS) {
-      const st = signalState(t, arm), h = heads[arm];
+    for (const arm of ARMS) for (const h of heads[arm]) {
+      const st = signalState(t, arm);
       const on = st.phase === 'red' ? 0 : st.phase === 'amber' ? 1 : 2;
       for (const set of h.lenses) set.forEach((l, i) => {
         const k = i === on ? 2.6 + night * 1.6 : 0;

@@ -1,21 +1,12 @@
-/* Mind Curator World — v208 city/park (Jai batch 3): bus-stop shelters at
-   the painted BUS STOP boxes, a park on the west Studio-approach lawn
-   (play area + jogging ring), outdoor cafe seating at the Build cafe
-   front, direction/street sign boards, dustbins, an ATM kiosk, vending
-   machines, a post box, a small petrol pump on the east arm, pedestrian
-   signals at the arm-middle zebras, and warm glow on the existing street
-   lamp heads after dark. Everything code-modelled/drawn, no downloads,
-   no ambient traffic, no filler towers. Layout/counts live in
-   js/citylife-logic.js; built once from main.js, tick(dt, night, who,
-   trafficClock) animates swings/seesaw, ped heads and night glow. */
+/* Mind Curator World v224 Plan A city life: bus shelters, park centre-west, Build cafe, signs, bins, ATM/vending/post, ped signals, lamp glow (spheres only, no cones). */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=223lake1';
-import { places } from './places.js?v=223lake1';
-import { kit, bench, planter, tree } from './kit.js?v=223lake1';
-import { pedWalk } from './traffic-logic.js?v=223lake1';
+import { solids } from './solids.js?v=224plana1';
+import { places } from './places.js?v=224plana1';
+import { kit, bench, planter, tree } from './kit.js?v=224plana1';
+import { pedWalk } from './traffic-logic.js?v=224plana1';
 import { BUS_SHELTERS, PARK, CAFE, DIRECTION_SIGNS, STREET_PLATES, DUSTBINS,
-  PED_SIGNALS, ATM, VENDING, POST_BOX, PETROL, LAMP_HEADS, CITYLIFE_FEATURES }
-  from './citylife-logic.js?v=223lake1';
+  PED_SIGNALS, ATM, VENDING, POST_BOX, LAMP_HEADS, CITYLIFE_FEATURES }
+  from './citylife-logic.js?v=224plana1';
 export { CITYLIFE_FEATURES };
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -128,7 +119,7 @@ export function buildCityLife(env, M) {
     for (const bx of [-2.2, -0.3, 1.6]) box(G, mat.steel, 0.07, 0.44, 0.42, bx, 0.22, -0.32);
     /* route board inside the east end of the back glass */
     const route = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.3),
-      signMat(['BUS', '1  Studio · Lake', '2  Roundabout', '3  Beach', 'every 15 min'],
+      signMat(['BUS', '1  Studio · Build', '2  Contact · Beach', 'every 15 min'],
         { w: 0.95, h: 1.3, bg: '#f4f1e8', fg: '#173a2e', align: 'left' }));
     route.position.set(L / 2 - 0.75, 1.35, -D / 2 + 0.16); G.add(route);
     /* solids: glass back + sides and the bench; the front stays open to walk in */
@@ -141,7 +132,7 @@ export function buildCityLife(env, M) {
     for (const o of [-1.5, 0.9]) { const c = xf(s.x, s.z, s.ry, o, -0.32); seat(c[0], c[1], s.ry); }
   }
 
-  /* ---------- the park on the west Studio-approach lawn ---------- */
+  /* ---------- the park centre-west ---------- */
   {
     const P = PARK, lawnY = 0.29;
     /* jogging ring: red-brown, two lanes, white lane lines */
@@ -230,12 +221,7 @@ export function buildCityLife(env, M) {
     cyl(g, mat.white, 0.56, 0.56, 0.05, t.x, Y + 0.74, t.z, 28);
     cyl(g, mat.steel, 0.035, 0.035, 0.72, t.x, Y + 0.36, t.z, 10);
     cyl(g, mat.steel, 0.27, 0.29, 0.03, t.x, Y + 0.015, t.z, 20);
-    cyl(g, mat.steel, 0.028, 0.028, 2.5, t.x, Y + 1.25, t.z, 10);                 /* umbrella pole */
-    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.38, 0.48, low ? 8 : 12, 1, true),
-      ti % 2 ? mat.terra : mat.cream);
-    canopy.position.set(t.x, Y + 2.42, t.z); canopy.castShadow = true; g.add(canopy);
-    cyl(g, mat.steel, 0.02, 0.02, 0.22, t.x, Y + 2.72, t.z, 8);
-    solids.circle(t.x, t.z, 0.14);   /* umbrella pole; the table itself stays ghost so a sitter can slide in */
+    solids.circle(t.x, t.z, 0.14);   /* table centre; chairs slide in around it */
     /* three chairs a table, the fourth side left open to the forecourt */
     [Math.PI / 2, -Math.PI / 2, ti % 2 ? 0 : Math.PI].forEach((a) => {
       const cx = t.x + Math.sin(a) * 0.88, cz = t.z + Math.cos(a) * 0.88, th = Math.atan2(t.x - cx, t.z - cz);
@@ -320,66 +306,7 @@ export function buildCityLife(env, M) {
     plate.position.set(0, 0.66, -0.355); plate.rotation.y = Math.PI; G.add(plate);
     solids.circle(POST_BOX.x, POST_BOX.z, 0.42); }
 
-  /* ---------- petrol pump, east arm south edge ---------- */
-  { const P = PETROL, G = new THREE.Group(); g.add(G);
-    box(G, M.paving, P.w, 0.09, P.d, P.x, Y + 0.0, P.z);                         /* forecourt slab */
-    box(G, M.paving, P.driveway.w, 0.05, P.driveway.d, P.driveway.x, 0.145, P.driveway.z); /* driveway apron over kerb */
-    for (const sx of [-1, 1]) box(G, mat.white, 0.14, 0.02, P.d - 2, P.x + sx * (P.w / 2 - 0.5), 0.21, P.z);
-    /* canopy on four columns, lit underside, orange fascia */
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      cyl(G, mat.steel, 0.14, 0.16, P.canopy.h, P.canopy.x + sx * (P.canopy.w / 2 - 0.7), Y + P.canopy.h / 2, P.canopy.z + sz * (P.canopy.d / 2 - 0.7), 14);
-      solids.circle(P.canopy.x + sx * (P.canopy.w / 2 - 0.7), P.canopy.z + sz * (P.canopy.d / 2 - 0.7), 0.2); }
-    box(G, mat.white, P.canopy.w, 0.32, P.canopy.d, P.canopy.x, Y + P.canopy.h + 0.16, P.canopy.z);
-    box(G, mat.orange, P.canopy.w + 0.06, 0.34, 0.08, P.canopy.x, Y + P.canopy.h + 0.16, P.canopy.z - P.canopy.d / 2 - 0.02);
-    /* v209 weathering: corten/rust drip edge under the canopy fascia, rust collars at the column feet */
-    for (const sz of [-1, 1]) box(G, M.corten, P.canopy.w + 0.1, 0.09, 0.1, P.canopy.x, Y + P.canopy.h - 0.04, P.canopy.z + sz * (P.canopy.d / 2 + 0.01));
-    for (const sx of [-1, 1]) { box(G, M.corten, 0.1, 0.09, P.canopy.d + 0.1, P.canopy.x + sx * (P.canopy.w / 2 + 0.01), Y + P.canopy.h - 0.04, P.canopy.z);
-      for (const sz of [-1, 1]) cyl(G, M.corten, 0.21, 0.24, 0.34, P.canopy.x + sx * (P.canopy.w / 2 - 0.7), Y + 0.17, P.canopy.z + sz * (P.canopy.d / 2 - 0.7), 14); }
-    const cname = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.32),
-      signMat(['MIND CURATOR PETROL'], { w: 4.6, h: 0.32, bg: '#e86a17' }));
-    cname.position.set(P.canopy.x, Y + P.canopy.h + 0.16, P.canopy.z - P.canopy.d / 2 - 0.07);
-    cname.rotation.y = Math.PI; G.add(cname);
-    for (const px of [-4.5, 0, 4.5]) box(G, mat.lightStrip, 2.6, 0.04, 0.5, P.canopy.x + px, Y + P.canopy.h - 0.03, P.canopy.z);
-    /* two pumps on an island, screens lit, hoses looped */
-    box(G, M.granite, 8.4, 0.14, 1.7, P.x, 0.26, P.canopy.z);
-    for (const p of P.pumps) {
-      const PG = new THREE.Group(); PG.position.set(p.x, 0.33, p.z); G.add(PG);
-      box(PG, mat.white, 0.72, 1.38, 0.52, 0, 0.69, 0);
-      box(PG, mat.orange, 0.76, 0.3, 0.56, 0, 1.28, 0);
-      const scrTex = tex(canvas(256, 320, (x, W, H) => {
-        x.fillStyle = '#0c1c26'; x.fillRect(0, 0, W, H); x.fillStyle = '#9fe8ff';
-        x.font = '700 52px Arial'; x.textAlign = 'center'; x.fillText('104.9', W / 2, 96);
-        x.font = '600 34px Arial'; x.fillStyle = '#dcefff';
-        x.fillText('PETROL', W / 2, 176); x.fillText('DIESEL 92.4', W / 2, 240);
-      }));
-      for (const sz of [-1, 1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62),
-          std({ map: scrTex, emissive: 0xffffff, emissiveMap: scrTex, emissiveIntensity: 0.7, roughness: 0.35 }));
-        scr.position.set(0, 0.86, sz * 0.27); if (sz < 0) scr.rotation.y = Math.PI; PG.add(scr);
-        anim.lit.push({ m: scr.material, day: 0.7, boost: 0.8 }); }
-      const hose = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.032, 8, 22, Math.PI * 1.25), mat.steel);
-      hose.position.set(0.42, 0.78, 0); hose.rotation.z = -0.5; hose.castShadow = true; PG.add(hose);
-      box(PG, mat.steel, 0.09, 0.3, 0.09, 0.44, 1.12, 0.18);
-      solids.box(p.x, p.z, 0.45, 0.36, 0); }
-    /* small shop at the back of the forecourt */
-    box(G, mat.white, P.shop.w, 3.1, P.shop.d, P.shop.x, Y + 1.55, P.shop.z);
-    box(G, mat.steel, P.shop.w + 0.5, 0.22, P.shop.d + 0.5, P.shop.x, Y + 3.2, P.shop.z);
-    const shopGlass = box(G, mat.glass, P.shop.w - 1.6, 2.1, 0.05, P.shop.x, Y + 1.25, P.shop.z - P.shop.d / 2 - 0.02);
-    shopGlass.castShadow = false;
-    box(G, mat.lightStrip, P.shop.w - 2, 0.05, 0.08, P.shop.x, Y + 2.42, P.shop.z - P.shop.d / 2 - 0.06);
-    const sname = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.55),
-      signMat(['PETROL · SHOP · AIR'], { w: 5.4, h: 0.55, bg: '#173a2e' }));
-    sname.position.set(P.shop.x, Y + 2.82, P.shop.z - P.shop.d / 2 - 0.04); sname.rotation.y = Math.PI; G.add(sname);
-    solids.box(P.shop.x, P.shop.z, P.shop.w / 2, P.shop.d / 2, 0);
-    /* price board totem by the footpath */
-    const BG = new THREE.Group(); BG.position.set(P.priceBoard.x, Y, P.priceBoard.z); BG.rotation.y = P.priceBoard.ry; g.add(BG);
-    cyl(BG, mat.steel, 0.07, 0.09, 3.6, 0, 1.8, 0, 12);
-    box(BG, mat.steel, 1.66, 2.3, 0.1, 0, 2.55, 0);
-    const priceMat = signMat(['PETROL', '104.9', 'DIESEL', '92.4'], { w: 1.55, h: 2.15, bg: '#10231c' });
-    for (const sz of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 2.15), priceMat);
-      f.position.set(0, 2.55, sz * 0.06); if (sz < 0) f.rotation.y = Math.PI; BG.add(f); }
-    solids.box(P.priceBoard.x, P.priceBoard.z, 0.85, 0.14, P.priceBoard.ry); }
-
-  /* ---------- pedestrian signals at the arm-middle zebras ---------- */
+  /* ---------- pedestrian signals at boulevard zebras ---------- */
   { const pedTex = (walk) => tex(canvas(128, 160, (x, W, H) => {
       x.fillStyle = '#0b0b0d'; x.fillRect(0, 0, W, H);
       x.strokeStyle = x.fillStyle = walk ? '#39e07a' : '#ff4030'; x.lineWidth = 11; x.lineCap = 'round';
@@ -401,17 +328,9 @@ export function buildCityLife(env, M) {
       solids.circle(p.x, p.z, 0.12);
     } }
 
-  /* ---------- warm glow on the existing street lamp heads at night ---------- */
-  { const coneGeo = new THREE.ConeGeometry(2.7, 7.6, low ? 12 : 20, 1, true);
-    coneGeo.translate(0, -3.8, 0);
-    const coneMat = new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    const cones = new THREE.InstancedMesh(coneGeo, coneMat, LAMP_HEADS.length);
-    const d = new THREE.Object3D();
-    LAMP_HEADS.forEach((h, i) => { d.position.set(h.x, h.y, h.z); d.rotation.set(0, 0, 0); d.updateMatrix(); cones.setMatrixAt(i, d.matrix); });
-    cones.frustumCulled = false; cones.renderOrder = 3; cones.visible = false; g.add(cones);
-    anim.glow.push({ m: coneMat, mesh: cones, k: low ? 0.1 : 0.15 });
-    if (!low) { const sphGeo = new THREE.SphereGeometry(0.62, 14, 10);
+  /* ---------- warm glow on lamp heads at night: soft spheres only (no cones) ---------- */
+  { const d = new THREE.Object3D();
+    { const sphGeo = new THREE.SphereGeometry(0.62, 14, 10);
       const sphMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0,
         blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
       const sph = new THREE.InstancedMesh(sphGeo, sphMat, LAMP_HEADS.length);
@@ -423,7 +342,7 @@ export function buildCityLife(env, M) {
 
   function tick(dt, night = 0, who, trafficClock = 0) {
     anim.t += dt; const t = anim.t, n = Math.max(0, Math.min(1, night || 0));
-    if (!who || Math.hypot(who.x + 29, who.z + 40) < 140) for (const s of anim.swings) s.piv.rotation.x = Math.sin(t * 1.35 + s.ph) * 0.3; /* v220 park-only */
+    if (!who || Math.hypot(who.x - PARK.x, who.z - PARK.z) < 160) for (const s of anim.swings) s.piv.rotation.x = Math.sin(t * 1.35 + s.ph) * 0.3; /* v220 park-only */
     if (anim.seesaw) anim.seesaw.rotation.z = Math.sin(t * 0.65) * 0.065;
     for (const p of anim.ped) { const walk = pedWalk(trafficClock, p.arm);
       p.mats[0].opacity = walk ? 0.1 : 1; p.mats[1].opacity = walk ? 1 : 0.08; }

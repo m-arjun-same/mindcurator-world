@@ -1,17 +1,17 @@
 /* Mind Curator World — the people in the street. A handful of walkers kept near the visitor, never the whole city's worth:
    they walk the pavements either side of the three streets, stop to look about, take a call, read a message, sit a while on
-   the benches by the trees, cross at the zebra by the roundabout when the road is clear, and go in and out of the places.
+   the benches by the trees, cross at the zebra by the boulevard when the road is clear, and go in and out of the places.
    Whoever falls far behind is let go and someone else is set down ahead, out of the way, so the count never grows.
    How many: three on the low tier, six on the middle, nine on the high. Their bodies and clips are fetched once the drive
    has begun, not with the page. */
 import * as THREE from 'three';
-import { tags } from './tags.js?v=223lake1';
-import { days } from './days.js?v=223lake1';
-import { CANCEL, handFrame } from './people.js?v=223lake1';
-import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=223lake1';
+import { tags } from './tags.js?v=224plana1';
+import { days } from './days.js?v=224plana1';
+import { CANCEL, handFrame } from './people.js?v=224plana1';
+import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=224plana1';
 
-const Y = 0.15, STEP = 2.5, A0 = 30.5, A1 = 322;
-const ARMS = [[-1, 0], [1, 0], [0, 1]];
+const Y = 0.15, STEP = 2.5, A0 = 5, A1 = 375;
+const ARMS = [{ o: [-40, -190], u: [0, 1], len: 380 }, { o: [55, -190], u: [0, 1], len: 380 }, { o: [-165, 180], u: [1, 0], len: 325 }];
 const MODELS = ['street-man-33', 'street-woman-24', 'street-man-68'];
 const TINTS = [null, [0.62, 0.7, 0.92], [0.95, 0.82, 0.66], [0.55, 0.56, 0.6], [0.78, 0.92, 0.8], [0.9, 0.7, 0.7]];
 /* where the way in is, in each place's own metres (as its people know it: js/npc/at/<id>.js), for those on the ground floor */
@@ -33,12 +33,12 @@ export function createCrowd(env, { life, people, player, solids, places, drive, 
   /* the lanes: each street, each side, a string of points 2.5 m apart along the pavement, kept clear of lamps, trees and walls */
   function lay() {
     for (let ai = 0; ai < 3; ai++) for (const side of [-1, 1]) {
-      const u = ARMS[ai], l = [u[1], -u[0]], pts = [];
-      for (let a = A0; a <= A1; a += STEP) {
-        let ok = null; for (const lat of [10.7, 10.1, 11.3, 9.4, 12.2, 7.7]) { const x = u[0] * a + l[0] * lat * side, z = u[1] * a + l[1] * lat * side; if (!solids.blocked(x, z, 0.8)) { ok = { x, z, a, lat }; break; } }
+      const A = ARMS[ai], u = A.u, l = [u[1], -u[0]], pts = [];
+      for (let a = A0; a <= Math.min(A1, A.len - 5); a += STEP) {
+        let ok = null; for (const lat of [9.8, 10.4, 9.0, 11.0, 8.2]) { const x = A.o[0] + u[0] * a + l[0] * lat * side, z = A.o[1] + u[1] * a + l[1] * lat * side; if (!solids.blocked(x, z, 0.8)) { ok = { x, z, a, lat }; break; } }
         pts.push(ok);
       }
-      lanes.push({ ai, side, u, l, pts });
+      lanes.push({ ai, side, u, l, o: A.o, pts });
     }
     /* benches out of doors, by the pavement: the spot in front of each seat and the way a sitter faces */
     for (const p of places.list) for (const s of (p.seatsOut || [])) { if (Math.abs(s.y - Y) > 0.3) continue; const ln = nearest(s.x, s.z, 9); if (ln) benches.push({ x: s.x, z: s.z, th: s.th, ln, by: null, place: p, cx: s.x, cz: s.z }); }
@@ -87,15 +87,15 @@ export function createCrowd(env, { life, people, player, solids, places, drive, 
   }
 
   async function cross(W) {
-    const P = W.P, L = W.lane, u = L.u, l = L.l, s = L.side, a = A0 + rnd(-0.9, 0.9), at = (lat, y) => [u[0] * a + l[0] * lat, y, u[1] * a + l[1] * lat];
-    const cx = u[0] * a, cz = u[1] * a;
+    const P = W.P, L = W.lane, u = L.u, l = L.l, s = L.side, a = (W.i * STEP + A0) + rnd(-0.9, 0.9), at = (lat, y) => [L.o[0] + u[0] * a + l[0] * lat, y, L.o[1] + u[1] * a + l[1] * lat];
+    const cx = L.o[0] + u[0] * a, cz = L.o[1] + u[1] * a;
     await P.go([at(s * 7.3, Y)]); await P.turn(Math.atan2(-l[0] * s, -l[1] * s));
     /* look both ways; wait for the road to be clear */
     P.look = new THREE.Vector3(cx + u[0] * 30, 1.2, cz + u[1] * 30); await P.wait(rnd(0.8, 1.6)); P.look = new THREE.Vector3(cx - u[0] * 30, 1.2, cz - u[1] * 30); await P.wait(rnd(0.6, 1.2));
     await P.until(() => !carNear(cx, cz, 34), 30); P.look = null;
     W.crossing = true; try { await P.go([at(s * 6.3, 0), at(-s * 6.3, 0), at(-s * 7.3, Y)], P.pace * 1.12); } finally { W.crossing = false; }
-    W.lane = lanes.find((x) => x.ai === L.ai && x.side === -s); W.i = 0; W.dir = 1;
-    await P.go([on(W, W.lane.pts[0])]);
+    W.lane = lanes.find((x) => x.ai === L.ai && x.side === -s); W.i = Math.max(0, Math.min(W.lane.pts.length - 1, W.i)); W.dir = 1;
+    await P.go([on(W, W.lane.pts[W.i])]);
   }
 
   async function enter(W, d) {
@@ -112,7 +112,7 @@ export function createCrowd(env, { life, people, player, solids, places, drive, 
       const L = W.lane, pts = []; let n = Math.round(rnd(7, 22)), end = false;
       while (n-- > 0) { const j = W.i + W.dir; if (j < 0 || j >= L.pts.length || !L.pts[j]) { end = true; break; } W.i = j; pts.push(on(W, L.pts[j])); }
       if (pts.length) await P.go(pts);
-      if (end) { if (W.i <= 1 && Math.random() < 0.75) { await cross(W); continue; } await P.wait(rnd(0.5, 2)); if (P.has('Look around')) await P.once('Look around'); W.dir = -W.dir; W.off = -W.off; continue; }
+      if (end) { if (Math.random() < 0.35) { await cross(W); continue; } await P.wait(rnd(0.5, 2)); if (P.has('Look around')) await P.once('Look around'); W.dir = -W.dir; W.off = -W.off; continue; }
       const r = api.want != null ? api.want : Math.random();
       /* passing a door he can reach, he quite often has business inside */
       if (api.want == null && Math.random() < 0.3) { const d = doors.find((d) => d.ln.lane === L && Math.abs(d.ln.i - W.i) < 9 && !(d.place.it && foot.inside) && !(d.t > t)); if (d) { await enter(W, d); return; } }
@@ -165,7 +165,7 @@ export function createCrowd(env, { life, people, player, solids, places, drive, 
     return 'Coming, sir.'; }
   const card = (W) => { const F = window.MC && MC.FACTS || [], S = window.MC && MC.STEPS || [], d = window.MCW && MCW.day;
     return { body: { model: MODELS[W.k % MODELS.length], woman: woman(W), height: [1.76, 1.63, 1.69][W.k % MODELS.length], tint: TINTS[Math.floor(W.k / MODELS.length) % TINTS.length], age: [33, 24, 68][W.k % MODELS.length] }, name: nameOf(W), job: KIND[MODELS[W.k % MODELS.length]][0] + ', walking in the street (you do not work for the studio)', place: 'the streets around the buildings', nature: 'You are friendly and have plenty of time.',
-      facts: ['This small city is laid out by Mind Curator Studio, a web studio in Hyderabad, India: each building is one step of how they make a website.', S.length ? 'The buildings along the streets, in order: ' + S.map((x) => x.name).join(', ') + '; the Studio stands at the roundabout, and there are Showroom, Packages, Papers and Contact buildings too.' : '', 'There is a cafe on the ground floor of the Build building: coffee, burgers and pizza.', 'In each building a manager by the door can explain what happens there; for what a website costs, people go to the Contact building.', 'You are only passing by: you know the town, not the studio\'s business. You were not waiting for anyone.'].filter(Boolean),
+      facts: ['This small city is laid out by Mind Curator Studio, a web studio in Hyderabad, India: each building is one step of how they make a website.', S.length ? 'The buildings along the streets, in order: ' + S.map((x) => x.name).join(', ') + '; the Studio stands on the west boulevard, and there are Showroom, Packages, Papers and Contact buildings too.' : '', 'There is a cafe on the ground floor of the Build building: coffee, burgers and pizza.', 'In each building a manager by the door can explain what happens there; for what a website costs, people go to the Contact building.', 'You are only passing by: you know the town, not the studio\'s business. You were not waiting for anyone.'].filter(Boolean),
       spots: {}, gestures: [W.P.has('Wave') && 'wave', W.P.has('Point') && 'point', W.P.has('Talk with gestures') && 'talk_with_hands'].filter(Boolean), actions: { stay: 'stop and talk a moment longer', follow_visitor: 'go along with this person, wherever they are going (when they invite you: for a coffee, a walk, a drive, to their home, to see something)', walk_on: 'carry on your way: only after they have said goodbye or told you to go' }, rule: 'He has stopped you in the street to talk.' }; };
   const near = () => { if (!brain.on || !player.on || foot.inside || foot.mode !== 'walk') return null; let best = null, bd = 2.3; for (const W of list) { const P = W.P; if (!P || W.busy || W.gone || W.crossing || W.entering || P.seated || W.from) continue; const e = Math.hypot(P.pos.x - player.w.x, P.pos.z - player.w.z); if (Math.abs(P.pos.y - player.w.y) < 0.6 && e < bd) { bd = e; best = W; } } return best; };
   async function answer(W, text) {

@@ -26,20 +26,9 @@ export const gripYaw = (v, steer) => {
 };
 export const driftTarget = (v, yaw) => Math.abs(v) < 6 ? 0 : clamp(-yaw * Math.abs(v) * 0.0022, -0.07, 0.07);
 
-/* ---------- speed breakers (v206 positions: along 60/185/290 on each arm,
-   0.9 m wide, 55 mm crown, across the carriageway) ---------- */
-export const BREAKERS = [60, 185, 290];
-export function breakerHeight(x, z) {
-  /* arm terms as js/city.js lays them: S along=z, E along=x, W along=-x */
-  for (const [along, across] of [[z, -x], [x, z], [-x, -z]]) {
-    if (Math.abs(across) > 6.05) continue;
-    for (const b of BREAKERS) {
-      const d = along - b; if (Math.abs(d) >= 0.45) continue;
-      return 0.055 * Math.pow(Math.sin(Math.PI * (d + 0.45) / 0.9), 0.8);
-    }
-  }
-  return 0;
-}
+/* ---------- speed breakers: none in Plan A (white markings only) ---------- */
+export const BREAKERS = [];
+export function breakerHeight(x, z) { return 0; }
 
 /* ---------- suspension: body heave/pitch/roll as spring-dampers ----------
    s = { heave, heaveV, pitch, pitchV, roll, rollV } (mutated, returned)
@@ -78,6 +67,6 @@ export function swimState(was, water) {
 export const PHYSICS_FEATURES = {
   brakeDecelLow: +brakeDecel(5).toFixed(2), brakeDecelHigh: +brakeDecel(30).toFixed(2),
   brakeDist30kmh: +brakeDistance(30 / 3.6).toFixed(1), brakeDist100kmh: +brakeDistance(100 / 3.6).toFixed(1),
-  breakers: BREAKERS.length * 3, jumpHeight: +(JUMP.up * JUMP.up / (2 * JUMP.g)).toFixed(2),
+  breakers: 0, jumpHeight: +(JUMP.up * JUMP.up / (2 * JUMP.g)).toFixed(2),
   swimSpeedFactor: SWIM.speed
 };

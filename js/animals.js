@@ -101,7 +101,7 @@ export function buildAnimals(env) {
   /* dogs: park lawn + lake shore path */
   const dogSpec = [
     { color: 0xb98a56, muzzle: 0x8a6844, r: 0.21, len: 0.34, leg: 0.4, tail: 0.42, tailUp: 2.2,
-      patch: { cx: -29, cz: -44.5, rx: 10, rz: 3.4, y: 0.29 }, speed: 1.55 },
+      patch: { cx: -146, cz: -8, rx: 18, rz: 12, y: 0.29 }, speed: 1.55 },
     { color: 0x4a4038, muzzle: 0xd8cfc2, r: 0.19, len: 0.31, leg: 0.37, tail: 0.38, tailUp: 2.35,
       patch: { cx: -104, cz: -118, rx: 13, rz: 7, y: 0.2 }, speed: 1.4 }
   ];
@@ -113,9 +113,9 @@ export function buildAnimals(env) {
   /* cats: cafe forecourt + park; they sit properly, tail curled round */
   const catSpec = [
     { color: 0xd88a3a, r: 0.13, len: 0.22, leg: 0.24, tail: 0.34, tailUp: 1.5, pointy: true,
-      patch: { cx: 80, cz: -10.5, rx: 9, rz: 1.6, y: 0.15 }, speed: 0.85 },
+      patch: { cx: -128, cz: 168.5, rx: 14, rz: 1.6, y: 0.15 }, speed: 0.85 },
     { color: 0x8b8f94, muzzle: 0xe8e6e0, r: 0.125, len: 0.21, leg: 0.23, tail: 0.32, tailUp: 1.6, pointy: true,
-      patch: { cx: -38, cz: -36.8, rx: 6, rz: 2.2, y: 0.29 }, speed: 0.8 }
+      patch: { cx: -140, cz: 14, rx: 16, rz: 3, y: 0.29 }, speed: 0.8 }
   ];
   for (const s of catSpec) {
     const m = quadruped(s);
@@ -167,7 +167,7 @@ export function buildAnimals(env) {
     for (let i = 0; i < n; i++) {
       const lake = i % 2 === 0;
       spots.push(lake ? { cx: -104 + R() * 26, cz: -128 + R() * 20, y: 0.9 }
-                      : { cx: -40 + R() * 22, cz: -47 + R() * 9, y: 0.95 });
+                      : { cx: -168 + R() * 56, cz: -36 + R() * 68, y: 0.95 });
       ph[i] = R() * 20; const c = cols[i % cols.length]; col.set(c, i * 3);
     }
     const geo = new THREE.InstancedBufferGeometry();

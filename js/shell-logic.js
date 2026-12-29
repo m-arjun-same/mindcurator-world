@@ -3,7 +3,8 @@
    place, zoom). Adapted from Slop New York's HUD (mrdoob/slop-newyork, MIT): their mode bar,
    time-of-day pills, teleport menu and street-sign minimap, rebuilt for this world's layout.
    No DOM, no three.js: qa/shell.test.mjs runs this in Node. */
-import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=223lake1';
+import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=224plana1';
+import { PLAN, ROADS_PLAN, planRoadSD } from './plan-a-logic.js?v=224plana1';
 export { NATURE_POINTS };
 
 export const MODES = [
@@ -52,26 +53,15 @@ export function nearestTime(hour) {
   return best;
 }
 
-/* ---------- our roads, named from the layout: the ring, the Studio forecourt avenue, and the
-   three arms. sd(x,z) is the signed distance to the carriageway (negative = on it), the same
-   shapes js/city.js builds; heading(x,z,face) is the direction of travel along it. ---------- */
-const sdBox = (px, pz, cx, cz, hx, hz) => {
-  const dx = Math.abs(px - cx) - hx, dz = Math.abs(pz - cz) - hz;
-  return Math.min(Math.max(dx, dz), 0) + Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
-};
-const along = (face, options) => options.reduce((a, b) =>
-  Math.cos(a - face) > Math.cos(b - face) ? a : b);
+/* ---------- Plan A roads, named from the layout: two boulevards + E-W streets
+   (no roundabout). sd = signed distance to carriageway, heading = travel dir. */
+const sdBox = (x, z, cx, cz, hx, hz) => { const dx = Math.abs(x - cx) - hx, dz = Math.abs(z - cz) - hz;
+  return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0); };
+const along = (face, opts) => opts.reduce((b, o) => Math.abs(((o - face + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < Math.abs(((b - face + Math.PI * 3) % (Math.PI * 2)) - Math.PI) ? o : b, opts[0]);
 export const ROADS = [
-  { name: 'Ring Road', sd: (x, z) => { const r = Math.hypot(x, z); return Math.max(12 - r, r - 23); },
-    heading: (x, z, face) => { const a = Math.atan2(z, x), t = Math.atan2(-Math.sin(a), Math.cos(a)); return along(face, [t, t + Math.PI]); } },
-  { name: 'Studio Avenue', sd: (x, z) => sdBox(x, z, 0, -36.5, 4.6, 20.7),
-    heading: (x, z, face) => along(face, [0, Math.PI]) },
-  { name: 'Showroom Street', sd: (x, z) => sdBox(x, z, 210, 0, 190, 6.5),
-    heading: (x, z, face) => along(face, [Math.PI / 2, -Math.PI / 2]) },
-  { name: "Maker's Row", sd: (x, z) => sdBox(x, z, -210, 0, 190, 6.5),
-    heading: (x, z, face) => along(face, [Math.PI / 2, -Math.PI / 2]) },
-  { name: 'Launch Road', sd: (x, z) => sdBox(x, z, 0, 210, 6.5, 190),
-    heading: (x, z, face) => along(face, [0, Math.PI]) },
+  ...ROADS_PLAN.map((r) => ({ name: r.name,
+    sd: (x, z) => sdBox(x, z, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, (r.x1 - r.x0) / 2, (r.z1 - r.z0) / 2),
+    heading: (x, z, face) => along(face, (r.x1 - r.x0) > (r.z1 - r.z0) ? [Math.PI / 2, -Math.PI / 2] : [0, Math.PI]) })),
   { name: 'Lake Loop', sd: (x, z) => natureRoadSD(x, z),
     heading: (x, z, face) => { const a = Math.atan2(x + 150, -(z + 170)); return along(face, [Math.PI / 2 - a, -Math.PI / 2 - a, Math.PI, 0]); } }
 ];
@@ -101,25 +91,27 @@ export function labelVisible(span, kind) {
 }
 
 /* ---------- teleport destinations: every stop's parking bay for the car and the pavement in
-   front of its landmark for him on foot, plus Home, the Helipad and the Roundabout ---------- */
-export const HOME = { x: -58, z: -21.5 }, PAD = { x: 30, z: -40.5 };
-/* nothing tall stands within 18 m of the helipad centre: rotor, takeoff and landing stay clear (Jai, v202) */
+   front of its landmark for him on foot, plus Home, the Helipad and the Park (no roundabout in Plan A) ---------- */
+export const HOME = { x: PLAN.home.x, z: PLAN.home.z }, PAD = { x: PLAN.pad.x, z: PLAN.pad.z, y: 0.19 };
+/* nothing tall stands within 18 m of the helipad centre (SE by the beach, Plan A): rotor clear */
 export const PAD_CLEAR = 18;
 export function nearPad(x, z, r = PAD_CLEAR) { return Math.hypot(x - PAD.x, z - PAD.z) < r; }
 export function destinations(stops) {
   const out = stops.map((s, i) => {
     let foot;
-    if (s.id === 'studio' || !s.lm) foot = { x: 0, z: -63, th: Math.PI };
+    if (!s.lm) foot = { x: s.x - 8, z: s.z, th: -Math.PI / 2 };
     else {
       const dx = s.lm.x - s.x, dz = s.lm.z - s.z, d = Math.hypot(dx, dz) || 1;
-      foot = { x: s.x + dx / d * 3.6, z: s.z + dz / d * 3.6, th: Math.atan2(dx, dz) };
+      /* pavement in front of the landmark: from the bay toward the building, stopping at the kerb */
+      const step = s.id === 'studio' ? 14 : 3.6;
+      foot = { x: s.x + dx / d * step, z: s.z + dz / d * step, th: Math.atan2(dx, dz) };
     }
     return { id: s.id, name: s.name, kind: 'stop', index: i, car: { x: s.x, z: s.z, th: s.th }, foot };
   });
-  out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -4.9, th: -Math.PI / 2 }, foot: { x: -58, z: -12.5, th: Math.PI } });
-  out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
-  out.push({ id: 'roundabout', name: 'Roundabout', kind: 'extra', car: { x: 0, z: 17.5, th: Math.PI / 2 }, foot: { x: 17, z: 17, th: Math.atan2(-17, -17) } });
-  for (const d of NATURE_DESTS) out.push(d);   /* v207 Lake / Beach / Bridge */
+  out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -205, z: PLAN.homeLane.z + 1.3, th: Math.PI / 2 }, foot: { x: HOME.x, z: HOME.z + 10, th: Math.PI } });
+  out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 145, z: 183.25, th: Math.PI / 2 }, foot: { x: PAD.x - 10, z: PAD.z, th: Math.PI / 2 } });
+  out.push({ id: 'park', name: 'Park', kind: 'extra', car: { x: -140, z: PLAN.homeLane.z + 1.3, th: Math.PI / 2 }, foot: { x: PLAN.park.x, z: PLAN.park.z, th: 0 } });
+  for (const d of NATURE_DESTS) out.push(d);   /* interim nature: Lake / Beach / Bridge (v225 relocates) */
   return out;
 }
 /* the nearest point properly on the carriageway, for bringing the car to him or a map click.

@@ -3,11 +3,11 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=223lake1';
-import { places } from './places.js?v=223lake1';
-import { roadSD } from './city.js?v=223lake1';
-import { natureGroundAt } from './nature-logic.js?v=223lake1';
-import { stepSpeed } from './rides-logic.js?v=223lake1';
+import { solids } from './solids.js?v=224plana1';
+import { places } from './places.js?v=224plana1';
+import { roadSD } from './city.js?v=224plana1';
+import { natureGroundAt } from './nature-logic.js?v=224plana1';
+import { stepSpeed } from './rides-logic.js?v=224plana1';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -280,24 +280,24 @@ function rotorSound(on, spool) { const ac = audio(); if (!ac) return;
 export function createRides(env) {
   const root = new THREE.Group(); env.scene.add(root);
   const bike = buildBicycle(env, 0x1f6e5a);
-  const bikeHome = { x: -3.55, z: -36, th: 0 };
+  const bikeHome = { x: -49.8, z: -112, th: 0 };   /* Studio plaza edge, west boulevard footpath */
   bike.group.position.set(bikeHome.x, 0.15, bikeHome.z); root.add(bike.group);
   const spare = buildBicycle(env, 0x8c2f26);
-  spare.group.position.set(-4.15, 0.15, -36.4); spare.group.rotation.y = 0.06; spare.pose(0, 0.4, 0.1, 0, 0.016); root.add(spare.group);
-  /* the stand: three hoops on the Studio forecourt */
+  spare.group.position.set(-50.4, 0.15, -112.4); spare.group.rotation.y = 0.06; spare.pose(0, 0.4, 0.1, 0, 0.016); root.add(spare.group);
+  /* the stand: three hoops on the Studio plaza */
   const hoopMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.3, metalness: 1 });
   for (let i = 0; i < 3; i++) { const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 10, 28, Math.PI), hoopMat);
-    hoop.position.set(-3.55 - i * 0.62, 0.15, -36.9); hoop.castShadow = true; root.add(hoop); solids.circle(-3.55 - i * 0.62, -36.9, 0.12); }
+    hoop.position.set(-49.8 - i * 0.62, 0.15, -112.9); hoop.castShadow = true; root.add(hoop); solids.circle(-49.8 - i * 0.62, -112.9, 0.12); }
   solids.box(spare.group.position.x, spare.group.position.z, 0.3, 0.85, 0.06);
 
   const moto = buildMotorcycle(env, 0xb3231b);
-  const motoHome = { x: 5.3, z: 57.5, th: Math.PI };   // at the kerb by the taxi, on its stand
+  const motoHome = { x: -44.9, z: -138, th: 0 };   // at the west boulevard kerb by the Studio, on its stand
   moto.group.position.set(motoHome.x, 0, motoHome.z); moto.group.rotation.y = motoHome.th;
   moto.pose(0, 0.3, 0.12, 0, false, 0.016, 0); root.add(moto.group);
   const motoSolid = solids.box(motoHome.x, motoHome.z, 0.42, 1.05, motoHome.th);
 
-  /* the helipad on the lawn east of the Studio approach, and the helicopter on it */
-  const PAD = { x: 30, z: -40.5, y: 0.19, r: 7 };
+  /* the helipad SE by the beach (Plan A), and the helicopter on it */
+  const PAD = { x: 145, z: 165, y: 0.19, r: 7 };
   { const padTexC = document.createElement('canvas'); padTexC.width = padTexC.height = 512;
     const c = padTexC.getContext('2d'); c.fillStyle = '#3c3f44'; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill();
     for (let i = 0; i < 9000; i++) { const t = Math.random(); c.fillStyle = t < 0.5 ? 'rgba(18,19,22,0.3)' : 'rgba(150,152,158,0.16)';
@@ -337,28 +337,8 @@ export function createRides(env) {
     new THREE.MeshBasicMaterial({ color: 0xe2dccb, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     r.rotation.x = -Math.PI / 2; r.renderOrder = 3; root.add(r); washRings.push(r); }
   const washState = { x: PAD.x, z: PAD.z, strength: 0 };
-  const tuftN = env.q && env.q.tier === 0 ? 80 : 160, tuftData = [];
-  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.17, 0.58, 6),
-    new THREE.MeshStandardMaterial({ color: 0x4d7038, roughness: 1 }), tuftN);
-  { const d = new THREE.Object3D(); let seed = 20909;
-    const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < tuftN; i++) { const a = R() * Math.PI * 2, rr = PAD.r + 0.7 + R() * 6.5;
-      const x = PAD.x + Math.cos(a) * rr, z = PAD.z + Math.sin(a) * rr, sc = 0.7 + R() * 0.9;
-      tuftData.push({ x, z, sc, ph: R() * 6.3 });
-      d.position.set(x, 0.15 + 0.26 * sc, z); d.rotation.set(0, R() * 3, 0); d.scale.set(sc, sc, sc);
-      d.updateMatrix(); tufts.setMatrixAt(i, d.matrix); } }
-  root.add(tufts);
-  let tuftsBent = false;
-  function bendTufts() {
-    const on = washState.strength > 0.02; if (!on && !tuftsBent) return;
-    const d = new THREE.Object3D();
-    tuftData.forEach((t, i) => { const dx = t.x - washState.x, dz = t.z - washState.z, dist = Math.hypot(dx, dz);
-      const b = on && dist < 17 ? washState.strength * 1.05 * (1 - dist / 17) : 0;
-      d.position.set(t.x, 0.15 + 0.26 * t.sc * (1 - b * 0.35), t.z);
-      d.rotation.set(dz / (dist || 1) * b, t.ph, -dx / (dist || 1) * b);
-      d.scale.set(t.sc, t.sc * (1 - b * 0.3), t.sc); d.updateMatrix(); tufts.setMatrixAt(i, d.matrix); });
-    tufts.instanceMatrix.needsUpdate = true; tuftsBent = on;
-  }
+  /* grass tuft cones removed (strict quality): rotor wash rings only */
+  function bendTufts() { }
 
   const SPEC = {
     bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off \u00b7 B for the bell',

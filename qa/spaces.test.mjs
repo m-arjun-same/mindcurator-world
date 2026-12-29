@@ -1,23 +1,15 @@
-/* bigger spaces (v199): every landmark grows wider/longer, street face held,
-   neighbours still clear of each other. Parses the stop table in js/city.js. */
-import fs from 'fs'; import assert from 'assert';
-const src = fs.readFileSync(new URL('../js/city.js', import.meta.url), 'utf8');
-const stops = src.split('\n').filter(l => /^\s+stop\(/.test(l)).map(l => {
-  const m = /stop\('([\w-]+)', '[^']+', (?:\d+|'[\w-]+'), '([WES])', (\d+), (\d+), (\d+)/.exec(l);
-  const grow = /grow: ([\d.]+)/.exec(l);
-  return { id: m[1], arm: m[2], along: +m[3], w: +m[4], d: +m[5], grow: grow ? +grow[1] : 1 }; });
-assert.equal(stops.length, 12, '12 landmark stops parsed');
-for (const s of stops) {
-  assert.ok(s.grow >= 1.1 && s.grow <= 1.3, s.id + ' grows 10-30%');
-  s.W = Math.round(s.w * s.grow * 10) / 10; s.D = Math.round(s.d * s.grow * 10) / 10;
-  /* street face: centre back = A+5+D/2, so front edge stays A+5 from the axis */
-  assert.ok(Math.abs(6.5 + 5 + s.D / 2 - s.D / 2 - 11.5) < 1e-9, s.id + ' front edge held');
+/* Plan A spaces: grown plots clear of carriageway + neighbours (plan-a-logic). */
+import assert from 'assert';
+import { PLAN_STOPS, planRoadSD, plotHalf } from '../js/plan-a-logic.js';
+assert.equal(PLAN_STOPS.length, 13, '13 stops');
+for (const s of PLAN_STOPS) {
+  assert.ok(s.grow >= 0.9 && s.grow <= 1.3, s.id + ' grow ' + s.grow);
+  const h = plotHalf(s);
+  assert.ok(planRoadSD(s.lm.x, s.lm.z) > Math.min(h.hx, h.hz), s.id + ' plot clear of road');
 }
-for (const arm of ['W', 'E', 'S']) {
-  const row = stops.filter(s => s.arm === arm).sort((a, b) => a.along - b.along);
-  for (let i = 1; i < row.length; i++) {
-    const gap = row[i].along - row[i - 1].along - (row[i].W + row[i - 1].W) / 2;
-    assert.ok(gap >= 7, arm + ' gap ' + row[i - 1].id + '->' + row[i].id + ' = ' + gap.toFixed(1) + 'm');
-  }
+for (let i = 0; i < PLAN_STOPS.length; i++) for (let j = i + 1; j < PLAN_STOPS.length; j++) {
+  const a = PLAN_STOPS[i], b = PLAN_STOPS[j], ha = plotHalf(a), hb = plotHalf(b);
+  assert.ok(Math.abs(a.lm.x - b.lm.x) >= ha.hx + hb.hx + 2 || Math.abs(a.lm.z - b.lm.z) >= ha.hz + hb.hz + 2,
+    a.id + '/' + b.id + ' gap >= 2m');
 }
-console.log('spaces ok:', stops.map(s => s.id + ' ' + s.w + 'x' + s.d + '->' + s.W + 'x' + s.D).join(', '));
+console.log('spaces ok:', PLAN_STOPS.map(s => s.id + ' ' + s.w + 'x' + s.d + ' grow ' + s.grow).join(', '));

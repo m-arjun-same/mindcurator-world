@@ -9,10 +9,10 @@ for (let t = 0; t < 80; t += 0.37) {
   if (phases.every((p) => p === 'red')) sawAllRed = true;
 }
 assert(sawAllRed, 'no all-red gap');
-assert.equal(signalState(1, 'S').phase, 'green');
-assert.equal(signalState(10, 'S').phase, 'amber');
-assert.equal(signalState(12.5, 'S').phase, 'red');
+assert.equal(signalState(1, 'W').phase, 'green');
+assert.equal(signalState(10, 'W').phase, 'amber');
+assert.equal(signalState(12.5, 'W').phase, 'red');
 assert.equal(signalState(14, 'E').phase, 'green');
 assert.equal(signalState(1, 'E').ped, true);
-assert.equal(signalState(1, 'S').ped, false);
+assert.equal(signalState(1, 'W').ped, false);
 console.log('traffic logic ok');

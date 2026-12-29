@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=223lake1';
-import { SITE, boxM } from './city.js?v=223lake1';
-import { places } from './places.js?v=223lake1';
-import { ledScreen } from './led.js?v=223lake1';
-import { makeLift } from './lift.js?v=223lake1';
+import { merge as mergeGeometries } from './env.js?v=224plana1';
+import { SITE, boxM } from './city.js?v=224plana1';
+import { places } from './places.js?v=224plana1';
+import { ledScreen } from './led.js?v=224plana1';
+import { makeLift } from './lift.js?v=224plana1';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -72,13 +72,13 @@ async function screenCanvas(manager) {
 }
 
 export async function buildStudio(env, manager, mats) {
-  const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
+  const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z); g.rotation.y = SITE.STUDIO.rot; /* Plan A: curved mall facing east to the west boulevard */
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
   const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x74767d); black.roughness = 0.36; black.metalness = 0.62; black.envMapIntensity = 1.5;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
-  env.panelize(black, 3.0, 1.5, { tone: 0.07, sheen: 0.18 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
+  env.panelize(black, 3.0, 1.5, { tone: 0.07, sheen: 0.18 });   /* (tone was 0.3: from across the boulevard the sheets read as a chequer of light and dark bricks) */
   /* (48th) no facet is ever pure black: each plane also carries the sky it is turned to, its own share by the way it faces, a little
      different from its neighbour, and fading with the daylight. It is added on top of the panel's own tone, so the joints show in shade too. */
   const skyK = { value: 1 };
@@ -233,18 +233,18 @@ export async function buildStudio(env, manager, mats) {
   let open = 0, inner = false;
   /* the doors slide apart for anyone on foot who comes up to them */
   function door(on, dt) { open += ((on && inner ? 1 : 0) - open) * Math.min(1, dt * 3.2); const e = open * open * (3 - 2 * open); leaves[0].position.x = 3 - 0.7875 - e * 1.5; leaves[1].position.x = 3 + 0.7875 + e * 1.5; }
-  const doorAt = { x: ox + 3, z: oz + 19.5 };
+  const doorAt = { x: ox + 19.5, z: oz - 3 };   /* local door (3, 19.5) rotated to face east */
   /* a lift against the east wall of the hall, up to the gallery (its core is drawn with the lobby, js/interior-studio.js; 4.6 is that file's upper floor) */
   const LIFT = { x: ROOM.x1 - 0.95, z: 2.0 };
   /* hung on the site, not on the raised building: a lift's floors are heights in the world */
   makeLift(g, { x: LIFT.x, z: LIFT.z, ry: -Math.PI / 2, floors: [{ y: PL + 0.02, label: 'G', name: 'The hall' }, { y: PL + 4.6 + 0.022, label: '1', name: 'The gallery and the lounge' }], name: 'studio' });
   /* the Studio as a place: the lobby is built when someone comes near and thrown away when they have gone; what is solid is read from the building */
-  places.add({ id: 'studio', name: 'Studio', box: { x0: ox - 43.6, x1: ox + 43.6, z0: oz - 44.6, z1: oz + 39.6 }, roots: [g], yMax: 12.5,
+  places.add({ id: 'studio', name: 'Studio', box: { x0: ox - 22, x1: -46, z0: oz - 40, z1: oz + 40 }, roots: [g], yMax: 12.5,
     inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM, LIFT })) },
     onInner(on) { inner = on; backdrop.visible = !on; for (const l of lamps) { l.visible = on; l.intensity = on ? 60 : 0; } }, /* v220 lamps out of every shader when away */
-    tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
+    tick(dt, who, onFoot) { const lx = -(who.z - oz), lz = who.x - ox; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 
   let k = 0;
   function wake(on, dt) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.2); screenMat.emissiveIntensity = 0.8 + 0.75 * k; }
-  return { group: g, wake, door, doorAt, floor: PL, get ready() { return inner; }, screenCenter: V(SITE.STUDIO.x - 4, PL + 36, SITE.STUDIO.z + 11.4), height: PL + 74 };
+  return { group: g, wake, door, doorAt, floor: PL, get ready() { return inner; }, screenCenter: V(SITE.STUDIO.x + 11.4, PL + 36, SITE.STUDIO.z + 4), height: PL + 74 };
 }

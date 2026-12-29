@@ -1,14 +1,14 @@
-/* Mind Curator World — home. A small single-storey house on the quiet corner north of the west street, by the roundabout:
+/* Mind Curator World — home. A small single-storey house west by the park (Plan A), off Home Lane:
    white render, a cedar-clad porch under a deep flat roof, a garden path from the pavement. Inside (js/in/home.js): one
    room to live and cook in, a bedroom, a bathroom. Not one of the thirteen places: it is where the day ends.
    Local metres: origin at the middle of the plot, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=223lake1';
-import { places, plotBox } from './places.js?v=223lake1';
-import { noSun } from './inkit.js?v=223lake1';
+import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=224plana1';
+import { places, plotBox } from './places.js?v=224plana1';
+import { noSun } from './inkit.js?v=224plana1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const AT = { x: -58, z: -21.5, w: 18, d: 14 };
+export const AT = { x: -205, z: 35, w: 18, d: 14 };
 /* the house: outer walls, floor and ceiling heights, the inner walls */
 export const H = { x0: -5.5, x1: 5.5, z0: -4.5, z1: 3.0, F: 0.18, C: 2.88, T: 0.24, xi: 1.0, zi: -0.5, door: [-1.4, 3.0] };
 

@@ -4,7 +4,7 @@
    the next place, progress kept in this browser. It only guides: free roam,
    teleport and the mode bar keep working, arriving by any means counts. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanDone, currentStep, currentIndex, arrive, isComplete } from './tour-logic.js?v=223lake1';
+import { TOUR_STEPS, cleanDone, currentStep, currentIndex, arrive, isComplete } from './tour-logic.js?v=224plana1';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance) {
@@ -22,7 +22,7 @@ export function createTour(env, stops, onAdvance) {
   const el = (c) => card.querySelector(c);
   el('.tr-restart').onclick = () => { done = []; save(); paint(); place(); if (onAdvance) onAdvance(null, true); };
 
-  /* in-world beacon: a soft yellow pillar of light + bouncing arrow over the
+  /* in-world beacon: a soft yellow pillar of light + bouncing ring over the
      next place, visible across the city, never blocking the view up close */
   const beacon = new THREE.Group();
   const pillar = new THREE.Mesh(
@@ -30,15 +30,8 @@ export function createTour(env, stops, onAdvance) {
     new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.16,
       side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   pillar.position.y = 21;
-  const arrow = new THREE.Mesh(
-    new THREE.ConeGeometry(2.2, 4.6, 4),
-    new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.92, depthWrite: false }));
-  arrow.rotation.x = Math.PI; arrow.position.y = 15;
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(4.6, 5.6, 40),
-    new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.75,
-      side: THREE.DoubleSide, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.25;
+  const arrow = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.22, 12, 40), new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.92, depthWrite: false }));
+  arrow.rotation.x = Math.PI / 2; arrow.position.y = 15;
   beacon.add(pillar, arrow, ring); beacon.renderOrder = 20;
   env.scene.add(beacon);
 

@@ -7,7 +7,8 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=223lake1';
+import { SITE } from './city.js?v=224plana1';
+import { lampSpots } from './plan-a-logic.js?v=224plana1';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -76,8 +77,7 @@ export function createDay(env, foot) {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false, fog: false });
-    const S = SITE, spots = [];
-    for (let a0 = S.R_OUT + 16; a0 < 330; a0 += 34) for (const s of [-1, 1]) { const a = a0 + (s < 0 ? 17 : 0), e = s * (S.A + 1.1 - 2.1), k = s * (S.A + 1.1); spots.push([e, a, k, a], [a, e, a, k], [-a, e, -a, k]); }
+    const spots = lampSpots().map(([x, z, ry]) => [x + Math.cos(ry) * 2.1, z - Math.sin(ry) * 2.1, x, z]);
     const im = new THREE.InstancedMesh(geo, mat, spots.length * 2), d = new THREE.Object3D();
     spots.forEach((p, i) => { d.position.set(p[0], 0.03, p[1]); d.scale.set(30, 1, 30); d.updateMatrix(); im.setMatrixAt(i * 2, d.matrix); d.position.set(p[2], 0.185, p[3]); d.scale.set(9, 1, 9); d.updateMatrix(); im.setMatrixAt(i * 2 + 1, d.matrix); });
     im.renderOrder = 2; im.visible = false; im.userData.ghost = true; im.frustumCulled = false; scene.add(im);

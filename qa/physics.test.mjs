@@ -36,19 +36,16 @@ assert.equal(driftTarget(4, 0.5), 0, 'no drift at town speed');
 assert.ok(Math.abs(driftTarget(24, gripYaw(24, 0.2))) > 0.01, 'slight drift fast');
 assert.ok(drive.includes('gripYaw') && drive.includes('driftTarget'), 'drive uses grip/drift');
 
-/* breakers at the v206 positions on all three arms, nowhere else */
-for (const [x, z] of [[-3.25, 60], [3.25, 185], [-185, -3.25], [290, 3.25]])
-  assert.ok(breakerHeight(x, z) > 0.04, 'breaker crown at ' + x + ',' + z);
-assert.equal(breakerHeight(0, 0), 0, 'no breaker on the roundabout');
-assert.equal(breakerHeight(-3.25, 100), 0, 'no breaker between positions');
-assert.equal(breakerHeight(-12, 60), 0, 'no breaker on the footpath');
+/* Plan A: no speed breakers anywhere (white markings only) */
+for (const [x, z] of [[-40, 60], [55, 185], [0, 0], [-128, 180]])
+  assert.equal(breakerHeight(x, z), 0, 'no breaker at ' + x + ',' + z);
 
 /* suspension: bounce over a breaker, pitch under braking, then settles */
 {
   const s = newSuspension(); let peak = 0;
   for (let i = 0; i < 360; i++) {                    /* drive over the S-arm breaker at 8 m/s, axles sampled */
     const z = 56 + i / 120 * 8;
-    const bumpF = breakerHeight(-3.25, z + 1.45), bumpR = breakerHeight(-3.25, z - 1.45);
+    const bumpF = Math.max(0, 0.09 - Math.abs(z + 1.45 - 60) * 0.05), bumpR = Math.max(0, 0.09 - Math.abs(z - 1.45 - 60) * 0.05); /* synthetic bump input */
     suspensionStep(s, { acc: 0, lat: 0, bump: (bumpF + bumpR) / 2 * 2.02,
       bumpPitch: Math.atan2(bumpR - bumpF, 2.9) * 2.02 }, 1 / 120);
     peak = Math.max(peak, Math.abs(s.heave), Math.abs(s.pitch));
@@ -122,7 +119,7 @@ assert.ok(kit.includes('windify') && kit.includes('uWindT'), 'leaf wind shader')
 assert.ok(kit.includes('[0, 0.035, 0.05][TIER]'), 'wind tier-gated');
 assert.ok(main.includes('WIND.uTime.value += dt'), 'wind clock ticked');
 assert.ok(nature.includes('windify(M.leaf') && nature.includes('windify(M.reed'), 'forest + reeds sway');
-assert.ok(weather.includes('flag(186.4') && weather.includes('flag(-44.5'), 'flags petrol + park');
+assert.ok(weather.includes('flag(-52') && weather.includes('flag(-170'), 'flags studio plaza + park');
 
 /* rotor wash: rings, pad tufts bend, reeds bend via nature tick */
 for (const word of ['washRings', 'bendTufts', 'washState'])
@@ -137,14 +134,14 @@ assert.ok(main.includes('buildAnimals(env)') && main.includes('animals.tick'), '
 
 /* weathering rust + caustics */
 assert.ok(nature.includes('0x9a6a48'), 'bridge rails rusted');
-assert.ok(citylife.includes('M.corten'), 'petrol canopy corten edges');
+assert.ok(!citylife.includes('PETROL'), 'petrol removed in Plan A');
 assert.ok(city.includes('rust bloom'), 'manhole rust');
-assert.ok(weather.includes('caustic(new THREE.CircleGeometry(7.4'), 'pool caustics');
+assert.ok(!weather.includes('roundabout pool'), 'pool caustics removed');
 assert.ok(weather.includes('RingGeometry(45, 54.6'), 'lake shore caustics');
 
-assert.ok(PHYSICS_FEATURES.breakers === 9, 'nine breakers');
-assert.ok(index.includes('MC.V = 223'), 'MC.V=209');
-assert.ok(index.includes("MC.PIN = '223lake1'"), 'pin 223lake1');
+assert.ok(PHYSICS_FEATURES.breakers === 0, 'no breakers in Plan A');
+assert.ok(index.includes('MC.V = 224'), 'MC.V=209');
+assert.ok(index.includes("MC.PIN = '224plana1'"), 'pin 224plana1');
 console.log('physics ok: brake 30km/h ' + PHYSICS_FEATURES.brakeDist30kmh + ' m, 100km/h ' +
   PHYSICS_FEATURES.brakeDist100kmh + ' m, jump ' + PHYSICS_FEATURES.jumpHeight +
   ' m, swim x' + SWIM.speed + ', rain->rainbow cycle, animals/wind/wash/rust/caustics wired');

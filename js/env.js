@@ -2,9 +2,9 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=223lake1';
-import { gpuTier } from './shell-logic.js?v=223lake1';
-import { PERF } from './perf-logic.js?v=223lake1';
+import AVG from './texavg.js?v=224plana1';
+import { gpuTier } from './shell-logic.js?v=224plana1';
+import { PERF } from './perf-logic.js?v=224plana1';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

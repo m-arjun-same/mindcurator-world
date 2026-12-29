@@ -3,12 +3,12 @@
    road and in at the cafe door; the other way in the evening. Where they are on the way is read from the clock, so anyone
    met half way is half way. Far from him nobody is drawn: the clock alone moves them. No mind is asked anything. */
 import * as THREE from 'three';
-import { CANCEL } from './people.js?v=223lake1';
-import { roadSD } from '../city.js?v=223lake1';
-import { days, FLATS } from './days.js?v=223lake1';
-import { FL, FLS, B } from '../flats.js?v=223lake1';
-import { team } from '../team.js?v=223lake1';
-import { tags } from './tags.js?v=223lake1';
+import { CANCEL } from './people.js?v=224plana1';
+import { roadSD } from '../city.js?v=224plana1';
+import { days, FLATS } from './days.js?v=224plana1';
+import { FL, FLS, B } from '../flats.js?v=224plana1';
+import { team } from '../team.js?v=224plana1';
+import { tags } from './tags.js?v=224plana1';
 
 const V = THREE.Vector3, SEE = 95, GONE = 130;
 
@@ -41,14 +41,19 @@ export function createCommute(env, { people, player, places, solids, life }) {
   const DOOR = { studio: [3.0, 0.15, 13.2], understand: [-0.2, 0.15, -1.65], 'free-sample': [-0.65, 0.08, -0.15], quote: [0, 0.1, 3.8], papers: [-1.3, 0.28, 0.9], approval: [-8.4, 0.15, 2.6], showroom: [-11.6, 0.35, 4.4], packages: [15.2, 0.15, -10.5], 'go-live': [0, 0.15, 26], handover: [12.1, 0.1, 1.0], 'after-care': [-2.3, 0.15, 8.7], contact: [-0.9, 0.055, 3.2] };
   const HL = 55, AL = 30, works = {};
   function wayWork(who) { const id = who.out[0][2]; if (works[who.name] !== undefined) return works[who.name]; const D = DOOR[id], pl = places.list.find((q) => q.id === id), F = FLS[who.blk || 0]; if (!D || !F || !F.world) return (works[who.name] = null); if (!pl || !pl.inner || !pl.inner.host) return null;
-    const h = pl.inner.host; h.updateWorldMatrix(true, false); const w = h.localToWorld(new V(D[0], 0, D[2])), home = F.world(0, 0, B.Z + 1.3); let best = null;
-    for (const u of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { const l = [u[1], -u[0]], a = w.x * u[0] + w.z * u[1], lat = w.x * l[0] + w.z * l[1]; if (a < 24 || Math.abs(lat) > 70) continue; if (!best || Math.abs(lat) < Math.abs(best.lat)) best = { u, l, a, lat }; }
-    if (!best) return (works[who.name] = null); const { u, l, a, lat } = best, sg = lat < 0 ? -1 : 1, free = (x, z) => !solids.blocked(x, z, 0.35) && roadSD(x, z) > 0.6;
-    const lane = (al) => { for (const lt of [10.7, 10.1, 11.3, 9.4, 12.2]) { const x = u[0] * al + l[0] * lt * sg, z = u[1] * al + l[1] * lt * sg; if (free(x, z)) return [x, 0.15, z]; } return null; };
+    const h = pl.inner.host; h.updateWorldMatrix(true, false); const w = h.localToWorld(new V(D[0], 0, D[2])), home = F.world(0, 0, B.Z + 1.3);
+    const free = (x, z) => !solids.blocked(x, z, 0.35) && roadSD(x, z) > 0.6;
     const clear = (p) => { const L = Math.hypot(w.x - p[0], w.z - p[2]); for (let d = 0.5; d < L - 1.6; d += 0.5) { const x = p[0] + (w.x - p[0]) * d / L, z = p[2] + (w.z - p[2]) * d / L; if (solids.blocked(x, z, 0.3)) return false; } return true; };
-    let near = null; for (const o of [0, 2, -2, 4, -4, 6, -6, 8, -8]) { const p = lane(a + o); if (p && clear(p)) { near = p; near.al = a + o; break; } } if (!near) return (works[who.name] = null);
-    const pts = [near, [w.x, D[1], w.z]]; const dir = [1, -1].map((s) => { const al = Math.max(31, near.al + s * 60), p = lane(al) || lane(al - 3) || lane(al + 3); return p ? { p, d: Math.hypot(p[0] - home.x, p[2] - home.z) } : null; }).filter(Boolean).sort((p, q) => p.d - q.d)[0];
-    if (dir) pts.unshift(dir.p);
+    /* pavement point in front of the door: boulevard side, or Build Street side */
+    const cand = [];
+    for (const bx of [-40, 55]) for (const sd of [-1, 1]) cand.push([bx + sd * 9.8, 0.15, w.z]);
+    cand.push([w.x, 0.15, 180 - 9.8], [w.x, 0.15, 180 + 9.8]);
+    cand.sort((a, b) => Math.hypot(a[0] - w.x, a[2] - w.z) - Math.hypot(b[0] - w.x, b[2] - w.z));
+    let near = null; for (const c of cand) { if (free(c[0], c[2]) && clear(c)) { near = c; break; } }
+    if (!near) return (works[who.name] = null);
+    const alongDir = Math.abs(near[2] - w.z) < 1 ? [0, home.z > w.z ? 1 : -1] : [home.x > w.x ? 1 : -1, 0];
+    const dirP = [near[0] + alongDir[0] * 60, 0.15, near[2] + alongDir[1] * 60];
+    const pts = [near, [w.x, D[1], w.z]]; if (free(dirP[0], dirP[2])) pts.unshift(dirP);
     let L = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]); cum.push(L); }
     return (works[who.name] = { pts, cum, L }); }
   const _pr = new V(), seen = (x, z) => { const c = env.camera; if (!c) return true; _pr.set(x, 1, z).project(c); return _pr.z < 1 && Math.abs(_pr.x) < 1.12 && Math.abs(_pr.y) < 1.4; };

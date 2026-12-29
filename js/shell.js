@@ -4,7 +4,7 @@
    teleport, map, sound, clean view) and the street-sign minimap cluster. Pure decisions live in
    js/shell-logic.js; this file owns the DOM and the switching itself. */
 import { MODES, HINTS, modeFor, keyMode, canSwitch, roadAt, safeRoadPoint, TIMES, nearestTime,
-  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD, NATURE_POINTS } from './shell-logic.js?v=223lake1';
+  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD, NATURE_POINTS } from './shell-logic.js?v=224plana1';
 
 const ICONS = {
   walk: '<circle cx="13" cy="4.6" r="2.1"/><path d="M13 8v5.2M13 10.2l-3.4 2M13 10.2l3.2 1.6M13 13.2l-3 6.3M13 13.2l3.4 5.6"/>',
@@ -337,7 +337,7 @@ export function createShell(ctx) {
       where = foot.where + (foot.st.y > 2.4 ? ' \u00b7 Level ' + Math.max(2, Math.round(foot.st.y / 3.4) + 1) : '');
     } else {
       const near = nearestPlace(placePoints, p.x, p.z, 58);
-      where = near ? near.place.name : Math.hypot(p.x, p.z) < 27 ? 'Roundabout' : roadAt(p.x, p.z).current.name;
+      where = near ? near.place.name : roadAt(p.x, p.z).current.name;
     }
     if (where !== whereShown) { whereShown = where; whereEl.textContent = where.toUpperCase(); }
     const r = roadAt(p.x, p.z), key = r.current.name + '|' + (r.cross ? r.cross.name : '');

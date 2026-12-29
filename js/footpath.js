@@ -1,16 +1,12 @@
-/* v210/v211 footpaths — a DIFFERENT design per location (Jai correction, references are
-   per-location, not combined everywhere):
-   Studio Avenue = ref1 granite + tactile + hedges + staked trees;
-   Build/cafe/park streets (E arm) = ref2 brick band + groundcover pits + benches;
-   junctions = ref3 brick corner plazas; lake boardwalk + beach promenade in nature.js;
-   residential W/S arms = plain concrete slabs (existing pavers, nothing added). */
+/* v224 Plan A footpaths: west boulevard granite + tactile + hedges, east boulevard brick + pits + benches, E-W beige concrete. Beach promenade is v225. */
 import * as THREE from 'three';
-import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES } from './footpath-logic.js?v=223lake1';
-import { solids } from './solids.js?v=223lake1';
-import { places } from './places.js?v=223lake1';
-import { kit, tree } from './kit.js?v=223lake1';
-import { inNatureZone } from './nature-logic.js?v=223lake1';
-import { nearPad } from './shell-logic.js?v=223lake1';
+import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES, footpathSegments } from './footpath-logic.js?v=224plana1';
+import { PLAN, planRoadSD } from './plan-a-logic.js?v=224plana1';
+import { solids } from './solids.js?v=224plana1';
+import { places } from './places.js?v=224plana1';
+import { kit, tree } from './kit.js?v=224plana1';
+import { inNatureZone } from './nature-logic.js?v=224plana1';
+import { nearPad } from './shell-logic.js?v=224plana1';
 
 const Y = 0.15;
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
@@ -53,7 +49,7 @@ function blueSignTex(env, arm) {
     g.fillStyle = '#1450a0'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, H - 10);
     g.fillStyle = '#fff'; g.font = '700 52px Arial, sans-serif'; g.textBaseline = 'middle';
-    g.fillText({ S: 'Studio  ↑', E: 'Lake · Beach  →', W: '←  Roundabout' }[arm], 28, H / 2 - 34);
+    g.fillText(arm, 28, H / 2 - 34);
     g.font = '400 40px Arial, sans-serif'; g.fillText('Mind Curator City', 28, H / 2 + 38);
   }), true, 1, 1); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
@@ -117,31 +113,31 @@ const brickDraw = (dark) => (g, h, N) => {
   }
 };
 
+
 export function buildFootpath(env, streetRoot, M) {
   const F = FOOTPATH, low = env.q && env.q.tier === 0, g = new THREE.Group(); env.scene.add(g);
   const hedgeMat = new THREE.MeshStandardMaterial({ map: leafHedgeTex(env), alphaTest: 0.32, alphaToCoverage: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.35 });
-  const brickMat = pbrMat(env, 2.4, brickDraw(false));                 /* E arm red-brown brick */
-  const graniteMat = pbrMat(env, 3.6, slabDraw('#6f7270', '#43464a', 'rgba(28,30,30,0.45)', 'rgba(205,208,200,0.34)', 2, 4), 0.9); /* v219 mid-grey granite, clear speckle/joints */
+  const brickMat = pbrMat(env, 2.4, brickDraw(false));
+  const graniteMat = pbrMat(env, 3.6, slabDraw('#6f7270', '#43464a', 'rgba(28,30,30,0.45)', 'rgba(205,208,200,0.34)', 2, 4), 0.9);
   const beigeMat = pbrMat(env, 3.6, slabDraw('#86704f', '#554636', 'rgba(52,42,30,0.32)', 'rgba(222,206,178,0.24)', 2, 4));
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x77685a, roughness: 0.85, metalness: 0, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x9a7a56, roughness: 0.85, metalness: 0 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: 0.45, metalness: 0.8 });
+  const woodMat = new THREE.MeshStandardMaterial({ map: env.tex('oak_wood_planks_diff.jpg', true, 1.6), normalMap: env.tex('oak_wood_planks_nor.jpg', false, 1.6), roughness: 0.85, metalness: 0 });
   const hedgeBoxes = [], stakeAt = [];
-  const hedge = (x, z, sx, sz, h) => { hedgeBoxes.push([x, z, sx, sz, h]); solids.box(x, z, sx / 2, sz / 2); };
+  const hedge = (x, z, sx, sz, h) => { if (planRoadSD(x, z) < 0.4 || nearPad(x, z)) return; hedgeBoxes.push([x, z, sx, sz, h]); solids.box(x, z, sx / 2, sz / 2); };
   const flatQuad = (mat, pts, uvs, y) => {
     const pos = [], uv = [], nor = [];
     for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(uvs[i][0], uvs[i][1]); nor.push(0, 1, 0); }
     for (let i = 0; i < 6; i += 3) { const ax = pos[i * 3 + 3] - pos[i * 3], az = pos[i * 3 + 5] - pos[i * 3 + 2], bx = pos[i * 3 + 6] - pos[i * 3], bz = pos[i * 3 + 8] - pos[i * 3 + 2];
-      if (az * bx - ax * bz < 0) for (const [arr, k] of [[pos, 3], [uv, 2]]) for (let j = 0; j < k; j++) { const t = arr[(i + 1) * k + j]; arr[(i + 1) * k + j] = arr[(i + 2) * k + j]; arr[(i + 2) * k + j] = t; } }
+      if (az * bx - ax * bz < 0) for (const [arr, k] of [[pos, 3], [uv, 2]]) for (let j = 0; j < k; j++) { const tt = arr[(i + 1) * k + j]; arr[(i + 1) * k + j] = arr[(i + 2) * k + j]; arr[(i + 2) * k + j] = tt; } }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); return m;
   };
-  /* slatted bench, sit-able: seats registered in places.extra, facing given by th */
   const benchSeats = [];
   const bench = (x, z, th, len = 2.1) => {
+    if (planRoadSD(x, z) < 0.4 || nearPad(x, z)) return;
     const grp = new THREE.Group(); grp.position.set(x, Y, z); grp.rotation.y = th; g.add(grp);
     for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(len, 0.045, 0.09), woodMat);
       s.position.set(0, 0.45, -0.2 + i * 0.105); s.castShadow = s.receiveShadow = true; grp.add(s); }
@@ -150,61 +146,67 @@ export function buildFootpath(env, streetRoot, M) {
     solids.box(x, z, Math.abs(Math.cos(th)) * len / 2 + 0.25, Math.abs(Math.sin(th)) * len / 2 + 0.25);
     for (const o of [-0.5, 0.5]) benchSeats.push({ x: x + Math.cos(th) * o + Math.sin(th) * 0.55, y: Y, z: z - Math.sin(th) * o + Math.cos(th) * 0.55, th, k: 'bench' });
   };
-
-  /* ===== Ref1: Studio Avenue (both sides of the forecourt approach) ===== */
+  const [c0, c1] = FOOTPATH_BAND;
+  /* boulevard top surfaces: west granite, east brick; split at junctions so
+     no quad crosses an E-W carriageway */
+  const zSegs = [];
+  { let a = PLAN.zMin; for (const s of PLAN.ew) { zSegs.push([a, s.z - 6.5]); a = s.z + 6.5; } zSegs.push([a, PLAN.zMax]); }
+  for (const [side, bx, mat, tile] of [['west', PLAN.westX, graniteMat, 3.6], ['east', PLAN.eastX, brickMat, 2.4]])
+    for (const sd of [-1, 1]) for (const [z0, z1] of zSegs) {
+      if (z1 - z0 < 1) continue;
+      flatQuad(mat, [[bx + sd * c0, z0], [bx + sd * c1, z0], [bx + sd * c1, z1], [bx + sd * c0, z1]],
+        [[(bx + sd * c0) / tile, z0 / tile], [(bx + sd * c1) / tile, z0 / tile], [(bx + sd * c1) / tile, z1 / tile], [(bx + sd * c0) / tile, z1 / tile]], FOOTPATH_TOP.quadY);
+    }
+  /* E-W beige bands between the boulevards (+ south street full run) */
+  for (const s of PLAN.ew) for (const sd of [-1, 1]) {
+    const x0 = s.x0, x1 = s.x1;
+    flatQuad(beigeMat, [[x0, s.z + sd * c0], [x1, s.z + sd * c0], [x1, s.z + sd * c1], [x0, s.z + sd * c1]],
+      [[x0 / 3.6, (s.z + sd * c0) / 3.6], [x1 / 3.6, (s.z + sd * c0) / 3.6], [x1 / 3.6, (s.z + sd * c1) / 3.6], [x0 / 3.6, (s.z + sd * c1) / 3.6]], FOOTPATH_TOP.quadY - 0.004);
+  }
+  /* west tactile strip + hedges + staked trees (segments break at doors/junctions) */
   { const K = M ? kit(M) : null;
-    for (const sx of [-1, 1]) {
-      const cx = sx * 8.3;
-      flatQuad(graniteMat, [[sx * 4.7, -57.5], [sx * 11.5, -57.5], [sx * 11.5, -24.5], [sx * 4.7, -24.5]] /* v221 clipped out of roundabout annulus */,
-        [[0, 0], [6.8 / 3.6, 0], [6.8 / 3.6, 41.5 / 3.6], [0, 41.5 / 3.6]], FOOTPATH_TOP.quadY); /* v219 granite plaza+footpath, top surface above forecourt slabs */
-      flatQuad(new THREE.MeshStandardMaterial({ map: tactileTex(env), roughness: 0.85, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-        [[sx * FOOTPATH_TOP.tactileRoadEdge[0], -56], [sx * FOOTPATH_TOP.tactileRoadEdge[1], -56], [sx * FOOTPATH_TOP.tactileRoadEdge[1], -24.5], [sx * FOOTPATH_TOP.tactileRoadEdge[0], -24.5]],
-        [[0, 0], [1, 0], [1, 39], [0, 39]], FOOTPATH_TOP.quadY + 0.01);              /* v219 yellow tactile along road edge, visible */
-      for (let z = -54; z < -28; z += 4) {
-        hedge(cx - sx * 1.65, z + 2, 0.6, 3.9, 0.55);                              /* low hedge, road side */
-        hedge(cx + sx * 1.7, z + 2, 0.7, 3.9, 1.15);                               /* tall hedge, lawn side */
+    const tactileMat = new THREE.MeshStandardMaterial({ map: tactileTex(env), roughness: 0.85, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    for (const sd of [-1, 1]) {
+      for (const [z0, z1] of footpathSegments('west', sd, low)) {
+        const tx = PLAN.westX + sd * F.tactile.across;
+        flatQuad(tactileMat, [[tx - 0.3, z0], [tx + 0.3, z0], [tx + 0.3, z1], [tx - 0.3, z1]],
+          [[0, z0 / 0.8], [1, z0 / 0.8], [1, z1 / 0.8], [0, z1 / 0.8]], FOOTPATH_TOP.quadY + 0.01);
+        hedge(PLAN.westX + sd * F.kerbHedge.across, (z0 + z1) / 2, F.kerbHedge.w, Math.max(0.5, z1 - z0 - 0.1), F.kerbHedge.h);
+        hedge(PLAN.westX + sd * F.tallHedge.across, (z0 + z1) / 2, F.tallHedge.w, Math.max(0.5, z1 - z0 - 0.1), F.tallHedge.h);
       }
-      for (let i = 0; i < 4; i++) { const z = -50 + i * 7.5, x = cx + sx * 1.7;
-        if (K) tree(K, x, Y, z, 6.5, 2100 + i * 7 + (sx > 0 ? 3 : 0));
-        hedgeBoxes.push([x, z, F.pit, F.pit, F.pitH]); stakeAt.push([x, z]); solids.circle(x, z, 0.22); }
+      for (let z = -176; z < 176; z += low ? 34 : 17) {
+        if (PLAN.ew.some((s) => Math.abs(z - s.z) < 12)) continue;
+        const x = PLAN.westX + sd * F.treeAcross;
+        if (nearPad(x, z) || inNatureZone(x, z, 2)) continue;
+        if (K) tree(K, x, Y, z, 6.5, Math.round(2100 + z * 7 + (sd > 0 ? 3 : 0)));
+        hedgeBoxes.push([x, z, F.pit, F.pit, F.pitH]); stakeAt.push([x, z]); solids.circle(x, z, 0.22);
+      }
     }
     if (K) K.done(g);
   }
-
-  /* ===== Ref2: Build/cafe/park street (E arm): brick band + pits + benches ===== */
-  { /* v214 FULL footpath surface per arm (kerb to plot edge), not a band on white base:
-       E = red-brown brick, W/S = warm beige concrete. Split meshes by arm/zone. */
-    const ARMF = { E: (a, c) => [a, c], W: (a, c) => [-a, -c], S: (a, c) => [-c, a] };
-    const [c0, c1] = FOOTPATH_BAND;
-    for (const [arm, f] of Object.entries(ARMF)) {
-      const mat = arm === 'E' ? brickMat : beigeMat, tile = arm === 'E' ? 2.4 : 3.6;
-      for (const sd of [-1, 1]) for (let a0 = 23; a0 < 342; a0 += 16) {
-        const a1 = Math.min(342, a0 + 16), mid = f(a0 + 8, sd * (c0 + c1) / 2);
-        if (inNatureZone(mid[0], mid[1], 3) || nearPad(mid[0], mid[1])) continue;
-        flatQuad(mat, [f(a0, sd * c0), f(a1, sd * c0), f(a1, sd * c1), f(a0, sd * c1)],
-          [[a0 / tile, sd * c0 / tile], [a1 / tile, sd * c0 / tile], [a1 / tile, sd * c1 / tile], [a0 / tile, sd * c1 / tile]], FOOTPATH_TOP.quadY); /* v219 above forecourt box top 0.18: zone colour is the top surface */
-      }
+  /* east brick: groundcover pits + benches facing the boulevard */
+  { const K = M ? kit(M) : null;
+    for (const sd of [-1, 1]) for (let z = -168; z < 176; z += low ? 34 : 17) {
+      if (PLAN.ew.some((s) => Math.abs(z - s.z) < 12)) continue;
+      const x = PLAN.eastX + sd * F.treeAcross;
+      if (nearPad(x, z) || inNatureZone(x, z, 2)) continue;
+      if (K) tree(K, x, Y, z, 6.5, Math.round(3100 + z * 7 + (sd > 0 ? 3 : 0)));
+      hedgeBoxes.push([x, z, F.pit, F.pit, F.pitH]); solids.circle(x, z, 0.22);
+      bench(x, z + 3.6, sd > 0 ? -Math.PI / 2 : Math.PI / 2);
     }
-    const spots = (streetRoot && streetRoot.userData.treeSpots || []).filter(([x, z]) => Math.abs(Math.abs(z) - F.treeAcross) < 0.7 && x > 26);
-    spots.forEach(([x, z], i) => {
-      hedgeBoxes.push([x, z, F.pit, F.pit, F.pitH]);                               /* square groundcover pit */
-      if (i % 2 === 0 && !nearPad(x + 3.6, z)) bench(x + 3.6, Math.sign(z) * F.benchAcross, z > 0 ? Math.PI : 0);
-    });
+    if (K) K.done(g);
   }
-
-  /* v221: junction corner extras REMOVED (disc/benches/planter/stop sign/lamp/umbrellas
-     sat on the roundabout carriageway; Jai: remove all extras on circle, stop sign nonsense) */
-  /* hedges + pits: one InstancedMesh; stakes instanced tripods */
-  { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), hedgeMat, hedgeBoxes.length);
+  { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), hedgeMat, Math.max(1, hedgeBoxes.length));
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
     hedgeBoxes.forEach(([x, z, sx, sz, h], i) => {
       m4.compose(new THREE.Vector3(x, Y + h / 2, z), q, new THREE.Vector3(sx, h, sz));
       im.setMatrixAt(i, m4); im.setColorAt(i, col.setHSL(0.26, 0.25, 0.42 + ((i * 37) % 10) / 90));
     });
+    im.count = hedgeBoxes.length;
     im.castShadow = im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; g.add(im); }
   if (stakeAt.length) {
     const stake = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 1.9, 6),
-      new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.9 }), stakeAt.length * F.stakesPerTree);
+      new THREE.MeshStandardMaterial({ map: env.tex('brown_planks_09_diff.jpg', true, 1), roughness: 0.9 }), stakeAt.length * F.stakesPerTree);
     const m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
     stakeAt.forEach(([x, z], i) => { for (let k = 0; k < F.stakesPerTree; k++) {
       const a = k / F.stakesPerTree * Math.PI * 2 + 0.5;
@@ -215,23 +217,20 @@ export function buildFootpath(env, streetRoot, M) {
     stake.castShadow = true; stake.instanceMatrix.needsUpdate = true; g.add(stake);
   }
   for (const s of benchSeats) places.extra.push(s);
-
-  /* blue direction signs at junctions (all arms) */
-  const ARMS = [['S', (a, c) => [-c, a]], ['E', (a, c) => [a, c]], ['W', (a, c) => [-a, -c]]];
-  for (const [arm, f] of ARMS) {
-    const mat = new THREE.MeshStandardMaterial({ map: blueSignTex(env, arm), roughness: 0.5, metalness: 0.1, envMapIntensity: 0.5 });
-    for (const a of F.signsAlong) {
-      const p = f(a, F.kerbHedge.across + 0.55);
-      if (nearPad(p[0], p[1]) || inNatureZone(p[0], p[1], 2)) continue;
+  /* blue direction signs at boulevard junctions */
+  for (const [bx, label] of [[PLAN.westX, 'Studio · Build  ↓'], [PLAN.eastX, 'Contact · Beach  ↑']]) {
+    const mat = new THREE.MeshStandardMaterial({ map: blueSignTex(env, label), roughness: 0.5, metalness: 0.1, envMapIntensity: 0.5 });
+    for (const z of F.signsZ) {
+      const x = bx + (bx < 0 ? -7.8 : 7.8);
+      if (nearPad(x, z) || planRoadSD(x, z) < 0.4) continue;
       const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.86, 0.06), mat);
-      board.position.set(p[0], Y + 2.9, p[1]); board.rotation.y = arm === 'S' ? Math.PI / 2 : 0;
+      board.position.set(x, Y + 2.9, z); board.rotation.y = Math.PI / 2;
       board.castShadow = true; g.add(board);
       for (const o of [-0.9, 0.9]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.9, 8), steelMat);
-        const pp = arm === 'S' ? [p[0], p[1] + o] : [p[0] + o, p[1]];
-        post.position.set(pp[0], Y + 1.45, pp[1]); post.castShadow = true; g.add(post); }
-      solids.circle(p[0], p[1], 0.18);
+        post.position.set(x, Y + 1.45, z + o); post.castShadow = true; g.add(post); }
+      solids.circle(x, z, 0.18);
     }
   }
-  g.userData.footpath = { designs: FOOTPATH_DESIGNS, zones: FOOTPATH_ZONES, hedges: hedgeBoxes.length, benches: benchSeats.length / 2, corners: F.corners.length };
+  g.userData.footpath = { designs: FOOTPATH_DESIGNS, zones: FOOTPATH_ZONES, hedges: hedgeBoxes.length, benches: benchSeats.length / 2 };
   return g;
 }

@@ -36,16 +36,13 @@ assert.equal(nearestTime(3).id, 'night');        /* wraps past midnight */
 assert.equal(nearestTime(10).id, 'midday');
 
 /* road names from the layout */
-assert.equal(roadAt(0, 17.5).current.name, 'Ring Road');
-assert.equal(roadAt(80, 0).current.name, 'Showroom Street');
-assert.equal(roadAt(-80, 0).current.name, "Maker's Row");
-assert.equal(roadAt(0, 110).current.name, 'Launch Road');
-assert.equal(roadAt(0, -45).current.name, 'Studio Avenue');
-assert.equal(roadAt(80, 0).cross.name, 'Ring Road');
-assert.ok(roadAt(0, 17.5).cross, 'a cross street at the ring');
-assert.equal(roadAt(0, 310).cross, null);        /* far down Launch Road: no cross street to sign */
-const east = roadAt(80, 0).current.road.heading(80, 0, Math.PI / 2);
-assert.ok(Math.abs(Math.cos(east - Math.PI / 2)) > 0.99, 'heading along the arm, facing way');
+assert.equal(roadAt(-40, 0).current.name, 'West Boulevard');
+assert.equal(roadAt(55, 0).current.name, 'East Boulevard');
+assert.equal(roadAt(0, -165).current.name, 'River Street');
+assert.equal(roadAt(0, 180).current.name, 'Build Street');
+assert.ok(roadAt(-40, -40).cross, 'a cross street at the junction');
+const east = roadAt(55, 0).current.road.heading(55, 0, Math.PI);
+assert.ok(Math.abs(Math.cos(east - Math.PI)) > 0.99, 'heading along the boulevard, facing way');
 
 /* nearest place */
 const places = [{ name: 'Build', x: 80, z: 16 }, { name: 'Studio', x: 0, z: -98 }];
@@ -65,14 +62,14 @@ assert.equal(labelVisible(200, 'road'), true);
 
 /* teleport destinations: 13 stops + Home + Helipad + Roundabout + v207 Lake/Beach/Bridge */
 const stops = [
-  { id: 'studio', name: 'Studio', x: 0, z: -52, th: Math.PI },
-  { id: 'build', name: 'Build', x: 80, z: 4.9, th: Math.PI / 2, lm: { x: 80, z: 24.5 } }
+  { id: 'studio', name: 'Studio', x: -44.9, z: -125, th: 0, lm: { x: -80, z: -125 } },
+  { id: 'build', name: 'Build', x: -128, z: 175.1, th: -Math.PI / 2, lm: { x: -128, z: 150 } }
 ];
 const dests = destinations(stops);
 assert.equal(dests.length, 8);
-assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'Roundabout', 'Lake', 'Beach', 'Bridge']);
-assert.equal(dests[1].car.x, 80);
-assert.ok(dests[1].foot.z > dests[1].car.z && dests[1].foot.z < 24.5, 'on foot: pavement before the landmark');
+assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'Park', 'Lake', 'Beach', 'Bridge']);
+assert.equal(dests[1].car.x, -128);
+assert.ok(dests[1].foot.z < dests[1].car.z && dests[1].foot.z > 150, 'on foot: pavement before the landmark');
 assert.ok(Math.abs(Math.cos(dests[1].foot.th)) > 0.99, 'facing the landmark');
 
 /* safe road point: already on the road stays; off-road snaps onto it */

@@ -1,44 +1,23 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=223lake1';
-import { natureGroundAt } from './nature-logic.js?v=223lake1';
-import { brakeDecel, steerLimit, gripYaw, driftTarget, breakerHeight, suspensionStep, newSuspension } from './physics-logic.js?v=223lake1';
+import { SITE, roadSD } from './city.js?v=224plana1';
+import { routePoints } from './plan-a-logic.js?v=224plana1';
+import { natureGroundAt } from './nature-logic.js?v=224plana1';
+import { brakeDecel, steerLimit, gripYaw, driftTarget, breakerHeight, suspensionStep, newSuspension } from './physics-logic.js?v=224plana1';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
-/* the four streets as seen from the roundabout. u = outbound direction, a = its angle on the ring (0 south, growing clockwise through west) */
-const ARMS = { S: { u: [0, 1], a: 0 }, W: { u: [-1, 0], a: Math.PI / 2 }, N: { u: [0, -1], a: Math.PI }, E: { u: [1, 0], a: Math.PI * 1.5 } };
-const RING = (S.R_IN + S.R_OUT) / 2 + 2.2, LANE = 3.25;
-const lanePt = (arm, along, off) => { const u = ARMS[arm].u; return new THREE.Vector3(u[0] * along + u[1] * off, 0, u[1] * along - u[0] * off); }; // off > 0 = left of outbound
-const ringPt = (a) => new THREE.Vector3(-RING * Math.sin(a), 0, RING * Math.cos(a));
-const laneOff = (arm) => (arm === 'N' ? 1.3 : LANE);
-
-/* the way from where the car is to a stop: down the street in the left lane, clockwise round the island, out along the stop's street */
+/* Plan A route: directed-lane graph over the two boulevards + E-W streets
+   (js/plan-a-logic.js routePoints); every point stays on the carriageway. */
 function routeTo(stop, x, z) {
-  const P = [new THREE.Vector3(x, 0, z)], r = Math.hypot(x, z);
-  let a0;
-  if (r > S.R_OUT + 3) {
-    const arm = Math.abs(x) > Math.abs(z) ? (x > 0 ? 'E' : 'W') : (z > 0 ? 'S' : 'N'), u = ARMS[arm].u, along = x * u[0] + z * u[1], side = x * u[1] - z * u[0];
-    if (arm === stop.arm && along < stop.along - 4 && (side > -0.5 || arm === 'N')) { /* already on the way out towards it */
-      for (let d = along + 6; d < stop.along - 5; d += 8) P.push(lanePt(arm, d, laneOff(arm)));
-      P.push(new THREE.Vector3(stop.x, 0, stop.z)); return P;
-    }
-    const off = laneOff(arm); for (let d = along - 6; d > S.R_OUT + 8; d -= 8) P.push(lanePt(arm, d, -off));
-    a0 = ARMS[arm].a + Math.asin(off / RING) + 0.12;
-  } else a0 = Math.atan2(-x, z) + 0.25;
-  const off = laneOff(stop.arm); let a1 = ARMS[stop.arm].a - Math.asin(off / RING) - 0.12;
-  while (a1 < a0 + 0.2) a1 += TAU;
-  const n = Math.max(2, Math.round((a1 - a0) / 0.2)); for (let i = 0; i <= n; i++) P.push(ringPt(a0 + (a1 - a0) * i / n));
-  for (let d = S.R_OUT + 8; d < stop.along - 5; d += 8) P.push(lanePt(stop.arm, d, off));
-  P.push(new THREE.Vector3(stop.x, 0, stop.z));
-  return P;
+  return routePoints(stop, x, z).map(([px, pz]) => new THREE.Vector3(px, 0, pz));
 }
 
 export function createDrive(env, car, city, looks) {
   const st = { x: S.START.x, z: S.START.z, y: 0, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, slip: 0, brake: false, lights: false };
   const susp = newSuspension();   /* v209 body spring-dampers (physics-logic) */
   const inputHis = { steer: 0, gas: 0, brake: 0 }, input = inputHis;
-  const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
+  const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(-30, 6, -165), look: new THREE.Vector3(-80, 20, -125), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
   let leaving = false, target = 0, at = -1, dockT = 0, dockSpin = 0, baseTh = 0, clock = 0, strayT = 0;
   /* parked: the engine is off and the car is held exactly where it is. locked: nobody is at the wheel, so nothing can start it. */
@@ -141,21 +120,18 @@ export function createDrive(env, car, city, looks) {
       strayT = best > 150 ? strayT + dt : 0; if (strayT > 1.2 && live) { strayT = 0; layRoute(); }
     }
 
-    /* docking: stop in a bay and it opens. The Studio's turntable then turns the car to face the way out. */
+    /* docking: stop in a bay and it opens. Bays face the journey direction, so leaving is straight on. */
     if (!docked()) { dockT = inside >= 0 && Math.abs(st.v) < 0.5 && driving && !auto ? dockT + dt : Math.min(dockT, 0); if (dockT > 0.45) dock(inside); }
     else {
       const b = stops[at]; st.x = damp(st.x, b.x, 3, dt); st.z = damp(st.z, b.z, 3, dt); st.v = 0;
-      if (b.turn) { dockSpin = Math.min(1, dockSpin + dt / (leaving ? 2.4 : 5)); const e = dockSpin * dockSpin * (3 - 2 * dockSpin); st.th = baseTh + Math.PI * e; city.bays[at].group.rotation.y = b.th - Math.PI + Math.PI * e; }
-      if (leaving && (!b.turn || dockSpin >= 1)) finish();
+      if (leaving) finish();
     }
     for (let i = 0; i < stops.length; i++) city.bays[i].set(at === i || inside === i ? 1 : nears[i] * 0.8, at === i, clock);
   }
   let onDock = null, onLeave = null;
   function dock(i) { if (docked()) return; at = i; visited[i] = true; dockSpin = 0; baseTh = st.th; cam.mode = stops[i].quiet ? 'chase' : 'dock'; cam.t = 0; onDock && onDock(stops[i]); }
-  /* leaving: the panel closes at once; if the turntable is still turning it finishes its half turn first, quickly */
-  function leave() { if (!docked() || leaving) return; leaving = true; cam.mode = 'chase'; cam.t = 0; onLeave && onLeave(); if (!stops[at].turn || dockSpin >= 1) finish(); }
+  function leave() { if (!docked() || leaving) return; leaving = true; cam.mode = 'chase'; cam.t = 0; onLeave && onLeave(); finish(); }
   function finish() {
-    const b = stops[at]; if (b.turn) { city.bays[at].group.rotation.y = b.th - Math.PI; st.th = baseTh + Math.PI; }
     leaving = false; at = -1; dockT = -1.5; target = visited.indexOf(false); layRoute();
   }
   /* silent fallback: E or a tap opens the nearest stop from close by without parking exactly */
@@ -171,8 +147,8 @@ export function createDrive(env, car, city, looks) {
     else if (cam.mode === 'orbit') {
       /* slow arc behind the parked car, the monolith standing at the end of the street */
       const a = Math.sin(clock * 0.11) * 0.42 - (p ? 0.1 : 0.42), r = p ? 12.5 : 10.5;
-      _p.set(st.x + Math.sin(a) * r, 1.15 + 0.5 * Math.sin(clock * 0.07 + 1), st.z + Math.cos(a) * r);
-      _l.set(st.x - (p ? 0 : 4.4), p ? 4.2 : 3.6, st.z - 16); fov = p ? 62 : 46; k = 2;
+      _p.set(st.x + Math.sin(a) * r + 6, 1.15 + 0.5 * Math.sin(clock * 0.07 + 1), st.z + Math.cos(a) * r);
+      _l.set(st.x - 34, p ? 6 : 5, st.z + 22); fov = p ? 62 : 46; k = 2;   /* Studio curved mall across the west boulevard */
     } else if (cam.mode === 'dock' && docked() && !leaving) {
       /* stand back from the bay and look up at the building; the panel takes the right (or the bottom on a phone), so the building is framed in what is left */
       const b = stops[at], L = looks[b.id], dx = L.x - b.x, dz = L.z - b.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
@@ -208,7 +184,7 @@ export function createDrive(env, car, city, looks) {
   layRoute(); place();
   return {
     st, input, cam, update, dock, leave, forceDock, stops, visited,
-    get docked() { return docked(); }, get spinning() { return docked() && stops[at].turn && dockSpin < 1; }, get at() { return at; }, get near() { const k = nearest(); return k < 0 ? 0 : nears[k]; },
+    get docked() { return docked(); }, get spinning() { return false; }, get at() { return at; }, get near() { const k = nearest(); return k < 0 ? 0 : nears[k]; },
     get target() { return target < 0 ? null : stops[target]; }, get remaining() { return target < 0 ? 0 : Math.max(0, (1 - prog) * total); }, get speed() { return Math.abs(st.v) * 3.6; },
     on(a, b) { onDock = a; onLeave = b; }, setLights(v) { st.lights = v; }, setMode(m) { cam.mode = m; cam.t = 0; },
     /* switch off and hold still; lock = no one at the wheel */
@@ -216,7 +192,7 @@ export function createDrive(env, car, city, looks) {
     setTarget(i) { target = i; layRoute(); }, get auto() { return auto; }, set auto(v) { auto = v || null; }, routeTo,
     /* the line laid on the road to the stop being driven to, as points, and how far along it the car is (0..1) */
     get line() { return pts; }, get prog() { return prog; }, teleport(x, z, th) { st.x = x; st.z = z; st.th = th; st.v = 0; layRoute(); place(); },
-    /* leave a dock without the drive-off turn (a teleport or mode switch takes him elsewhere) */
+    /* leave a dock silently (a teleport or mode switch takes him elsewhere) */
     undock() { at = -1; leaving = false; dockT = -1.5; cam.mode = 'chase'; cam.t = 0; }
   };
 }

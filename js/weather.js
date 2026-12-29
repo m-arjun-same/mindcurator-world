@@ -2,11 +2,11 @@
    no toolbar), puddles and a wet reflective road while it rains, fog
    closing in with layered mist over the nature zone, a rainbow for a
    minute after, flags at the petrol pump and the park rippling in the
-   wind, and animated caustics on the roundabout pool floor and the
+   wind, and animated caustics on the lake shore and the
    lake shallows. State machine is pure (js/weather-logic.js). */
 import * as THREE from 'three';
-import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=223lake1';
-import { LAKE } from './nature-logic.js?v=223lake1';
+import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=224plana1';
+import { LAKE } from './nature-logic.js?v=224plana1';
 export { WEATHER_FEATURES };
 
 export function buildWeather(env, wetMats = []) {
@@ -29,10 +29,9 @@ export function buildWeather(env, wetMats = []) {
 
   /* ---------- puddles: dark reflective discs on roads + footpaths ---------- */
   const puddleSpots = [];
-  for (const arm of ['S', 'E', 'W']) for (let a = 42; a < 322; a += 17 + R() * 14) {
+  for (const bx of [-40, 55]) for (let z = -180; z < 180; z += 17 + R() * 14) {
     const across = [3.1, -3.4, 5.1, -5.2, 7.6, -7.6][(R() * 6) | 0];
-    const [x, z] = arm === 'S' ? [-across, a] : arm === 'E' ? [a, across] : [-a, -across];
-    puddleSpots.push({ x: x + (R() - 0.5) * 1.6, z: z + (R() - 0.5) * 3,
+    puddleSpots.push({ x: bx + across + (R() - 0.5) * 1.6, z: z + (R() - 0.5) * 3,
       y: Math.abs(across) > 6.5 ? 0.166 : 0.016, rx: 0.9 + R() * 1.7, rz: 0.6 + R() * 1.1, ry: R() * 3 });
   }
   const puddleMat = new THREE.MeshStandardMaterial({ color: 0x141a20, roughness: 0.05, metalness: 0.55,
@@ -96,8 +95,8 @@ export function buildWeather(env, wetMats = []) {
     cloth.position.set(x, y + h - 0.62, z); cloth.castShadow = true; g.add(cloth);
     flags.push({ cloth, x, z, base: geo.attributes.position.array.slice(), ph: R() * 9 });
   }
-  flag(186.4, 0.15, 12.6, 0xe86a17); flag(197.6, 0.15, 12.6, 0x177e7a);      /* petrol pump forecourt */
-  flag(-44.5, 0.29, -33.2, 0x2e7a4a, 5.2); flag(-13.5, 0.29, -33.2, 0xf2f0ea, 5.2);   /* park corners */
+  flag(-52, 0.15, -104, 0xe86a17); flag(-52, 0.15, -146, 0x177e7a);      /* Studio plaza */
+  flag(-170, 0.29, -37, 0x2e7a4a, 5.2); flag(-110, 0.29, -37, 0xf2f0ea, 5.2);   /* park corners */
 
   /* ---------- caustics: animated light pattern on pool floor + lake shore ---------- */
   const causticTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -115,7 +114,6 @@ export function buildWeather(env, wetMats = []) {
     caustics.push({ tex, sp: 0.014 + R() * 0.012 });
     return m;
   }
-  caustic(new THREE.CircleGeometry(7.4, 56), 0, 0.375, 0, 3, 0.34);                    /* roundabout pool floor */
   caustic(new THREE.RingGeometry(45, 54.6, 96), LAKE.x, LAKE.waterY - 0.025, LAKE.z, 9, 0.3);   /* lake shallows */
 
   let t = 0, puddleK = -1;

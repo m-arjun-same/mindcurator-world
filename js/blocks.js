@@ -1,13 +1,14 @@
 /* Mind Curator World — the surrounding city. Every block is real geometry in scanned materials:
    glass set behind fins or between precast bands, concrete columns on the pavement, canopies, roof plant. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=223lake1';
-import { SITE } from './city.js?v=223lake1';
-import { boxM } from './kit.js?v=223lake1';
-import { solids } from './solids.js?v=223lake1';
-import { ledScreen } from './led.js?v=223lake1';
-import { HOMES } from './npc/days.js?v=223lake1';
-import { inNatureZone } from './nature-logic.js?v=223lake1';
+import { merge } from './env.js?v=224plana1';
+import { SITE } from './city.js?v=224plana1';
+import { boxM } from './kit.js?v=224plana1';
+import { solids } from './solids.js?v=224plana1';
+import { ledScreen } from './led.js?v=224plana1';
+import { HOMES } from './npc/days.js?v=224plana1';
+import { inNatureZone } from './nature-logic.js?v=224plana1';
+import { PLAN, planRoadSD, plotHalf } from './plan-a-logic.js?v=224plana1';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -42,32 +43,46 @@ export function buildBlocks(env, g, mats, KERB) {
   };
 
   const R = rnd(2026), lots = [];
-  const row = (fx, a0, a1, side, depthMin) => { let a = a0; while (a < a1) { const w = 22 + R() * 26, d = depthMin + R() * 14, set = 5 + R() * 4; const c = fx(a + w / 2, side * (S.A + set + d / 2)); lots.push({ x: c[0], z: c[1], w: c[2] ? d : w, d: c[2] ? w : d, dist: a, face: c[2] ? [-Math.sign(c[0]), 0] : [0, -Math.sign(c[1])] }); a += w + 5 + R() * 9; } };
-  for (const s of [-1, 1]) row((a, c) => [c, a, 1], S.R_OUT + 16, 320, s, 20);
-  row((a, c) => [a, c, 0], S.R_OUT + 16, 320, 1, 20); row((a, c) => [-a, c, 0], S.R_OUT + 16, 320, 1, 20);
-  row((a, c) => [a, c, 0], S.R_OUT + 62, 320, -1, 22); row((a, c) => [-a, c, 0], S.R_OUT + 62, 320, -1, 22);
-  for (let i = 0; i < 46; i++) { const an = R() * Math.PI * 2, rr = 360 + R() * 520, x = Math.cos(an) * rr, z = Math.sin(an) * rr; if (Math.abs(x) < 60 && z < 0 && z > -300) continue; if (inNatureZone(x, z, 26)) continue; lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
+  /* Plan A backdrop: inland rows only — behind the west plots, between the
+     boulevards (low), south of Build Street, and a far inland scatter.
+     Never in the sea/beach (east/north water, v225), never on a road/plot. */
+  const rowZ = (x, z0, z1, face) => { let z = z0; while (z < z1) { const w = 22 + R() * 18, d = 24 + R() * 22;
+    lots.push({ x, z: z + d / 2, w, d, dist: Math.abs(z), face }); z += d + 8 + R() * 10; } };
+  const rowX = (z, x0, x1, face) => { let x = x0; while (x < x1) { const w = 24 + R() * 22, d = 22 + R() * 16;
+    lots.push({ x: x + w / 2, z, w, d, dist: Math.abs(x), face }); x += w + 8 + R() * 10; } };
+  rowZ(-128, -185, 165, [1, 0]);            /* behind west landmark plots */
+  rowZ(-185, -185, -60, [1, 0]); rowZ(-185, 62, 185, [1, 0]);  /* west, clear of park/home */
+  rowZ(7.5, -150, -58, [-1, 0]); rowZ(7.5, -22, 52, [1, 0]); rowZ(7.5, 88, 162, [-1, 0]); /* between boulevards */
+  rowX(222, -190, 150, [0, -1]);           /* south of Build Street */
+  rowX(-228, -190, 40, [0, 1]);            /* north inland */
+  for (let i = 0; i < 40; i++) { const an = R() * Math.PI * 2, rr = 340 + R() * 480, x = Math.cos(an) * rr - 60, z = Math.sin(an) * rr;
+    if (x > 170 || z < -260) continue;     /* not sea/beach */
+    if (inNatureZone(x, z, 26)) continue;
+    lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
+  const clearLot = (l) => {
+    if (l.z - l.d / 2 < -282 || l.x + l.w / 2 > 175) return false;   /* sea/beach guard */
+    for (const [cx, cz] of [[l.x, l.z], [l.x - l.w / 2, l.z - l.d / 2], [l.x + l.w / 2, l.z - l.d / 2], [l.x - l.w / 2, l.z + l.d / 2], [l.x + l.w / 2, l.z + l.d / 2]])
+      if (planRoadSD(cx, cz) < 6) return false;
+    if (S.ALL.some((s) => { const h = plotHalf(s); return Math.abs(l.x - s.lm.x) < h.hx + 8 + l.w / 2 && Math.abs(l.z - s.lm.z) < h.hz + 8 + l.d / 2; })) return false;
+    if (Math.abs(l.x - PLAN.home.x) < 26 + l.w / 2 && Math.abs(l.z - PLAN.home.z) < 22 + l.d / 2) return false;
+    if (l.x + l.w / 2 > PLAN.park.x0 - 6 && l.x - l.w / 2 < PLAN.park.x1 + 6 && l.z + l.d / 2 > PLAN.park.z0 - 6 && l.z - l.d / 2 < PLAN.park.z1 + 6) return false;
+    if (Math.hypot(l.x - PLAN.pad.x, l.z - PLAN.pad.z) < 30 + Math.max(l.w, l.d) / 2) return false;
+    return true;
+  };
   const kept = [];
-  for (const l of lots) { if (l.z - l.d / 2 < -282) continue; /* v221 no towers in the sea (sea plane z<-309, beach band from -282) */ if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
-
-  /* across the road from the Build building: the block of flats stands on this lot instead of an office block */
-  if (HOMES) { let best = null, bd = 1e9; for (const l of kept) { if (l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - 78, l.z - 30); if (d < bd) { bd = d; best = l; } } resLot = best; if (best) best.res = true;
-    if (best) { let b2 = null; bd = 1e9; for (const l of kept) { if (l === best || l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - best.x, l.z - best.z); if (d < bd) { bd = d; b2 = l; } } resLot2 = b2; if (b2) b2.res = true; } }
-
-  /* the city behind the first row: a second row of blocks beyond the back lanes (js/street.js), then a loose scatter out to the
-     far towers, so no view from a street or a terrace ends on open ground. Plain massing only (the far kind), its own dice so
-     the first row and the billboard stay exactly as they were. */
-  { const Q = rnd(4711), lowTier = env.q && env.q.tier === 0, mid = [];
-    const hitLm = (x, z, w, d, m) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S' || t.gate, ew = (sw ? t.d : t.w) / 2 + m, ed = (sw ? t.w : t.d) / 2 + m; return Math.abs(x - t.lm.x) < ew + w / 2 && Math.abs(z - t.lm.z) < ed + d / 2; });
-    const free = (x, z, w, d) => !hitLm(x, z, w, d, 8) && !kept.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 6 && Math.abs(k.z - z) < (k.d + d) / 2 + 6) && !mid.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 7 && Math.abs(k.z - z) < (k.d + d) / 2 + 7);
-    const put = (x, z, w, d, lo, hi, rw) => { if (Math.abs(x) < 69 && Math.abs(z) < 69) return; if (Math.abs(x) < 60 && z < 0) return; if (inNatureZone(x, z, Math.max(w, d) / 2)) return; if (!free(x, z, w, d)) return; mid.push({ x, z, w, d, dist: Math.hypot(x, z), far: 1, mid: lo + Math.floor(Q() * (hi - lo)), row: rw || 0, face: [0, 1] }); };
-    for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) { let a = 72 + Q() * 10; while (a < 335) { const w = 24 + Q() * 26, d = 22 + Q() * 14, c = f(a + w / 2, sd * (70 + d / 2)); put(c[0], c[1], c[2] ? d : w, c[2] ? w : d, 5, 12, 1); a += w + 8 + Q() * 12; } }
-    for (let i = 0; i < (lowTier ? 60 : 130); i++) { const x = (Q() * 2 - 1) * 430, z = (Q() * 2 - 1) * 430; if (Math.abs(x) < 112 || Math.abs(z) < 112) { if (!(z < -70 && Math.abs(x) > 75 && Math.abs(z) > 112)) continue; } put(x, z, 24 + Q() * 28, 24 + Q() * 28, 6, 18); }
-    for (const l of mid) kept.push(l); }
+  for (const l of lots) { if (!clearLot(l)) continue;
+    if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
+  /* flats: south of Build Street, facing north across to Build; second beside it */
+  if (HOMES) {
+    const mkRes = (x) => ({ x, z: 214, w: 30, d: 24, dist: 214, face: [0, -1], res: true });
+    resLot = mkRes(-128); resLot2 = mkRes(-82);
+    for (const r of [resLot, resLot2]) { for (let i = kept.length - 1; i >= 0; i--) { const k = kept[i];
+      if (Math.abs(k.x - r.x) < (k.w + r.w) / 2 + 4 && Math.abs(k.z - r.z) < (k.d + r.d) / 2 + 4) kept.splice(i, 1); } kept.push(r); }
+  }
   cityLots.length = 0; for (const l of kept) cityLots.push(l);
 
-  /* the one city billboard: an LED wall on the tallest tower by the roundabout, on the face turned to it */
-  const billboard = () => { if (!bill) return; const b = bill, ax = Math.abs(b.x) > Math.abs(b.z), fw = Math.min(16, (ax ? b.d : b.w) - 3), led = ledScreen(env, { name: 'roundabout', w: fw, h: fw * 9 / 16, src: 'assets/video/stoneforge-construction.mp4', range: 48, bezel: 0.3 });
+  /* the one city billboard: an LED wall on a backdrop tower, face turned to the boulevard */
+  const billboard = () => { if (!bill) return; const b = bill, ax = Math.abs(b.x) > Math.abs(b.z), fw = Math.min(16, (ax ? b.d : b.w) - 3), led = ledScreen(env, { name: 'boulevard', w: fw, h: fw * 9 / 16, src: 'assets/video/stoneforge-construction.mp4', range: 48, bezel: 0.3 });
     led.position.set(ax ? b.x - Math.sign(b.x) * (b.w / 2 + 0.75) : b.x, b.yb + Math.min(b.H - fw * 0.3 - 1.5, 13), ax ? b.z : b.z - Math.sign(b.z) * (b.d / 2 + 0.75)); led.rotation.y = ax ? -Math.sign(b.x) * Math.PI / 2 : (b.z > 0 ? Math.PI : 0); g.add(led); };
   const BH = 5.4;
   let bill = null;
@@ -78,14 +93,14 @@ export function buildBlocks(env, g, mats, KERB) {
     if (t === 3 && (l.far || floors > 8)) t = 0;
     /* nothing dark and nothing tall stands right behind a landmark: its own outline is what the street should show */
     const dLm = S.ALL.reduce((m, s) => s.lm ? Math.min(m, Math.hypot(x - s.lm.x, z - s.lm.z)) : m, 1e9);
-    if (dLm < 170 && t === 5) t = 1; if (l.mid && dLm < 112) floors = Math.min(floors, 5 + (n % 3)); else if (l.mid && dLm < 140) floors = Math.min(floors, 9 + (n % 3));
+    if (dLm < 170 && t === 5) t = 1; if (x > -25 && x < 45) floors = Math.min(floors, 6); /* between-boulevard blocks stay low */ if (l.mid && dLm < 112) floors = Math.min(floors, 5 + (n % 3)); else if (l.mid && dLm < 140) floors = Math.min(floors, 9 + (n % 3));
     const fh = [3.9, 3.6, 4.1, 3.6, 3.6, 3.8][t], bay = [1.5, 5.4, 1.35, 0.55, 2.7, 7.6][t];
     const w = Math.round(l.w / 2.7) * 2.7, d = Math.round(l.d / 2.7) * 2.7, H = floors * fh, top = yb + H, near = !l.far;
     if ((near || l.mid) && !skip) solids.box(x, z, w / 2 - 0.2, d / 2 - 0.2);
     /* the blocks behind stand on their own kerbed pavement, so what lies between them reads as streets */
     if (l.mid) { box('paving', w + 9, 0.1, d + 9, x, y0 + 0.05, z); box('granite', w + 9.5, 0.08, d + 9.5, x, y0 + 0.03, z); }
     const fine = l.row && !(env.q && env.q.tier === 0);
-    if (near && !skip && Math.hypot(x, z) < 85 && z > 0 && H > 20 && (!bill || H > bill.H)) bill = { x, z, w, d, H, yb };
+    if (near && !skip && x > -20 && x < 40 && H > 16 && (!bill || H > bill.H)) bill = { x, z, w, d, H, yb };
 
     /* street level: a recessed glass lobby behind columns, a canopy over the door */
     const colK = t === 5 ? 'dark' : t === 4 ? 'tiles' : t === 0 || t === 2 ? 'granite' : 'wall';

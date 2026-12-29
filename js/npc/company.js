@@ -12,12 +12,12 @@
          back?: () => { x, y, z } | null  where they go home to, onBack?(): they are home (or out of sight on the way),
          stay?: seconds before they say they must get back (none: they stay until told) } */
 import * as THREE from 'three';
-import { embody } from './mindbody.js?v=223lake1';
-import { lifts } from '../lift.js?v=223lake1';
-import { speak as aloud, bar } from './brain.js?v=223lake1';
-import { HOLD } from './acts.js?v=223lake1';
-import { roadSD } from '../city.js?v=223lake1';
-import { tags } from './tags.js?v=223lake1';
+import { embody } from './mindbody.js?v=224plana1';
+import { lifts } from '../lift.js?v=224plana1';
+import { speak as aloud, bar } from './brain.js?v=224plana1';
+import { HOLD } from './acts.js?v=224plana1';
+import { roadSD } from '../city.js?v=224plana1';
+import { tags } from './tags.js?v=224plana1';
 
 const V = THREE.Vector3;
 
@@ -38,7 +38,7 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
   const placeNames = () => drive.stops.map((b) => b.name).join(', ');
 
   /* ---- at the wheel: he has asked to be driven somewhere. They walk to the driver's door, get in and wait for him to take the other seat;
-     then down the street in the left lane, round the island and out along the street of the place, to its bay. The same car, the same
+     then down the boulevard in the left lane and along the street of the place, to its bay. The same car, the same
      road and kerbs as when he drives: what they give it is a steer, a throttle and a brake. ---- */
   function chauffeur(c, where) {
     const k = stopFor(where), { P, E } = c;
@@ -130,15 +130,15 @@ export function createCompany(env, ctx) {       /* ctx: { people, player, places
      trees and walls), round the corners of the blocks where two streets meet, and straight over the road here and there, which costs more
      than keeping to the pavement. Someone sent across the city walks this, so they are never in the carriageway but to cross it. ---- */
   let NET = null;
-  function net() { if (NET) return NET; const N = [], rows = [], ARMS = [[-1, 0], [1, 0], [0, 1]];
+  function net() { if (NET) return NET; const N = [], rows = [], ARMS = [{ o: [-40, -190], u: [0, 1], len: 380 }, { o: [55, -190], u: [0, 1], len: 380 }, { o: [-165, 180], u: [1, 0], len: 325 }];
     const ok = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.5); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (roadSD(x, z) < 0.4 || solids.blocked(x, z, 0.3)) return false; } return true; };
     const link = (a, b, k) => { const d = Math.hypot(a.x - b.x, a.z - b.z) * (k || 1); a.e.push([b, d]); b.e.push([a, d]); };
-    for (let ai = 0; ai < 3; ai++) for (const side of [-1, 1]) { const u = ARMS[ai], l = [u[1], -u[0]], row = []; let last = null;
-      for (let a = 30.5; a <= 322; a += 2.5) { let q = null; for (const lat of [10.7, 10.1, 11.3, 9.4, 12.2, 8.6]) { const x = u[0] * a + l[0] * lat * side, z = u[1] * a + l[1] * lat * side; if (roadSD(x, z) > 1.2 && !solids.blocked(x, z, 0.8)) { q = { x, z, e: [], ai, side, i: row.length }; break; } }
+    for (let ai = 0; ai < 3; ai++) for (const side of [-1, 1]) { const A = ARMS[ai], u = A.u, l = [u[1], -u[0]], row = []; let last = null;
+      for (let a = 5; a <= A.len - 5; a += 2.5) { let q = null; for (const lat of [9.8, 10.4, 9.0, 11.0, 8.2]) { const x = A.o[0] + u[0] * a + l[0] * lat * side, z = A.o[1] + u[1] * a + l[1] * lat * side; if (roadSD(x, z) > 1.2 && !solids.blocked(x, z, 0.8)) { q = { x, z, e: [], ai, side, i: row.length }; break; } }
         row.push(q); if (q) { N.push(q); if (last && q.i - last.i <= 3 && ok(last, q)) link(last, q); last = q; } }
       rows.push(row); }
     /* round the corner of a block, from the end of one street's pavement to the end of the next */
-    for (let r = 0; r < rows.length; r++) for (let q = r + 1; q < rows.length; q++) { const a = rows[r].find(Boolean), b = rows[q].find(Boolean); if (a && b && a.ai !== b.ai && Math.hypot(a.x - b.x, a.z - b.z) < 40 && ok({ x: a.x, z: a.z }, b) === true) link(a, b); }
+    for (let r = 0; r < rows.length; r++) for (let q = r + 1; q < rows.length; q++) { for (const a of rows[r]) { if (!a) continue; for (const b of rows[q]) { if (b && a.ai !== b.ai && Math.hypot(a.x - b.x, a.z - b.z) < 26 && ok(a, b)) link(a, b); } } }
     /* over the road, every twenty metres or so */
     for (let r = 0; r < rows.length; r += 2) for (let i = 2; i < rows[r].length; i += 8) { const a = rows[r][i], b = rows[r + 1][i]; if (a && b) link(a, b, 2.5); }
     return (NET = N); }

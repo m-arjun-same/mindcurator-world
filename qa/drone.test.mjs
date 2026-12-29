@@ -47,5 +47,5 @@ for (const k of ['KeyG', 'Escape', 'stopImmediatePropagation', 'sel.addEventList
   assert.ok(drone.includes(k), 'drone.js has ' + k);
 assert.ok(shell.includes('Drone view (G)'), 'Drone button in toolbar');
 assert.ok(main.includes('drone.active') && main.includes('drone.tick(dt)'), 'main freezes player + drone camera');
-assert.ok(index.includes('MC.V = 223') && index.includes("MC.PIN = '223lake1'"), 'v217 pins');
+assert.ok(index.includes('MC.V = 224') && index.includes("MC.PIN = '224plana1'"), 'v217 pins');
 console.log('drone ok: ' + places.length + ' places, whole-world dist ' + places[0].dist);

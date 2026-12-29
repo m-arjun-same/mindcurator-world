@@ -24,5 +24,5 @@ const car = src('js/car.js');
 assert.ok(!car.includes('wrapLine(-1.98'), 'no full-width rear strip');
 assert.ok(car.includes('two small tail lights'), 'two small tail lights');
 const index = src('index.html');
-assert.ok(index.includes('MC.V = 223') && index.includes("MC.PIN = '223lake1'"), 'v223 pins');
+assert.ok(index.includes('MC.V = 224') && index.includes("MC.PIN = '224plana1'"), 'v223 pins');
 console.log('lakedrive ok', pts.length, 'points');
