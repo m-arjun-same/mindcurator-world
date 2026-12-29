@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=287';
-import { gpuTier } from './shell-logic.js?v=287';
+import AVG from './texavg.js?v=288';
+import { gpuTier } from './shell-logic.js?v=288';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-const V = '?v=287'; /* asset pin: sky/textures unchanged, do not re-download every version */
+const V = '?v=288'; /* asset pin: sky/textures unchanged, do not re-download every version */
 
 /* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
 export function pickQuality() {
@@ -28,13 +28,13 @@ export function pickQuality() {
   if (force && { low: 0, mid: 1, high: 2 }[force] != null) tier = { low: 0, mid: 1, high: 2 }[force];
   const dpr = window.devicePixelRatio || 1;
   const q = { tier, soft, mobile, lock: !!force, gpu: name, maxAniso: gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 ? 16 : 4 };
-  Object.assign(q, tierValues(tier, { soft, mobile, dpr })); if (mobile) q.aniso = Math.min(q.aniso, 8); return q;
+  Object.assign(q, tierValues(tier, { soft, mobile, dpr })); /* v288: no mobile aniso cap — grazing-angle ground/roads stay sharp */ return q;
 }
 function tierValues(tier, o) {
   const dpr = o.dpr;
-  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 80 /* v281 tight shadow camera: grounding shadows readable */, composer: true, ao: true, sky: '4k', aniso: 8 }; /* v278 q=high lag: capped DPR/shadow/aniso */
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.25), shadow: 2048, span: 62 /* v282 */, composer: false, ao: false, sky: '2k', aniso: 8 }; /* v279: mid = direct render, no composer/bloom/grade (ACES only) */
-  return { name: 'low', dpr: o.soft ? 0.85 : Math.min(dpr, 1.25), shadow: 1024, span: 52 /* v282 wider, aim near car */, composer: false, ao: false, sky: '2k', aniso: 4 }; /* v279 cheap default */
+  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 2), shadow: 2048, span: 80, composer: true, ao: true, sky: '4k', aniso: 16 }; /* v288 texture quality: full DPR + aniso */
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, 1.75), shadow: 2048, span: 62, composer: false, ao: false, sky: '4k', aniso: 16 }; /* v288 */
+  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: 1024, span: 52, composer: false, ao: false, sky: '4k', aniso: 8 }; /* v288 */
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -121,7 +121,7 @@ export async function createEnv(canvas, q, manager) {
   if (q.composer) buildComposer();
 
   const baseDpr = q.dpr; let scale = 1;
-  function setScale(s) { s = Math.max(0.5, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(0.65, baseDpr * scale); resize(); return scale; }
+  function setScale(s) { s = Math.max(0.75, Math.min(1, s)); if (Math.abs(s - scale) < 0.01) return scale; scale = s; q.dpr = Math.max(1, baseDpr * scale); /* v288: auto-step never blurs below 75% */ resize(); return scale; }
   function resize() {
     const w = innerWidth, h = innerHeight;
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -162,11 +162,11 @@ export async function createEnv(canvas, q, manager) {
      and in the order asked: the start no longer waits for them. */
   const NEAR = /^(concrete_pavers_02|granite_tile_04|metal_plate_02|concrete_wall_008|leafy_grass)_/, /* v283 lawn scan before start, not flat mean colour */ wait = [], share = new Map(); let busy = 0;
   const pump = () => {
-    while (busy < (q.mobile ? 3 : 4) && wait.length) {
+    while (busy < (q.mobile ? 6 : 8) && wait.length) /* v288: full textures arrive fast, less flat-colour time */ {
       const file = wait.shift(), list = share.get(file); busy++;
       const done = (img) => { busy--; if (img) for (const t of list) { t.dispose(); t.image = img; t.needsUpdate = true; } list.ready = img || null; pump(); };
       /* asked for at low priority, so on a slow line the files the start screen waits for come down first */
-      const im = new Image(); im.fetchPriority = 'low'; im.decoding = 'async'; im.onload = () => done(im); im.onerror = () => done(null); im.src = 'assets/' + file + V;
+      const im = new Image(); im.fetchPriority = 'high'; /* v288 */ im.decoding = 'async'; im.onload = () => done(im); im.onerror = () => done(null); im.src = 'assets/' + file + V;
     }
   };
   function flat(file) {

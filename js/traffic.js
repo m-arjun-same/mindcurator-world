@@ -4,10 +4,10 @@
    moving cars are the CEO car and taxi. Paint, glass, tyre tread and plates are procedural canvas
    textures; nothing is downloaded. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=287';
+import { merge as mergeGeometries } from './env.js?v=288';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { solids } from './solids.js?v=287';
-import { ARMS, signalState } from './traffic-logic.js?v=287';
+import { solids } from './solids.js?v=288';
+import { ARMS, signalState } from './traffic-logic.js?v=288';
 
 const ARM_TH = { S: 0, E: Math.PI / 2, W: -Math.PI / 2 };   // local +z = outbound, local x = -across
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
