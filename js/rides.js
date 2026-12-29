@@ -3,10 +3,10 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=202pad1';
-import { places } from './places.js?v=202pad1';
-import { roadSD } from './city.js?v=202pad1';
-import { stepSpeed } from './rides-logic.js?v=202pad1';
+import { solids } from './solids.js?v=203studio1';
+import { places } from './places.js?v=203studio1';
+import { roadSD } from './city.js?v=203studio1';
+import { stepSpeed } from './rides-logic.js?v=203studio1';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -316,10 +316,10 @@ export function createRides(env) {
     const m = new THREE.MeshBasicMaterial({ color: 0x2c2a1c }); padLights.push(m);
     const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), m);
     s2.position.set(PAD.x + Math.cos(a) * (PAD.r - 0.25), PAD.y + 0.05, PAD.z + Math.sin(a) * (PAD.r - 0.25)); root.add(s2); }
-  const sock = new THREE.Group(); sock.position.set(PAD.x + 8.6, 0.15, PAD.z - 3); root.add(sock);
+  const sock = new THREE.Group(); sock.position.set(PAD.x + 11.5, 0.15, PAD.z - 6)  /* v203: clear of the rotor disc (r 5.45) + margin, still visible at the pad edge */; root.add(sock);
   { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 4.6, 12),
       new THREE.MeshStandardMaterial({ color: 0xd8d9db, roughness: 0.4, metalness: 0.8 }));
-    pole.position.y = 2.3; pole.castShadow = true; sock.add(pole); solids.circle(PAD.x + 8.6, PAD.z - 3, 0.12); }
+    pole.position.y = 2.3; pole.castShadow = true; sock.add(pole); solids.circle(PAD.x + 11.5, PAD.z - 6, 0.12); }
   const sockCone = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.3, 1.7, 16, 1, true),
     new THREE.MeshStandardMaterial({ color: 0xe86a1c, roughness: 0.8, side: THREE.DoubleSide }));
   sockCone.rotation.z = Math.PI / 2 - 0.16; sockCone.position.set(0.92, 4.42, 0); sock.add(sockCone);
