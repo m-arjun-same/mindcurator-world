@@ -11,7 +11,9 @@ console.log('papers portal plaza ok');
 /* v215 proof-fail: portals in front plaza facing road, all colours, fountain+basin */
 assert.equal(P.xs.length, 5, 'five portals in a row');
 assert.equal(new Set(P.colours).size, 5, 'five distinct colours');
-assert.ok(P.z < P.plotHalfDepth && P.z > 5, 'portals inside front plaza, not footpath edge: z=' + P.z);
+assert.ok(P.z < P.plotHalfDepth && P.z > 5, 'portals inside front plaza: z=' + P.z);
+assert.ok(P.frontEdge <= P.plotHalfDepth - P.setback, 'portal front edge behind plot/footpath line with clear gap: ' + P.frontEdge + ' vs ' + P.plotHalfDepth);
+assert.ok(P.z + 0.95 + 0.85 <= P.plotHalfDepth - P.setback, 'basin front clear of footpath/road');
 assert.equal(P.facing, '+z', 'portals face the road');
 assert.ok(Math.max(...P.xs.map(Math.abs)) + P.width / 2 <= 20.5, 'row within plot width');
 assert.ok(P.fountain.basin && P.fountain.splash && P.fountain.jetsPerPortal >= 60, 'fountain jets + basin + splash');

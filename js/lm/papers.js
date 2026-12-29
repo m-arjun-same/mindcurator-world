@@ -168,10 +168,10 @@ export default async function ({ env, manager, M: M0 }, G) {
         g.strokeStyle = 'rgba(240,250,255,' + (0.25 + R2() * 0.65) + ')'; g.lineWidth = 0.8 + R2() * 2.2;
         g.beginPath(); g.moveTo(x, R2() * -30); g.lineTo(x + (R2() - 0.5) * 5, 286); g.stroke(); } }
     /* striped stone paving bands + shallow wet reflective sheet over the plaza */
-    for (let i = 0; i < 9; i++) K.box(i % 2 ? 'pJoint' : 'trav', 38, 0.05, 0.95, 0, 0.025, 4.9 + i * 0.98);   /* v215 plaza in front of building, inside plot */
-    const wet = new THREE.Mesh(new THREE.PlaneGeometry(42, 9),
+    for (let i = 0; i < 9; i++) K.box(i % 2 ? 'pJoint' : 'trav', 38, 0.05, 0.95, 0, 0.025, 2.9 + i * 0.92);   /* v215 plaza in front of building, inside plot */
+    const wet = new THREE.Mesh(new THREE.PlaneGeometry(42, 8),
       new THREE.MeshPhysicalMaterial({ color: 0x24333c, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.55, envMapIntensity: 1.6, depthWrite: false }));
-    wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.065, 8.9); wet.receiveShadow = true;
+    wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.065, 6.7); /* v216 set back: front edge 10.7, clear gap to footpath/road */
     wet.userData.ghost = true; wet.renderOrder = 2; G.add(wet);
     const portalX = PAPERS_PORTALS.xs;   /* v215 row across front plaza, not on footpath edge */
     portalX.forEach((px, i) => {
@@ -192,7 +192,7 @@ export default async function ({ env, manager, M: M0 }, G) {
         new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }));
       back.position.set(px, (H - 1.1) / 2 + 0.08, z - 0.32); back.userData.ghost = true; back.renderOrder = 4; G.add(back);
       /* shallow basin + splash ring at the curtain foot */
-      K.box('pJoint', W - 1.4, 0.22, 1.7, px, 0.11, z + 0.95);
+      if (i !== 2) K.box('pJoint', W - 1.4, 0.22, 1.7, px, 0.11, z + 0.95); /* centre portal walk-through: door path clear */
       const basinWater = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.7, 1.4),
         new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.55, depthWrite: false }));
       basinWater.rotation.x = -Math.PI / 2; basinWater.position.set(px, 0.24, z + 0.95);
