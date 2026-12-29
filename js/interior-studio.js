@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=204exact1';
-import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=204exact1';
+import { boxM, metreUV, materials, kit, V, screen, workScreen } from './kit.js?v=205climb1';
+import { furniture, carafe, rugPlane, floorLamp } from './inkit.js?v=205climb1';
 
 const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const UP = 4.6, RISE = UP / 28, GO = 0.30;
@@ -39,8 +39,8 @@ const EDGE0 = -3.5;
    RIGHT tall cylindrical aquarium, dark spiral stair wrapping its left side only, real varied fish.
    Old west stair removed completely; the spiral is the only stair. Clean smooth materials, no noise speckle. */
 export const STUDIO204 = {
-  aq: { x: 11.6, z: 0.2, r: 2.2, base: 0.35, top: 8.7 },
-  stair: { steps: 28, rise: UP / 28, r: 3.05, treadW: 1.15, startDeg: 95, sweepDeg: 225, landing: { x0: 13.5, x1: 15.4, z0: -2.5, z1: -1.0, y: UP }, galleryEdgeX: 14.5 },
+  aq: { x: 11.6, z: 1.1, r: 2.2, base: 0.35, top: 8.7 },   /* v205: tank+stair shifted south so the climb clears the deck edge (z=-3.5) overhead */
+  stair: { steps: 28, rise: UP / 28, r: 3.3, treadW: 1.5, startDeg: 95, sweepDeg: 225, landing: { x0: 13.8, x1: 15.4, z0: -2.4, z1: -0.2, y: UP }, galleryEdgeX: 14.5 },   /* v205 climb fix: 1.15m treads + solid glass in 0.25m vox cells blocked the 0.28m-radius walker (rim-hit); wider stair, balustrade ghost, landing clear of the walk line */
   reception: { x: -6.6, z: 8.6, rx: 3.1, rz: 1.05, top: 1.1, chair: [-6.3, 6.95] },
   sofa: { x: 0.2, z: 1.8, len: 4.6, faceDeg: 90, chaise: [-0.7, 5.7], table: [2.3, 1.8] },
   fish: { species: ['clownfish', 'blue-tang', 'yellow-tang', 'anthias', 'chromis'], counts: [18, 30, 44] },
@@ -133,8 +133,8 @@ export async function buildInterior(env, manager, o) {
   /* a brass line along every open edge, glass above it */
   const edge = (a, b) => { const mid = a.clone().lerp(b, 0.5), d = b.clone().sub(a), ax = Math.abs(d.x) > Math.abs(d.z); K.box('brass', ax ? d.length() : 0.03, 0.05, ax ? 0.03 : d.length(), mid.x, UP - 0.1, mid.z); K.glassRail(a.clone().setY(UP), b.clone().setY(UP), 1.1); };
   edge(V(R.x0 + 0.3, 0, EDGE), V(GX, 0, EDGE));
-  /* gallery rail with a gap where the aquarium spiral stair lands (z -2.5..-1.0) */
-  edge(V(GX, 0, EDGE), V(GX, 0, -2.5)); edge(V(GX, 0, -1.0), V(GX, 0, LZ));
+  /* gallery rail with a gap where the aquarium spiral stair lands (z -2.4..-0.2) */
+  edge(V(GX, 0, EDGE), V(GX, 0, -2.4)); edge(V(GX, 0, -0.2), V(GX, 0, LZ));
   edge(V(GX, 0, LZ), V(LX, 0, LZ)); edge(V(LX, 0, LZ), V(LX, 0, R.z1));
   /* columns in dark plate under the edges */
   for (const [x, z] of [[-6, EDGE - 0.4], [3, EDGE - 0.4], [GX - 0.1, EDGE - 0.4], [GX + 0.3, LZ - 0.4], [LX + 0.4, LZ + 0.4]]) K.box('plate', 0.5, UP - 0.3, 0.5, x, (UP - 0.3) / 2, z);
@@ -314,13 +314,17 @@ export async function buildInterior(env, manager, o) {
       const tread = boxM(ST.treadW, 0.09, 0.6); tread.rotateY(-a); tread.translate(AQ.x + Math.cos(a) * ST.r, y - 0.045, AQ.z + Math.sin(a) * ST.r); K.add('treadMetal', tread);
       const a0 = ST.startDeg + ST.sweepDeg * i / ST.steps, a1 = ST.startDeg + ST.sweepDeg * (i + 1) / ST.steps, y0 = i * ST.rise, y1 = (i + 1) * ST.rise;
       for (const r of [ST.r - ST.treadW / 2 + 0.04, ST.r + ST.treadW / 2 - 0.04]) K.bar('stairSteel', pt(a0, r, y0 - 0.17), pt(a1, r, y1 - 0.17), 0.05, 0.32);
+      /* balustrade is KG (ghost): solid curved glass sampled into 0.25m vox cells snagged the walker's
+         0.28m rim ring on every tread (v204 unclimbable). Treads/stringers stay solid; glass is seen, not collided.
+         Outer glass ends 4 treads before the landing so the exit east is open. */
       for (const r of [ST.r - ST.treadW / 2 + 0.03, ST.r + ST.treadW / 2 - 0.03]) {
-        const panel = boxM(0.02, 0.92, 0.54); panel.rotateY(-a); panel.translate(AQ.x + Math.cos(a) * r, y + 0.46, AQ.z + Math.sin(a) * r); K.add('glassClear', panel);
-        K.bar('stairSteel', pt(a0, r, y0 + 0.98), pt(a1, r, y1 + 0.98), 0.045, 0.03); } }
+        if (r > ST.r && i >= ST.steps - 4) continue;
+        const panel = boxM(0.02, 0.92, 0.54); panel.rotateY(-a); panel.translate(AQ.x + Math.cos(a) * r, y + 0.46, AQ.z + Math.sin(a) * r); KG.add('glassClear', panel);
+        KG.bar('stairSteel', pt(a0, r, y0 + 0.98), pt(a1, r, y1 + 0.98), 0.045, 0.03); } }
     const LD = ST.landing;
     K.box('stairSteel', LD.x1 - LD.x0, 0.3, LD.z1 - LD.z0, (LD.x0 + LD.x1) / 2, UP - 0.15, (LD.z0 + LD.z1) / 2);
     K.box('oak', LD.x1 - LD.x0, 0.022, LD.z1 - LD.z0, (LD.x0 + LD.x1) / 2, UP + 0.011, (LD.z0 + LD.z1) / 2, 'x');
-    K.glassRail(V(13.6, UP, LD.z0), V(14.5, UP, LD.z0), 1.05); K.glassRail(V(14.0, UP, LD.z1), V(15.4, UP, LD.z1), 1.05);
+    K.glassRail(V(13.9, UP, LD.z0), V(14.5, UP, LD.z0), 1.05); K.glassRail(V(14.3, UP, LD.z1), V(15.4, UP, LD.z1), 1.05);
     (seats.things || (seats.things = [])).push(['aquarium', AQ.x - 4.4, 0.02, AQ.z, 'the tall aquarium with the real fish'],
       ['sofa', SF.x + 1.2, 0.02, SF.z, 'the curved cream sofa facing the aquarium']); }
   /* ---- the walls speak: the studio's own words and work ---- */
