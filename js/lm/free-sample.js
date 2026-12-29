@@ -1,8 +1,8 @@
 /* Mind Curator World — Free Sample: a slim board-marked concrete core with a clear glass vitrine cantilevered off it,
    and one of the studio's real sites hung inside like an exhibit. */
-import { makeLift } from '../lift.js?v=291';
-import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=291';
-import { swingDoors } from '../inkit.js?v=291';
+import { makeLift } from '../lift.js?v=200';
+import { THREE, V, kit, plaque, workScreen, tree, shrubs, bikeRack, bollard, lamp, rnd } from '../kit.js?v=200';
+import { swingDoors } from '../inkit.js?v=200';
 const doors = [];
 /* it has an inside (js/in/free-sample.js): a lobby in the foot of the core, a stair, and the glass vitrine walked round in the air */
 export const inside = { yMax: 12, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); } };
@@ -149,7 +149,7 @@ export default async function ({ env, manager, M }, G) {
   K.box('smooth', BX1 - x1 - 0.5, 0.34, -BZ0 - 0.4, (BX1 + x1) / 2 - 0.1, 10.32, (BZ0 + 0.4) / 2 + 0.01);
   K.box('lit', BX1 - BX0 - 1.6, 0.02, 0.1, (BX0 + BX1) / 2, 10.14, 2.5);                                   /* a wash light over the exhibit */
   const SW = 8.6, SHh = 5.375, sx = 1.4, sy = 7.15, sz = 1.9;
-  const scr = await workScreen(env, manager, 7, SW, SHh, { tone: 'free-sample', px: 2048, glow: 1.0, caption: false }); scr.position.set(sx, sy, sz + 0.075); G.add(scr);
+  const scr = await workScreen(env, manager, 7, SW, SHh, { px: 2048, glow: 1.0, caption: false }); scr.position.set(sx, sy, sz + 0.075); G.add(scr);
   K.box('black', SW + 0.12, SHh + 0.12, 0.14, sx, sy, sz);
   for (const s of [-1, 1]) { K.box('alu', 0.03, 10.15 - sy - SHh / 2, 0.03, sx + s * (SW / 2 - 0.6), (10.15 + sy + SHh / 2) / 2, sz); K.box('alu', 0.03, sy - SHh / 2 - BY0, 0.03, sx + s * (SW / 2 - 0.6), (sy - SHh / 2 + BY0) / 2, sz); }
   K.box('oakN', BX1 - BX0 - 0.3, 0.03, BZ1 - 0.3, (BX0 + BX1) / 2, BY0 + 0.015, BZ1 / 2, 'x');                /* pale floor inside */
@@ -166,7 +166,8 @@ export default async function ({ env, manager, M }, G) {
   K.rbox('dstone', 6.4, 0.2, 1.1, 12.4, 0.05 + 0.1, 3.1, 0.015);
   /* planting bed, front left: stone kerb, grasses */
   { const a = -17.6, b = -10.6, c = 7.6, d = 11.6; K.box('dstone', b - a, 0.2, d - c, (a + b) / 2, 0.15, (c + d) / 2); K.box('soil', b - a - 0.3, 0.03, d - c - 0.3, (a + b) / 2, 0.262, (c + d) / 2); shrubs(K, a + 0.2, c + 0.2, b - 0.2, d - 0.2, 0.26, 4, 0.75); }
-  { const a = 9, b = 17.4, c = -11.5, d = -8; K.box('dstone', b - a, 0.2, d - c, (a + b) / 2, 0.15, (c + d) / 2); K.box('soil', b - a - 0.3, 0.03, d - c - 0.3, (a + b) / 2, 0.262, (c + d) / 2); shrubs(K, a + 0.2, c + 0.2, b - 0.2, d - 0.2, 0.26, 9, 0.7); }
+  { const a = 9, b = 17.4, c = -11.5, d = -8; K.box('dstone', b - a, 0.2, d - c, (a + b) / 2, 0.15, (c + d) / 2); K.box('soil', b - a - 0.3, 0.03, d - c - 0.3, (a + b) / 2, 0.262, (c + d) / 2); shrubs(K, a + 0.2, c + 0.2, b - 0.2, d - 0.2, 0.26, 9, 0.7); tree(K, 13, 0.26, -9.8, 6.5, 3); }
+  tree(K, -15.6, 0.05, 2.2, 6.5, 8); tree(K, -14.2, 0.26, 9.6, 5, 5);
   bikeRack(K, -13.5, 0.05, 4.6, 4); lamp(K, -17, 0.05, 6, 5.5, 0); lamp(K, 16.8, 0.05, -4, 5.5, Math.PI);
   for (const x of [8.2, 10.2]) bollard(K, x, 0.05, 11.6, 0.85);
   K.done(G);

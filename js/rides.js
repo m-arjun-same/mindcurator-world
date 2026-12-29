@@ -1,12 +1,12 @@
 /* Mind Curator World — the other ways to travel, adapted from Slop New York's person/cab/cycle/helicopter
    entities: a bicycle, a motorcycle and a helicopter, each persistent where he leaves it, mounted and
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
-   keep working; no vehicle sound effects. */
+   keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=291';
-import { places } from './places.js?v=291';
-import { roadSD } from './city.js?v=291';
-import { stepSpeed, heliLift } from './rides-logic.js?v=291';
+import { solids } from './solids.js?v=200';
+import { places } from './places.js?v=200';
+import { roadSD } from './city.js?v=200';
+import { stepSpeed } from './rides-logic.js?v=200';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -17,6 +17,32 @@ function tube(a, b, r, mat) {
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   m.castShadow = true; return m;
 }
+let AC = null;
+function audio() { if (window.MCW && MCW.muted) { if (AC && AC.state === 'running') AC.suspend(); return null; }
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume(); return AC; }
+function bell() { const ac = audio(); if (!ac) return;
+  for (const t0 of [0, 0.16]) for (const [f, g] of [[2093, 0.12], [2637, 0.07], [3520, 0.04]]) {
+    const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.value = f; o.type = 'sine';
+    gn.gain.setValueAtTime(g, ac.currentTime + t0); gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t0 + 0.7);
+    o.connect(gn).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + 0.75); } }
+
+let engineNodes = null;
+function engine(on, rpm, load) { const ac = audio(); if (!ac) return;
+  if (on && !engineNodes) { const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), gn = ac.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 700; gn.gain.value = 0;
+    o.connect(f); o2.connect(f); f.connect(gn).connect(ac.destination); o.start(); o2.start();
+    engineNodes = { o, o2, f, gn }; }
+  if (engineNodes) { const t = ac.currentTime;
+    engineNodes.o.frequency.setTargetAtTime(55 + rpm * 9, t, 0.05);
+    engineNodes.o2.frequency.setTargetAtTime(28 + rpm * 4.5, t, 0.05);
+    engineNodes.f.frequency.setTargetAtTime(500 + rpm * 90 + load * 700, t, 0.08);
+    engineNodes.gn.gain.setTargetAtTime(on ? 0.028 + load * 0.05 : 0, t, 0.09); } }
+function horn() { const ac = audio(); if (!ac) return;
+  for (const f of [370, 466]) { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
+    gn.gain.setValueAtTime(0.09, ac.currentTime); gn.gain.setValueAtTime(0.09, ac.currentTime + 0.32);
+    gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.42);
+    o.connect(gn).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.45); } }
 
 /* ---------- bicycle ---------- */
 function buildBicycle(env, color) {
@@ -215,7 +241,7 @@ function buildHelicopter(env) {
     const m = new THREE.MeshBasicMaterial({ color: col }); navMats.push({ m, col: new THREE.Color(col) });
     const s = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), m); s.position.set(x, y, z); body.add(s); }
   const regC = document.createElement('canvas'); regC.width = 512; regC.height = 96;
-  { const c = regC.getContext('2d'); c.clearRect(0, 0, 512, 96); c.fillStyle = '#22362c';
+  { const c = regC.getContext('2d'); c.clearRect(0, 0, 512, 96); c.fillStyle = '#22262c';
     c.font = '700 56px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('MC-HELI', 256, 66); }
   const regT = new THREE.CanvasTexture(regC); regT.colorSpace = THREE.SRGBColorSpace; regT.anisotropy = env.aniso;
   const regMat = new THREE.MeshStandardMaterial({ map: regT, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -233,15 +259,35 @@ function buildHelicopter(env) {
         n.m.color.copy(n.col).multiplyScalar(on); });
     } };
 }
+let rotorNodes = null;
+function rotorSound(on, spool) { const ac = audio(); if (!ac) return;
+  if (on && !rotorNodes) {
+    const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.03 * w) / 1.03; d[i] = last * 3.2; }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+    const gn = ac.createGain(); gn.gain.value = 0;
+    const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 11; lfoG.gain.value = 0;
+    lfo.connect(lfoG).connect(gn.gain);
+    src.connect(f).connect(gn).connect(ac.destination); src.start(); lfo.start();
+    rotorNodes = { gn, lfoG, f }; }
+  if (rotorNodes) { const t = ac.currentTime, base = on ? 0.015 + spool * 0.075 : 0;
+    rotorNodes.gn.gain.setTargetAtTime(base, t, 0.12);
+    rotorNodes.lfoG.gain.setTargetAtTime(base * 0.55, t, 0.12);
+    rotorNodes.f.frequency.setTargetAtTime(320 + spool * 520, t, 0.15); } }
+
 export function createRides(env) {
   const root = new THREE.Group(); env.scene.add(root);
   const bike = buildBicycle(env, 0x1f6e5a);
   const bikeHome = { x: -3.55, z: -36, th: 0 };
   bike.group.position.set(bikeHome.x, 0.15, bikeHome.z); root.add(bike.group);
+  const spare = buildBicycle(env, 0x8c2f26);
+  spare.group.position.set(-4.15, 0.15, -36.4); spare.group.rotation.y = 0.06; spare.pose(0, 0.4, 0.1, 0, 0.016); root.add(spare.group);
   /* the stand: three hoops on the Studio forecourt */
   const hoopMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.3, metalness: 1 });
   for (let i = 0; i < 3; i++) { const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 10, 28, Math.PI), hoopMat);
     hoop.position.set(-3.55 - i * 0.62, 0.15, -36.9); hoop.castShadow = true; root.add(hoop); solids.circle(-3.55 - i * 0.62, -36.9, 0.12); }
+  solids.box(spare.group.position.x, spare.group.position.z, 0.3, 0.85, 0.06);
 
   const moto = buildMotorcycle(env, 0xb3231b);
   const motoHome = { x: 5.3, z: 57.5, th: Math.PI };   // at the kerb by the taxi, on its stand
@@ -253,7 +299,7 @@ export function createRides(env) {
   const PAD = { x: 30, z: -40.5, y: 0.19, r: 7 };
   { const padTexC = document.createElement('canvas'); padTexC.width = padTexC.height = 512;
     const c = padTexC.getContext('2d'); c.fillStyle = '#3c3f44'; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill();
-    for (let i = 0; i < 1800; i++) { const t = Math.random(); c.fillStyle = t < 0.5 ? 'rgba(18,19,22,0.14)' : 'rgba(150,152,158,0.08)';
+    for (let i = 0; i < 9000; i++) { const t = Math.random(); c.fillStyle = t < 0.5 ? 'rgba(18,19,22,0.3)' : 'rgba(150,152,158,0.16)';
       c.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
     c.strokeStyle = '#e8c832'; c.lineWidth = 13; c.beginPath(); c.arc(256, 256, 228, 0, 7); c.stroke();
     c.strokeStyle = '#f2f2ee'; c.lineWidth = 7; c.beginPath(); c.arc(256, 256, 196, 0, 7); c.stroke();
@@ -280,22 +326,18 @@ export function createRides(env) {
   const heli = buildHelicopter(env);
   const heliHome = { x: PAD.x, z: PAD.z, th: Math.PI * 0.75 };
   heli.group.position.set(heliHome.x, PAD.y, heliHome.z); heli.group.rotation.y = heliHome.th; root.add(heli.group);
-  { const bc=document.createElement('canvas'); bc.width=bc.height=64; const bg=bc.getContext('2d'),gr=bg.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.55)'); gr.addColorStop(0.7,'rgba(0,0,0,0.5)'); gr.addColorStop(1,'rgba(0,0,0,0)'); /* v284 softer, not perfect disc */ bg.fillStyle=gr; bg.fillRect(0,0,64,64);
-    const hb=new THREE.Mesh(new THREE.PlaneGeometry(4.6,7.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(bc),transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));
-    hb.name='blob-heli'; hb.rotation.x=-Math.PI/2; hb.position.y=0.05; hb.renderOrder=3; hb.frustumCulled=false; hb.userData.ghost=true; heli.group.add(hb);
-    env.pre.push(()=>{ const h=Math.max(0,heli.group.position.y-PAD.y); hb.position.y=0.05-h; hb.material.opacity=Math.max(0.15,1-h/45); const s=1+h/60; hb.scale.set(s,1,s); }); } /* v283 heli grounding, fades with height */
   const wash = new THREE.Mesh(new THREE.RingGeometry(2.2, 5.6, 48),
     new THREE.MeshBasicMaterial({ color: 0xd8d2c4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   wash.rotation.x = -Math.PI / 2; root.add(wash);
 
   const SPEC = {
-    bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off',
-      drive: { speed: 7.5, reverseSpeed: 1.2, acceleration: 2.4, powerSpeed: 5, rolling: 0.25, drag: 0.004, coast: 1.5, brake: 7 }, wheelbase: 1.04,
-      steerLim: (v) => 0.62 / (1 + Math.abs(v) * 0.16), leanK: 0.045, leanMax: 0.42, seatY: 1.02, seatBack: -0.21, cam: 5.4, radius: 0.38 },   /* seatBack: the sit pose puts his hips 0.55 m behind the pin, so the pin sits ahead of the saddle (z -0.34) for his hips to land on it */
-    moto: { label: 'Motorcycle', hint: 'Ride the motorcycle', off: 'Get off',
-      drive: { speed: 22, reverseSpeed: 2, acceleration: 4.2, powerSpeed: 10, rolling: 0.3, drag: 0.0016, coast: 2.4, brake: 11 }, wheelbase: 1.36,
-      steerLim: (v) => 0.55 / (1 + Math.abs(v) * 0.055), leanK: 0.028, leanMax: 0.62, seatY: 0.98, seatBack: -0.07, cam: 6.4, radius: 0.42 },   /* hips 0.55 behind pin -> pin ahead of seat centre (z -0.48); capped 79 km/h, strong engine braking so letting go actually slows him */
-    heli: { label: 'Helicopter', hint: 'Fly the helicopter', off: 'Get out \u00b7 Up/Forward to lift, Down to land', seatY: 1.32, seatBack: -0.35, cam: 13 }
+    bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off \u00b7 B for the bell',
+      drive: { speed: 9.2, reverseSpeed: 1.6, acceleration: 2.6, powerSpeed: 6, rolling: 0.1, drag: 0.004, coast: 0.45, brake: 6 }, wheelbase: 1.04,
+      steerLim: (v) => 0.62 / (1 + Math.abs(v) * 0.16), leanK: 0.045, leanMax: 0.42, seatY: 0.98, seatBack: 0.3, cam: 5.4, radius: 0.38 },
+    moto: { label: 'Motorcycle', hint: 'Ride the motorcycle', off: 'Get off \u00b7 B for the horn',
+      drive: { speed: 34, reverseSpeed: 3, acceleration: 6.5, powerSpeed: 16, rolling: 0.18, drag: 0.0012, coast: 0.6, brake: 9 }, wheelbase: 1.36,
+      steerLim: (v) => 0.55 / (1 + Math.abs(v) * 0.055), leanK: 0.028, leanMax: 0.62, seatY: 0.94, seatBack: 0.42, cam: 6.4, radius: 0.42 },
+    heli: { label: 'Helicopter', hint: 'Fly the helicopter', off: 'Get out \u00b7 Shift up, C down', seatY: 1.32, seatBack: -0.35, cam: 13 }
   };
   const rides = {
     bike: { model: bike, x: bikeHome.x, z: bikeHome.z, y: 0.15, th: bikeHome.th, v: 0, steer: 0, lean: 0.07 },
@@ -317,7 +359,8 @@ export function createRides(env) {
     if (active) {
       const r = rides[active];
       if (Math.abs(r.v) > 1.2 || (active === 'heli' && r.air)) return true;   /* not at speed, not in the air */
-      if (active === 'moto') { solids.setBox(motoSolid, r.x, r.z, r.th); motoSolid.off = false; }
+      if (active === 'heli') rotorSound(false, 0);
+      if (active === 'moto') { engine(false, 0, 0); solids.setBox(motoSolid, r.x, r.z, r.th); motoSolid.off = false; }
       active = null; r.v = 0; foot.pin = null; pin = null;
       foot.st.x = r.x + Math.cos(r.th) * 0.8; foot.st.z = r.z - Math.sin(r.th) * 0.8;
       foot.st.g = foot.st.y = groundY(foot.st.x, foot.st.z); foot.look.dist = 3.4;
@@ -330,14 +373,15 @@ export function createRides(env) {
   /* get on a named ride wherever it stands (the mode bar brings him to it first, js/shell.js) */
   function mount(k, foot) {
     if (active || !foot.active || foot.mode !== 'walk' || !rides[k]) return false;
-    active = k; const r = rides[k], sp = SPEC[k]; r.v = 0;
+    active = k; const r = rides[k], sp = SPEC[k]; r.v = 0; audio();
     if (k === 'moto') motoSolid.off = true;
-    pin = foot.pin = { x: r.x, z: r.z, th: r.th, y: r.y + sp.seatY, speed: 0, seated: true, legs: 1, sink: 0.5, cam: sp.cam, fly: k === 'heli', kind: k };
+    pin = foot.pin = { x: r.x, z: r.z, th: r.th, y: r.y + sp.seatY, speed: 0, seated: true, legs: 1, sink: 0.5, cam: sp.cam, fly: k === 'heli' };
     foot.look.dist = sp.cam; foot.look.pitch = 0.2;
     return true;
   }
   const heliKeys = {};
-  addEventListener('keydown', (e) => { heliKeys[e.code] = 1; });
+  addEventListener('keydown', (e) => { heliKeys[e.code] = 1;
+    if (e.code === 'KeyB' && !e.repeat) { if (active === 'bike') bell(); else if (active === 'moto') horn(); } });
   addEventListener('keyup', (e) => { heliKeys[e.code] = 0; });
   function surfaceY(x, z, y) {
     if (Math.hypot(x - PAD.x, z - PAD.z) < PAD.r) return PAD.y;
@@ -347,19 +391,19 @@ export function createRides(env) {
   }
   function updateHeli(dt, o, night) {
     const r = rides.heli, inp = o.input, foot = o.foot;
-    const up = (o.shift || heliKeys.Space) ? 1 : 0, down = (heliKeys.KeyC || o.down) ? 1 : 0;
-    const hl = heliLift(r.spool, up, inp.gas, dt); r.spool = hl.spool;
+    r.spool = damp(r.spool, 1, 0.55, dt);
+    const up = o.shift ? 1 : 0, down = (heliKeys.KeyC || o.down) ? 1 : 0;
     const surf = surfaceY(r.x, r.z, r.y);
-    if (!r.air && hl.lift) r.air = true;
+    if (!r.air && r.spool > 0.72 && up) r.air = true;
     if (r.air) {
-      const vyT = up ? 4.6 : down ? -3.4 : inp.gas > 0.3 && r.y - surf < 6 ? 2.2 : 0;
+      const vyT = up ? 4.6 : down ? -3.4 : 0;
       r.vy = damp(r.vy, vyT, 1.6, dt);
       r.th += inp.steer * 0.85 * dt * (r.spool);
       const f = [Math.sin(r.th), Math.cos(r.th)], side = [Math.cos(r.th), -Math.sin(r.th)];
       const strafe = (heliKeys.KeyQ ? 1 : 0) - (heliKeys.KeyE ? 1 : 0);
       const ax = f[0] * (inp.gas * 7.5 - inp.brake * 5.5) + side[0] * strafe * 4.5 - r.vx * 0.16;
       const az = f[1] * (inp.gas * 7.5 - inp.brake * 5.5) + side[1] * strafe * 4.5 - r.vz * 0.16;
-      r.vx = clamp(r.vx + ax * dt, -26, 26); r.vz = clamp(r.vz + az * dt, -26, 26);
+      r.vx = clamp(r.vx + ax * dt, -34, 34); r.vz = clamp(r.vz + az * dt, -34, 34);
       const nx = r.x + r.vx * dt, nz = r.z + r.vz * dt;
       /* buildings are solid: the nose and tail may not pass through them */
       const nose = [nx + f[0] * 2.2, nz + f[1] * 2.2], tail = [nx - f[0] * 4.4, nz - f[1] * 4.4];
@@ -382,6 +426,7 @@ export function createRides(env) {
     const roll = clamp(-(r.vx * side[0] + r.vz * side[1]) * 0.012 - inp.steer * 0.06, -0.34, 0.34);
     heli.group.position.set(r.x, r.y, r.z); heli.group.rotation.y = r.th;
     heli.pose(r.spool, r.air ? pitch : 0, r.air ? roll : 0, night, dt, clock);
+    rotorSound(true, r.spool);
     const hgt = Math.max(r.y - surf, 0);
     wash.position.set(r.x, surf + 0.06, r.z);
     wash.scale.setScalar(1 + hgt * 0.22 + Math.sin(clock * 7) * 0.06);
@@ -406,11 +451,7 @@ export function createRides(env) {
     if (!active) return;
     if (active === 'heli') { updateHeli(dt, o, night); return; }
     const r = rides[active], sp = SPEC[active], inp = o.input;
-    /* smoothed throttle, brake always wins: no lurch to full speed, and pressing
-       brake (or letting go) brings him to a proper stop */
-    r.gasS = damp(r.gasS || 0, inp.brake > 0.05 ? 0 : inp.gas, inp.gas > (r.gasS || 0) ? 3.2 : 9, dt);
-    r.brkS = damp(r.brkS || 0, inp.brake, 10, dt);
-    r.v = stepSpeed(sp.drive, r.v, r.gasS - r.brkS, dt);   /* Slop New York driveSpeed, ported (MIT) */
+    r.v = stepSpeed(sp.drive, r.v, inp.gas - inp.brake, dt);   /* Slop New York driveSpeed, ported (MIT) */
     r.steer = damp(r.steer, inp.steer * sp.steerLim(r.v), 7, dt);
     const yaw = r.v / sp.wheelbase * Math.tan(r.steer);
     r.th += yaw * dt;
@@ -422,7 +463,8 @@ export function createRides(env) {
       (Math.abs(r.v) < 0.4 ? Math.sin(clock * 4) * 0.015 : 0), 6, dt);
     r.model.group.position.set(r.x, r.y, r.z); r.model.group.rotation.y = r.th;
     if (active === 'bike') bike.pose(r.v, r.steer, r.lean, night, dt);
-    else moto.pose(r.v, r.steer, r.lean, night, inp.brake > 0.2 && r.v > 0.5, dt, clock);
+    else { moto.pose(r.v, r.steer, r.lean, night, inp.brake > 0.2 && r.v > 0.5, dt, clock);
+      engine(true, Math.abs(r.v) * 0.55 + inp.gas * 6, inp.gas); }
     const foot = o.foot, sx = r.x - Math.sin(r.th) * sp.seatBack, sz = r.z - Math.cos(r.th) * sp.seatBack;
     pin.x = sx; pin.z = sz; pin.th = r.th; pin.y = r.y + sp.seatY; pin.speed = Math.abs(r.v) * 0.55;
     foot.st.x = sx; foot.st.z = sz; foot.st.th = r.th; foot.st.g = foot.st.y = pin.y;

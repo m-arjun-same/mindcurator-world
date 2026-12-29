@@ -5,10 +5,10 @@
    How many: three on the low tier, six on the middle, nine on the high. Their bodies and clips are fetched once the drive
    has begun, not with the page. */
 import * as THREE from 'three';
-import { tags } from './tags.js?v=291';
-import { days } from './days.js?v=291';
-import { CANCEL, handFrame } from './people.js?v=291';
-import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=291';
+import { tags } from './tags.js?v=200';
+import { days } from './days.js?v=200';
+import { CANCEL, handFrame } from './people.js?v=200';
+import { brain, mind, speak as aloud, caption, bar, noAnswer } from './brain.js?v=200';
 
 const Y = 0.15, STEP = 2.5, A0 = 30.5, A1 = 322;
 const ARMS = [[-1, 0], [1, 0], [0, 1]];
@@ -19,7 +19,7 @@ const DOORS = { 'free-sample': [-0.65, 0.08, -0.15], quote: [0, 0.1, 3.8], paper
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export function createCrowd(env, { life, people, player, solids, places, drive, foot, q }) {
-  const N = q.tier === 0 ? 3 : q.tier === 1 ? 7 : 10, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;   /* v269: a livelier pavement, still capped by tier */
+  const N = q.tier === 0 ? 3 : q.tier === 1 ? 6 : 9, FAR = q.tier === 0 ? 62 : 86, NEAR = 30;
   const G = new THREE.Group(); G.userData.ghost = true; env.scene.add(G); let resting = false;
   const cap = () => { const d = window.MCW && MCW.day; return d && d.night > 0.6 ? Math.ceil(N / 3) : N; };
   const list = [], lanes = [], benches = [], doors = []; let state = 0, clock = 0, t = 0, serial = 0;

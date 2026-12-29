@@ -1,4 +1,4 @@
-/* Live work (link checked 2026-12-29: only live:true repos are public; the rest stay as screenshot cards, no dead link). Titles and descriptions are each site's own <title> and meta description, read 2026-12-03. Screenshots taken by us from the live pages the same day. */
+/* Live work: titles and descriptions are each site's own <title> and meta description, read 2026-12-03. Screenshots taken by us from the live pages the same day. */
 window.MC=window.MC||{};
 MC.WORK=[
  {
@@ -106,7 +106,7 @@ MC.WORK=[
   "url": "https://m-arjun-same.github.io/stoneforge-construction/"
  },
  {
-  "repo": "men-of-honor-barbershop", "live": true,
+  "repo": "men-of-honor-barbershop",
   "title": "Men of Honor Barbershop",
   "line": "Premium cuts for modern men in downtown DeLand, Florida.",
   "desc": "Premium cuts for modern men in downtown DeLand, Florida. Haircuts, beard trims & shaping, hot towel shaves and kids cuts.",
@@ -122,7 +122,7 @@ MC.WORK=[
   "url": "https://m-arjun-same.github.io/rj-fitness-club/"
  },
  {
-  "repo": "auri-the-nail-bar", "live": true,
+  "repo": "auri-the-nail-bar",
   "title": "AURI The Nail Bar",
   "line": "AURI The Nail Bar — a new nail experience in Kothapet, Hyderabad.",
   "desc": "AURI The Nail Bar — a new nail experience in Kothapet, Hyderabad. A lil shiny.",
@@ -130,7 +130,7 @@ MC.WORK=[
   "url": "https://m-arjun-same.github.io/auri-the-nail-bar/"
  },
  {
-  "repo": "velvet-mantra", "live": true,
+  "repo": "velvet-mantra",
   "title": "Velvet + Mantra",
   "line": "Velvet + Mantra Nail Studio & Beauty Salon, Ayyappa Society, Madhapur, Hyderabad.",
   "desc": "Velvet + Mantra Nail Studio & Beauty Salon, Ayyappa Society, Madhapur, Hyderabad. Bespoke nail extensions & art, gel polish, skin care & self care. 10% off your first visit.",
@@ -242,7 +242,7 @@ MC.WORK=[
   "url": "https://m-arjun-same.github.io/velmara-fashion/"
  },
  {
-  "repo": "marino", "live": true,
+  "repo": "marino",
   "title": "Rosmarino",
   "line": "Trattoria",
   "desc": "Trattoria",

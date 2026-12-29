@@ -4,11 +4,11 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=291';
-import { solids } from './solids.js?v=291';
-import { places } from './places.js?v=291';
-import { roadSD } from './city.js?v=291';
-import { createCharacter } from './character.js?v=291';
+import { lifts } from './lift.js?v=200';
+import { solids } from './solids.js?v=200';
+import { places } from './places.js?v=200';
+import { roadSD } from './city.js?v=200';
+import { createCharacter } from './character.js?v=200';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -21,8 +21,8 @@ export async function createFoot(env, drive, car) {
   const st = { x: 0, y: 0, z: 0, g: 0, th: 0, v: 0, run: false, pace: 0 }, input = { mx: 0, my: 0, run: false }, look = { yaw: 0, pitch: 0.2, dist: 3.4 };
   const ext = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 58, k: 3, aim: { x: 0, z: 0 } };
   const carBox = solids.box(0, 0, 1.02, 2.45, 0); carBox.off = true;
-  let ride = null, camSmooth = false, active = false, hint = '', mode = 'walk', T = 0, D = 1, seated = '', chair = null, roofY = 0, stair = 0; const from = { x: 0, z: 0, th: 0 };
-  const SEAT = { side: 0.38, back: 0.0, h: 0.45 }; /* v285 occupant forward, head clear of roof */   /* where the driver sits in our car: metres left of centre, behind centre, hip height */
+  let ride = null, active = false, hint = '', mode = 'walk', T = 0, D = 1, seated = '', chair = null, roofY = 0, stair = 0; const from = { x: 0, z: 0, th: 0 };
+  const SEAT = { side: 0.38, back: 0.15, h: 0.45 };   /* where the driver sits in our car: metres left of centre, behind centre, hip height */
   const sun = Math.atan2(-env.sunDir.x, -env.sunDir.z), sunLen = Math.min(1.1, Math.hypot(env.sunDir.x, env.sunDir.z) / Math.max(0.2, env.sunDir.y));
 
   const baseY = (x, z) => (roadSD(x, z) > 0 ? 0.15 : 0);
@@ -42,14 +42,14 @@ export async function createFoot(env, drive, car) {
      stands, turned to the car, with his right hand on the door's trailing edge to open it or push it shut */
   const local = (lx, lz) => { const f = drive.st.th; return { x: drive.st.x + Math.cos(f) * lx + Math.sin(f) * lz, z: drive.st.z - Math.sin(f) * lx + Math.cos(f) * lz }; };
   const seat = () => local(SEAT.side, -SEAT.back);
-  const beside = () => local(Math.max(SEAT.side + who.side, 1.78), -SEAT.back); /* v284 exit clear of flank+door swing, was clipping wheel/door */
-  const atDoor = () => local(Math.max(SEAT.side + who.side - 0.07, 1.55), -SEAT.back - 0.57); /* v285 outside door swing */
+  const beside = () => local(SEAT.side + who.side, -SEAT.back);
+  const atDoor = () => local(SEAT.side + who.side - 0.07, -SEAT.back - 0.57);
   const TURN = -0.35, CLIP = 1.5;
   /* someone else has the wheel (chauf: company.js says so): then the door that is his is the passenger's. pass: he is sitting in that seat.
      psit: 0..1, how far he is down in it during the move. The sitting pose has his hips SITB behind where he stands. */
   let chauf = false, pass = false, psit = 0; const SITB = 0.47;
-  const seat2 = () => local(-SEAT.side, -SEAT.back + SITB), beside2 = () => local(-1.78, -SEAT.back), atDoor2 = () => local(-1.6, -SEAT.back - 0.57); /* v285 passenger clear too */
-  const sinkIn = () => Math.max(0, 0.59 * who.height / 1.78 - SEAT.h + 0.08); /* v285 seated 0.16 lower: head/hair under roof */
+  const seat2 = () => local(-SEAT.side, -SEAT.back + SITB), beside2 = () => local(-SEAT.side - 1.04, -SEAT.back), atDoor2 = () => local(-SEAT.side - 1.09, -SEAT.back - 0.57);
+  const sinkIn = () => Math.max(0, 0.59 * who.height / 1.78 - SEAT.h - 0.08);
   /* a short script of moves: each { t, on?(), run?(k) } is played in turn; the last one hands control back */
   let seq = null, si = 0;
   function runSeq(list) { seq = list; si = 0; T = D = list[0].t; if (list[0].on) list[0].on(); mode = 'seq'; st.v = 0; }
@@ -70,8 +70,8 @@ export async function createFoot(env, drive, car) {
     active = true; who.group.visible = true; who.blob.visible = true; ext.k = 2.2; drive.cam.ext = ext; mode = 'walk';
     if (real) { let run; runSeq([
       { t: who.dur('alight', CLIP), on() { who.play('alight', CLIP); seated = 'alight'; }, run(k) { car.door(Math.min(1, k * D / 0.38)); } },
-      { t: 0.35, on() { seated = ''; run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
-      { t: 0.55, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(1 - sm(k * 0.55 / 0.4)); } }]); }
+      { t: 0.5, on() { seated = ''; run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
+      { t: 0.8, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(1 - sm(k * 0.8 / 0.46)); } }]); }
     place(0); return true;
   }
   function nearDoor() { const a = chauf ? beside2() : beside(), b = chauf ? atDoor2() : atDoor(); return Math.abs(st.g - baseY(st.x, st.z)) < 0.3 && Math.min(Math.hypot(st.x - a.x, st.z - a.z), Math.hypot(st.x - b.x, st.z - b.z)) < 1.6; }
@@ -86,7 +86,7 @@ export async function createFoot(env, drive, car) {
     if (c.x < 0.9 || Math.abs(c.z) > CARL + 0.15) { const e = c.z > 0.6 ? 1 : -1; if (c.x < -CARW && Math.abs(c.z) < CARL + R) pts.push(local(Math.min(c.x, -CARW - 0.45), e * Z)); if (c.x < X - 0.1) pts.push(local(X, e * Z)); }
     for (const q of pts) if (!free(q)) return null; return pts; }
   function nearCar() { if (nearDoor()) return true; if (chauf || !active || Math.abs(st.g - baseY(st.x, st.z)) >= 0.3 || carGap() > REACH) return false; return !!wayRound(); }
-  const walkTo = (pts) => { let run; return pts.map((q) => ({ t: 0.3, on() { const d = Math.hypot(q.x - st.x, q.z - st.z); T = D = Math.max(0.25, d / 2.4); run = slide(q, Math.atan2(q.x - st.x, q.z - st.z)); }, run(k) { run(k); } })); };
+  const walkTo = (pts) => { let run; return pts.map((q) => ({ t: 0.3, on() { const d = Math.hypot(q.x - st.x, q.z - st.z); T = D = Math.max(0.3, d / 1.9); run = slide(q, Math.atan2(q.x - st.x, q.z - st.z)); }, run(k) { run(k); } })); };
   /* getting in: he steps to the door, pulls it open, sits in, pulls it shut; only then is the car his to drive */
   function enter() {
     if (!active || mode !== 'walk' || !nearCar()) return false;
@@ -103,11 +103,11 @@ export async function createFoot(env, drive, car) {
     return true;
   }
   function boardSteps() { let run; return [
-      { t: 0.3, on() { run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
-      { t: 0.7, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(sm((k * 0.7 - 0.25) / 0.4)); } },
-      { t: 0.3, on() { run = slide(beside(), drive.st.th); }, run(k) { run(k); } },
+      { t: 0.4, on() { run = slide(atDoor(), drive.st.th + TURN); }, run(k) { run(k); } },
+      { t: 0.95, on() { st.pace = 0; who.play('door', 2.0); }, run(k) { car.door(sm((k * 0.95 - 0.38) / 0.5)); } },
+      { t: 0.4, on() { run = slide(beside(), drive.st.th); }, run(k) { run(k); } },
       { t: who.dur('board', CLIP), on() { st.pace = 0; who.play('board', CLIP); seated = 'board'; } },
-      { t: 0.25, run(k) { car.door(1 - k); }, on() {} },
+      { t: 0.36, run(k) { car.door(1 - k); }, on() {} },
       { t: 0.01, on() { seated = ''; seatIn(); } }]; }
   /* whoever was driving him has got out so that he can drive: he gets out of the passenger's door, walks round the back of the car and gets in
      at the wheel, of his own accord (he said he would drive: he is not made to walk it step by step) */
@@ -201,7 +201,7 @@ export async function createFoot(env, drive, car) {
       who.group.position.set(q.x, st.y - sink, q.z); who.group.rotation.y = drive.st.th; st.th = drive.st.th;
     } else if (mode === 'lie') { who.group.rotation.order = 'YXZ'; who.group.position.set(bed.x, bed.y, bed.z); who.group.rotation.set(-Math.PI / 2 * bed.k, bed.th, 0); }
     else { who.group.position.set(st.x, st.y - (mode === 'seq' ? psit * sinkIn() : pin ? pin.sink || 0 : 0) + (mode === 'walk' && jp.ph === 2 ? jp.y : 0), st.z); who.group.rotation.y = st.th; }
-    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35) || !!(pin && pin.seated), legs: mode === 'seq' ? psit * 1.2 : pin ? pin.legs || 0 : 0, kind: pin ? pin.kind || '' : '' };
+    const ws = { speed: mode === 'walk' ? (pin ? pin.speed || 0 : st.v) : (mode === 'seq' && !seated) || mode === 'lift' ? (st.pace || 0) : 0, run: mode === 'walk' && (pin ? !!pin.run : st.run), seated: mode === 'sit' || mode === 'sat' || (mode === 'seq' && psit > 0.35) || !!(pin && pin.seated), legs: mode === 'seq' ? psit * 1.2 : pin ? pin.legs || 0 : 0 };
     if (who.skate && who.afoot) { const off = mode !== 'walk' || !!pin || stair > 0.5; if (off) { bd = false; jp.ph = 0; jp.y = 0; }
       ws.skate = !off && bd; ws.now = off; ws.stick = off ? 0 : skM; ws.brake = skBrake; ws.hit = skHit; skHit = false; ws.th = st.th; ws.top = skTop; ws.roof = roofY > 0;
       ws.seat = carK != null ? (carK > 0.45 ? 'drive' : '') : ws.seated ? 'sit' : ''; if (pin && pin.seated) ws.seat = 'sit'; ws.car = carK;
@@ -228,7 +228,7 @@ export async function createFoot(env, drive, car) {
        person's feet came 6% of the picture above its bottom edge out of doors and below it under a roof; qa: client-camera-test-v168.mjs) */
     const cl = !!who.client && mode !== 'sat' && mode !== 'sit';
     const back = sitting ? 0.45 : 0, hx = st.x - Math.sin(st.th) * back, hy = st.y + (mode === 'sat' || mode === 'sit' ? 1.2 : cl ? EYE - 0.25 : EYE), hz = st.z - Math.cos(st.th) * back; roofY = places.roof(st.x, st.z, st.y);
-    { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.16 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.16 * sunLen * k); b.rotation.y = sun; b.scale.set(0.85, 1, 0.85 + 0.35 * sunLen * k) /* v285 0.85m avatar blob, shoes visible */; b.visible = !(seated || pin); /* v283 teleport/walk paths left blob visible=false */ b.material.opacity = seated || pin ? 0 : 1; }
+    { const b = who.blob, k = roofY ? 0 : 1, p = who.group.position; b.position.set(p.x - Math.sin(st.th) * back + Math.sin(sun) * 0.34 * sunLen * k, st.y + 0.025, p.z - Math.cos(st.th) * back + Math.cos(sun) * 0.34 * sunLen * k); b.rotation.y = sun; b.scale.set(0.8, 1, 0.8 + 0.75 * sunLen * k); b.material.opacity = seated || pin ? 0 : roofY ? 1 : 0.7; }
     const far = pin && pin.cam ? pin.cam : look.dist + (cl ? 0.5 : 0), want = pin && pin.fly ? far : mode === 'lift' && look.cap ? Math.min(far, look.cap) : roofY ? Math.min(far, 2.7) : far, cp = Math.cos(look.pitch), sx = Math.sin(look.yaw) * cp, sy = Math.sin(look.pitch), sz = Math.cos(look.yaw) * cp;
     let d = want;
     for (let i = 1; i <= 12; i++) { const k = want * i / 12, x = hx + sx * k, y = hy + sy * k + 0.2, z = hz + sz * k; if (solids.blocked(x, z, 0.2) || places.solid(x, y, z) || places.solid(x, y - 0.25, z) || places.solid(x, y + 0.2, z)) { d = Math.max(0.45, want * (i - 1.5) / 12); break; } }
@@ -237,7 +237,7 @@ export async function createFoot(env, drive, car) {
     const cx = hx + sx * d, cz = hz + sz * d; let cy = hy + sy * d + 0.25; const gy = places.ground(cx, cz, st.g);
     cy = Math.max((gy === gy ? gy : st.y) + 0.3, cy); if (roofY) cy = Math.min(roofY - 0.25, cy);
     ext.p.set(cx, cy, cz); ext.l.set(hx - sx * 2, hy + 0.1 - sy * 0.6 - (cl ? 0.35 : 0), hz - sz * 2); ext.fov = innerHeight > innerWidth ? 70 : 58;
-    ext.k = damp(ext.k, camSmooth ? 9.5 : 16, 2.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
+    ext.k = damp(ext.k, 16, 1.6, dt); ext.aim.x = st.x; ext.aim.z = st.z;
   }
   /* (the client) more: this is time made up within the same picture (js/main.js). A jump or a trick is given no more than SHOW seconds (a tenth) of itself to a picture, so that
      where pictures come one a second it is still seen: as it was (v171) the whole of a jump went by between two pictures (qa: c61/acts.mjs) */
@@ -277,13 +277,11 @@ export async function createFoot(env, drive, car) {
   function lie(x, y, z, th) { if (!active || mode !== 'walk') return false; bed.x = x; bed.y = y; bed.z = z; bed.th = th; bed.k = 0; mode = 'lie'; st.v = 0; return true; }
   function wake() { if (mode !== 'lie') return false; mode = 'walk'; who.group.rotation.set(0, st.th, 0); return true; }
   return {
-    get camSmooth() { return camSmooth; }, set camSmooth(v) { camSmooth = !!v; },
-    pickLift(i) { return mode === 'lift' && ride ? ride.pick(i) : false; },
     get pin() { return pin; }, set pin(v) { pin = v || null; }, lie, wake, st, input, look, act, exit, enter, update, sit, rise, stand,
     takeWheel, /* the client's board: asked for or not; whether it can be asked for here; what he is doing on it */ get board() { return bd; }, set board(v) { bd = !!v && legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get canBoard() { return legs() && active && mode === 'walk' && !pin && stair < 0.5; }, get jumping() { return jp.ph; }, /* what he is in the middle of, by name (the ?dbg line) */ get doing() { return jp.ph ? (jp.kind === 'foot' ? 'jump' : jp.kind === 'kick' ? 'kickflip' : jp.kind === 'shuv' ? 'shove-it' : jp.kind) : mode === 'seq' ? 'car' : ''; }, /* how far he is from the car's body, in metres */ get carGap() { return carGap(); }, get active() { return active; }, get pass() { return pass; }, get chauf() { return chauf; }, set chauf(v) { chauf = !!v; }, get firstPerson() { return fpOn; }, get mode() { return mode; }, get chair() { return mode === 'sat' ? chair : null; }, who, get hint() { return hint; }, get inside() { return active && roofY > 0; }, get where() { return active ? places.name(st.x, st.z) : ''; },
     /* dragging turns the view */
     turn(dx, dy) { if (fpOn) { fp.yaw = Math.max(-1.25, Math.min(1.25, fp.yaw - dx * 0.0045)); fp.pitch = Math.max(-0.5, Math.min(0.85, fp.pitch + dy * 0.0036)); return; } look.yaw -= dx * 0.0052; look.pitch = Math.max(-0.35, Math.min(1.15, look.pitch + dy * 0.004)); },
     /* put him somewhere (for the checks): on the floor nearest height y, or the lowest floor he can stand on */
-    teleport(x, z, th, y) { st.x = x; st.z = z; let g = NaN; if (y != null) g = places.ground(x, z, y); else for (let h = baseY(x, z); h < 12 && g !== g; h += 0.3) g = stand(x, z, h); st.g = st.y = g === g ? g : (y == null ? baseY(x, z) : y); if (th != null) { st.th = th; look.yaw = th + Math.PI; look.pitch = 0.16; look.dist = 3.4; }   /* camera reset: facing where he faces, level pitch */ }
+    teleport(x, z, th, y) { st.x = x; st.z = z; let g = NaN; if (y != null) g = places.ground(x, z, y); else for (let h = baseY(x, z); h < 12 && g !== g; h += 0.3) g = stand(x, z, h); st.g = st.y = g === g ? g : (y == null ? baseY(x, z) : y); if (th != null) { st.th = th; look.yaw = th + Math.PI; } }
   };
 }

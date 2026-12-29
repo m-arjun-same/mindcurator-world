@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=291';
-import { SITE, boxM } from './city.js?v=291';
-import { places } from './places.js?v=291';
-import { ledScreen } from './led.js?v=291';
-import { makeLift } from './lift.js?v=291';
+import { merge as mergeGeometries } from './env.js?v=200';
+import { SITE, boxM } from './city.js?v=200';
+import { places } from './places.js?v=200';
+import { ledScreen } from './led.js?v=200';
+import { makeLift } from './lift.js?v=200';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -32,7 +32,7 @@ function facet(g, seed, keep, inw = 0.3) { let s = seed * 9301 + 49297; const R 
     for (const t of tri) { a.copy(t[0]); b.copy(t[1]); c.copy(t[2]); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)); const ar = n.length() / 2; n.normalize();
       m.copy(a).add(b).add(c).multiplyScalar(1 / 3); const toCore = n.x * (m.x + 1.25) + n.z * m.z;
       if (ar < (pass ? 150 : 90) || n.y < -0.45 || toCore < 0.15 * Math.hypot(m.x + 1.25, m.z) || (keep && keep(n, m))) { out.push(t); continue; }
-      const wa = 0.22 + R() * 0.3, wb = 0.22 + R() * 0.3, amp = Math.min(0.65, Math.sqrt(ar) * 0.032) /* v278 spiky calmed */ * (pass ? 0.6 : 1);
+      const wa = 0.22 + R() * 0.3, wb = 0.22 + R() * 0.3, amp = Math.min(1.5, Math.sqrt(ar) * 0.075) * (pass ? 0.6 : 1);
       const p = V().copy(a).multiplyScalar(wa).addScaledVector(b, wb).addScaledVector(c, 1 - wa - wb).addScaledVector(n, (R() * (1 + inw) - inw) * amp);
       out.push([t[0], t[1], p, 1], [t[1], t[2], p.clone(), 1], [t[2], t[0], p.clone(), 1]); }
     tri = out; }
@@ -40,7 +40,7 @@ function facet(g, seed, keep, inw = 0.3) { let s = seed * 9301 + 49297; const R 
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.computeVertexNormals(); return planarUV(q, 1); }
 function crystal(pts) { const g = new ConvexGeometry(pts.map(p => V(p[0], p[1], p[2]))); return planarUV(g, 1); }
 
-function loadImg(src, manager) { return new Promise(res => { const im = new Image(); let done = false; manager.itemStart(src); const fin = (v) => { if (done) return; done = true; manager.itemEnd(src); res(v); }; im.onload = () => fin(im); im.onerror = () => fin(null); setTimeout(() => fin(im.complete && im.naturalWidth ? im : null), 15000); im.src = src; }); } /* v287: quality first — screenshot gets 15s, no blank cards */
+function loadImg(src, manager) { return new Promise(res => { const im = new Image(); manager.itemStart(src); im.onload = () => { manager.itemEnd(src); res(im); }; im.onerror = () => { manager.itemEnd(src); res(null); }; im.src = src; }); }
 
 /* the screen: a long page of the studio's own live websites, composed like a site */
 async function screenCanvas(manager) {
@@ -55,7 +55,7 @@ async function screenCanvas(manager) {
   g.font = F(400, 22); g.fillStyle = '#9aa0aa'; ['Work', 'Process', 'Packages', 'Contact'].forEach((t, i) => g.fillText(t, 560 + i * 112, 78));
   g.fillStyle = '#23262c'; g.fillRect(56, 124, W - 112, 2);
   /* hero */
-  g.fillStyle = '#f2f0ea'; g.font = F(300, 96); g.fillText('Websites', 52, 250, W - 120); g.fillText('people', 52, 358, W - 120); g.fillText('remember.', 52, 466, W - 120); /* v283 no crop/overlap */
+  g.fillStyle = '#f2f0ea'; g.font = F(300, 104); g.fillText('Websites', 52, 250); g.fillText('people', 52, 362); g.fillText('remember.', 52, 474);
   g.font = F(400, 26); g.fillStyle = '#9aa0aa'; g.fillText('A web studio in Hyderabad. Free sample homepage first.', 56, 566);
   shot(0, 56, 620, W - 112, 470);
   g.fillStyle = '#f2f0ea'; g.font = F(500, 24); g.fillText(work[0] ? work[0].title : '', 56, 1122);
@@ -67,7 +67,7 @@ async function screenCanvas(manager) {
   g.fillStyle = '#111317'; g.fillRect(56, 1606, 220, 50); g.fillStyle = '#f2f0ea'; g.font = F(500, 21); g.fillText('See the showroom', 76, 1632);
   /* dark grid */
   for (let i = 0; i < 6; i++) { const x = 56 + (i % 3) * 310, y = 1740 + Math.floor(i / 3) * 236; shot(4 + i, x, y, 290, 190); }
-  g.fillStyle = '#9aa0aa'; g.font = F(400, 22); g.fillText('8 steps  \u00b7  4 documents  \u00b7  domain in your name', 56, 2232);
+  g.fillStyle = '#9aa0aa'; g.font = F(400, 22); g.fillText('8 steps  \u00b7  4 documents  \u00b7  domain in your name', 56, 2222);
   return cv;
 }
 
@@ -75,17 +75,17 @@ export async function buildStudio(env, manager, mats) {
   const g = new THREE.Group(); g.position.set(SITE.STUDIO.x, 0, SITE.STUDIO.z);
   const granite = mats.granite;
   /* dark weathered metal plate, scanned: the joints and the change of sheen from plate to plate are in the photograph */
-  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x6e767f); black.roughness = 0.68; black.metalness = 0.05; black.envMapIntensity = 0.55; /* v280 no blown facet */ /* v278 worn-metal readable, not black spiky */ /* v277 uniform readable facets */ /* v275 readable glass-metal facets day+night */   /* v273: shaded readable, neither black void nor blown */ /* v271: facet was blown white wide / matte black close */   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
+  const black = env.pbr('metal_plate_02', 8, { envMapIntensity: 1.15, map: env.tex('metal_plate_02_grey_diff.jpg', true, 8) }); black.color.set(0x74767d); black.roughness = 0.36; black.metalness = 0.62; black.envMapIntensity = 1.5;   /* (48th) half metal, half lacquer: a face turned from the sun and reflecting the ground was pure black, because bare metal has no colour of its own in shade; now the open sky lights it, and a sharper polish makes each facet carry a different piece of sky */   /* polished, as the concept has it: the faces turned from the sun were one flat black (the scan is matt), now they carry the sky */
   /* the black is hung in panels 2.4 m by 1.2 m, half-bonded: a hairline open joint, each sheet a touch different in tone and polish,
      so the big planes catch the sky unevenly instead of standing as one flat black shape */
-  env.panelize(black, 3.0, 1.5, { tone: 0.015, sheen: 0.03 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
+  env.panelize(black, 3.0, 1.5, { tone: 0.07, sheen: 0.18 });   /* (tone was 0.3: from across the roundabout the sheets read as a chequer of light and dark bricks) */
   /* (48th) no facet is ever pure black: each plane also carries the sky it is turned to, its own share by the way it faces, a little
      different from its neighbour, and fading with the daylight. It is added on top of the panel's own tone, so the joints show in shade too. */
   const skyK = { value: 1 };
   { const base = black.onBeforeCompile, key = black.customProgramCacheKey();
     black.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.uSkyK = skyK;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkyK;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.34, 0.37, 0.42 ), vec3( 0.44, 0.54, 0.68 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.42 + 0.06 * fh ) * uSkyK;\n\t/* after dark the body is washed from the plinth: strongest low down, each facet taking its own share */\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.3, 0.34, 0.46 ) * ( 0.14 + 0.34 * fh ) * ( 0.25 + 0.75 * smoothstep( 62.0, 4.0, vMcwW.y ) ) * smoothstep( 0.62, 0.3, uSkyK ); }'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t{ vec3 fn = normalize( cross( dFdx( vMcwW ), dFdy( vMcwW ) ) ); float fh = fract( sin( dot( floor( fn * 5.0 + 0.5 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );\n\ttotalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.40, 0.42, 0.46 ), vec3( 0.62, 0.72, 0.9 ), smoothstep( -0.35, 0.75, fn.y ) ) * ( 0.55 + 0.9 * fh ) * uSkyK;\n\t/* after dark the body is washed from the plinth: strongest low down, each facet taking its own share */\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.34, 0.38, 0.5 ) * ( 0.3 + 0.9 * fh ) * ( 0.25 + 0.75 * smoothstep( 62.0, 4.0, vMcwW.y ) ) * smoothstep( 0.62, 0.3, uSkyK ); }'); };
     black.customProgramCacheKey = () => key + '-sky2'; }
 
   /* ---- plinth with three long steps ---- */
@@ -142,13 +142,13 @@ export async function buildStudio(env, manager, mats) {
   const cm = new THREE.Mesh(mergeGeometries(solids, false), black); cm.castShadow = true; cm.receiveShadow = true; B.add(cm); cm.onBeforeRender = () => { skyK.value = Math.min(1.2, env.scene.environmentIntensity / 0.85); };
   /* every fold between two facets carries a slim bright arris, as folded plate does: it catches the light, so the form reads as cut
      planes with crisp edges even where both faces are in shade */
-  const trimM = new THREE.MeshStandardMaterial({ color: 0x4a4d55, metalness: 0.95, roughness: 0.16, envMapIntensity: 1.1 });   /* (50th) a polished dark edge that takes a thin highlight; it was a pale bar that read as a line drawn round every facet */
+  const trimM = new THREE.MeshStandardMaterial({ color: 0x4a4d55, metalness: 0.95, roughness: 0.16, envMapIntensity: 2.2 });   /* (50th) a polished dark edge that takes a thin highlight; it was a pale bar that read as a line drawn round every facet */
   { const bars = [], a = V(), b = V(), c = V(), n = V(), e1 = V(), e2 = V();
     for (const sg of solids) { const p = sg.attributes.position, E = new Map(), key = (v) => Math.round(v.x * 20) + ',' + Math.round(v.y * 20) + ',' + Math.round(v.z * 20);
       for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
         for (const [u, w] of [[a, b], [b, c], [c, a]]) { const ku = key(u), kw = key(w), k = ku < kw ? ku + '|' + kw : kw + '|' + ku; let r = E.get(k); if (!r) E.set(k, r = { u: u.clone(), w: w.clone(), ns: [] }); r.ns.push(n.clone()); } }
-      for (const r of E.values()) { if (r.ns.length !== 2 || r.ns[0].dot(r.ns[1]) > 0.985) continue; const len = r.u.distanceTo(r.w); if (len < 4 || (r.u.y < 0.05 && r.w.y < 0.05)) continue;
-        const q = new THREE.BoxGeometry(0.045, len, 0.045); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
+      for (const r of E.values()) { if (r.ns.length !== 2 || r.ns[0].dot(r.ns[1]) > 0.985) continue; const len = r.u.distanceTo(r.w); if (len < 1.5 || (r.u.y < 0.05 && r.w.y < 0.05)) continue;
+        const q = new THREE.BoxGeometry(0.075, len, 0.075); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), e1.subVectors(r.w, r.u).normalize())); q.translate((r.u.x + r.w.x) / 2, (r.u.y + r.w.y) / 2, (r.u.z + r.w.z) / 2); bars.push(q); } }
     /* a plinth trim where the black meets the granite, either side of the doorway and round the other three sides */
     const foot = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), q = new THREE.BoxGeometry(len, 0.22, 0.14); q.rotateY(-Math.atan2(z1 - z0, x1 - x0)); q.translate((x0 + x1) / 2, 0.11, (z0 + z1) / 2); bars.push(q); };
     foot(-24, 18.05, DX0 - 0.7, 18.05); foot(DX1 + 0.7, 18.05, 24, 18.05); foot(24.05, 18, 26.05, -17); foot(26, -17.05, -26, -17.05); foot(-26.05, -17, -24.05, 18);
@@ -165,7 +165,7 @@ export async function buildStudio(env, manager, mats) {
   /* ---- the screen ---- */
   const cv = await screenCanvas(manager);
   const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = env.aniso;
-  const screenMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.38, roughness: 0.16, metalness: 0, envMapIntensity: 0.6 });
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.8, roughness: 0.16, metalness: 0, envMapIntensity: 0.6 });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(21, 45, 1.4), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.3, metalness: 0.9 })); bezel.position.set(-4, 36, 10.7); bezel.castShadow = true; B.add(bezel);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(20, 44), screenMat); screen.position.set(-4, 36, 11.42); B.add(screen);
   /* the screen sits in a deep frame: four black returns standing 0.9 m proud of the glass with a bright arris on their outer edge */
@@ -191,7 +191,7 @@ export async function buildStudio(env, manager, mats) {
     B.add(new THREE.Mesh(mergeGeometries(strips, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.5) })));
     const N = 1024, cc = document.createElement('canvas'); cc.width = N; cc.height = 320; const c = cc.getContext('2d');
     const gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#ffe2b8'); gr.addColorStop(0.55, '#c98f52'); gr.addColorStop(1, '#3a2613'); c.fillStyle = gr; c.fillRect(0, 0, N, 320);
-    c.fillStyle = 'rgba(255,244,223,0.9)'; for (let i = 0; i < 9; i++) c.fillRect(40 + i * 112, 26, 60, 7);
+    c.fillStyle = 'rgba(255,244,222,0.9)'; for (let i = 0; i < 9; i++) c.fillRect(40 + i * 112, 26, 60, 7);
     c.fillStyle = '#060607'; for (let i = 0; i <= 8; i++) c.fillRect(i * 128 - 4, 0, 8, 320); c.fillRect(0, 0, N, 8); c.fillRect(0, 96, N, 5);
     const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso;
     /* the glazed front: fixed lights either side, two leaves in the middle that slide apart */
@@ -245,6 +245,6 @@ export async function buildStudio(env, manager, mats) {
     tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 
   let k = 0;
-  function wake(on, dt) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.2); screenMat.emissiveIntensity = 0.55 + 0.45 * k; }
+  function wake(on, dt) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.2); screenMat.emissiveIntensity = 0.8 + 0.75 * k; }
   return { group: g, wake, door, doorAt, floor: PL, get ready() { return inner; }, screenCenter: V(SITE.STUDIO.x - 4, PL + 36, SITE.STUDIO.z + 11.4), height: PL + 74 };
 }

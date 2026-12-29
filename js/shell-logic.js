@@ -1,5 +1,5 @@
 /* Mind Curator World — pure logic for the shell: the mode bar (Walk/Drive/Cycle/Fly), the top
-   toolbar (time presets, teleport, clean view) and the radar minimap (road names, nearest
+   toolbar (time presets, teleport, mute, clean view) and the radar minimap (road names, nearest
    place, zoom). Adapted from Slop New York's HUD (mrdoob/slop-newyork, MIT): their mode bar,
    time-of-day pills, teleport menu and street-sign minimap, rebuilt for this world's layout.
    No DOM, no three.js: qa/shell.test.mjs runs this in Node. */
@@ -12,9 +12,9 @@ export const MODES = [
 ];
 export const HINTS = {
   walk: [['WASD', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Drag', 'Orbit']],
-  drive: [['W / S', 'Drive · Reverse'], ['A / D', 'Steer'], ['Drag', 'Orbit']],
-  cycle: [['W / S', 'Pedal · Brake'], ['A / D', 'Steer'], ['Drag', 'Orbit']],
-  moto: [['W / S', 'Throttle · Brake'], ['A / D', 'Steer'], ['Drag', 'Orbit']],
+  drive: [['W / S', 'Drive · Reverse'], ['A / D', 'Steer'], ['B', 'Horn'], ['Drag', 'Orbit']],
+  cycle: [['W / S', 'Pedal · Brake'], ['A / D', 'Steer'], ['B', 'Bell'], ['Drag', 'Orbit']],
+  moto: [['W / S', 'Throttle · Brake'], ['A / D', 'Steer'], ['B', 'Horn'], ['Drag', 'Orbit']],
   fly: [['WASD', 'Move'], ['Shift / C', 'Up · Down'], ['Q / E', 'Strafe'], ['A / D', 'Turn']]
 };
 /* which mode he is in, from the real state: a ride wins, then the car, else his feet (the
@@ -109,11 +109,8 @@ export function destinations(stops) {
     }
     return { id: s.id, name: s.name, kind: 'stop', index: i, car: { x: s.x, z: s.z, th: s.th }, foot };
   });
-  out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -3.25, th: -Math.PI / 2 } /* v280 lane centre, not half on lawn */, foot: { x: -58, z: -12.5, th: Math.PI } });
+  out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -4.9, th: -Math.PI / 2 }, foot: { x: -58, z: -12.5, th: Math.PI } });
   out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
-  out.push({ id: 'farm-house', name: 'Farm House', kind: 'extra', car: { x: 3.25, z: 152, th: 0 }, foot: { x: -16, z: 152, th: -Math.PI / 2 } });
-  out.push({ id: 'stadium', name: 'Stadium', kind: 'extra', car: { x: 185, z: 245, th: Math.PI }, foot: { x: 185, z: 165, th: Math.PI } });
-  out.push({ id: 'ceo-building', name: 'CEO Building', kind: 'extra', car: { x: -112, z: -18, th: Math.PI }, foot: { x: -104, z: -24, th: Math.PI } /* v282 outside entrance facing building, was centre inside fins */ });
   out.push({ id: 'roundabout', name: 'Roundabout', kind: 'extra', car: { x: 0, z: 17.5, th: Math.PI / 2 }, foot: { x: 17, z: 17, th: Math.atan2(-17, -17) } });
   return out;
 }
@@ -129,7 +126,15 @@ export function safeRoadPoint(x, z, roadSD) {
   return best || { x, z };
 }
 
-/* ---------- clean view ---------- */
+/* ---------- mute + clean view: small persisted/toggled states ---------- */
+export const MUTE_KEY = 'mcw.muted.v1';
+export function readMuted(storage) {
+  try { return !!(storage && storage.getItem(MUTE_KEY) === '1'); } catch (e) { return false; }
+}
+export function writeMuted(storage, on) {
+  try { if (storage) storage.setItem(MUTE_KEY, on ? '1' : '0'); } catch (e) {}
+  return !!on;
+}
 export function toggleClean(state) { return { clean: !(state && state.clean) }; }
 
 /* ---------- quality tier from the GPU, not the core count (v193) ----------

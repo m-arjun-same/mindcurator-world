@@ -2,10 +2,10 @@
    a runner down the middle to the desk, a stool at the desk, plants by the door, the three ways to reach the studio on small brass plates by the benches.
    Same local metres as js/lm/contact.js. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=291';
+import { kit } from '../kit.js?v=200';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=291';
-import { RM } from '../lm/contact.js?v=291';
+import { furniture, fittings, roomMats, settle, room, note, potPlant, floorPlant } from '../inkit.js?v=200';
+import { RM } from '../lm/contact.js?v=200';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, C = (window.MC || {}).CONFIG || {};
@@ -13,13 +13,13 @@ export default async function ({ env, manager, M: M0 }, host) {
   const weave = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#5b4032'; g.fillRect(0, 0, 256, 1024);
     /* a flat weave: fine flecks, no ruled lines (ruled lines showed as bands along the runner) */
     for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? 'rgba(255,230,200,0.05)' : 'rgba(0,0,0,0.07)'; g.fillRect((i * 193) % 256, (i * 419) % 1024, 2, 1 + (i % 3)); }
-    g.fillStyle = '#33221a'; g.fillRect(0, 0, 22, 1024); g.fillRect(234, 0, 22, 1024); g.fillRect(0, 0, 256, 20); g.fillRect(0, 1004, 256, 20); g.fillStyle = '#b08d5a'; for (const x of [30, 223]) g.fillRect(x, 26, 4, 972); g.fillRect(30, 26, 196, 4); g.fillRect(30, 994, 196, 4);
+    g.fillStyle = '#33221a'; g.fillRect(0, 0, 22, 1024); g.fillRect(234, 0, 22, 1024); g.fillRect(0, 0, 256, 20); g.fillRect(0, 1004, 256, 20); g.fillStyle = '#b08d5a'; for (const x of [30, 222]) g.fillRect(x, 26, 4, 972); g.fillRect(30, 26, 196, 4); g.fillRect(30, 994, 196, 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso || 4; return t; })();
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
     oakW: (() => { const m = tint(M0.oak, 0xcdbfa8, 0.3); m.emissive = new THREE.Color(0xffe2c0); m.emissiveMap = m.map; m.emissiveIntensity = 0.3; return m; })(),
     brass: std({ color: 0xa3854f, metalness: 1, roughness: 0.3 }), cush: std({ color: 0x7c4f33, roughness: 0.62, emissive: 0x2a160b, emissiveIntensity: 0.35 }), cushB: std({ color: 0x8c5b3b, roughness: 0.66, emissive: 0x2a160b, emissiveIntensity: 0.35 }),
     run: std({ map: weave, roughness: 1, emissive: 0xffffff, emissiveMap: weave, emissiveIntensity: 0.22 }), pot: std({ color: 0xd8cfbf, roughness: 0.6, emissive: 0x3a3024, emissiveIntensity: 0.4 }),
-    plant: std({ color: 0x3d6b35, roughness: 0.5, emissive: 0x16260f, emissiveIntensity: 0.5 }), plant2: std({ color: 0x66943f, roughness: 0.5, emissive: 0x1c2e12, emissiveIntensity: 0.5 }), accent: std({ color: 0xff6a00, roughness: 0.4, emissive: 0xa04000, emissiveIntensity: 0.5 }), cream: std({ color: 0xe9e2d2, roughness: 0.6, emissive: 0xffe6c4, emissiveIntensity: 0.25 }) }));
+    plant: std({ color: 0x3d6b35, roughness: 0.5, emissive: 0x16260f, emissiveIntensity: 0.5 }), plant2: std({ color: 0x66943f, roughness: 0.5, emissive: 0x1c2e12, emissiveIntensity: 0.5 }), cream: std({ color: 0xe9e2d2, roughness: 0.6, emissive: 0xffe6c4, emissiveIntensity: 0.25 }) }));
   const K = kit(M), L = fittings(env, K, G, mk), F = furniture(K, seats, { fabric: 'cush', base: 'brass', wood: 'oakW', leg: 'brass', hide: 'cush' });
   const ox = RM.OX, y = RM.Y, za = 0.15, zb = 2.75, zc = (za + zb) / 2, l = zb - za, rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r);
   own.push(weave);
@@ -45,15 +45,8 @@ export default async function ({ env, manager, M: M0 }, host) {
   /* by each bench, at eye level when seated: one way to reach the studio */
   const ways = [['WhatsApp', C.PHONE_LABEL], ['Email', C.EMAIL], ['Instagram', C.INSTAGRAM ? '@' + C.INSTAGRAM : '']].filter((w) => w[1]);
   ways.forEach(([k, v], i) => { const s = i % 2 ? 1 : -1, z = i === 2 ? 2.35 : 1.3, r = Math.sqrt(RM.IR * RM.IR - Math.pow(1.5 - RM.OY, 2)) - 0.06;
-    L.framed(note(env, 1.3, 0.5, { tone: 'contact', k, t: [v], ts: String(v).length > 20 ? 5.2 : 8, glow: 0.8 }), 1.3, 0.5, ox + s * r, 1.5, z, -s * PI / 2, 'brass'); });
+    L.framed(note(env, 1.3, 0.5, { k, t: [v], ts: String(v).length > 20 ? 5.2 : 8, glow: 0.8 }), 1.3, 0.5, ox + s * r, 1.5, z, -s * PI / 2, 'brass'); });
 
-  /* v220: Sample D start-here totem by the desk, cove ring, desk accent rule */
-  K.cyl('brass', 0.035, 0.045, 0.95, ox - 1.62, y + 0.48, RM.DZ, 12);
-  K.cyl('brass', 0.16, 0.18, 0.03, ox - 1.62, y + 0.015, RM.DZ, 20);
-  L.framed(note(env, 0.82, 1.08, { tone: 'contact', k: 'Start here', t: ['Talk to us', 'today'], ts: 9, list: ['WhatsApp', 'Email', 'Instagram'], ls: 7, glow: 0.85 }),
-    0.82, 1.08, ox - 1.62, 1.52, RM.DZ, 0.32, 'brass');
-  K.box('accent', 1.9, 0.035, 0.02, ox, 0.96, RM.DZ + 0.315);
-  { const g = new THREE.TorusGeometry(1.05, 0.02, 8, 64); g.rotateX(PI / 2); g.translate(ox, 3.86, 0.9); K.add('lamp', g); }
-  settle(K, G, /^(lamp|rug|rugL|shade|lit|run|accent)$/);
+  settle(K, G, /^(lamp|rug|rugL|shade|lit|run)$/);
   return room(G, seats, own, L);
 }

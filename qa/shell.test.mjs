@@ -1,7 +1,7 @@
 /* Pure tests for the shell logic (mode bar, toolbar, minimap): node qa/shell.test.mjs */
 import assert from 'node:assert';
 import { MODES, modeFor, keyMode, canSwitch, TIMES, nearestTime, roadAt, nearestPlace,
-  zoomSpan, labelVisible, destinations, safeRoadPoint, toggleClean }
+  zoomSpan, labelVisible, destinations, safeRoadPoint, readMuted, writeMuted, toggleClean, MUTE_KEY }
   from '../js/shell-logic.js';
 
 /* mode state follows the real vehicle; the client's board is Walk (foot active, no ride) */
@@ -63,15 +63,14 @@ assert.equal(labelVisible(600, 'place'), false);
 assert.equal(labelVisible(600, 'road'), false);
 assert.equal(labelVisible(200, 'road'), true);
 
-/* teleport destinations: stops + Home + Helipad + Roundabout */
+/* teleport destinations: 13 stops + Home + Helipad + Roundabout */
 const stops = [
   { id: 'studio', name: 'Studio', x: 0, z: -52, th: Math.PI },
   { id: 'build', name: 'Build', x: 80, z: 4.9, th: Math.PI / 2, lm: { x: 80, z: 24.5 } }
 ];
 const dests = destinations(stops);
-assert.equal(dests.length, 8);
-assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'Farm House', 'Stadium', 'CEO Building', 'Roundabout']);
-assert(dests.some(d => d.id === 'farm-house' && d.foot.x === -16 && d.foot.z === 152), 'Farm House south green side');
+assert.equal(dests.length, 5);
+assert.deepEqual(dests.map((d) => d.name), ['Studio', 'Build', 'Home', 'Helipad', 'Roundabout']);
 assert.equal(dests[1].car.x, 80);
 assert.ok(dests[1].foot.z > dests[1].car.z && dests[1].foot.z < 24.5, 'on foot: pavement before the landmark');
 assert.ok(Math.abs(Math.cos(dests[1].foot.th)) > 0.99, 'facing the landmark');
@@ -82,7 +81,15 @@ assert.deepEqual(safeRoadPoint(10, 0, roadSD), { x: 10, z: 0 });
 const snapped = safeRoadPoint(10, 30, roadSD);
 assert.ok(roadSD(snapped.x, snapped.z) < -2.2, 'snapped onto the carriageway');
 
-/* clean view toggles */
+/* mute persists; clean view toggles */
+const store = { v: {}, getItem(k) { return this.v[k] ?? null; }, setItem(k, val) { this.v[k] = val; } };
+assert.equal(readMuted(store), false);
+writeMuted(store, true);
+assert.equal(store.v[MUTE_KEY], '1');
+assert.equal(readMuted(store), true);
+writeMuted(store, false);
+assert.equal(readMuted(store), false);
+assert.equal(readMuted(null), false);
 assert.deepEqual(toggleClean({ clean: false }), { clean: true });
 assert.deepEqual(toggleClean({ clean: true }), { clean: false });
 

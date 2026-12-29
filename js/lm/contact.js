@@ -1,6 +1,6 @@
 /* Mind Curator World — Contact: a pale brick pavilion in the shape of a speech bubble, a round brass-framed window onto a lit reception */
-import { swingDoors, board } from '../inkit.js?v=291';
-import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=291';
+import { swingDoors, board } from '../inkit.js?v=200';
+import { THREE, TAU, V, boxM, metreUV, kit, plaque, workScreen, leafBlob, tree, shrubs, bollard, rnd } from '../kit.js?v=200';
 
 export const plot = { w: 26, d: 20 };
 /* it is walked into (js/in/contact.js): the round window's doors open; a vaulted room with a bench along each side and the desk at the back */
@@ -90,7 +90,7 @@ export default async function ({ env, manager, M: M0 }, G) {
   /* ---------- the reception inside: a small plastered vault. Its light is painted on the plaster: brass uplights along both
      sides, a picture light over the back wall, the shadow where the wall meets the floor ---------- */
   { const zR = RM.ZBK, zE = ZF - WT, RI = IR - 0.05, cv = (W, H, draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); draw(g, W, H); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.channel = 1; return t; };
-    const blob = (g, x, y, rx, ry, a, col = '255,223,180') => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, 'rgba(' + col + ',' + a + ')'); r.addColorStop(0.45, 'rgba(' + col + ',' + a * 0.42 + ')'); r.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    const blob = (g, x, y, rx, ry, a, col = '255,222,180') => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, 'rgba(' + col + ',' + a + ')'); r.addColorStop(0.45, 'rgba(' + col + ',' + a * 0.42 + ')'); r.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
     const plaster = (lm) => { const m = M0.white.clone(); m.color.set(0xd9c4a2); m.emissive = new THREE.Color(0xffd2a0); m.emissiveMap = lm; m.emissiveIntensity = 0.7; m.envMapIntensity = 0.2; return m; };
     const aS = Math.acos((oy - RM.LY) / RI) / TAU;                         /* how far round the wall the lights sit */
     /* the vault: u goes round from the floor up the right wall, over the top and down the left; v from the back wall to the front */
@@ -132,11 +132,11 @@ export default async function ({ env, manager, M: M0 }, G) {
   K.box('white', 0.3, 0.05, 0.22, ox - 0.15, 1.16, dz + 0.1);                                                                              /* papers */
   K.cyl('cPot', 0.1, 0.075, 0.26, ox - 0.7, 1.26, dz + 0.05, 16); K.add('cLeaf', leafBlob(ox - 0.7, 1.7, dz + 0.05, 0.3, 0.3, 0.26, 40, 5, 0.12));
   K.cyl('black', 0.01, 0.01, 1.3, ox, 4.2, 0.9, 6); K.cyl('cBrass', 0.08, 0.4, 0.17, ox, 3.5, 0.9, 32); K.cyl('lit', 0.34, 0.34, 0.02, ox, 3.41, 0.9, 32);
-  { const b = board(env, 'contact', 2.3, 1.5, { tone: 'contact',}); b.position.set(ox, 2.75, ZB + 2.26); b.userData.ghost = true; G.add(b); K.box('cBrass', 2.38, 1.58, 0.03, ox, 2.75, ZB + 2.235); }
-  for (const [px, i] of [[-1.72, 3], [1.72, 8]]) { const s = await workScreen(env, manager, i, 0.62, 0.8, { tone: 'contact', caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, 2.5, ZB + 2.27); s.userData.ghost = true; G.add(s); K.box('cBrass', 0.7, 0.88, 0.03, ox + px, 2.5, ZB + 2.24); }
+  { const b = board(env, 'contact', 2.3, 1.5, {}); b.position.set(ox, 2.75, ZB + 2.26); b.userData.ghost = true; G.add(b); K.box('cBrass', 2.38, 1.58, 0.03, ox, 2.75, ZB + 2.235); }
+  for (const [px, i] of [[-1.72, 3], [1.72, 8]]) { const s = await workScreen(env, manager, i, 0.62, 0.8, { caption: false, glow: 0.55, px: 256 }); s.position.set(ox + px, 2.5, ZB + 2.27); s.userData.ghost = true; G.add(s); K.box('cBrass', 0.7, 0.88, 0.03, ox + px, 2.5, ZB + 2.24); }
 
   /* ---------- the plate, the mast, the ground ---------- */
-  { const s = plaque(env, 'Contact', 1.7, 0.58, { bg: '#ffffff', fg: '#111111', edge: 0x111111, metal: 0.1, rough: 0.4, glow: 0.35, size: 0.62, weight: 700 }); s.position.set(x0 - 3.35, 2.95, ZF + 0.07); G.add(s);
+  { const s = plaque(env, 'Contact', 1.5, 0.52, { bg: '#a5854a', fg: '#fffaf0', edge: 0x8a6d38, metal: 0.75, rough: 0.35, glow: 0.3, size: 0.6, weight: 500 }); s.position.set(x0 - 3.35, 2.95, ZF + 0.07); G.add(s);
     K.box('lit', 1.1, 0.03, 0.06, x0 - 3.35, 3.31, ZF + 0.06); }
   { const mx = x0 + 3.55, mz = ZF + 1.5, H = 7.0; K.cyl('cMast', 0.085, 0.1, H, mx, H / 2, mz, 24); K.cyl('cMast', 0.2, 0.2, 0.04, mx, 0.02, mz, 24); K.cyl('cMast', 0.11, 0.11, 0.3, mx, 0.2, mz, 24);
     for (const y of [H - 0.25, H - 0.9]) K.cyl('dark', 0.1, 0.1, 0.07, mx, y, mz, 16);
@@ -146,19 +146,8 @@ export default async function ({ env, manager, M: M0 }, G) {
   /* planting beds with low stone kerbs: at the right and under the point */
   const bed = (cx, cz, w, dd, seed, hh) => { K.box('limestone', w, 0.2, dd, cx, 0.1, cz); K.box('soil', w - 0.3, 0.03, dd - 0.3, cx, 0.205, cz); shrubs(K, cx - w / 2 + 0.2, cz - dd / 2 + 0.2, cx + w / 2 - 0.2, cz + dd / 2 - 0.2, 0.2, seed, hh); };
   bed(9.6, 6.2, 5.0, 2.6, 3, 0.55); bed(7.6, 0.6, 3.6, 2.4, 6, 0.5); 
+  tree(K, 10.6, 0, -5.5, 6.5, 5); tree(K, -10.8, 0, -6.5, 7, 8);
   for (const x of [-9.5, -8.2]) bollard(K, x, 0.05, 7.6, 0.9); for (const x of [5.6, 7.2]) bollard(K, x, 0.05, 8.8, 0.9);
-  /* v220 premium entrance: Sample D orange ring, brass fins, glass canopy,
-     stone steps, base uplight strips — doors/paths untouched */
-  M.cAccent = new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.4, metalness: 0.2, emissive: 0xa04000, emissiveIntensity: 0.5 });
-  { const g = new THREE.TorusGeometry(OR + 0.24, 0.028, 10, 120); g.translate(ox, oy, ZF + 0.05); K.add('cAccent', g); }
-  for (const sx of [-1, 1]) [[2.85, 3.3], [3.18, 2.8], [3.5, 2.25]].forEach(([o, h]) =>
-    K.box('cBrass', 0.055, h, 0.06, ox + sx * o, h / 2, ZF + 0.04));
-  K.box('cGlass', 2.7, 0.045, 1.0, ox, 3.92, ZF + 0.48);
-  K.box('cBrass', 2.74, 0.06, 0.06, ox, 3.92, ZF + 0.97);
-  for (const sx of [-1, 1]) K.bar('cBrass', V(ox + sx * 1.25, 3.94, ZF + 0.92), V(ox + sx * 1.25, 4.45, ZF + 0.02), 0.022);
-  for (let i = 0; i < 3; i++) K.box('stone', 3.3 - i * 0.3, 0.055, 0.42, ox, 0.028 + i * 0.012, ZF + 0.62 - i * 0.3);
-  for (const sx of [-1, 1]) K.box('lit', 2.6, 0.035, 0.05, ox + sx * 2.55, 0.1, ZF + 0.07);
-  K.box('cAccent', 1.7, 0.07, 0.04, x0 - 3.35, 2.62, ZF + 0.07);
   K.done(G);
   return { x: ox, y: 3.3, z: ZF };
 }

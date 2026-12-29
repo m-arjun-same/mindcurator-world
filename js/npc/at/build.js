@@ -3,18 +3,17 @@
    wall, the live site on the screen, the counter, and the way up. Behind the counter someone takes your order and makes
    it: coffee at the machine, a burger on the grill, pizza in the oven; you choose from the menu at the counter; sit
    down and it is brought to your table (or take it from the counter yourself). What you leave on a table she clears and wipes. Two people sit at the long table, one with a coffee, one with a burger. */
-import { tags } from '../tags.js?v=291';
+import { tags } from '../tags.js?v=200';
 import * as THREE from 'three';
-import { CANCEL, palmOf } from '../people.js?v=291';
-import { FULL } from '../life.js?v=291';
-import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=291';
-import { LV } from '../../lm/build.js?v=291';
-import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=291';
-import { embody } from '../mindbody.js?v=291';
-import { team } from '../../team.js?v=291';
-import { menu as cards } from '../menu.js?v=291';
-import { days } from '../days.js?v=291';
-import { managerTalk, managerTour } from '../../tour-logic.js?v=291';
+import { CANCEL, palmOf } from '../people.js?v=200';
+import { FULL } from '../life.js?v=200';
+import { HOLD, sipper, muncher, palmAt } from '../acts.js?v=200';
+import { LV } from '../../lm/build.js?v=200';
+import { brain, mind, speak as aloud, caption, bar, hush, noAnswer } from '../brain.js?v=200';
+import { embody } from '../mindbody.js?v=200';
+import { team } from '../../team.js?v=200';
+import { menu as cards } from '../menu.js?v=200';
+import { days } from '../days.js?v=200';
 
 const PI = Math.PI, V = THREE.Vector3;
 const WHO = { manager: 'manager-m', worker: 'cafe-worker-woman-26', a: 'street-man-33', b: 'street-man-68' };
@@ -32,69 +31,11 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const near = (x, z) => player.on && Math.abs(pl.y - fy) < 0.7 && Math.hypot(x - pl.x, z - pl.z) < 0.55;
   const say = (P, who, key, name) => { P.talking = true; return voice.say(ID, who, key, name).then((ok) => { P.talking = false; return ok; }); };
 
-  /* Auto manager tour (shared day/night/simple): greet, lead to three
-     real stops, point with highlight, explain sentence by sentence.
-     job.target = client stand + screen for js/tour.js camera/follow. */
-  const hl = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 40),
-    new THREE.MeshBasicMaterial({ color: 0xf26a1b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
-  hl.visible = false; hl.renderOrder = 15; G.add(hl);
-  const worldPt = (x, y, z) => { const w = host.localToWorld(new V(x, y, z)); return { x: w.x, y: w.y, z: w.z }; };
-  function runManagerTour(P, name, stops, isCurrent, onDone) {
-    const data = managerTour(ID), lines = managerTalk(ID);
-    const job = { stop: 0, phase: 'greet', part: 1, t01: 0, target: null };
-    const sayLine = async (line) => {
-      for (const sent of line.match(/[^.!?]+[.!?]/g) || [line]) {
-        if (!isCurrent(job)) return false;
-        bar.line(name, sent.trim()); P.loop = 'talk'; P.talking = true;
-        const secs = Math.min(7, Math.max(3.6, sent.length / 11));
-        await Promise.race([aloud(name, sent.trim(), false),
-          new Promise((r) => setTimeout(r, secs * 1000))]);
-        hush(); P.talking = false; P.loop = 'idle';
-        await new Promise((r) => setTimeout(r, 400));
-      }
-      return isCurrent(job);
-    };
-    run(async () => {
-      try {
-        P.look = eye; await P.turn([pl.x, pl.z]).catch(() => {}); P.once('Wave').catch(() => {});
-        job.target = { stand: worldPt(pl.x, fy, pl.z), screen: worldPt(-1.39, fy + 1.6, 3.3), path: [] };
-        if (!(await sayLine(lines[0]))) return;
-        for (let i = 0; i < 3; i++) {
-          if (!isCurrent(job)) return;
-          const st = stops[i], d = data[i];
-          job.stop = i + 1; job.part = i + 2; job.phase = 'walk';
-          job.target = { stand: worldPt(d.client[0], fy, d.client[1]),
-            screen: worldPt(st.at[0], fy + st.lookY, st.at[1]), title: d.title, bullets: d.bullets,
-            path: st.path.map((q) => worldPt(q[0], fy, q[2])) };
-          bar.line(name, 'Please come with me. Stop ' + (i + 1) + ' of 3: ' + d.title + '.');
-          P.look = null;
-          await Promise.race([P.go(st.path), new Promise((r) => setTimeout(r, 20000))]);
-          if (!isCurrent(job)) return;
-          await P.until(() => Math.hypot(pl.x - d.client[0], pl.z - d.client[1]) < 1.6, 14).catch(() => {});
-          if (!isCurrent(job)) return;
-          job.phase = 'explain';
-          hl.position.set(st.at[0], fy + st.lookY, st.at[1]);
-          hl.lookAt(host.localToWorld(new V(d.client[0], fy + 1.5, d.client[1])));
-          hl.visible = true;
-          P.look = new V(st.at[0], fy + st.lookY, st.at[1]);
-          await P.turn(Math.atan2(st.at[0] - P.pos.x, st.at[1] - P.pos.z) + 0.45).catch(() => {});
-          P.once('Point').catch(() => {});
-          await new Promise((r) => setTimeout(r, 700));
-          P.look = eye;
-          if (!(await sayLine(d.line))) return;
-          hl.visible = false;
-          await new Promise((r) => setTimeout(r, 350));
-        }
-        if (isCurrent(job)) { job.phase = 'done'; onDone(job); }
-      } catch (e) { hl.visible = false; if (isCurrent(job)) onDone(job); }
-    });
-    return job;
-  }
   /* until the counter and the others are finished: the manager alone, his greeting and his tour */
   async function managerOnly() {
     const M = await people.spawn({ model: WHO.manager, host: G, height: 1.78 }); if (!alive) { M.dispose(); return { tick() {}, hint: () => '', act: () => false, dispose() {} }; }
     const ring = solids.circle(0, 0, 0.3); M.blocked = near; const POST = [-0.25, fy, 1.6], door = Math.atan2(-1.39 - POST[0], 3.3 - POST[2]); M.place(POST[0], fy, POST[2], door);
-    let greeted = false, tourAsk = false, touring = false, tourDone = false, quick = null, gen = 0, tourJob = null; const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
+    let greeted = false, tourAsk = false, touring = false; const dM = () => Math.hypot(M.pos.x - pl.x, M.pos.z - pl.z), face = () => M.turn([pl.x, pl.z]);
     const speak = async (key) => { M.loop = Math.random() < 0.5 ? 'talk2' : 'talk'; const ok = await voice.say(ID, 'manager', key, 'Manager'); M.loop = 'idle'; return ok; };
     const home = async () => { M.look = null; await M.go(M.pos.z < 1.0 ? [[0.35, fy, M.pos.z], [0.35, fy, 1.45], POST] : [POST]); await M.turn(door); };
     const STOPS = [{ key: 't1', path: [[0.35, fy, 1.5], [0.35, fy, -1.55], [-1.75, fy, -1.75]], at: [-3.55, -4.2], lookY: 2.0 }, { key: 't2', path: [[-0.75, fy, -2.45]], at: [-0.45, -4.2], lookY: 2.0 },
@@ -108,25 +49,10 @@ export default async function ({ env, host, place, people, voice, food, player, 
       for (const s of STOPS) { M.look = null; await M.go(s.path); M.look = eye; await face();
         if (!(await M.until(() => dM() < 4.2 && inRoom(), 9))) { await speak('wait'); if (!(await M.until(() => dM() < 4.2 && inRoom(), 25))) { ok = false; break; } }
         M.look = new V(s.at[0], fy + s.lookY, s.at[1]); await M.turn(Math.atan2(s.at[0] - M.pos.x, s.at[1] - M.pos.z) + 0.5); M.once('Point'); await M.wait(0.9); M.look = eye; await speak(s.key); await M.wait(0.4); }
-      touring = false; tourAsk = false; if (!ok) await home(); else { tourDone = true; await speak('bye'); }
+      touring = false; tourAsk = false; if (!ok) await home(); else await speak('bye');
       M.look = null; await M.turn(door); await M.until(() => !inRoom()); greeted = false; await M.wait(4); } });
     const can = () => greeted && !touring && !tourAsk && inRoom() && dM() < 2.4;
-    const canQuick = () => !quick && !touring && inRoom() && dM() < 6;
-    function finishQuick() { gen++; quick = null; tourJob = null; hl.visible = false; touring = false; tourAsk = false; voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt(); tourDone = true; return true; }
-    function speakTour() { if (!canQuick() || tourJob) return false; const g = ++gen;
-      voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = true; tourAsk = false; greeted = true;
-      tourJob = runManagerTour(M, 'Vikram', STOPS.slice(0, 3), (j) => g === gen && tourJob === j,
-        () => { tourJob = null; touring = false; tourDone = true; run(async () => { await home().catch(() => {}); }); });
-      return true; }
-    function speakQuick(auto) { if (!canQuick()) return false; const g = ++gen, job = quick = { part: 0 }; voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = false; tourAsk = false; greeted = true;
-      const lines = managerTalk(ID);
-            run(async () => { try { M.look = eye; await face().catch(() => {}); for (let i = 0; i < lines.length; i++) { if (g !== gen || quick !== job) return; job.part = i + 1; for (const sent of lines[i].match(/[^.!?]+[.!?]/g) || [lines[i]]) { if (g !== gen || quick !== job) return; bar.line('Vikram', sent.trim()); M.loop = 'talk'; M.talking = true; await Promise.race([aloud('Vikram', sent.trim(), false), new Promise((r) => setTimeout(r, Math.min(7, Math.max(3.6, sent.length / 11)) * 1000))]); hush(); M.talking = false; M.loop = 'idle'; await new Promise((r) => setTimeout(r, 400)); } }
-        if (g === gen && quick === job) { quick = null; tourDone = true; } } catch (e) { if (quick === job) { quick = null; tourDone = true; } } }); return true; }
-    return { tick(dt) { pl.copy(player.w); host.worldToLocal(pl); if (!inRoom()) tourDone = false; eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
-      managerInfo() { const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z));
-        return { id: ID, name: 'Vikram', x: w.x, y: w.y, z: w.z, dist: dM(), canSpeak: can() || canQuick(), parts: 4, busy: touring || !!quick, spoke: tourDone, speakQuick, speakTour, finish: finishQuick,
-          tourState: tourJob ? { stop: tourJob.stop, phase: tourJob.phase, part: tourJob.part, t01: tourJob.t01, target: tourJob.target } : null,
-          speak() { if (!can()) return false; tourAsk = true; return true; } }; },
+    return { tick(dt) { pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z); M.tick(dt); _w.copy(M.pos); host.localToWorld(_w); ring.x = _w.x; ring.z = _w.z; if (voice.busy) voice.volume(1.25 - dM() / 9); },
       hint: () => can() ? 'Take the tour' : '', act() { if (!can()) return false; tourAsk = true; return true; },
       dispose() { alive = false; voice.stop(); solids.remove([ring]); M.dispose(); host.remove(G); } };
   }
@@ -205,7 +131,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   function guestTalk() { if (!brain.on || !player.on || Math.abs(pl.y - fy) > 0.7) return; for (const g of guests) { if (g.gone || g.out) continue; const P = g.P, x = P.pos.x - Math.sin(P.th) * 0.55, z = P.pos.z - Math.cos(P.th) * 0.55, d = Math.hypot(x - pl.x + (player.seated ? Math.sin(player.th - hostYaw) * 0.55 : 0), z - pl.z + (player.seated ? Math.cos(player.th - hostYaw) * 0.55 : 0)); if (d > 2.4) continue; host.localToWorld(_gw.set(x, fy, z)); bar.offer(g.who, d + 0.2, _gw.x, _gw.z); } }
 
   /* ---- the manager ---- */
-  let tourAsk = false, touring = false, tourDone = false, quick = null, gen = 0, tourJob = null;   /* a finished tour this visit: the journey's speak gate */
+  let tourAsk = false, touring = false;
   M.pace = 1.3;
   const face = (P) => P.turn([pl.x, pl.z]), eyes = (P) => { P.look = eye; };
   const STOPS = [
@@ -258,7 +184,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
         M.look = new V(s.at[0], fy + s.lookY, s.at[1]); await M.turn(Math.atan2(s.at[0] - M.pos.x, s.at[1] - M.pos.z) + 0.5); M.once('Point'); await M.wait(0.9); eyes(M);
         await speak(s.key); await M.wait(0.4);
       }
-      touring = false; tourAsk = false; if (!ok) await home(); else tourDone = true;
+      touring = false; tourAsk = false; if (!ok) await home();
       M.look = null; await M.turn(Math.atan2(-1.39 - POST[0], 3.3 - POST[2])); await M.until(() => !inRoom()); await M.wait(4);
     } finally { scripted = false; greeted = false; touring = false; tourAsk = false; }
   }
@@ -365,7 +291,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const atBar = () => player.on && Math.abs(pl.y - fy) < 0.7 && pl.x > 0.1 && pl.x < 1.25 && pl.z > -3.9 && pl.z < -0.6;
   let myCards = false;
   function openMenu() { myCards = true; cards.open({ closed() { myCards = false; }, title: 'Today at the counter', note: 'Choose one and Meera makes it. Take a seat and she brings it to your table.', items: CARDS, pick(k) { if (!alive || order || ready || life.carry) return; order = ZONES.find((z) => z.kind === k); lastKind = k; } }); }
-  let lastKind = 'coffee', ambientAt = 40, ambientI = 0; const ambientDue = () => mIn && inRoom() && t > ambientAt && !order && !ready && !guestWants();
+  let lastKind = 'coffee';
   /* whoever has come in with the visitor and sat down at a table is a guest too: she makes them a coffee and carries it over, and they drink it as they like */
   const guestWants = () => { const g = life.company.guest; if (!g) return null; const q = host.worldToLocal(_w.set(g.x, g.y, g.z)).clone(); return q.x > -5.5 && q.x < 1.3 && q.z > -4.2 && q.z < 3.3 && Math.abs(q.y - fy - 0.74) < 0.3 ? { g, q } : null; };
   async function makeCoffee() { await W.go([[AX, fy, -3.2]]); await W.turn(PI / 2); const cup = food.cup('coffee'); things.push(cup); cup.setLevel(0); G.add(cup.group);
@@ -396,12 +322,11 @@ export default async function ({ env, host, place, people, voice, food, player, 
   const guestCups = [];
   async function worker() {
     for (;;) {
-      W.look = null; await W.until(() => !!order || called || bringable() || !!clearable() || !!guestWants() || ambientDue() || (!hiSaid && !!zone() && !voice.busy));
+      W.look = null; await W.until(() => !!order || called || bringable() || !!clearable() || !!guestWants() || (!hiSaid && !!zone() && !voice.busy));
       if (!order && called) { await visit(); continue; }
       if (!order && !bringable() && guestWants()) { await serveGuest(); continue; }
       if (!order && bringable()) { await bring(); continue; }
       if (!order && clearable()) { await clearUp(clearable()); continue; }
-      if (!order && ambientDue()) { ambientAt = t + 95; const z = ZONES[ambientI++ % 3]; z.ambient = true; order = z; }
       if (!order) { hiSaid = true; eyes(W); await W.turn(-PI / 2); await wsay('hi', 'A visitor has just come up to the counter.'); continue; }
       const z = order, kind = z.kind, forCo = !!z.forCo; z.forCo = false; eyes(W); if (!z.told) { W.loop = 'talk'; await wsay(kind, 'The visitor has ordered a ' + kind + ' at the counter. You are about to make it.'); W.loop = 'idle'; } z.told = false; W.look = null;
       await W.go([[AX, fy, z.mz]]); await W.turn(PI / 2);
@@ -426,7 +351,7 @@ export default async function ({ env, host, place, people, voice, food, player, 
       if (!forCo && seatedHere() && await toTable({ kind, main, fd }, spec)) { order = null; await backBehind(); continue; }
       await W.go([[1.99, fy, z.pick]]); await W.turn(-PI / 2); eyes(W);
       await setDown(main.group, 1.43, TOP, z.pick, spec);
-      ready = { kind, main, fd, z: z.pick, co: forCo }; order = null; if (z.ambient) { z.ambient = false; left.push({ main: main.group, food: fd ? fd.group : null, kind, bar: true, t: -25 }); ready = null; } else if (!forCo) await wsay('ready', 'You have just set the finished ' + kind + ' on the counter for the visitor.');
+      ready = { kind, main, fd, z: z.pick, co: forCo }; order = null; if (!forCo) await wsay('ready', 'You have just set the finished ' + kind + ' on the counter for the visitor.');
       await W.wait(0.6); W.look = null; await W.go([[AX, fy, Math.max(-3.0, Math.min(-1.4, z.pick))]]); await W.turn(-PI / 2);
     }
   }
@@ -445,9 +370,9 @@ export default async function ({ env, host, place, people, voice, food, player, 
     nature: 'You are calm, courteous and wide awake. The founder of the studio is your boss and comes when he likes, at any hour: you are glad to see him and have time for him.',
     facts: (window.MC && MC.FACTS || []).concat(days.facts('Raghav'), ['Vikram manages this building by day, eight to six; Meera runs the cafe counter from nine in the morning to nine at night. Out of their hours they are at home at the Residences across the road; if the founder wants either of them he only has to call them by name from here, and they come over.', 'Upstairs are three container rooms, reached by the steel stair or the lift. Nothing has happened tonight: it has been quiet.']), spots: {}, gestures: [], actions: { stay: 'stay at your post by the door' }, rule: 'You stay at your post. Answer what he asks truthfully from what is listed here.' };
   nk.who = { name: 'Raghav', hear: (text) => { const P = nk.P; if (nk.busy || !P) return; nk.busy = true; nk.m = nk.m || mind(nk.card); P.look = eye; caption('Raghav', '\u2026', 8);
-    nk.m.think({ time: day ? day.time : '', you_are: days.now('Raghav') || 'on duty by the door', happening: 'The founder, standing ' + (dist(P) < 3 ? 'by you' : 'across the room') + ', says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive || nk.P !== P) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line('Raghav', d.say); P.talking = true; P.loop = 'talk'; return aloud('Raghav', d.say, false).then(() => { P.talking = false; P.loop = 'idle'; nk.spoke = true; }); }).catch(() => {}).then(() => { nk.busy = false; }); } };
+    nk.m.think({ time: day ? day.time : '', you_are: days.now('Raghav') || 'on duty by the door', happening: 'The founder, standing ' + (dist(P) < 3 ? 'by you' : 'across the room') + ', says to you: "' + String(text).replace(/"/g, "'") + '"' }).then((d) => { if (!alive || nk.P !== P) return; if (!d || !d.say) { caption('', noAnswer(), brain.badKey ? 7 : 3); return; } bar.line('Raghav', d.say); P.talking = true; P.loop = 'talk'; return aloud('Raghav', d.say, false).then(() => { P.talking = false; P.loop = 'idle'; }); }).catch(() => {}).then(() => { nk.busy = false; }); } };
   const nkGreet = () => { const h = day ? day.hour : 20, shut = !days.there('Meera', 'build'); return (h >= 4 && h < 12 ? 'Good morning, sir.' : h >= 12 && h < 22 ? 'Good evening, sir.' : 'Sir. You are up late.') + ' All quiet here.' + (shut ? ' The counter is shut till nine, but call Meera if you want her and she will come over.' : ''); };
-  function nightOn() { const g = ++nk.gen; nk.busy = true; nk.spoke = false; people.spawn({ model: 'office-staff-man-45', host: G, height: 1.74 }).then((P) => { if (!alive || g !== nk.gen) { P.dispose(); return; } nk.P = P; nk.busy = false; nk.ring = solids.circle(0, 0, 0.3); P.blocked = near;
+  function nightOn() { const g = ++nk.gen; nk.busy = true; people.spawn({ model: 'office-staff-man-45', host: G, height: 1.74 }).then((P) => { if (!alive || g !== nk.gen) { P.dispose(); return; } nk.P = P; nk.busy = false; nk.ring = solids.circle(0, 0, 0.3); P.blocked = near;
       const door = Math.atan2(-1.39 - NP[0], 3.3 - NP[2]); P.place(NP[0], fy, NP[2], door);
       run(async () => { for (;;) { P.look = null; await P.until(inRoom); await P.wait(0.5); P.look = eye; await P.turn([pl.x, pl.z]); const line = nkGreet(); bar.line('Raghav', line); P.talking = true; P.loop = 'talk'; try { await aloud('Raghav', line, false); } finally { P.talking = false; P.loop = 'idle'; }
         await P.until(() => !inRoom()); P.look = null; await P.turn(door); await P.wait(6); } }); }).catch(() => { nk.busy = false; }); }
@@ -458,32 +383,10 @@ export default async function ({ env, host, place, people, voice, food, player, 
     if ((brain.ready || brain.badKey) && inRoom() && dist(P) < 3.2) bar.offer(nk.who, dist(P), _w.x, _w.z); }
   function hours() { const v = days.there('Vikram', 'build') || life.company.has('build.manager'), m = days.there('Meera', 'build'), seen = inRoom() && t > 1.5;
     if (v !== vIn && (v || !seen)) { vIn = v; M.show(v); } if (m !== mIn && (m || !seen)) { mIn = m; W.show(m); } }
-
-  const canQuick = () => !quick && !touring && vIn && !life.company.has('build.manager') && inRoom() && dist(M) < 6;
-  function finishQuick() { gen++; quick = null; tourJob = null; hl.visible = false; touring = false; tourAsk = false; voice.hush && voice.hush(); hush(); M.talking = false; M.loop = 'idle'; M.halt && M.halt(); E.end(); E.stop(); tourDone = true; after = true; return true; }
-  function speakTour() { if (!canQuick() || tourJob) return false; const g = ++gen;
-    E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = true; tourAsk = false; greeted = true;
-    tourJob = runManagerTour(M, 'Vikram', STOPS.slice(0, 3), (j) => g === gen && tourJob === j,
-      () => { tourJob = null; touring = false; tourDone = true; after = true; run(async () => { await home().catch(() => {}); }); });
-    return true; }
-  function speakQuick(auto) { if (!canQuick()) return false; const g = ++gen, job = quick = { part: 0 }; E.end(); E.stop(); voice.hush && voice.hush(); hush(); M.halt && M.halt(); touring = false; tourAsk = false; greeted = true;
-    const lines = managerTalk(ID);
-        run(async () => { try { eyes(M); await face(M).catch(() => {}); for (let i = 0; i < lines.length; i++) { if (g !== gen || quick !== job) return; job.part = i + 1; eyes(M); for (const sent of lines[i].match(/[^.!?]+[.!?]/g) || [lines[i]]) { if (g !== gen || quick !== job) return; bar.line('Vikram', sent.trim()); M.loop = 'talk'; M.talking = true; await Promise.race([aloud('Vikram', sent.trim(), false), new Promise((r) => setTimeout(r, Math.min(7, Math.max(3.6, sent.length / 11)) * 1000))]); hush(); M.talking = false; M.loop = 'idle'; await new Promise((r) => setTimeout(r, 400)); } }
-      if (g === gen && quick === job) { quick = null; tourDone = true; after = true; } } catch (e) { if (quick === job) { quick = null; tourDone = true; } } }); return true; }
-  function speakQuickNight(auto) { const P = nk.P; if (!P || nk.quick || !inRoom() || dist(P) >= 6) return false; const job = nk.quick = { part: 0 }; nk.busy = true; hush();
-    const lines = managerTalk(ID);
-        run(async () => { try { P.look = eye; await P.turn([pl.x, pl.z]).catch(() => {}); for (let i = 0; i < lines.length; i++) { if (nk.quick !== job || nk.P !== P) return; job.part = i + 1; for (const sent of lines[i].match(/[^.!?]+[.!?]/g) || [lines[i]]) { if (nk.quick !== job) return; bar.line('Raghav', sent.trim()); P.loop = 'talk'; P.talking = true; await Promise.race([aloud('Raghav', sent.trim(), false), new Promise((r) => setTimeout(r, Math.min(7, Math.max(3.6, sent.length / 11)) * 1000))]); hush(); P.talking = false; P.loop = 'idle'; await new Promise((r) => setTimeout(r, 400)); } }
-      if (nk.quick === job) { nk.quick = null; nk.busy = false; nk.spoke = true; } } catch (e) { if (nk.quick === job) { nk.quick = null; nk.busy = false; nk.spoke = true; } } }); return true; }
-  function finishNight() { nk.quick = null; nk.tourJob = null; hl.visible = false; nk.busy = false; hush(); if (nk.P) { nk.P.talking = false; nk.P.loop = 'idle'; nk.P.halt && nk.P.halt(); } nk.spoke = true; return true; }
-  function speakTourNight() { const P = nk.P; if (!P || nk.quick || nk.tourJob || !inRoom() || dist(P) >= 6) return false;
-    nk.busy = true; hush(); P.halt && P.halt();
-    nk.tourJob = runManagerTour(P, 'Raghav', STOPS.slice(0, 3), (j) => nk.tourJob === j && nk.P === P,
-      () => { nk.tourJob = null; nk.busy = false; nk.spoke = true; });
-    return true; }
   return {
     dbg: { nk, M, W, A, B, guests, eats, esp, grill, oven, G, E, get wiping() { return cloth.visible; }, get ev() { return E.ev; }, get minded() { return E.minded; }, get left() { return left; }, get ready() { return ready; }, get order() { return order; }, set kind(k) { lastKind = k; } },
     tick(dt) {
-      t += dt; pl.copy(player.w); host.worldToLocal(pl); if (!inRoom()) tourDone = false; eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
+      t += dt; pl.copy(player.w); host.worldToLocal(pl); eye.set(pl.x, pl.y + (player.seated ? 1.2 : 1.55), pl.z);
       guestsOut(); hours(); night(dt); visits(dt);
       for (const e of eats) e.tick(dt);
       for (const p of all) if (p.root.visible) p.tick(dt);
@@ -507,26 +410,6 @@ export default async function ({ env, host, place, people, voice, food, player, 
         start() { if (order || ready || !alive) return false; order = z; z.told = true; z.forCo = true; lastKind = kind; return true; }, gone: () => !alive,
         ready() { return ready && ready.co ? { obj: ready.main.group, spec: ready.kind === 'coffee' ? HOLD.cup : HOLD.plate } : null; },
         take() { const r = ready; ready = null; return r; }, hand(r) { if (r.fd) G.attach(r.fd.group); hand(r); } }; },
-    /* the guided journey's manager gate (js/tour.js): Vikram by day, Raghav the night manager after hours */
-    managerInfo() {
-      if (!vIn && nk.P) { const w = host.localToWorld(new V(nk.P.pos.x, nk.P.pos.y, nk.P.pos.z));
-        return { id: ID, name: 'Raghav', x: w.x, y: w.y, z: w.z, dist: dist(nk.P), parts: 4,
-          canSpeak: inRoom() && dist(nk.P) < 6 && !nk.quick, busy: nk.busy || !!nk.quick, spoke: !!nk.spoke,
-          speakQuick: speakQuickNight, speakTour: speakTourNight, finish: finishNight,
-          tourState: nk.tourJob ? { stop: nk.tourJob.stop, phase: nk.tourJob.phase, part: nk.tourJob.part, t01: nk.tourJob.t01, target: nk.tourJob.target } : null,
-          speak() { if (!inRoom() || dist(nk.P) >= 6 || nk.busy) return false;
-            nk.who.hear('Hello Raghav, please tell me about this building and what happens here.'); return true; } }; }
-      if (!vIn || life.company.has('build.manager')) return null;
-      const w = host.localToWorld(new V(M.pos.x, M.pos.y, M.pos.z));
-      const canTour = vIn && greeted && !touring && !tourAsk && inRoom() && dist(M) < 2.4;
-      return { id: ID, name: 'Vikram', x: w.x, y: w.y, z: w.z, dist: dist(M), parts: 4,
-        canSpeak: inRoom() && (canQuick() || canTour || (brain.ready && dist(M) < 6)),
-        busy: touring || !!quick || E.thinking || !!M.talking,
-        spoke: tourDone, speakQuick, speakTour, finish: finishQuick,
-        tourState: tourJob ? { stop: tourJob.stop, phase: tourJob.phase, part: tourJob.part, t01: tourJob.t01, target: tourJob.target } : null,
-        speak() { if (canTour) { tourAsk = true; return true; }
-          if (brain.ready && inRoom() && dist(M) < 6) { E.hear('Hello Vikram, please show me round this building and tell me what happens here.'); return true; } return false; } };
-    },
     alts() { const c = life.carry; return c && player.seated && c.tab != null && inRoom() ? [{ key: 'Q', label: c.kind === 'coffee' ? 'Leave the cup on the table' : 'Leave the plate on the table', run: leaveOnTable }] : []; },
     hint() {
       const c = life.carry, z = zone();

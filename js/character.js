@@ -16,11 +16,11 @@
      blob             a soft shadow kept under his feet by the controller
      dispose()
 */
-import { calm, SIT_PACE } from './still.js?v=291';
+import { calm, SIT_PACE } from './still.js?v=200';
 import * as THREE from 'three';
-import { OUTFITS, BARE } from './outfits.js?v=291';
-import { legsOut } from './npc/people.js?v=291';
-import { who as WHO } from './who.js?v=291';
+import { OUTFITS, BARE } from './outfits.js?v=200';
+import { legsOut } from './npc/people.js?v=200';
+import { who as WHO } from './who.js?v=200';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
@@ -37,14 +37,14 @@ export async function createCharacter(env) {
   const fetchBody = (file) => import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader().loadAsync(file + '?v=' + (window.MC && MC.V || 1)));
   const put = (real) => { cast(real.group); const was = cur; g.remove(cur.group); cur = real; g.add(real.group); if (was.wet && real.soak) real.soak(was.wet * 2.2); was.dispose(); api.height = real.height; api.side = real.side || api.side; api.real = true; api.here = true; };
   let body = FILE, busy = null, base = null;   /* base: the dressed body's clips and size, which every other body of his is driven by and made to */   /* which file he is made of now; one change of body at a time */
-  /* the client (js/who.js): the coded character instead of the man. Its files are asked for only here; if any of them cannot be had, he is the man after all */
-  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = c.side || 0; api.afoot = !!c.afoot; api.hold = c.hold || null; api.real = false; api.here = true; api.skate = false;   /* coded character: walks/runs/drives/rides like the CEO, no skateboard */ api.motion = c.motion || null; api.client = true; api.status = c.status || null; api.bareFile = null; return true; };
+  /* the client (js/who.js): the skater instead of the man. Its files are asked for only here; if any of them cannot be had, he is the man after all */
+  const putClient = (c) => { cast(c.group); const was = cur; g.remove(cur.group); cur = c; g.add(c.group); was.dispose(); api.height = c.height; api.side = c.side || 0; api.afoot = !!c.afoot; api.hold = c.hold || null; api.real = false; api.here = true; api.skate = true; api.motion = c.motion || null; api.client = true; api.status = c.status || null; api.bareFile = null; return true; };
   /* (the client only) While his files are on their way nobody is drawn, as with the man; so that an empty view is never left unexplained,
      a line says so after a few seconds, and if they have not come in 150 s, or cannot be had (tried twice), it is said aloud
      (console.warn 'client:'), on the screen for as long as the visit lasts and on the ?dbg line, and he comes in as the CEO.
      (Until v171 the wait was 30 s: on a slow first visit, where the world itself takes minutes, that was the CEO with the note gone after 12 s.) */
   const say = (t, secs) => WHO.note(t, secs), dbgSay = (t) => WHO.dbg(WHO.ver() + ' \u00b7 ' + t);
-  const fetchClient = (again) => import('./client/coded.js?v=' + (window.MC && MC.V || 1) + (again ? '&again=1' : '')).then((m) => m.createCodedClient(env));
+  const fetchClient = (again) => import('./client/client.js?v=' + (window.MC && MC.V || 1) + (again ? '&again=1' : '')).then((m) => m.createClient(env));
   const asClient = () => { let over = false; dbgSay('client asked for \u00b7 his files are on their way'); const slow = setTimeout(() => { if (!over) say('Loading the client\u2026'); }, 4000);
     const late = new Promise((res, rej) => setTimeout(() => rej(new Error('his files had not arrived after 150 s')), 150000));
     const got = fetchClient(false).catch((e) => { console.warn('client:', String(e && e.message || e), '(trying once more)'); return fetchClient(true); });
@@ -150,7 +150,7 @@ function rigged(env, gltf, base) {
     if (!LQ) LQ = LG.map((b) => (b ? b.quaternion.clone() : null)); else LG.forEach((b, i) => { if (b) LQ[i].copy(b.quaternion); });
     if (s.legs) { legsOut(LG[0], LG[2], s.legs); legsOut(LG[1], LG[3], s.legs); }   /* in the car: shins forward into the footwell */
   }
-  function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = false; onceT = a.getClip().duration / sp - 0.02; a.setEffectiveWeight(onceW); return onceT; }   /* v269 motion blending: sit/stand/board/alight fade in like the door, no snap */
+  function play(name, speed) { const a = A[name]; if (!a) return 0; if (once) once.stop(); const sp = speed || (name === 'door' ? 1.6 : 1.25); a.reset(); a.timeScale = sp; a.play(); once = a; once.hard = name !== 'door'; onceT = a.getClip().duration / sp - 0.02; if (once.hard) { onceW = 1; a.setEffectiveWeight(1); for (const key in w) if (A[key]) A[key].setEffectiveWeight(0); mixer.update(0); } return onceT; }
   update(0, { speed: 0, run: false });
   const dur = (name, speed) => (A[name] ? A[name].getClip().duration / (speed || 1.25) - 0.02 : 0);
   let headB = null; root.traverse((o) => { if (!headB && o.isSkinnedMesh && o.skeleton) headB = o.skeleton.bones.find((b) => /Head$/.test(b.name)) || null; });   /* the head the skin hangs on, not a same-named node elsewhere in the file */
@@ -160,10 +160,10 @@ function rigged(env, gltf, base) {
 /* a soft shadow: a dark pool that fades to nothing at its edge, laid just above the floor */
 function softBlob() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.78, 'rgba(0,0,0,0.24)'); /* v285 alpha .55 core to 45%, falloff: v284 disc swallowed shoes */   /* dark enough at the core to read on a dark floor indoors; the controller thins it out of doors */ gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  gr.addColorStop(0, 'rgba(0,0,0,0.86)'); gr.addColorStop(0.35, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.16)');   /* dark enough at the core to read on a dark floor indoors; the controller thins it out of doors */ gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
-  m.name = 'blob-avatar'; m.renderOrder = 3; m.frustumCulled = false; m.visible = false; m.userData.ghost = true; return m; /* v283 unculled */
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }));
+  m.renderOrder = 2; m.visible = false; m.userData.ghost = true; return m;
 }
 
 /* ---- the stand-in: a smooth, neutral figure made in code. Used only when the character file cannot be loaded. ---- */

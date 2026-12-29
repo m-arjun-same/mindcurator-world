@@ -4,16 +4,16 @@
    a stool at the bench and a bench by the door.
    Same local metres as js/lm/after-care.js. */
 import * as THREE from 'three';
-import { kit, V } from '../kit.js?v=291';
-import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=291';
-import { RM } from '../lm/after-care.js?v=291';
+import { kit, V } from '../kit.js?v=200';
+import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=200';
+import { RM } from '../lm/after-care.js?v=200';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'after-care') || {}, si = (MC.STEPS || []).indexOf(ST);
   const { M, own, mk } = roomMats(M0, ({ std, tint }) => ({
     flag: tint(M0.granite, 0xa9aeb2, 0.4), gravel: tint(M0.cobble, 0xb9b2a4, 0.3), pine: tint(M0.timber, 0xd9b38a, 0.3), dk: tint(M0.timber, 0x6a5d52, 0.3),
     terra: std({ color: 0xb46a44, roughness: 0.85 }), potW: std({ color: 0xe9e5dc, roughness: 0.55 }), zinc: std({ color: 0x8d9296, metalness: 0.8, roughness: 0.45 }), sack: std({ color: 0xa08f72, roughness: 1 }),
-    board: std({ color: 0x2b2f2c, roughness: 0.9 }), accent: std({ color: 0xff6a00, roughness: 0.4, emissive: 0xa04000, emissiveIntensity: 0.5 }), cream: std({ color: 0xf5f1e8, roughness: 0.55, emissive: 0xffe6c4, emissiveIntensity: 0.18 }), green: std({ color: 0x4f7036, roughness: 0.7 }) }));
+    board: std({ color: 0x2b2f2c, roughness: 0.9 }), green: std({ color: 0x4f7036, roughness: 0.7 }) }));
   const K = kit(M), KW = kit(M) /* what is walked on */, L = fittings(env, K, G, mk);
   const F = furniture(K, seats, { fabric: 'felt', base: 'steel', wood: 'pine', leg: 'dk', hide: 'hide' });
   const num = 'Step ' + String(si + 1).padStart(2, '0');
@@ -28,12 +28,8 @@ export default async function ({ env, manager, M: M0 }, host) {
     K.cyl('terra', 0.11, 0.08, 0.16, cx + 0.1, y + 0.6, cz - 0.05, 14); K.add('green', new THREE.SphereGeometry(0.13, 10, 8).translate(cx + 0.1, y + 0.76, cz - 0.05)); L.books(cx - 0.14, y + 0.52, cz + 0.08, 2, 3);
     /* the stand at the back of the clearing: what the plan is, and what it covers */
     const zs = cz - RM.CR + 0.35; for (const x of [cx - 1.75, cx + 1.75, cx]) K.box('pine', 0.09, 2.3, 0.09, x, y + 1.15, zs - 0.06); K.box('pine', 3.6, 0.09, 0.09, cx, y + 2.3, zs - 0.06); K.box('pine', 3.6, 0.09, 0.09, cx, y + 0.5, zs - 0.06);
-    /* v220: Sample D presentation wall behind the plan screens */
-    K.box('cream', 3.55, 1.95, 0.05, cx, y + 1.42, zs - 0.14);
-    K.box('accent', 3.55, 0.07, 0.06, cx, y + 2.36, zs - 0.13);
-    K.add('accent', new THREE.TorusGeometry(RM.CR - 0.12, 0.018, 6, 64).rotateX(PI / 2).translate(cx, y + 0.045, cz));
-    L.framed(note(env, 1.55, 1.6, { tone: 'after-care', k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.55, 1.6, cx - 0.86, y + 1.4, zs, 0, 'dk');
-    L.framed(note(env, 1.55, 1.6, { tone: 'after-care', k: 'The care plan covers', t: ['Optional.', 'Quoted per client.'], ts: 9.5, list: ST.stops, ls: 6.4 }), 1.55, 1.6, cx + 0.86, y + 1.4, zs, 0, 'dk');
+    L.framed(note(env, 1.55, 1.6, { k: num + '  \u00b7  ' + (ST.nick || ''), t: ST.headline || [], ts: 10.5 }), 1.55, 1.6, cx - 0.86, y + 1.4, zs, 0, 'dk');
+    L.framed(note(env, 1.55, 1.6, { k: 'The care plan covers', t: ['Optional.', 'Quoted per client.'], ts: 9.5, list: ST.stops, ls: 6.4 }), 1.55, 1.6, cx + 0.86, y + 1.4, zs, 0, 'dk');
   }
 
   /* ---------- the shed ---------- */
@@ -57,7 +53,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       for (let i = 0; i < 9; i++) { const z = -2.5 + i * 0.52, q = (i + j * 2) % 4; if (q === 0) K.cyl('terra', 0.12, 0.09, 0.2, xb - 0.22, sy + 0.12, z, 12); else if (q === 1) K.cyl('zinc', 0.09, 0.09, 0.24, xb - 0.22, sy + 0.14, z, 12); else if (q === 2) K.box('sack', 0.3, 0.12, 0.36, xb - 0.22, sy + 0.08, z); } }
     for (const z of [-2.75, -0.4, 1.95]) K.box('dk', 0.42, 2.3, 0.06, xb - 0.22, y + 1.15, z);
     /* the left wall: the three parts of the plan */
-    (ST.papers || []).forEach((p, i) => { const z = -2.5 + i * 1.75; L.framed(note(env, 1.35, 1.5, { tone: 'after-care', k: (ST.papersLabel || 'Covers') + '  ' + String(i + 1).padStart(2, '0'), t: String(p.name).replace(' & ', ' &\n').split('\n'), ts: 12, body: p.text, bs: 6.6 }), 1.35, 1.5, xa + 0.06, y + 1.65, z, PI / 2, 'dk'); });
+    (ST.papers || []).forEach((p, i) => { const z = -2.5 + i * 1.75; L.framed(note(env, 1.35, 1.5, { k: (ST.papersLabel || 'Covers') + '  ' + String(i + 1).padStart(2, '0'), t: String(p.name).replace(' & ', ' &\n').split('\n'), ts: 12, body: p.text, bs: 6.6 }), 1.35, 1.5, xa + 0.06, y + 1.65, z, PI / 2, 'dk'); });
     L.wash(xa + 0.1, y + 1.7, -0.75, 5.4, 2.6, PI / 2);
     /* by the door: a bench; in the middle a potting table with a tray, a watering can */
     F.bench(mx + 1.6, y, zf - 0.4, 2.6, PI);
@@ -72,6 +68,6 @@ export default async function ({ env, manager, M: M0 }, host) {
   }
 
   for (const m of KW.done(G)) { m.castShadow = false; m.receiveShadow = false; }
-  settle(K, G, /^(lamp|rug|rugL|shade|lit|green|accent)$/);
+  settle(K, G, /^(lamp|rug|rugL|shade|lit|green)$/);
   return room(G, seats, own, L);
 }

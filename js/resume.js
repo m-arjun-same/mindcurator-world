@@ -5,8 +5,7 @@
 const KEY = 'mcw.save.v1', VER = 1, r2 = (v) => Math.round(v * 100) / 100;
 export function createResume({ drive, foot, day, life, places, lifts, vehicles }) {
   let saved = null, on = false, acc = 0, hold = null, veil = null, how = null;
-  const fresh = /[?&]fresh(?:=1)?\b/.test(location.search); /* v279 ?fresh=1: ignore save (10:30 start), do NOT delete/overwrite it */
-  try { if (!fresh) saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+  try { if (/[?&]fresh\b/.test(location.search)) localStorage.removeItem(KEY); else saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
   if (saved && (saved.v !== VER || !Array.isArray(saved.car) || saved.car.some((n) => typeof n !== 'number' || n !== n))) saved = null;
   function snap() {
     const s = drive.st, f = foot.st, c = life.carry, o = { v: VER, at: Date.now(), car: [r2(s.x), r2(s.z), r2(s.th)], foot: false, me: null, inside: false, hour: r2(day.hour), visited: drive.visited.map((b) => (b ? 1 : 0)), target: drive.stops.indexOf(drive.target), carry: null, wear: (foot.who && foot.who.outfit) || null, veh: vehicles ? vehicles.snap(drive) : null };
@@ -18,7 +17,7 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
     return o;
   }
   let wait = false;   /* (the client) he is still to be put where he was: what is kept is not written over meanwhile */
-  function save() { if (!on || hold || wait || fresh) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
+  function save() { if (!on || hold || wait) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
   function clear() { on = false; saved = null; try { localStorage.removeItem(KEY); } catch (e) {} }
   /* can he walk away from (x, z) on the floor at y? Steps of a quarter metre over ground he can stand on must get him a metre and a half off:
      a spot shut in by a screen, a fixture or a wall does not count as somewhere to be put */
@@ -43,7 +42,7 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
     try {
       if (vehicles && s.veh) vehicles.restore(s.veh, drive); drive.teleport(s.car[0], s.car[1], s.car[2]); if (Array.isArray(s.visited)) s.visited.forEach((b, i) => { if (i < drive.visited.length) drive.visited[i] = !!b; });
       if (s.target >= 0 && s.target < drive.stops.length && drive.setTarget) drive.setTarget(s.target);
-      if (typeof s.hour === 'number' && day.set) day.set(s.hour >= 7 && s.hour <= 18 ? s.hour : 10.5); /* v275: never resume into night */
+      if (typeof s.hour === 'number' && day.set) day.set(s.hour);
       if (s.wear && foot.who && foot.who.wear) { const w = foot.who; (w.loaded || (w.load ? w.load() : Promise.resolve())).then(() => w.wear(s.wear)); }   /* what he had on */
       /* (the client) his body may still be on its way when the drive begins. Asked to get out then, the door waits for him (js/foot.js) and he was
          put where he had stood before he was out of the car at all: held there, and then got out beside the car in the middle of it (v170).
@@ -61,7 +60,7 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
         const car = [foot.st.x, foot.st.z]; put(); if (s.carry) life.pending = s.carry;
         /* the place he was in is fetched as he arrives: he is held where he stood, behind a veil, until its floor is there */
         hold = { t: 0, ok: 0, n: 0, at: performance.now(), car }; veil = document.createElement('div'); veil.textContent = 'Back where you left off';
-        veil.style.cssText = 'position:fixed;inset:0;z-index:45;background:#f7f5f0;display:flex;align-items:center;justify-content:center;color:#14161a;font:300 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;transition:opacity .7s ease;pointer-events:none'; document.body.appendChild(veil);
+        veil.style.cssText = 'position:fixed;inset:0;z-index:45;background:#0b0c10;display:flex;align-items:center;justify-content:center;color:#d9d5cc;font:300 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;transition:opacity .7s ease;pointer-events:none'; document.body.appendChild(veil);
       }
     } catch (e) { console.error(e); (window.MCW && MCW.errors || []).push('resume: ' + (e && e.message || e)); }
     return true;
@@ -87,8 +86,8 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
   function again(b) { if (b.dataset.sure) { clear(); location.replace(location.pathname + location.search.replace(/([?&])fresh\b=?[^&]*/, '$1').replace(/[?&]$/, '')); return; } b.dataset.sure = '1'; b.textContent = 'Start again from the beginning? Tap once more'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start again'; }, 20000); }   /* (20 s to tap again: it was 4, too short where the page is slow to answer) */
   function mount() {
     const go = document.querySelector('#start .st-go'), ig = document.querySelector('#ignite span');
-    if (saved && go && ig) { ig.textContent = 'Enter World'; document.getElementById('ignite').setAttribute('aria-label', 'Enter World, continue where you left off');
-      const b = document.createElement('button'); b.className = 'lnk'; b.type = 'button'; b.id = 'again'; b.textContent = 'Start again'; b.onclick = () => { clear(); ig.textContent = 'Enter World'; b.remove(); }; go.appendChild(b); }
+    if (saved && go && ig) { ig.textContent = 'Hold to continue'; document.getElementById('ignite').setAttribute('aria-label', 'Hold to continue where you left off');
+      const b = document.createElement('button'); b.className = 'lnk'; b.type = 'button'; b.id = 'again'; b.textContent = 'Start again'; b.onclick = () => { clear(); ig.textContent = 'Hold to start'; b.remove(); }; go.appendChild(b); }
     const map = document.getElementById('map'); if (map) { const b = document.createElement('button'); b.className = 'lnk'; b.type = 'button'; b.id = 'mapagain'; b.textContent = 'Start again'; b.style.cssText = 'position:absolute;right:32px;top:26px;z-index:2'; b.onclick = (e) => { e.stopPropagation(); again(b); }; map.appendChild(b); }
   }
   return { get saved() { return saved; }, begin, tick, save, clear, snap, mount, get holding() { return !!hold; }, get how() { return how; }, roomy, footing };

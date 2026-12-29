@@ -4,25 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>Mind Curator Studio — the world</title>
-<meta name="description" content="Mind Curator Studio 3D world — a city where every landmark is one step in how a website gets made. Drive it.">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Mind Curator Studio">
-<meta property="og:title" content="Mind Curator Studio — the world">
-<meta property="og:description" content="A city where every landmark is one step in how a website gets made. Drive it.">
-<meta property="og:url" content="https://m-arjun-same.github.io/mindcurator-world/">
-<meta property="og:image" content="https://m-arjun-same.github.io/mindcurator-world/img/og.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Mind Curator Studio — the world">
-<meta name="twitter:description" content="A city where every landmark is one step in how a website gets made. Drive it.">
-<meta name="twitter:image" content="https://m-arjun-same.github.io/mindcurator-world/img/og.jpg">
-<link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=291">
-<link rel="modulepreload" href="js/main.js?v=291">
+<meta name="description" content="Mind Curator Studio, a web studio in Hyderabad. Drive a city where every landmark is one step of how your website gets made.">
 <meta name="theme-color" content="#0a0b0d">
-<link rel="stylesheet" href="css/world.css?v=291">
-<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js?v=291","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<link rel="stylesheet" href="css/world.css?v=200">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js?v=200","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body class="is-loading">
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -34,23 +19,24 @@
   <p class="ld-what" id="ldw">Opening the drawing</p>
 </div>
 
-<div id="start" hidden>
+<section id="start" hidden>
   <p class="st-brand">Mind Curator Studio <span>Hyderabad</span></p>
   <div class="st-copy">
-    <div class="st-title">How a website<br>gets made.</div>
+    <h1>How a website<br>gets made.</h1>
     <p>A city where every landmark is one step. Drive it.</p>
   </div>
   <div class="st-go">
-    <button id="ignite" type="button" aria-label="Enter World"><span>Enter World</span><i><b id="ignbar"></b></i></button>
+    <button id="ignite" type="button" aria-label="Hold to start"><span>Hold to start</span><i><b id="ignbar"></b></i></button>
+    <button class="lnk" id="aspage" type="button">Read as a page</button>
   </div>
-</div>
+</section>
 
 <div id="hud" hidden>
   <p class="hd-brand">Mind Curator Studio<span id="clk"></span></p>
   <button class="hd-next" id="nx" type="button"><span id="nxk">Next</span><b id="nxn">Studio</b><i id="nxd"></i></button>
-  <div class="hd-nav"><button id="hmap" type="button">Plan</button></div>
+  <nav class="hd-nav"><button id="hmap" type="button">Plan</button><button id="hpage" type="button">Page</button></nav>
   <button class="hd-mini" id="minib" type="button" aria-label="Open the plan"><canvas id="mini"></canvas></button>
-  <div class="hd-speed"><div class="gauge"><i id="needle"></i><em>0&nbsp;&nbsp;60&nbsp;&nbsp;120&nbsp;&nbsp;180</em></div><b id="spd">0</b><span>km/h</span></div><div class="hd-wheel" id="dwheel" aria-hidden="true"><i></i></div>
+  <p class="hd-speed"><b id="spd">0</b><span>km/h</span></p>
   <button id="fact" class="hd-act" type="button" hidden><kbd>F</kbd><span id="factt">Step out</span></button>
   <div id="alts" class="hd-alts"></div>
   <p class="hd-keys">W A S D to drive<span> · space to brake · M for the plan</span></p>
@@ -65,15 +51,15 @@
   <button id="tgas" type="button"><span>Accelerator</span></button>
 </div>
 
-<div id="dock" hidden aria-live="polite"><button class="lnk" id="dockx" type="button">Drive off ×</button><div id="dockin"></div></div>
-<div id="map" hidden><canvas id="mapc"></canvas><p>Map · tap a place to teleport · Shift-click anywhere safe · M or Esc to close</p></div>
+<aside id="dock" hidden aria-live="polite"><button class="lnk" id="dockx" type="button">Drive off ×</button><div id="dockin"></div></aside>
+<section id="map" hidden><canvas id="mapc"></canvas><p>Map · tap a place to teleport · Shift-click anywhere safe · M or Esc to close</p></section>
+<main id="page" hidden tabindex="-1"></main>
 
-<noscript><div class="nojs">Mind Curator Studio world needs JavaScript.</div></noscript>
+<noscript><div class="nojs"><h1>Mind Curator Studio</h1><p>A web studio in Hyderabad, India. This page needs JavaScript for the drive.</p><p>WhatsApp <a href="https://wa.me/919398359538">+91 93983 59538</a> · <a href="mailto:themindcuratorstudio@gmail.com">themindcuratorstudio@gmail.com</a></p></div></noscript>
 
-<script>if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};}</script>
-<script>window.MC = window.MC || {}; MC.V = 291;</script>
-<script src="js/data.js?v=291"></script>
-<script src="js/work.js?v=291"></script>
-<script type="module" src="js/main.js?v=291"></script>
+<script>window.MC = window.MC || {}; MC.V = 200;</script>
+<script src="js/data.js?v=200"></script>
+<script src="js/work.js?v=200"></script>
+<script type="module" src="js/main.js?v=200"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=291';
+import { SITE } from './city.js?v=200';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -18,7 +18,7 @@ export function createDay(env, foot) {
   const base = { sun: sun.intensity, sunC: sun.color.clone(), bg: scene.backgroundIntensity, envI: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: r.toneMappingExposure };
   const dusk = new THREE.Color(0xff9a52), moonC = new THREE.Color(0x8fa6d8), fogN = new THREE.Color(0x14151c), fogD = new THREE.Color(0xb8866a), _c = new THREE.Color();
   const q = new URLSearchParams(location.search);
-  let hour = q.get('hour') != null ? +q.get('hour') : 10.5, night = 0, inside = 0, held = q.get('hour') != null && q.get('clock') !== 'run';
+  let hour = q.get('hour') != null ? +q.get('hour') : 10, night = 0, inside = 0, held = q.get('hour') != null && q.get('clock') !== 'run';
 
   /* ---- the sun's path: highest at noon exactly where the photograph has it, swinging 105 degrees to either side ---- */
   const S0 = env.sunDir.clone(), el0 = Math.asin(S0.y), az0 = Math.atan2(S0.z, S0.x), sunNow = new THREE.Vector3(), moonDir = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -61,7 +61,7 @@ export function createDay(env, foot) {
         vec3 sky = mix(dk, pd, clamp(uDay * (1.0 - own) + 0.22 * (1.0 - uDay) * (1.0 - own) * smoothstep(0.25, 0.6, lum.r), 0.0, 1.0));
         /* the sun's disc, once the photograph's no longer stands for it */
         sky += vec3(1.6, 1.05, 0.6) * (smoothstep(0.99962, 0.99982, sd) * 3.0 + pow(sd, 600.0) * 0.8 + pow(sd, 90.0) * 0.3) * (1.0 - uDay) * (1.0 - uNight) * smoothstep(-0.02, 0.01, d.y);
-        sky = mix(sky, nt + lum * vec3(0.5, 0.6, 0.9) * 0.02, uNight); sky = max(sky, vec3(0.16, 0.22, 0.32) * uDay * (1.0 - uNight)); /* v275: no black sky artifact by day */
+        sky = mix(sky, nt + lum * vec3(0.5, 0.6, 0.9) * 0.02, uNight);
         gl_FragColor = vec4(sky, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -104,7 +104,7 @@ export function createDay(env, foot) {
   const glow = new Map(), lit = new Map(); let scanT = 0;
   function scan() {
     scene.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshStandardMaterial || m.userData.ownGlow || glow.has(m) || lit.has(m)) continue;
-      if (m.emissiveIntensity > 0 && !m.emissiveMap && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05) { glow.set(m, m.emissiveIntensity); continue; } /* v281 signs/screens (emissiveMap) keep glow; plain emissive = lit windows */
+      if (m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05) { glow.set(m, m.emissiveIntensity); continue; }
       if (m.metalness >= 0.9 && m.roughness <= 0.1 && !m.transparent && !m.emissiveMap && m.normalMap) { const t = panes.t.clone(); t.repeat.copy(m.normalMap.repeat).multiplyScalar(4 / panes.N);   /* the normal map holds four panes a side: one cell of ours to one pane of glass */ t.needsUpdate = true; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.needsUpdate = true; lit.set(m, t); }
       else if (m.userData.panes && !m.emissiveMap && !m.transparent) { const t = panes.t.clone(), b = m.userData.panes; t.repeat.set(1 / (b[0] * panes.N), 1 / (b[1] * panes.N)); t.needsUpdate = true; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.needsUpdate = true; lit.set(m, t); } } });
   }
@@ -125,15 +125,15 @@ export function createDay(env, foot) {
     sun.intensity = sy > -0.035 ? base.sun * up * (1 - 0.3 * warm) : 0.5 * sm(-0.05, -0.16, sy);
     glowN.intensity = 0.95 * sm(0.02, -0.14, sy) * (1 - inside);
     U.uTurn.value = turn; U.uSun.value.copy(sunNow); U.uDay.value = dayK; U.uWarm.value = warm; U.uNight.value = night; scene.environmentRotation.y = -turn;
-    const dl = lerp(0.46, 1, sm(-0.05, 0.3, sy));   /* v271: Blue Hour was too dark */                                     /* how much light the sky still gives */
+    const dl = lerp(0.3, 1, sm(-0.05, 0.3, sy));                                     /* how much light the sky still gives */
     /* indoors the rooms are lit by their own lights, the same at any hour */
-    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.1 * warm), 0.36, night), 0.6, inside);
+    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.1 * warm), 0.24, night), 0.6, inside);
     scene.fog.color.copy(base.fog).lerp(fogD, warm * 0.45).lerp(fogN, night);
-    r.toneMappingExposure = lerp(lerp(base.exp, 1.09, night), 0.84, inside);
+    r.toneMappingExposure = lerp(lerp(base.exp, 1.0, night), 0.84, inside);
     pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.62 * lampsOn * lerp(0.35, 1, night);
     for (const h of heads) h.m.color.copy(h.c).multiplyScalar(lerp(0.22, 1.25, lampsOn));
-    for (const [m, v] of glow) m.emissiveIntensity = v * (0.04 + 2.9 * Math.max(night, lampsOn)) * (1 - inside) + v * inside; /* v281 zero lit windows midday, on at dusk, interiors lit */
-    for (const [m] of lit) m.emissiveIntensity = 1.85 * lampsOn * lerp(0.3, 1, night);
+    for (const [m, v] of glow) m.emissiveIntensity = v * (1 + 1.3 * night);
+    for (const [m] of lit) m.emissiveIntensity = 1.3 * lampsOn * lerp(0.3, 1, night);
     if (clk) { const t = api.time; if (t !== clkT) clk.textContent = clkT = t; }
   }
   const api = {
@@ -144,12 +144,12 @@ export function createDay(env, foot) {
     get time() { const m = Math.floor(hour * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
     set(h) { hour = ((h % 24) + 24) % 24; apply(); }, hold(on) { held = on; },
     update(dt) {
-      if (!held) { hour += dt / (hour >= 6.5 && hour < 19 ? 360 : 180) /* v275: 1 game hour = 4 real min day; was racing to night */; if (hour >= 24) hour -= 24; }
+      if (!held) { hour += dt / (hour >= 6.5 && hour < 19 ? 60 : 20); if (hour >= 24) hour -= 24; }
       inside += ((foot.active && foot.inside ? 1 : 0) - inside) * Math.min(1, dt * 2.5);
-      scanT -= dt; if (scanT <= 0) { scanT = 4; scan(); } /* v282 scan in daylight too: evening-only scan left lit windows/CEO warm at full emissive all midday */
+      scanT -= dt; if (scanT <= 0 && (hour > 15 || hour < 7.5)) { scanT = 4; scan(); }
       apply();
     }
   };
-  scan(); apply(); /* v282 register before first midday apply */
+  apply();
   return api;
 }

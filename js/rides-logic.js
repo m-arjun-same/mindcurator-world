@@ -6,7 +6,7 @@
    acceleration, rolling resistance, quadratic drag, coast/brake deceleration without crossing zero. */
 export function rideInput(walk) {
   const mx = walk.mx || 0, my = walk.my || 0;
-  return { gas: Math.max(0, my), brake: Math.max(0, -my, walk.brake ? 1 : 0), steer: -mx };
+  return { gas: Math.max(0, my), brake: Math.max(0, -my), steer: -mx };
 }
 export function stepSpeed(drive, speed, throttle, dt) {
   if (speed * throttle < 0 && Math.abs(speed) < 0.05) speed = 0;
@@ -19,12 +19,4 @@ export function stepSpeed(drive, speed, throttle, dt) {
   let acceleration = drive.acceleration;
   if (drive.powerSpeed) acceleration *= drive.powerSpeed / Math.max(drive.powerSpeed, magnitude);
   return Math.sign(throttle) * Math.min(Math.max(limit, coasting), coasting + Math.abs(throttle) * acceleration * dt);
-}
-
-/* Helicopter spool + lift, pure so qa can prove it: rotors reach lift speed in
-   about a second, and holding Up OR Forward lifts (arcade-simple, Jai could not
-   get it off the ground with Shift-only). */
-export function heliLift(spool, up, gas, dt) {
-  const s = spool + (1 - spool) * (1 - Math.exp(-0.9 * dt));
-  return { spool: s, lift: s > 0.55 && !!(up || gas > 0.3) };
 }
