@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
-import { SITE } from './city.js?v=290';
-import { labelVisible } from './shell-logic.js?v=290';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=290';
+import { SITE } from './city.js?v=291';
+import { labelVisible } from './shell-logic.js?v=291';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=291';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,13 +28,56 @@ function planPaths() {
 const PLAN = planPaths();
 function drawPlan(g, w, h, t, o) {
   o = o || {}; const dpr = o.dpr || 1, port = h > w;
-  const scale = Math.min(w / 716, h / (port ? 600 : 590)), cx = w / 2 + (o.dx || 0), cy = h / 2 - 80 * scale, fine = scale / dpr > 1.25;
+  const scale = Math.min(w / 1080, h / (port ? 980 : 900)), cx = w / 2 + (o.dx || 0), cy = h / 2 - 30 * scale, fine = scale / dpr > 1.25; /* v291 new map: nature fits */
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.clearRect(0, 0, w, h);
   /* drafting grid */
   g.strokeStyle = 'rgba(20,22,26,0.05)'; g.lineWidth = dpr; g.beginPath();
   for (let x = -400; x <= 400; x += 20) { g.moveTo(X(x), 0); g.lineTo(X(x), h); } for (let z = -400; z <= 400; z += 20) { g.moveTo(0, Y(z)); g.lineTo(w, Y(z)); } g.stroke();
   g.lineCap = 'round'; g.lineJoin = 'round';
+  /* v291 NEW MAP nature layer: snow mountains, lake + waterfalls NW, river + bridge E, forest, fountain */
+  (() => {
+    const a = Math.max(0, Math.min(1, t / 0.5)); if (a <= 0) return; g.globalAlpha = a;
+    const rnd = (sd => () => (sd = (sd * 16807) % 2147483647) / 2147483647)(20261229);
+    /* meadow wash */
+    g.fillStyle = 'rgba(120,180,105,0.16)'; g.beginPath(); g.arc(X(0), Y(0), 560 * scale, 0, 7); g.fill();
+    /* mountain ring */
+    for (let i = 0; i < 56; i++) {
+      const ang = i / 56 * Math.PI * 2 + rnd() * 0.06, dist = 500 + rnd() * 130, mh = (46 + rnd() * 58) * scale, mw = (34 + rnd() * 30) * scale;
+      const px = X(Math.cos(ang) * dist), py = Y(Math.sin(ang) * dist);
+      g.fillStyle = 'rgba(110,125,140,0.5)'; g.strokeStyle = 'rgba(20,22,26,0.45)'; g.lineWidth = dpr;
+      g.beginPath(); g.moveTo(px - mw, py + mh * 0.4); g.lineTo(px, py - mh * 0.6); g.lineTo(px + mw, py + mh * 0.4); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(px - mw * 0.3, py - mh * 0.3); g.lineTo(px, py - mh * 0.6); g.lineTo(px + mw * 0.3, py - mh * 0.3); g.closePath(); g.fill();
+    }
+    /* lake + waterfalls NW */
+    g.fillStyle = 'rgba(20,160,195,0.75)'; g.strokeStyle = 'rgba(10,110,145,0.9)'; g.lineWidth = 1.4 * dpr;
+    g.beginPath(); g.ellipse(X(-335), Y(-295), 148 * scale, 97 * scale, 0, 0, 7); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(140,220,245,0.95)'; g.lineWidth = 2.4 * dpr;
+    for (const fx of [-438, -398, -322, -268]) { g.beginPath(); g.moveTo(X(fx), Y(-415)); g.lineTo(X(fx + 8), Y(-345)); g.stroke(); }
+    g.fillStyle = 'rgba(20,22,26,0.72)'; g.font = (10.5 * dpr) + 'px ui-monospace, monospace'; g.textBaseline = 'middle';
+    g.fillText('LAKE', X(-360), Y(-295)); g.fillText('WATERFALLS', X(-455), Y(-438));
+    /* river east + bridge */
+    g.strokeStyle = 'rgba(20,160,195,0.8)'; g.lineWidth = 34 * scale; g.beginPath();
+    for (let z = -520; z <= 520; z += 40) { const x = 438 + Math.sin(z / 150) * 34; z === -520 ? g.moveTo(X(x), Y(z)) : g.lineTo(X(x), Y(z)); }
+    g.stroke();
+    g.fillStyle = 'rgba(20,22,26,0.72)'; g.fillText('RIVER', X(462), Y(240));
+    g.strokeStyle = 'rgba(20,22,26,0.85)'; g.lineWidth = 3 * dpr;
+    g.beginPath(); g.moveTo(X(378), Y(-8)); g.lineTo(X(498), Y(-8)); g.moveTo(X(378), Y(8)); g.lineTo(X(498), Y(8)); g.stroke();
+    g.fillText('BRIDGE', X(408), Y(-26));
+    /* forest dots, off roads */
+    g.fillStyle = 'rgba(35,105,55,0.55)';
+    for (let i = 0; i < 520; i++) {
+      const ang = rnd() * Math.PI * 2, d = 70 + Math.pow(rnd(), 0.72) * 430, x = Math.cos(ang) * d, z = Math.sin(ang) * d;
+      if (Math.abs(x) < 26 || Math.abs(z) < 26) continue;
+      if (Math.hypot((x + 335) / 1.25, (z + 295) / 0.82) < 140) continue;
+      if (Math.abs(x - (438 + Math.sin(z / 150) * 34)) < 48) continue;
+      g.beginPath(); g.arc(X(x), Y(z), Math.max(1.2 * dpr, 3.2 * scale), 0, 7); g.fill();
+    }
+    /* fountain pond centre */
+    g.fillStyle = 'rgba(20,160,195,0.85)'; g.beginPath(); g.arc(X(0), Y(0), 10.6 * scale, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(X(0), Y(0), 6 * scale, 0, 7); g.stroke();
+    g.globalAlpha = 1;
+  })();
   const n = PLAN.length;
   PLAN.forEach((pa, i) => {
     const a = i / n * 0.72, k = Math.max(0, Math.min(1, (t - a) / 0.28)); if (k <= 0) return;
@@ -67,6 +110,16 @@ function drawPlan(g, w, h, t, o) {
         if (s.arm === 'S') g.fillText(name, px + ew / 2 * scale + 6 * dpr, py);                                   /* beside the plot */
         else { const k = S.STOPS.filter(q => q.arm === s.arm && q.lm).indexOf(s), dir = s.arm === 'W' ? 1 : -1, row = (k % 2) * 13 * dpr, edge = s.gate ? -dir * (ed / 2 * scale) : dir * (ed / 2 * scale);
           g.fillText(name, Math.max(4 * dpr, Math.min(w - tw - 4 * dpr, px - tw / 2)), py + edge + dir * (11 * dpr + row) * (s.gate ? -1 : 1)); } }
+      /* parking pad + journey number */
+      if (s.lm && !s.gate) { g.strokeStyle = 'rgba(20,22,26,0.4)'; g.lineWidth = dpr;
+        const pw = 26 * scale, ph = 11 * scale;
+        g.strokeRect(px - pw / 2, py + (s.arm === 'S' ? 0 : 14 * scale), pw, ph);
+        for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(px - pw / 2 + k * pw / 6, py + (s.arm === 'S' ? 0 : 14 * scale)); g.lineTo(px - pw / 2 + k * pw / 6, py + (s.arm === 'S' ? 0 : 14 * scale) + ph); g.stroke(); } }
+      g.fillStyle = '#0b5fa5'; g.beginPath(); g.arc(px, py - 16 * scale, 8.5 * dpr, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 1.6 * dpr; g.stroke();
+      g.fillStyle = '#fff'; g.font = 'bold ' + (10 * dpr) + 'px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText(String(i + 1), px, py - 16 * scale + 0.5 * dpr); g.textAlign = 'left';
+      g.font = (10.5 * dpr) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
       if (next) { g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(px, py, 4.5 * dpr, 0, 7); g.fill(); g.strokeStyle = '#f26a1b'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(px, py, 10 * dpr, 0, 7); g.stroke(); }
       else if (seen) { g.fillStyle = 'rgba(20,22,26,0.5)'; g.beginPath(); g.arc(px, py, 2.5 * dpr, 0, 7); g.fill(); }
     });

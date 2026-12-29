@@ -4,15 +4,15 @@
    people at work: seated at a desk, typing on a laptop made here, looking up when you come near.
    cfg = { id, fy, room: [x0, x1, z0, z1], manager: { model, name, post: [x, z], door: [x, z], height },
            stops: [{ key, path: [[x, z]...], at: [x, z], lookY }], desks: [{ model, chair: [x, z], face, top, height }] } */
-import { tags } from '../tags.js?v=290';
+import { tags } from '../tags.js?v=291';
 import * as THREE from 'three';
-import { CANCEL, armTo } from '../people.js?v=290';
-import { FULL } from '../life.js?v=290';
-import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=290';
-import { embody } from '../mindbody.js?v=290';
-import { lifts } from '../../lift.js?v=290';
-import { days } from '../days.js?v=290';
-import { managerTalk, managerTour } from '../../tour-logic.js?v=290';
+import { CANCEL, armTo } from '../people.js?v=291';
+import { FULL } from '../life.js?v=291';
+import { brain, caption, bar, speak as aloud, mind, noAnswer, hush } from '../brain.js?v=291';
+import { embody } from '../mindbody.js?v=291';
+import { lifts } from '../../lift.js?v=291';
+import { days } from '../days.js?v=291';
+import { managerTalk, managerTour } from '../../tour-logic.js?v=291';
 
 const V = THREE.Vector3;
 

@@ -3,7 +3,7 @@
    Everything procedural / code-generated: canvas textures (rock, grass, water, snow), instanced pines,
    displaced peak geometry. No new assets, repo stays lean. Buildings untouched. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=290';
+import { SITE, roadSD } from './city.js?v=291';
 
 const R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(20261229);
 
@@ -50,14 +50,77 @@ const fallTex = canvasTex(128, (g, s) => {
   }
 }, 1, 2);
 
+function normalTex(size, strength, rx, ry) {
+  const h = new Float32Array(size * size);
+  for (let i = 0; i < h.length; i++) h[i] = R();
+  for (let p = 0; p < 3; p++) { const o = Float32Array.from(h); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) h[y * size + x] = (o[y * size + x] * 2 + o[y * size + (x + 1) % size] + o[y * size + (x + size - 1) % size] + o[((y + 1) % size) * size + x] + o[((y + size - 1) % size) * size + x]) / 6; }
+  return canvasTex(size, (g, s2) => {
+    const img = g.createImageData(s2, s2);
+    for (let y = 0; y < s2; y++) for (let x = 0; x < s2; x++) {
+      const dx = (h[y * s2 + (x + 1) % s2] - h[y * s2 + (x + s2 - 1) % s2]) * strength;
+      const dy = (h[((y + 1) % s2) * s2 + x] - h[((y + s2 - 1) % s2) * s2 + x]) * strength;
+      const inv = 1 / Math.hypot(dx, dy, 1), i = (y * s2 + x) * 4;
+      img.data[i] = (-dx * inv * 0.5 + 0.5) * 255; img.data[i + 1] = (-dy * inv * 0.5 + 0.5) * 255; img.data[i + 2] = inv * 255; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }, rx, ry);
+}
+const rockN = normalTex(256, 2.6, 3, 3), grassN = normalTex(256, 1.4, 90, 90);
+/* alpha-cut pine branch: fractal branching needles drawn procedurally */
+const branchTex = canvasTex(256, (g, s) => {
+  g.clearRect(0, 0, s, s);
+  const branch = (x, y, a, len, w, depth) => {
+    if (!depth || len < 4) return;
+    const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+    g.strokeStyle = depth > 4 ? '#4a3826' : '#1e5631'; g.lineWidth = w;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    for (let i = 0; i < 7; i++) { const t = 0.25 + R() * 0.75, nx = x + (x2 - x) * t, ny = y + (y2 - y) * t;
+      g.strokeStyle = `rgba(${30 + R() * 40},${95 + R() * 60},${45 + R() * 30},.95)`; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + (R() - .5) * 26, ny + 6 + R() * 16); g.stroke(); }
+    branch(x2, y2, a - 0.42 - R() * 0.2, len * 0.72, w * 0.7, depth - 1);
+    branch(x2, y2, a + 0.42 + R() * 0.2, len * 0.72, w * 0.7, depth - 1);
+    branch(x2, y2, a + (R() - .5) * 0.2, len * 0.8, w * 0.75, depth - 1);
+  };
+  branch(128, 252, -Math.PI / 2, 74, 7, 6);
+});
+branchTex.wrapS = branchTex.wrapT = THREE.ClampToEdgeWrapping;
+const cloudTex = canvasTex(256, (g, s) => {
+  g.clearRect(0, 0, s, s);
+  for (let i = 0; i < 46; i++) { const x = 40 + R() * 176, y = 95 + R() * 70, r = 18 + R() * 44;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); }
+});
+cloudTex.wrapS = cloudTex.wrapT = THREE.ClampToEdgeWrapping;
+
 const M = {
-  grass: new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 }),
-  rock: new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.95, flatShading: true }),
+  grass: new THREE.MeshStandardMaterial({ map: grassTex, normalMap: grassN, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 1 }),
+  rock: new THREE.MeshStandardMaterial({ map: rockTex, normalMap: rockN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.95, flatShading: true }),
   snow: new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.55, flatShading: true }),
-  water: new THREE.MeshPhysicalMaterial({ map: waterTex, color: 0x9fe4f2, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.92 }),
+  water: new THREE.ShaderMaterial({
+    transparent: true, uniforms: { uT: { value: 0 }, uMap: { value: waterTex } },
+    vertexShader: `uniform float uT; varying vec2 vUv; varying vec3 vW;
+      void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position,1.0);
+        wp.y += sin(wp.x*0.35 + uT*1.6) * cos(wp.z*0.3 + uT*1.25) * 0.09; /* wave shader */
+        vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform float uT; uniform sampler2D uMap; varying vec2 vUv; varying vec3 vW;
+      float caustic(vec2 p, float t){ float c = 0.0; vec2 q = p;
+        for(int i=0;i<3;i++){ q += vec2(sin(q.y*2.1+t), cos(q.x*1.9-t))*0.35; c += 0.33/abs(sin(q.x*2.4)+cos(q.y*2.2)); }
+        return pow(clamp(c*0.32,0.0,1.0), 3.0); }
+      void main(){
+        vec2 flow = vUv*7.0 + vec2(uT*0.016, uT*0.011);
+        vec2 flow2 = vUv*11.0 - vec2(uT*0.013, uT*0.019);
+        vec3 base = mix(texture2D(uMap, flow).rgb, texture2D(uMap, flow2).rgb, 0.5); /* animated normals/flow */
+        vec3 V = normalize(cameraPosition - vW);
+        float fres = pow(1.0 - max(V.y, 0.0), 2.2);
+        vec3 sky = vec3(0.62, 0.82, 0.95); /* planar-reflection tint */
+        vec3 col = mix(base*vec3(0.55,1.05,1.12), sky, fres*0.72); /* refraction body + reflection */
+        col += caustic(vW.xz*0.16, uT*0.7) * vec3(0.35,0.5,0.5);
+        gl_FragColor = vec4(col, 0.93); }`
+  }),
   fall: new THREE.MeshBasicMaterial({ map: fallTex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
-  pine: new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 1, flatShading: true }),
-  pine2: new THREE.MeshStandardMaterial({ color: 0x2a6b3c, roughness: 1, flatShading: true }),
+  pine: new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 1, flatShading: true, emissive: 0x143d1e, emissiveIntensity: 0.35 }),
+  pine2: new THREE.MeshStandardMaterial({ color: 0x2a6b3c, roughness: 1, flatShading: true, emissive: 0x1c4d26, emissiveIntensity: 0.35 }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x5a4230, roughness: 1 }),
   asphalt: new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.95 }),
   paint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
@@ -77,7 +140,8 @@ function peakGeo(r, h, seed) {
   const ph = [rnd() * 9, rnd() * 9, rnd() * 9];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = (y + h / 2) / h, a = Math.atan2(z, x);
-    const ridge = 1 + (Math.sin(a * 5 + ph[0]) * 0.16 + Math.sin(a * 11 + ph[1]) * 0.09 + Math.sin(a * 23 + ph[2]) * 0.045) * (1 - t * 0.55);
+    const erosion = Math.pow(Math.abs(Math.sin(a * 9 + ph[0] + t * 2.2)), 3) * 0.13; /* erosion-noise gullies */
+    const ridge = 1 + (Math.sin(a * 5 + ph[0]) * 0.16 + Math.sin(a * 11 + ph[1]) * 0.09 + Math.sin(a * 23 + ph[2]) * 0.045 - erosion) * (1 - t * 0.55);
     p.setX(i, x * ridge); p.setZ(i, z * ridge);
     if (t > 0.02 && t < 0.98) p.setY(i, y + Math.sin(a * 7 + ph[1]) * h * 0.02 * (1 - t));
   }
@@ -132,7 +196,7 @@ export function buildNature(env) {
     const mist = mesh(new THREE.CircleGeometry(fw * 1.15, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }), fx, 0.8, -378);
     mist.rotation.x = -Math.PI / 2; G.add(mist);
   }
-  tickers.push(t => { for (const f of falls) f.material.map.offset.y = -(t * 0.55 % 1); waterTex.offset.set((t * 0.008) % 1, (t * 0.005) % 1); });
+  tickers.push(t => { for (const f of falls) f.material.map.offset.y = -(t * 0.55 % 1); M.water.uniforms.uT.value = t; });
 
   /* ---------- river east + bridge over it ---------- */
   const riverPts = [];
@@ -179,6 +243,39 @@ export function buildNature(env) {
     const im = new THREE.InstancedMesh(geo, mat, spots.length);
     spots.forEach(([x, z, s, ry], i) => { dummy.position.set(x, 0, z); dummy.scale.setScalar(s); dummy.rotation.set(0, ry, 0); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
     im.castShadow = true; im.instanceMatrix.needsUpdate = true; G.add(im);
+  }
+
+  /* alpha-cut foliage: fractal-branch cross planes on every pine, wind sway in vertex shader */
+  const folMat = new THREE.MeshStandardMaterial({ map: branchTex, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 1, emissive: 0x143d1e, emissiveIntensity: 0.3 });
+  folMat.onBeforeCompile = sh => { sh.uniforms.uT = folMat.userData.uT = { value: 0 };
+    sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       vec4 ipos = instanceMatrix * vec4(0.0,0.0,0.0,1.0);
+       float sway = sin(uT*1.7 + ipos.x*0.14 + ipos.z*0.11) * 0.16 * smoothstep(2.0, 11.0, position.y);
+       transformed.x += sway; transformed.z += sway*0.6; /* wind simulation */`); };
+  const folG = new THREE.PlaneGeometry(6.4, 11); folG.translate(0, 6.4, 0);
+  for (const rot of [0, Math.PI / 2]) {
+    const im = new THREE.InstancedMesh(folG, folMat, spots.length);
+    spots.forEach(([x, z, s, ry], i) => { dummy.position.set(x, 0, z); dummy.scale.setScalar(s); dummy.rotation.set(0, ry + rot, 0); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
+    im.instanceMatrix.needsUpdate = true; G.add(im);
+  }
+  tickers.push(t => { if (folMat.userData.uT) folMat.userData.uT.value = t; });
+
+  /* volumetric clouds: soft sprite puffs drifting over the peaks */
+  const clouds = new THREE.Group();
+  for (let i = 0; i < 42; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.5 + R() * 0.35, depthWrite: false }));
+    const a = R() * Math.PI * 2, d = 380 + R() * 620;
+    sp.position.set(Math.cos(a) * d, 175 + R() * 130, Math.sin(a) * d);
+    sp.scale.set(190 + R() * 230, 62 + R() * 60, 1); clouds.add(sp);
+  }
+  G.add(clouds);
+  tickers.push(t => { clouds.rotation.y = t * 0.0045; });
+  /* volumetric fog layers: mist sheets over lake, river and valley floor */
+  const mistMat = new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+  for (const [x, y, z, w] of [[-335, 7, -295, 300], [-335, 13, -330, 380], [438, 6, -180, 260], [438, 9, 220, 300], [0, 10, -470, 700], [-520, 16, 120, 420], [520, 15, -60, 420]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.3), mistMat);
+    m.position.set(x, y, z); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 3; G.add(m);
   }
 
   /* ---------- roundabout fountain pond (centre, like the sample) ---------- */

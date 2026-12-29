@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=290';
-import { buildBlocks } from './blocks.js?v=290';
+import { merge as mergeGeometries } from './env.js?v=291';
+import { buildBlocks } from './blocks.js?v=291';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=290';
-import { solids } from './solids.js?v=290';
+import { boxM, materials } from './kit.js?v=291';
+import { solids } from './solids.js?v=291';
 export { boxM };
 
 export const SITE = {
