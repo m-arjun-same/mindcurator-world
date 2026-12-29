@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=286';
-import { SITE, boxM } from './city.js?v=286';
-import { places } from './places.js?v=286';
-import { ledScreen } from './led.js?v=286';
-import { makeLift } from './lift.js?v=286';
+import { merge as mergeGeometries } from './env.js?v=287';
+import { SITE, boxM } from './city.js?v=287';
+import { places } from './places.js?v=287';
+import { ledScreen } from './led.js?v=287';
+import { makeLift } from './lift.js?v=287';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -40,7 +40,7 @@ function facet(g, seed, keep, inw = 0.3) { let s = seed * 9301 + 49297; const R 
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.computeVertexNormals(); return planarUV(q, 1); }
 function crystal(pts) { const g = new ConvexGeometry(pts.map(p => V(p[0], p[1], p[2]))); return planarUV(g, 1); }
 
-function loadImg(src, manager) { return new Promise(res => { const im = new Image(); let done = false; manager.itemStart(src); const fin = (v) => { if (done) return; done = true; manager.itemEnd(src); res(v); }; im.onload = () => fin(im); im.onerror = () => fin(null); setTimeout(() => fin(im.complete && im.naturalWidth ? im : null), 4000); im.src = src; }); } /* v286: one slow screenshot never holds the start */
+function loadImg(src, manager) { return new Promise(res => { const im = new Image(); let done = false; manager.itemStart(src); const fin = (v) => { if (done) return; done = true; manager.itemEnd(src); res(v); }; im.onload = () => fin(im); im.onerror = () => fin(null); setTimeout(() => fin(im.complete && im.naturalWidth ? im : null), 15000); im.src = src; }); } /* v287: quality first — screenshot gets 15s, no blank cards */
 
 /* the screen: a long page of the studio's own live websites, composed like a site */
 async function screenCanvas(manager) {
