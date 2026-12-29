@@ -7,7 +7,7 @@
    The day is long and the night short: an hour of daylight is a minute, an hour of night twenty seconds. Sleeping (the
    bed at home) moves the clock to morning. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=200';
+import { SITE } from './city.js?v=201ibl1';
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -127,7 +127,8 @@ export function createDay(env, foot) {
     U.uTurn.value = turn; U.uSun.value.copy(sunNow); U.uDay.value = dayK; U.uWarm.value = warm; U.uNight.value = night; scene.environmentRotation.y = -turn;
     const dl = lerp(0.3, 1, sm(-0.05, 0.3, sy));                                     /* how much light the sky still gives */
     /* indoors the rooms are lit by their own lights, the same at any hour */
-    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.1 * warm), 0.24, night), 0.6, inside);
+    /* IBL follows the hour: warm low sun cuts the blue sky fill harder so dusk reads warm, and at night the daylight HDR is taken right down (0.24 -> 0.16) — moon, lamps and the city glow carry the night, not a noon sky. Indoors unchanged. */
+    scene.environmentIntensity = lerp(lerp(base.envI * dl * (1 - 0.28 * warm), 0.16, night), 0.6, inside);
     scene.fog.color.copy(base.fog).lerp(fogD, warm * 0.45).lerp(fogN, night);
     r.toneMappingExposure = lerp(lerp(base.exp, 1.0, night), 0.84, inside);
     pools.im.visible = lampsOn > 0.02; pools.mat.opacity = 0.62 * lampsOn * lerp(0.35, 1, night);

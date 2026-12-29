@@ -1,13 +1,13 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=200';
-import { labelVisible } from './shell-logic.js?v=200';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=200';
+import { SITE } from './city.js?v=201ibl1';
+import { labelVisible } from './shell-logic.js?v=201ibl1';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=201ibl1';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const C = MC.CONFIG, WA = 'https://wa.me/' + C.WHATSAPP, MAIL = 'mailto:' + C.EMAIL, IG = 'https://www.instagram.com/' + C.INSTAGRAM + '/';
-const V = '?v=' + (MC.V || 1);
+const V = '?v=' + (MC.PIN || MC.V || 1);
 
 /* ---------- the plan: one drawing used by the loader and by the map ---------- */
 /* paths are lists of [x, z] in metres; `t` 0..1 draws them progressively like a pen */

@@ -3,11 +3,11 @@
    the right, the bathroom behind it. What is done here (cooking, washing, sleeping) is in js/npc/at/home.js; the spots it
    needs are in SPOT below. */
 import * as THREE from 'three';
-import { kit } from '../kit.js?v=200';
-import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js?v=200';
-import { H } from '../home.js?v=200';
-import { OUTFITS } from '../outfits.js?v=200';
-import { RoundedBoxGeometry as RB } from '../kit.js?v=200';
+import { kit } from '../kit.js?v=201ibl1';
+import { furniture, fittings, roomMats, settle, room, noSun, potPlant, cloth } from '../inkit.js?v=201ibl1';
+import { H } from '../home.js?v=201ibl1';
+import { OUTFITS } from '../outfits.js?v=201ibl1';
+import { RoundedBoxGeometry as RB } from '../kit.js?v=201ibl1';
 
 const fy = H.F + 0.02;
 export const SPOT = { fy,
@@ -222,7 +222,7 @@ export default async function ({ env, manager, M: M0 }, host) {
       else { const cols = ['#b5694a', '#2f4a52', '#d8a657', '#8a9a8c', '#3b3a38']; for (let i = 0; i < 5; i++) { g.fillStyle = cols[(i + seed) % 5]; g.globalAlpha = 0.92; const x = m + W2 * (0.12 + r() * 0.6), y = m + H2 * (0.12 + r() * 0.6), q = Math.min(W2, H2) * (0.14 + r() * 0.2); g.beginPath(); if (i % 3 === 0) g.arc(x, y, q, 0, 7); else if (i % 3 === 1) g.arc(x, y + q, q, PI, 0); else g.rect(x - q * 0.5, y - q, q, q * 2); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#3b3a38'; g.lineWidth = 2; g.beginPath(); g.moveTo(m + W2 * 0.1, m + H2 * 0.82); g.lineTo(m + W2 * 0.9, m + H2 * 0.82); g.stroke(); }
       g.restore(); const t = mk(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mk(new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }))); return mesh; };
     /* two of the studio's own sites, framed: on the wall by the front door and over the table */
-    { const tl = new THREE.TextureLoader(), pic = (file, w, h, x, y, z, ry) => { const m = mk(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })), mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); tl.load('assets/video/' + file + '.jpg?v=' + (window.MC && MC.V || 1), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; own.push(t); m.map = t; m.needsUpdate = true; }); L.framed(mesh, w, h, x, y, z, ry); };
+    { const tl = new THREE.TextureLoader(), pic = (file, w, h, x, y, z, ry) => { const m = mk(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })), mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); tl.load('assets/video/' + file + '.jpg?v=' + (window.MC && (MC.PIN || MC.V) || 1), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = env.aniso; own.push(t); m.map = t; m.needsUpdate = true; }); L.framed(mesh, w, h, x, y, z, ry); };
       pic('whisk-and-wren', 0.96, 0.54, 0.12, fy + 1.5, z1 - 0.02, PI); pic('kapiloka-coffee', 0.8, 0.45, x0 + 0.02, fy + 1.6, -3.3, PI / 2); }
     L.framed(print(1.2, 0.5, 8, 'hills'), 1.2, 0.5, x1 - 0.02, fy + 1.78, SPOT.bed.head[1], -PI / 2);
     L.framed(print(0.45, 0.6, 14, 'shapes'), 0.45, 0.6, xi - 0.075, fy + 1.55, 2.3, -PI / 2);

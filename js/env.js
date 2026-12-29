@@ -2,8 +2,8 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=200';
-import { gpuTier } from './shell-logic.js?v=200';
+import AVG from './texavg.js?v=201ibl1';
+import { gpuTier } from './shell-logic.js?v=201ibl1';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -11,7 +11,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const V = '?v=' + (window.MC && MC.V || 1);
+const V = '?v=' + (window.MC && (MC.PIN || MC.V) || 1);
 
 /* Three quality tiers. Every tier is antialiased and filtered; the higher ones add resolution and depth shading. */
 export function pickQuality() {
@@ -55,6 +55,7 @@ export async function createEnv(canvas, q, manager) {
   /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ---- */
   const hdr = await new HDRLoader(manager).loadAsync('assets/sky_env.hdr' + V);
   hdr.mapping = THREE.EquirectangularReflectionMapping;
+  hdr.colorSpace = THREE.NoColorSpace;   /* keyword 1/34 IBL: an HDR is linear light, not an sRGB picture — PMREM must read it raw or every reflection is double-gamma washed */
   groundBounce(hdr);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromEquirectangular(hdr).texture;
@@ -64,7 +65,7 @@ export async function createEnv(canvas, q, manager) {
   const bg = await new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V);
   bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.anisotropy = aniso;
   bg.minFilter = THREE.LinearFilter; bg.generateMipmaps = false;
-  scene.background = bg; scene.backgroundIntensity = 1.25;
+  scene.background = bg; scene.backgroundIntensity = 1.08;   /* IBL: the seen sky now matches the light the HDR gives (was 1.25 against env 0.85: sky blown, shade faces black by contrast) */
 
   /* ---- sun: direction read from the HDR so cast shadows agree with the lighting ---- */
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.4);
@@ -173,7 +174,9 @@ export async function createEnv(canvas, q, manager) {
     return weather(new THREE.MeshStandardMaterial(Object.assign({
       /* a surface given its own colour picture, or none, does not fetch the set's */
       map: o && 'map' in o ? o.map : tex(name + '_diff.jpg', true, size), normalMap: tex(name + '_nor.jpg', false, size),
-      aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1
+      aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1,
+      /* IBL class balance: scanned matte surfaces took the full sky (default 1.0) and washed pale; they now take half, metal scans keep most of it. Explicit envMapIntensity in o still wins. */
+      envMapIntensity: o && o.metalness === 0 ? 0.5 : 0.85
     }, o || {})));
   }
   /* a scanned tile laid over a whole street or wall repeats, and nothing built is one even tone. Every scanned surface is given what
@@ -225,9 +228,9 @@ export async function createEnv(canvas, q, manager) {
 function groundBounce(hdr) {
   const d = hdr.image.data, w = hdr.image.width, h = hdr.image.height, half = d instanceof Uint16Array;
   const enc = half ? THREE.DataUtils.toHalfFloat : (v) => v, dec = half ? THREE.DataUtils.fromHalfFloat : (v) => v;
-  const G = [0.52, 0.47, 0.41], y0 = Math.floor(h * 0.485);
+  const G = [0.5, 0.46, 0.41], y0 = Math.floor(h * 0.47);   /* IBL: bounce eased in over a wider band so glass/metal reflections show no hard horizon line */
   for (let y = y0; y < h; y++) {
-    const k = Math.min(1, (y - y0) / (h * 0.04)), dim = 1 - 0.35 * Math.min(1, (y - h / 2) / (h / 2));
+    const k = Math.min(1, (y - y0) / (h * 0.09)), dim = 1 - 0.35 * Math.min(1, (y - h / 2) / (h / 2));
     for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = enc(dec(d[i + c]) * (1 - k) + G[c] * dim * k); }
   }
   hdr.needsUpdate = true;

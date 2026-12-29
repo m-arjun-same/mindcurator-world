@@ -5,12 +5,12 @@
    is in js/npc/days.js: a window is lit at night only when someone is at home and awake behind it.
    Local metres: origin at the middle of the block, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=200';
-import { faceMats } from './flats-face.js?v=200';
-import { furniture, swingDoors } from './inkit.js?v=200';
-import { places, plotBox } from './places.js?v=200';
-import { resLot, resLot2 } from './blocks.js?v=200';
-import { days, FLATS as ALL } from './npc/days.js?v=200';
+import { kit, materials, plaque, bench, bikeRack, V, merge } from './kit.js?v=201ibl1';
+import { faceMats } from './flats-face.js?v=201ibl1';
+import { furniture, swingDoors } from './inkit.js?v=201ibl1';
+import { places, plotBox } from './places.js?v=201ibl1';
+import { resLot, resLot2 } from './blocks.js?v=201ibl1';
+import { days, FLATS as ALL } from './npc/days.js?v=201ibl1';
 
 /* the block: half width, half depth, wall, the hall's half width, the corridor's half width, floors, storey */
 export const B = { X: 10, Z: 6, T: 0.24, C: 1.6, K: 0.9, N: 3, S: 3.0, F: 0.2 };
@@ -189,7 +189,7 @@ async function buildBlock(env, D, lot) {
      whether or not he is at the door (it used to wait for him to come within the plot) */
   { let last = 0; env.pre.push(() => { const now = performance.now(); if (now - last < 2000) return; last = now; ct = 1.5; curtain(); }); }
   places.add({ id: D.id, name: D.name, box: plotBox(lot.x, lot.z, X * 2, Z * 2, rot, 2.2, 0.6), roots: [G], yMax: top + 4.6,
-    inner: { host: G, load: () => import('./in/flats.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, M: M0 }, G)) },
+    inner: { host: G, load: () => import('./in/flats.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => m.default({ env, M: M0 }, G)) },
     tick: (dt, who, onFoot) => { dc.set(0, 0, Z - T / 2); G.localToWorld(dc); const near = onFoot && Math.hypot(who.x - dc.x, who.z - dc.z) < 2.1 && Math.abs((who.y || 0) - 0.3) < 1.5; open += ((near || FL.hold ? 1 : 0) - open) * Math.min(1, dt * 4.5); piv.rotation.y = -open * open * (3 - 2 * open) * 1.5;
       if (gdoor) gdoor.tick(dt, who, onFoot); ct -= dt; if (ct <= 0) { ct = 1.5; curtain(); } } });
   return { group: G, look: { x: lot.x, y: 4, z: lot.z } };

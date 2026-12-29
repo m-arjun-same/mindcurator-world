@@ -1,7 +1,7 @@
 /* Mind Curator World — speech. A building's lines are one small mp3 (assets/voice/<id>.mp3) and a json saying where each
    line is in it and what it says. They are fetched when the building's people are, and dropped with them. A line plays
    with its words underneath, sentence by sentence; with no sound (blocked, or no audio at all) the words still run. */
-const ver = () => '?v=' + (window.MC && MC.V || 1);
+const ver = () => '?v=' + (window.MC && (MC.PIN || MC.V) || 1);
 let box = null;
 export function subtitle() {
   if (box) return box;

@@ -3,9 +3,9 @@
    room to live and cook in, a bedroom, a bathroom. Not one of the thirteen places: it is where the day ends.
    Local metres: origin at the middle of the plot, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=200';
-import { places, plotBox } from './places.js?v=200';
-import { noSun } from './inkit.js?v=200';
+import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=201ibl1';
+import { places, plotBox } from './places.js?v=201ibl1';
+import { noSun } from './inkit.js?v=201ibl1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const AT = { x: -58, z: -21.5, w: 18, d: 14 };
@@ -123,7 +123,7 @@ export async function buildHome(env, manager) {
   const dusk = (dt) => { const d = window.MCW && MCW.day, f = window.MCW && MCW.foot, n = d ? Math.min(1, d.night * 1.6) : 0, ins = f && f.active && f.inside ? 1 : 0;
     night.visible = n > 0.02; poolM.opacity = 0.34 * n; const k = n * (1 - ins); M.pane.emissiveIntensity = 0.42 * k; M.pane.opacity = 0.2 + 0.3 * k; };
   places.add({ id: 'home', name: 'Home', box: plotBox(AT.x, AT.z, AT.w, AT.d, 0, 1.2, 0.4), roots: [G], yMax: 5,
-    inner: { host: G, load: () => import('./in/home.js?v=' + (window.MC && MC.V || 1)).then((m) => m.default({ env, manager, M: M0 }, G)) },
+    inner: { host: G, load: () => import('./in/home.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => m.default({ env, manager, M: M0 }, G)) },
     tick: (dt, who, onFoot) => { for (const d of doors) d.tick(dt, who, onFoot); dusk(dt); } });
   return { group: G, look: { x: AT.x, y: 2, z: AT.z + 3 }, FY };
 }

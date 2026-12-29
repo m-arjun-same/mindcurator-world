@@ -3,18 +3,18 @@
    are they. One place at a time, so a phone only ever holds one room of people. What each place holds is in js/npc/at/<id>.js.
    This file also looks after what the player carries: a cup or a plate in his hand, the sips and bites, by hand over his clips.
    The page gets three things from here: update(dt) each frame, hint() (what the one key would do), act() (do it). */
-import { tags } from './tags.js?v=200';
-import { bar, hush } from './brain.js?v=200';
+import { tags } from './tags.js?v=201ibl1';
+import { bar, hush } from './brain.js?v=201ibl1';
 import * as THREE from 'three';
-import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL } from './people.js?v=200';
-import { mouthfuls, HOLD } from './acts.js?v=200';
+import { createPeople, rigOf, armTo, palmOf, palmFor, holdIn, easeHand, CANCEL } from './people.js?v=201ibl1';
+import { mouthfuls, HOLD } from './acts.js?v=201ibl1';
 export { mouthfuls };
-import { createVoice } from './voice.js?v=200';
-import { createCrowd } from './crowd.js?v=200';
-import { createCompany } from './company.js?v=200';
-import { createStaff } from './staff.js?v=200';
-import { createCommute } from './commute.js?v=200';
-import { team } from '../team.js?v=200';
+import { createVoice } from './voice.js?v=201ibl1';
+import { createCrowd } from './crowd.js?v=201ibl1';
+import { createCompany } from './company.js?v=201ibl1';
+import { createStaff } from './staff.js?v=201ibl1';
+import { createCommute } from './commute.js?v=201ibl1';
+import { team } from '../team.js?v=201ibl1';
 
 const SCENES = { build: 1, understand: 1, quote: 1, papers: 1, 'free-sample': 1, contact: 1, studio: 1, showroom: 1, packages: 1, 'go-live': 1, approval: 1, handover: 1, 'after-care': 1, home: 1, flats: 1, flats2: 1 };
 /* what is finished is on for everyone; the rest (the counter, the food, the other people) on unless ?life=min */
@@ -23,7 +23,7 @@ const V = THREE.Vector3, UP = new V(0, 1, 0); const _look = new V();
 
 export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q } */
   const people = createPeople(env), voice = createVoice();
-  const getFood = () => import('../food/props.js?v=' + (window.MC && MC.V || 1)).then((m) => m.createFood(env));   /* a set of things per place, thrown away with it */
+  const getFood = () => import('../food/props.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => m.createFood(env));   /* a set of things per place, thrown away with it */
   const player = { on: false, w: new V(), th: 0, seated: false, v: 0, rig: null, mode: '' };
   let scene = null, carry = null, pr = null, prRoot = null;
   let farFood = null;   /* the cups and plates of what is fetched for him from another building: they belong to no room, so they outlast any */
@@ -121,7 +121,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       if (scene && (scene.place !== want || scene.it !== (want && want.it))) { if (carry && !carry.free) { const c = takeBack(); if (c.main.parent) c.main.parent.remove(c.main); if (c.food && c.food.parent) c.food.parent.remove(c.food); } const s = scene; scene = null; s.dead = true; if (s.live) s.live.dispose(); voice.unload(s.id); voice.hush(); hush(); { const sb = document.getElementById('mcw-sub'); if (sb) sb.textContent = ''; }   /* and the words themselves go, so nothing of the last place can show in the next */ }
       if (want && !scene) {
         const s = scene = { place: want, it: want.it, id: want.id, live: null, dead: false };
-        Promise.all([import('./at/' + (want.id === 'flats2' ? 'flats' : want.id) + '.js?v=' + (window.MC && MC.V || 1)), FULL ? getFood() : null, want.id === 'home' || /^flats/.test(want.id) ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })
+        Promise.all([import('./at/' + (want.id === 'flats2' ? 'flats' : want.id) + '.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)), FULL ? getFood() : null, want.id === 'home' || /^flats/.test(want.id) ? null : voice.load(want.id), people.loadMotions()]).then(([mod, fd]) => { if (s.dead) return null; return mod.default({ env, host: want.inner.host, place: want, people, voice, food: fd, player, life: api, q: ctx.q, solids: ctx.solids, foot: ctx.foot, day: ctx.day }); })
           .then((live) => { if (!live) return; if (s.dead) { live.dispose(); return; } s.live = live; }).catch((e) => { if (e !== CANCEL) { console.error(e); (window.MCW && MCW.errors || []).push('life: ' + (e && e.message || e)); } });
       }
       if (scene && scene.live) scene.live.tick(dt);
@@ -131,7 +131,7 @@ export function createLife(env, ctx) {       /* ctx: { foot, places, solids, q }
       /* whoever is walking between home and work just now (js/npc/commute.js) */
       if (FULL && !ctx.places.building) { if (!commute) commute = createCommute(env, { people, player, places: ctx.places, solids: ctx.solids, life: api }); commute.update(dt); }
       /* what stands out on the pavements (js/npc/out.js): fetched once he has set off, never before the start */
-      if (FULL && !ctx.places.building) { if (!moved && (f.active || (ctx.drive && Math.abs(ctx.drive.st.v || 0) > 0.5))) moved = true; if (moved && !out && !outP) outP = import('./out.js?v=' + (window.MC && MC.V || 1)).then((m) => { out = m.createOut(env, { life: api, people, player, places: ctx.places, solids: ctx.solids, foot: f, drive: ctx.drive, car: ctx.car, day: ctx.day }); }).catch((e) => { console.error(e); (window.MCW && MCW.errors || []).push('out: ' + (e && e.message || e)); }); if (out) out.update(dt); }
+      if (FULL && !ctx.places.building) { if (!moved && (f.active || (ctx.drive && Math.abs(ctx.drive.st.v || 0) > 0.5))) moved = true; if (moved && !out && !outP) outP = import('./out.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => { out = m.createOut(env, { life: api, people, player, places: ctx.places, solids: ctx.solids, foot: f, drive: ctx.drive, car: ctx.car, day: ctx.day }); }).catch((e) => { console.error(e); (window.MCW && MCW.errors || []).push('out: ' + (e && e.message || e)); }); if (out) out.update(dt); }
       if (carry && f.active) { carryTick(dt); /* looking through his eyes he is hidden: so is what he holds */ const vis = f.who.group.visible; carry.main.visible = vis; if (carry.food) carry.food.scale.setScalar(vis ? 1 : 1e-4); }
       voice.tick(dt);
       if (FULL && (crowd || !ctx.places.building)) { if (!crowd) crowd = createCrowd(env, { life: api, people, player, solids: ctx.solids, places: ctx.places, drive: ctx.drive, foot: f, q: ctx.q }); crowd.update(dt); }

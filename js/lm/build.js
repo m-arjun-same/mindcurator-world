@@ -1,9 +1,9 @@
 /* Mind Curator World — Build: a stack of painted shipping-container modules with steel stairs, balconies, a small roof crane
    and a tall phone on the front that shows the studio's real work. Built to the approved concept (mcw3-build). */
-import { makeLift } from '../lift.js?v=200';
-import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js?v=200';
-import { ledScreen } from '../led.js?v=200';
-import { swingDoors } from '../inkit.js?v=200';
+import { makeLift } from '../lift.js?v=201ibl1';
+import { THREE, RoundedBoxGeometry, TAU, V, boxM, kit, plaque, loadImg, leafBlob, tree, shrubs, planter, bench, bikeRack, bollard, lamp, rnd, calm } from '../kit.js?v=201ibl1';
+import { ledScreen } from '../led.js?v=201ibl1';
+import { swingDoors } from '../inkit.js?v=201ibl1';
 
 const doors = [];
 /* it has an inside (js/in/build.js): the workshop cafe on the ground and three rooms up the steel stair; the doors swing for whoever walks up */
@@ -14,7 +14,7 @@ export const SX = 0.82, LV = { Y0: 0.45, y1: 4.95, H: 3.3 };
 /* the phone screen: the studio's own sites laid out as the blocks of a phone-first page */
 async function phoneCanvas(manager) {
   const W = 512, H = 1664, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  const work = (window.MC && MC.WORK || []).slice(11, 16), ver = '?v=' + (window.MC && MC.V || 1), imgs = await Promise.all(work.map(w => loadImg(w.img + ver, manager)));
+  const work = (window.MC && MC.WORK || []).slice(11, 16), ver = '?v=' + (window.MC && (MC.PIN || MC.V) || 1), imgs = await Promise.all(work.map(w => loadImg(w.img + ver, manager)));
   const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
   const shot = (im, x, y, w, h) => { if (!im) { g.fillStyle = '#d9d7d1'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height); g.drawImage(im, (im.width - w / s) / 2, 0, w / s, h / s, x, y, w, h); };
   g.fillStyle = '#f3f1ec'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';

@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=200';
-import { SITE, boxM } from './city.js?v=200';
-import { places } from './places.js?v=200';
-import { ledScreen } from './led.js?v=200';
-import { makeLift } from './lift.js?v=200';
+import { merge as mergeGeometries } from './env.js?v=201ibl1';
+import { SITE, boxM } from './city.js?v=201ibl1';
+import { places } from './places.js?v=201ibl1';
+import { ledScreen } from './led.js?v=201ibl1';
+import { makeLift } from './lift.js?v=201ibl1';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -45,7 +45,7 @@ function loadImg(src, manager) { return new Promise(res => { const im = new Imag
 /* the screen: a long page of the studio's own live websites, composed like a site */
 async function screenCanvas(manager) {
   const W = 1024, H = 2252, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  const work = (window.MC && MC.WORK || []).slice(0, 11), ver = '?v=' + (window.MC && MC.V || 1);
+  const work = (window.MC && MC.WORK || []).slice(0, 11), ver = '?v=' + (window.MC && (MC.PIN || MC.V) || 1);
   const imgs = await Promise.all(work.map(w => loadImg(w.img + ver, manager)));
   const F = (w, px) => w + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
   const shot = (i, x, y, w, h) => { const im = imgs[i]; if (!im) { g.fillStyle = '#1b1d22'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) / 2, 0, sw, sh, x, y, w, h); };
@@ -240,7 +240,7 @@ export async function buildStudio(env, manager, mats) {
   makeLift(g, { x: LIFT.x, z: LIFT.z, ry: -Math.PI / 2, floors: [{ y: PL + 0.02, label: 'G', name: 'The hall' }, { y: PL + 4.6 + 0.022, label: '1', name: 'The gallery and the lounge' }], name: 'studio' });
   /* the Studio as a place: the lobby is built when someone comes near and thrown away when they have gone; what is solid is read from the building */
   places.add({ id: 'studio', name: 'Studio', box: { x0: ox - 43.6, x1: ox + 43.6, z0: oz - 44.6, z1: oz + 39.6 }, roots: [g], yMax: 12.5,
-    inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && MC.V || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM, LIFT })) },
+    inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM, LIFT })) },
     onInner(on) { inner = on; backdrop.visible = !on; for (const l of lamps) l.intensity = on ? 60 : 0; },
     tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 

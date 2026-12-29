@@ -4,12 +4,12 @@
    A person is a small machine: loops that blend (idle, walk, sit, talk), one-off moves laid over them (wave, point), and
    three things done by hand after the clips each frame: the head turns to what he is looking at, an arm reaches for a
    point (a cup, a keyboard, his mouth), and what he holds stays in his hand. Nothing here knows about any building. */
-import { calm, SIT_PACE } from '../still.js?v=200';
+import { calm, SIT_PACE } from '../still.js?v=201ibl1';
 import * as THREE from 'three';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const DIR = 'assets/npc/', PACE = 1.45;                  /* ground speed (m/s) the walk loop was made for at 1.77 m */
-const ver = () => '?v=' + (window.MC && MC.V || 1);
+const ver = () => '?v=' + (window.MC && (MC.PIN || MC.V) || 1);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const CANCEL = { cancel: true };

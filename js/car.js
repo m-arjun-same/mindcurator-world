@@ -2,7 +2,7 @@
    (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED light bars and working brake lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=200';
+import { merge as mergeGeometries } from './env.js?v=201ibl1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -115,9 +115,9 @@ function wheelGeometry() {
 
 export function buildCar(env, opts = {}) {
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
-  const paint = new THREE.MeshPhysicalMaterial({ color: opts.color != null ? opts.color : 0x1a2028, metalness: 0.8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.15 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x04070a, metalness: 0.2, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.35 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: 0.2, roughness: 0.55 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: opts.color != null ? opts.color : 0x1a2028, metalness: 0.8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1.35 });   /* IBL: clearcoat carries the sky over the paint */
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x04070a, metalness: 0.2, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.5 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: 0.2, roughness: 0.55, envMapIntensity: 0.6 });
   const geo = bodyGeometry(), skin = new THREE.Mesh(geo.body, [paint, glass, trim]); skin.castShadow = true; body.add(skin);
   /* the driver's door, hinged at its front edge, with a lined inner face */
   const hinge = new THREE.Group(), HP = new THREE.Vector3(hw(DOOR.z1) * 0.985, 0.6, DOOR.z1); hinge.position.copy(HP); body.add(hinge);
@@ -148,7 +148,7 @@ export function buildCar(env, opts = {}) {
   /* what you would glimpse through the arches: a dark floor pan and the arch liners */
   const pan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 4.2), trim); pan.position.y = 0.34; body.add(pan);
   /* brightwork: a fine line under the glass */
-  const chrome = new THREE.MeshStandardMaterial({ color: 0x9da2a8, metalness: 1, roughness: 0.18 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0x9da2a8, metalness: 1, roughness: 0.18, envMapIntensity: 1.25 });
   const beltLine = (z0, z1) => { const pts = [], n = Math.max(6, Math.round((z1 - z0) * 21)); for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n, s = section(z)[BELT_J + 1]; pts.push(new THREE.Vector3(s[0] + 0.004, s[1] + 0.002, z)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.007, 6, false); };
   { const t2 = beltLine(-1.9, 0.96); t2.scale(-1, 1, 1); const m2 = new THREE.Mesh(t2, chrome.clone()); m2.material.side = THREE.BackSide;
     body.add(new THREE.Mesh(beltLine(-1.9, DOOR.z0), chrome), new THREE.Mesh(beltLine(DOOR.z1, 0.96), chrome), m2); }
