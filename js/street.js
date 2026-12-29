@@ -2,12 +2,12 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=207nature1';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=207nature1';
-import { solids } from './solids.js?v=207nature1';
-import { cityLots } from './blocks.js?v=207nature1';
-import { inNatureZone } from './nature-logic.js?v=207nature1';
-import { nearPad } from './shell-logic.js?v=207nature1';
+import { SITE } from './city.js?v=208city1';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=208city1';
+import { solids } from './solids.js?v=208city1';
+import { cityLots } from './blocks.js?v=208city1';
+import { inNatureZone } from './nature-logic.js?v=208city1';
+import { nearPad } from './shell-logic.js?v=208city1';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -91,7 +91,10 @@ export function buildStreet(env, M) {
     /* either side of the Studio's approach, between the roundabout and its terrace: two lawns with trees */
     { const Q = rnd(8181); for (const sx of [-1, 1]) { const x0 = 12, x1 = 46, z0 = -50, z1 = -31, cx = sx * (x0 + x1) / 2, cz = (z0 + z1) / 2;
         K.box('granite', x1 - x0 + 0.4, 0.11, z1 - z0 + 0.4, cx, Y + 0.055, cz); lawnBox(K, x1 - x0, 0.14, z1 - z0, cx, Y + 0.07, cz); K.box('paving', x1 - x0 + 0.4, 0.155, 2.2, cx, Y + 0.0775, cz + 4);
-        for (let i = 0; i < (lowTier ? 3 : 6); i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; if (plant(treeKit(tx, tz), tx, Y + 0.14, tz, 7 + Q() * 4, Math.round(Q() * 9999), lowTier ? 1 : 0)) solids.circle(tx, tz, 0.22); } } }
+        /* v208: the west lawn is the park (js/citylife.js: play area + jogging ring), so its
+           random trees are not planted (the dice are still thrown, keeping the east lawn's
+           trees exactly as they were); citylife plants two corner trees clear of the track */
+        for (let i = 0; i < (lowTier ? 3 : 6); i++) { const tx = sx * (x0 + 3 + Q() * (x1 - x0 - 6)); let tz = z0 + 3 + Q() * (z1 - z0 - 6); if (Math.abs(tz - cz - 4) < 2.6) tz -= 5; const th = 7 + Q() * 4, ts = Math.round(Q() * 9999); if (sx > 0 && plant(treeKit(tx, tz), tx, Y + 0.14, tz, th, ts, lowTier ? 1 : 0)) solids.circle(tx, tz, 0.22); } } }
     noCast(K.done(root)); for (const t of TK.values()) t.done(root);
     for (const s of S.STOPS) { if (!s.fore || s.gate) continue; const K2 = kit(LM), w = s.w, d = s.d, zb = -d / 2 - 0.8, zl = -(L0 - 0.3 - (S.A + 5 + d / 2)) + 0.8;
       if (zb - zl < 3) continue; const x0 = -w / 2 - 4.5, x1 = w / 2 + 4.5, zc = (zb + zl) / 2, dz = zb - zl;

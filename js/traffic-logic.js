@@ -12,3 +12,9 @@ export function signalState(t, arm) {
   const phase = slot !== i ? 'red' : ph < GREEN ? 'green' : ph < GREEN + AMBER ? 'amber' : 'red';
   return { phase, ped: phase === 'red', left: phase === 'green' ? GREEN - ph : phase === 'amber' ? GREEN + AMBER - ph : 0 };
 }
+/* v208: the same cycle as one pure phase lookup, for the pedestrian heads
+   at the arm-middle zebras (js/citylife.js) to stay in step with the
+   roundabout signals: signalPhase(t, arm) is that arm's phase at time t,
+   and pedestrians walk exactly while their arm's traffic is held at red */
+export function signalPhase(t, arm = 'S') { return signalState(t, arm).phase; }
+export function pedWalk(t, arm = 'S') { return signalPhase(t, arm) === 'red'; }
