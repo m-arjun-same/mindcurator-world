@@ -2,7 +2,7 @@
    (about 30k triangles) with clear-coated paint, a dark glass canopy, alloy wheels, LED light bars and working brake lights.
    Local axes: +z forward, +y up, +x left-to-right across the car. Origin on the ground under the centre. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=222lawn1';
+import { merge as mergeGeometries } from './env.js?v=223lake1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* smooth interpolation through keys [[z, value], ...] */
@@ -157,7 +157,8 @@ export function buildCar(env, opts = {}) {
   const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.26, 0.28) });
   const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.01, 0.01) });
   body.add(new THREE.Mesh(wrapLine(1.86, 2.385, 0.672, 34, 0.013, 0.006), headMat));
-  body.add(new THREE.Mesh(wrapLine(-1.98, -2.385, 0.868, 30, 0.014, 0.006), tailMat));
+  for (const sx of [-1, 1]) { const tl = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.07, 0.03, 2, 0.012), tailMat);
+    tl.position.set(sx * 0.58, 0.86, -2.39); body.add(tl); } /* v223 two small tail lights only — no full-width rear strip (standing rule) */
   /* number plates and the lower intake blade */
   const pc = document.createElement('canvas'); pc.width = 512; pc.height = 128; { const c = pc.getContext('2d'); c.fillStyle = '#e9e9e4'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#15171a'; c.lineWidth = 5; c.strokeRect(7, 7, 498, 114); c.fillStyle = '#15171a'; c.font = '600 62px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(opts.plate || 'MIND CURATOR', 256, 68, 460); }
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = env.aniso;

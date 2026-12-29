@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=222lawn1';
-import { fuse } from './env.js?v=222lawn1';
-import { windify } from './kit.js?v=222lawn1';
+import { solids } from './solids.js?v=223lake1';
+import { fuse } from './env.js?v=223lake1';
+import { windify } from './kit.js?v=223lake1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=222lawn1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=222lawn1';
+  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=223lake1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=223lake1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -162,6 +162,8 @@ export function buildNature(env) {
   /* ---------- roads: loop (bridge arc left open), connector ramp, beach spur ---------- */
   flatMesh(annulus(LOOP.x, LOOP.z, LOOP.r - LOOP.half, LOOP.r + LOOP.half, 180, 8, BRIDGE.tMax + 0.015), M.asphalt, 0.18);
   flatMesh(rect(SPUR.x - SPUR.half, SPUR.z1, SPUR.x + SPUR.half, SPUR.z0 + 14, 8), M.asphalt, 0.18);
+  flatMesh(rect(-90, -184, -68, -156, 8), M.asphalt, 0.181);   /* v223 junction aprons (dark asphalt, not grey slab) */
+  flatMesh(rect(-216, -224, -194, -190, 8), M.asphalt, 0.181);
   { /* connector: segmented so it ramps from Maker's Row up to the meadow */
     const geo = rect(CONNECTOR.x - CONNECTOR.half, CONNECTOR.z1, CONNECTOR.x + CONNECTOR.half, CONNECTOR.z0, 8, 60);
     const p = geo.attributes.position;

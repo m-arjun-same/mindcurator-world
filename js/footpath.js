@@ -5,12 +5,12 @@
    junctions = ref3 brick corner plazas; lake boardwalk + beach promenade in nature.js;
    residential W/S arms = plain concrete slabs (existing pavers, nothing added). */
 import * as THREE from 'three';
-import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES } from './footpath-logic.js?v=222lawn1';
-import { solids } from './solids.js?v=222lawn1';
-import { places } from './places.js?v=222lawn1';
-import { kit, tree } from './kit.js?v=222lawn1';
-import { inNatureZone } from './nature-logic.js?v=222lawn1';
-import { nearPad } from './shell-logic.js?v=222lawn1';
+import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES } from './footpath-logic.js?v=223lake1';
+import { solids } from './solids.js?v=223lake1';
+import { places } from './places.js?v=223lake1';
+import { kit, tree } from './kit.js?v=223lake1';
+import { inNatureZone } from './nature-logic.js?v=223lake1';
+import { nearPad } from './shell-logic.js?v=223lake1';
 
 const Y = 0.15;
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };

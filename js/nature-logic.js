@@ -59,10 +59,18 @@ const sdBox = (px, pz, cx, cz, hx, hz) => {
   return Math.min(Math.max(dx, dz), 0) + Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
 };
 /* signed distance to the nature carriageways (negative = on them), same convention as city roadSD */
+/* v223 junction aprons: connector (x-76) never reached the loop annulus (east edge
+   x-82) and spur top pinched 0.9 m short of it — car kerb-pinned, unable to drive
+   near lake. Aprons join both junctions; visual asphalt laid in nature.js. */
+export const JUNCTIONS = [
+  { x0: -90, z0: -184, x1: -68, z1: -156 },   /* connector x loop */
+  { x0: -216, z0: -224, x1: -194, z1: -190 }  /* spur x loop/bridge */
+];
 export function natureRoadSD(x, z) {
   let d = Math.abs(Math.hypot(x - LOOP.x, z - LOOP.z) - LOOP.r) - LOOP.half;
   d = Math.min(d, sdBox(x, z, CONNECTOR.x, (CONNECTOR.z0 + CONNECTOR.z1) / 2, CONNECTOR.half, (CONNECTOR.z0 - CONNECTOR.z1) / 2));
   d = Math.min(d, sdBox(x, z, SPUR.x, (SPUR.z0 + SPUR.z1) / 2, SPUR.half, (SPUR.z0 - SPUR.z1) / 2));
+  for (const j of JUNCTIONS) d = Math.min(d, sdBox(x, z, (j.x0 + j.x1) / 2, (j.z0 + j.z1) / 2, (j.x1 - j.x0) / 2, (j.z1 - j.z0) / 2));
   return d;
 }
 /* ground the nature zone owns, or null where the city rules still apply. The zone

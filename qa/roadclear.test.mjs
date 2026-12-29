@@ -48,5 +48,5 @@ for (let a = 24; a < 340; a += 4) for (const c of [-5, 0, 5])
   for (const [x, z] of [[a, c], [-a, c], [c, a]])
     for (const [x0, z0, x1, z1] of zones)
       assert.ok(!(x > x0 && x < x1 && z > z0 && z < z1), `ground zone covers road ${x},${z}`);
-assert.ok(index.includes('MC.V = 222') && index.includes("MC.PIN = '222lawn1'"), 'v222 pins');
+assert.ok(index.includes('MC.V = 223') && index.includes("MC.PIN = '223lake1'"), 'v222 pins');
 console.log('roadclear ok');
