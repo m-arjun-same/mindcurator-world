@@ -71,5 +71,5 @@ for (const p of CITYLIFE_POINTS) {
 /* white markings only: no yellow chevron/breaker paint in city source */
 const city = readFileSync(new URL('../js/city.js', import.meta.url), 'utf8');
 assert(!/chevron|speedBreaker.*[1-9]|0xf5c518.*paint/i.test(city), 'no breaker/chevron paint');
-assert(/227open1|227open1/.test(city), 'pin present');
+assert(/228open2|228open2/.test(city), 'pin present');
 console.log('plan-a ok');

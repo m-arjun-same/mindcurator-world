@@ -1,7 +1,7 @@
 /* v224 Plan A city life layout (pure): bus shelters, park, cafe, signs, bins,
    ATM/vending/post box, ped signals, lamp heads. All off the carriageway.
    Petrol pump removed (old-arm filler; simplify rather than ship toy version). */
-import { PLAN, lampSpots } from './plan-a-logic.js?v=227open1';
+import { PLAN, lampSpots } from './plan-a-logic.js?v=228open2';
 
 export const BUS_BOXES = { west: [-96, -84], east: [64, 76] };
 export const BUS_SHELTERS = [

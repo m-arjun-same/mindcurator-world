@@ -3,9 +3,9 @@
    room to live and cook in, a bedroom, a bathroom. Not one of the thirteen places: it is where the day ends.
    Local metres: origin at the middle of the plot, y = 0 at the pavement, +z facing the street. */
 import * as THREE from 'three';
-import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=227open1';
-import { places, plotBox } from './places.js?v=227open1';
-import { noSun } from './inkit.js?v=227open1';
+import { kit, materials, metreUV, tree, shrubs, plaque, planter, bench, V, calm } from './kit.js?v=228open2';
+import { places, plotBox } from './places.js?v=228open2';
+import { noSun } from './inkit.js?v=228open2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const AT = { x: -205, z: 35, w: 18, d: 14 };

@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=227open1';
+import { merge } from './env.js?v=228open2';
 
 export { THREE, RoundedBoxGeometry, merge };
 /* v209 wind: one shared clock uniform; main.js advances it each frame.
@@ -109,7 +109,7 @@ export function letters(env, text, w, h, color = 0xffffff, weight = 500) {
 }
 
 /* ---------- screens: the studio's own live work, never invented sites ---------- */
-export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); manager && manager.itemStart(src); im.onload = () => { manager && manager.itemEnd(src); res(im); }; im.onerror = () => { manager && manager.itemEnd(src); res(null); }; im.src = src; });
+export const loadImg = (src, manager) => new Promise(res => { const im = new Image(); let done = false; manager && manager.itemStart(src); const fin = (v) => { if (done) return; done = true; manager && manager.itemEnd(src); res(v); }; im.onload = () => fin(im); im.onerror = () => fin(null); setTimeout(() => fin(null), 6000); im.src = src; });   /* v228: capped, see studio.js */
 export const workItems = () => (window.MC && MC.WORK) || [];
 export const workImg = (i, manager) => { const w = workItems(); if (!w.length) return Promise.resolve(null); return loadImg(w[((i % w.length) + w.length) % w.length].img + '?v=' + (window.MC && (MC.PIN || MC.V) || 1), manager); };
 /* draw an image to cover a rectangle, cropped from the top like a web page */

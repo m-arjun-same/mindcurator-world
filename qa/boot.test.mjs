@@ -30,5 +30,20 @@ assert(env.includes('sky load timeout') && env.includes('plain sky'), 'sky loads
 assert(ui.includes('performance.now() - t0 < 4000'), 'reveal capped');
 assert(resume.includes('inWorld') && resume.includes('420'), 'old-map/corrupt resume forgotten');
 assert(idx.includes('bootenter') && idx.includes('25000'), 'loader watchdog Enter World');
-assert(idx.includes('MC.V = 227') && idx.includes("MC.PIN = '227open1'"), 'v227 pin');
+assert(idx.includes('MC.V = 228') && idx.includes("MC.PIN = '228open2'"), 'v228 pin');
 console.log('boot v227 ok');
+
+/* v228 regression: Plan A gave Studio an lm, landmarks imported missing
+   js/lm/studio.js (404) and boot threw into the Enter loop every time */
+const lm = readFileSync(new URL('../js/landmarks.js', import.meta.url), 'utf8');
+const studio = readFileSync(new URL('../js/studio.js', import.meta.url), 'utf8');
+const kit = readFileSync(new URL('../js/kit.js', import.meta.url), 'utf8');
+assert(lm.includes("s.id === 'studio'"), 'landmarks skips studio (built by studio.js, no lm/studio.js)');
+assert(lm.includes("catch (err)") && lm.includes('landmark '), 'each landmark import/build isolated');
+assert(ui.includes('pg-err') && ui.includes('failMsg') && css.includes('.pg-err'), 'fallback page displays the boot error');
+assert(main.includes('ui.fail(e && e.message'), 'boot catch passes error to fallback page');
+for (const st of ['city','studio','landmarks','street','home','flats','vehicles','drive','foot','day','rides','life','first-frame','reveal'])
+  assert(main.includes("safe('" + st + "'"), 'boot stage isolated: ' + st);
+assert(main.includes('loopBody') && main.includes("W.errors.push('loop: '"), 'frame loop guarded, canvas keeps drawing');
+assert(studio.includes('setTimeout(() => fin(null), 6000)') && kit.includes('setTimeout(() => fin(null), 6000)'), 'work-image loads capped, no Raising-studio hang');
+console.log('boot v228 ok');

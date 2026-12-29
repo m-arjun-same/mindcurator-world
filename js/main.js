@@ -1,43 +1,43 @@
 /* Mind Curator World — entry point. Loads, builds the world in steps so the blueprint keeps drawing, then runs the one frame loop. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=227open1';
-import { leds } from './led.js?v=227open1';
-import { pickQuality, createEnv } from './env.js?v=227open1';
-import { buildCity, SITE, roadSD } from './city.js?v=227open1';
-import { buildStudio } from './studio.js?v=227open1';
-import { createVehicles } from './vehicles.js?v=227open1';
-import { buildLandmarks } from './landmarks.js?v=227open1';
-import { buildStreet } from './street.js?v=227open1';
-import { createDrive } from './drive.js?v=227open1';
-import { createUI } from './ui.js?v=227open1';
-import { createFoot } from './foot.js?v=227open1';
-import { who as WHO } from './who.js?v=227open1';
-import { places } from './places.js?v=227open1';
-import { solids } from './solids.js?v=227open1';
-import { createLife } from './npc/life.js?v=227open1';
-import { tags } from './npc/tags.js?v=227open1';
-import { mic } from './npc/mic.js?v=227open1';
-import { chat } from './npc/chat.js?v=227open1';
-import { brain, mountBrains } from './npc/brain.js?v=227open1';
-import { team } from './team.js?v=227open1';
-import { buildHome } from './home.js?v=227open1';
-import { buildFlats } from './flats.js?v=227open1';
-import { createResume } from './resume.js?v=227open1';
-import { createDay } from './daynight.js?v=227open1';
-import { createTraffic } from './traffic.js?v=227open1';
-import { createRides } from './rides.js?v=227open1';
-import { rideInput } from './rides-logic.js?v=227open1';
-import { lod } from './lod.js?v=227open1';
-import { createShell } from './shell.js?v=227open1';
-import { createDrone } from './drone.js?v=227open1';
-import { createTour } from './tour.js?v=227open1';
-import { buildNature } from './nature.js?v=227open1';
-import { buildCityLife } from './citylife.js?v=227open1';
-import { buildAnimals } from './animals.js?v=227open1';
-import { buildWeather } from './weather.js?v=227open1';
-import { buildFootpath } from './footpath.js?v=227open1';
-import { WIND } from './kit.js?v=227open1';
-import { PERF, watchdogStep, nearGate } from './perf-logic.js?v=227open1';
+import { lifts } from './lift.js?v=228open2';
+import { leds } from './led.js?v=228open2';
+import { pickQuality, createEnv } from './env.js?v=228open2';
+import { buildCity, SITE, roadSD } from './city.js?v=228open2';
+import { buildStudio } from './studio.js?v=228open2';
+import { createVehicles } from './vehicles.js?v=228open2';
+import { buildLandmarks } from './landmarks.js?v=228open2';
+import { buildStreet } from './street.js?v=228open2';
+import { createDrive } from './drive.js?v=228open2';
+import { createUI } from './ui.js?v=228open2';
+import { createFoot } from './foot.js?v=228open2';
+import { who as WHO } from './who.js?v=228open2';
+import { places } from './places.js?v=228open2';
+import { solids } from './solids.js?v=228open2';
+import { createLife } from './npc/life.js?v=228open2';
+import { tags } from './npc/tags.js?v=228open2';
+import { mic } from './npc/mic.js?v=228open2';
+import { chat } from './npc/chat.js?v=228open2';
+import { brain, mountBrains } from './npc/brain.js?v=228open2';
+import { team } from './team.js?v=228open2';
+import { buildHome } from './home.js?v=228open2';
+import { buildFlats } from './flats.js?v=228open2';
+import { createResume } from './resume.js?v=228open2';
+import { createDay } from './daynight.js?v=228open2';
+import { createTraffic } from './traffic.js?v=228open2';
+import { createRides } from './rides.js?v=228open2';
+import { rideInput } from './rides-logic.js?v=228open2';
+import { lod } from './lod.js?v=228open2';
+import { createShell } from './shell.js?v=228open2';
+import { createDrone } from './drone.js?v=228open2';
+import { createTour } from './tour.js?v=228open2';
+import { buildNature } from './nature.js?v=228open2';
+import { buildCityLife } from './citylife.js?v=228open2';
+import { buildAnimals } from './animals.js?v=228open2';
+import { buildWeather } from './weather.js?v=228open2';
+import { buildFootpath } from './footpath.js?v=228open2';
+import { WIND } from './kit.js?v=228open2';
+import { PERF, watchdogStep, nearGate } from './perf-logic.js?v=228open2';
 
 const ui = createUI(), qs = new URLSearchParams(location.search);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -57,34 +57,45 @@ async function boot() {
      drawn (background/in-app webview); beat falls back to a 50 ms timer */
   const stage = async (k, what) => { W.t.push(what + ' ' + Math.round(performance.now() - T0)); built = k; ui.progress(0, what); report(); await beat(); await beat(); };
 
+  /* v228: EVERY boot stage is isolated. One system throwing (a missing
+     landmark file did, v224-v227) must degrade that system, never drop the
+     whole world to the page / Enter loop. Errors collect in W.errors and the
+     fallback page displays the last one (js/ui.js fail). */
+  const safe = (name, fn, fb) => { try { const r = fn(); return r && r.catch ? r.catch((e) => { console.error(name, e); W.errors.push(name + ': ' + (e && e.message || e)); return fb; }) : r; } catch (e) { console.error(name, e); W.errors.push(name + ': ' + (e && e.message || e)); return fb; } };
   const env = await createEnv(document.getElementById('gl'), q, manager);
   if (qs.get('solo')) return solo(env, manager, qs.get('solo'), () => loaded >= total);
   await stage(0.2, 'Laying the roads');
-  const city = buildCity(env); env.scene.add(city.group);
+  const city = safe('city', () => buildCity(env), { group: new THREE.Group(), mats: { asphalt: new THREE.MeshStandardMaterial({ color: 0x2e3136 }) }, roadMat: null }); env.scene.add(city.group);
   await stage(0.45, 'Raising the studio');
-  const studio = await buildStudio(env, manager, city.mats); env.scene.add(studio.group);
+  const studio = await safe('studio', () => buildStudio(env, manager, city.mats), { group: new THREE.Group(), wake() {}, screenCenter: new THREE.Vector3(-80, 36, -125) }); env.scene.add(studio.group);
   await stage(0.6, 'Setting out the landmarks');
   W.env_pending = env.pending;
   /* ?all: every landmark before the start, as it used to be */
-  const lms = await buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), looks = lms.looks; const street = buildStreet(env, city.mats); try { buildFootpath(env, street, city.mats); } catch (e) { console.error('footpath', e); W.errors.push('footpath: ' + (e && e.message || e)); }   /* v210 granite footpath, tactile strip, hedges, staked trees, blue signs */ lms.register(); const home = await buildHome(env, manager); await buildFlats(env);
+  const lms = await safe('landmarks', () => buildLandmarks(env, manager, city.mats, qs.has('all') ? 1e9 : 150), { looks: {}, register() {}, rest: () => Promise.resolve(), waiting: 0, inView: 0 }), looks = lms.looks;
+  const street = safe('street', () => buildStreet(env, city.mats), new THREE.Group());
+  safe('footpath', () => buildFootpath(env, street, city.mats));   /* v210 granite footpath, tactile strip, hedges, staked trees, blue signs */
+  safe('landmarks.register', () => lms.register());
+  const home = await safe('home', () => buildHome(env, manager), null); await safe('flats', () => buildFlats(env), null);
   /* v226: one optional system crashing must not drop the whole world to the
      plain page (Jai: opening as page not world). Core city/studio/landmarks
      still fail loudly; nature/citylife/animals/weather degrade to no-ops. */
   const stub = (extra) => Object.assign({ group: { visible: true }, tick() {}, mats: { asphalt: city.mats.asphalt }, toggle: () => 'clear' }, extra || {});
-  const safe = (name, fn, fb) => { try { return fn(); } catch (e) { console.error(name, e); W.errors.push(name + ': ' + (e && e.message || e)); return fb; } };
   const nature = safe('nature', () => buildNature(env), stub());
   const citylife = safe('citylife', () => buildCityLife(env, city.mats), stub());
   const animals = safe('animals', () => buildAnimals(env), stub());
   const weather = safe('weather', () => buildWeather(env, [city.roadMat, city.mats.asphalt, nature.mats.asphalt]), stub());
   looks.studio = { x: studio.screenCenter.x, y: studio.screenCenter.y, z: studio.screenCenter.z };
   await stage(0.75, 'Building the car');
-  const vehicles = createVehicles(env), car = vehicles.proxy;
+  const vehicles = safe('vehicles', () => createVehicles(env), { proxy: new THREE.Group(), ceo: { group: new THREE.Group() }, taxi: { group: new THREE.Group() }, update() {}, hint: () => '', trySwap: () => false }), car = vehicles.proxy;
   /* where the shadow map is coarse (the low tier) the car's own cast shadow would be a row of blocks: it keeps its soft contact shadow instead */
   if (q.span * 2 / q.shadow > 0.085) for (const c of [vehicles.ceo, vehicles.taxi]) c.group.traverse((o) => { o.castShadow = false; });
-  const drive = createDrive(env, car, city, looks);
-  const foot = await createFoot(env, drive, car);
-  const day = W.day = createDay(env, foot);   /* the clock and the light that follows it */
-  const traffic = safe('traffic', () => createTraffic(env, q), { update() {}, clock: 0 }); const rides = createRides(env);
+  const drive = safe('drive', () => createDrive(env, car, city, looks),
+    { input: { gas: 0, brake: 0, steer: 0 }, st: { x: -43, z: -150, th: 0, v: 0 }, stops: SITE.STOPS, visited: SITE.STOPS.map(() => false), target: SITE.STOPS[0], docked: false, at: 0, remaining: 0, speed: 0, near: false, cam: {}, update() {}, on() {}, leave() {}, park() {}, forceDock() {}, setMode() {}, setTarget() {} });
+  const foot = await safe('foot', () => createFoot(env, drive, car),
+    { active: false, inside: false, board: false, where: '', hint: '', mode: 'car', st: { x: -43, y: 0, z: -150, th: 0 }, input: { mx: 0, my: 0, run: false }, look: { dist: 3.4, pitch: 0.2, yaw: 0 }, who: {}, update() {}, turn() {}, act: () => false });
+  const day = W.day = safe('day', () => createDay(env, foot), { update() {}, set() {}, time: '', night: false, sunY: 1 });   /* the clock and the light that follows it */
+  const traffic = safe('traffic', () => createTraffic(env, q), { update() {}, clock: 0 });
+  const rides = safe('rides', () => createRides(env), { active: false, label: '', speed: 0, alt: 0, wash: 0, update() {}, hint: () => '', tryAct: () => false });
   let flashText = '', flashT = 0;
   const flash = (t) => { flashText = t; flashT = 2.6; };
   /* Slop New York's camera set and time presets, adapted: V cycles the camera, T the hour;
@@ -101,7 +112,8 @@ async function boot() {
     if (e.code === 'KeyT') { hourMode = (hourMode + 1) % HOURS.length;
       day.set(HOURS[hourMode][1]); flash(HOURS[hourMode][0] + ' \u00b7 ' + day.time); }
   });   /* signals only; no extra cars, no ambient traffic drives around (js/traffic.js) */
-  const life = createLife(env, { foot, drive, car, places, solids, q, day });   /* the people in the places, and what the player carries */
+  const life = safe('life', () => createLife(env, { foot, drive, car, places, solids, q, day }),
+    { update() {}, alts: () => [], alt() {}, act: () => false, hint: () => '', voice: { busy: false } });   /* the people in the places, and what the player carries */
   tags.probe = (x, y, z) => places.solid(x, y, z); env.pre.push((c) => tags.tick(c, W.state !== 'intro'));   /* the names over people's heads, where the camera stands as the picture is drawn */
   env.pre.push((c) => lod.tick(c)); W.lod = lod;   /* far landmarks stand as their lighter cut */
   const resume = safe('resume', () => createResume({ drive, foot, day, life, places, lifts, vehicles }),
@@ -132,7 +144,7 @@ async function boot() {
      drawing lifts — v227: 15 s cap, one hung texture must not hang boot */
   await new Promise((res) => { const t0 = Date.now();
     const chk = () => (loaded >= total || Date.now() - t0 > 15000 ? res() : setTimeout(chk, 80)); chk(); });
-  drive.update(1 / 60, false); env.renderer.compile(env.scene, env.camera); env.render();
+  safe('first-frame', () => { drive.update(1 / 60, false); env.renderer.compile(env.scene, env.camera); env.render(); });
   await stage(1, 'Ready');
 
   let driving = false, last = performance.now(), frames = 0; const wd = { slow: 0, fast: 0, level: 0 };
@@ -146,8 +158,12 @@ async function boot() {
       const d = Math.hypot(x - w[0], y - w[1], z - w[2]); w[0] = x; w[1] = y; w[2] = z; if (d > 0.3 * Math.max(dt, 0.004) && d < 3 && Math.hypot(x - p.x, z - p.z) < 40) s = true; }
     return s;
   }
+  let loopErr = false;
   function loop(now) {
     requestAnimationFrame(loop);
+    try { loopBody(now); } catch (e) { if (!loopErr) { loopErr = true; console.error('loop', e); W.errors.push('loop: ' + (e && e.message || e)); } try { env.render(); } catch (e2) {} }
+  }
+  function loopBody(now) {
     const el = Math.min(0.5, (now - last) / 1000), dt = Math.min(0.05, el); last = now;
     if (ui.pageOpen()) return;
     if (foot.active) { if (rides.active) { const ri = rideInput(ui.walk);
@@ -216,7 +232,7 @@ async function boot() {
   const sees = (lm) => { const c = env.camera; c.updateMatrixWorld(); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _sp.center.set(lm.x, 14, lm.z); _sp.radius = 34;
     if (_fr.intersectsSphere(_sp) && c.position.distanceTo(_sp.center) < 900 * reach) return true;
     const p = foot.active ? foot.st : drive.st, dx = lm.x - p.x, dz = lm.z - p.z, d = Math.hypot(dx, dz); return d < 520 * reach && (d < 60 || (dx * Math.sin(p.th) + dz * Math.cos(p.th)) / d > 0.35); };
-  await ui.reveal();
+  await safe('reveal', () => ui.reveal(), null);
   W.state = 'start';
   /* the landmarks further out go up now, behind the start screen, nearest to where he is (or was, last visit) first */
   W.lms = lms; W.built = lms.rest(() => { const sv = resume.saved; return sv ? (sv.foot && sv.me ? { x: sv.me[0], z: sv.me[2] } : { x: sv.car[0], z: sv.car[1] }) : foot.active ? foot.st : drive.st; }, async () => { await beat(); await beat(); }, sees);
@@ -251,7 +267,7 @@ async function boot() {
 }
 /* ?solo=<id>: one landmark alone on a stretch of pavement beside a road, for building and checking it against its concept */
 async function solo(env, manager, id, ready) {
-  const { materials, boxM } = await import('./kit.js?v=227open1'), M = materials(env), mod = await import('./lm/' + id + '.js?v=227open1'), pl = mod.plot || { w: 40, d: 30 };
+  const { materials, boxM } = await import('./kit.js?v=228open2'), M = materials(env), mod = await import('./lm/' + id + '.js?v=228open2'), pl = mod.plot || { w: 40, d: 30 };
   const add = (g, m) => { const x = new THREE.Mesh(g, m); x.receiveShadow = true; env.scene.add(x); return x; };
   const road = boxM(900, 0.02, 900); road.translate(0, -0.01, 0); add(road, M.soil);
   if (mod.overRoad) { for (const s of [-1, 1]) { const p = boxM(300, 0.15, 900); p.translate(s * (150 + 6.5), 0.075, 0); add(p, [M.pavers, M.pavers]); } }
@@ -259,7 +275,7 @@ async function solo(env, manager, id, ready) {
   const G = new THREE.Group(); G.position.y = 0.15; env.scene.add(G);
   const L = await mod.default({ env, manager, M }, G);
   /* &in=1: with its inside, doors standing open */
-  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=227open1')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
+  if (new URLSearchParams(location.search).get('in') && mod.inside) { const it = await (await import('./in/' + id + '.js?v=228open2')).default({ env, manager, M }, G); G.add(it.group); W.seats = it.seats; if (mod.inside.tick) { G.updateWorldMatrix(true, true); for (let i = 0; i < 40; i++) mod.inside.tick(0.1, { x: 0, y: 0, z: 0, far: 1 }, false, G); W.doors = (who) => { for (let i = 0; i < 40; i++) mod.inside.tick(0.1, who, true, G); }; } }
   await new Promise((res) => { const chk = () => (ready() ? res() : setTimeout(chk, 80)); chk(); });
   let free = [pl.w * 0.25, 1.7, pl.d / 2 + 24, L.x, L.y * 0.7, L.z, 55];
   const c = env.camera; env.aimSun(0, 0);
@@ -279,6 +295,6 @@ boot().catch((e) => { console.error(e); W.errors.push(String(e && e.stack || e))
     try { localStorage.removeItem('mcw.save.v1'); localStorage.removeItem('mcw-tour-v1'); } catch (err) {}
     const q = new URLSearchParams(location.search);
     if (!q.has('client')) q.set('ceo', '');
-    q.set('q', 'low'); q.set('autostart', '1'); q.set('v', (window.MC && (MC.PIN || MC.V)) || '227open1');
+    q.set('q', 'low'); q.set('autostart', '1'); q.set('v', (window.MC && (MC.PIN || MC.V)) || '228open2');
     location.replace(location.pathname + '?' + q.toString().replace(/=(?=&|$)/g, '') + location.hash); return; }
-  ui.fail(); });
+  ui.fail(e && e.message || e); });

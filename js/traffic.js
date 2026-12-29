@@ -1,9 +1,9 @@
 /* Mind Curator World v224 — traffic signals at Plan A boulevard/E-W junctions. No ambient cars (Jai): only CEO car, taxi, motorcycle, bicycle, helicopter. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=227open1';
+import { merge as mergeGeometries } from './env.js?v=228open2';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { solids } from './solids.js?v=227open1';
-import { ARMS, signalState } from './traffic-logic.js?v=227open1';
+import { solids } from './solids.js?v=228open2';
+import { ARMS, signalState } from './traffic-logic.js?v=228open2';
 
 const JUNCTIONS = []; for (const bx of [-40, 55]) for (const jz of [-165, -40, 70, 180]) JUNCTIONS.push({ bx, jz, arm: bx < 0 ? 'W' : 'E' });
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

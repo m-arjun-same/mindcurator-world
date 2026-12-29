@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=227open1';
-import { SITE, boxM } from './city.js?v=227open1';
-import { places } from './places.js?v=227open1';
-import { ledScreen } from './led.js?v=227open1';
-import { makeLift } from './lift.js?v=227open1';
+import { merge as mergeGeometries } from './env.js?v=228open2';
+import { SITE, boxM } from './city.js?v=228open2';
+import { places } from './places.js?v=228open2';
+import { ledScreen } from './led.js?v=228open2';
+import { makeLift } from './lift.js?v=228open2';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -40,7 +40,7 @@ function facet(g, seed, keep, inw = 0.3) { let s = seed * 9301 + 49297; const R 
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.computeVertexNormals(); return planarUV(q, 1); }
 function crystal(pts) { const g = new ConvexGeometry(pts.map(p => V(p[0], p[1], p[2]))); return planarUV(g, 1); }
 
-function loadImg(src, manager) { return new Promise(res => { const im = new Image(); manager.itemStart(src); im.onload = () => { manager.itemEnd(src); res(im); }; im.onerror = () => { manager.itemEnd(src); res(null); }; im.src = src; }); }
+function loadImg(src, manager) { return new Promise(res => { const im = new Image(); let done = false; manager.itemStart(src); const fin = (v) => { if (done) return; done = true; manager.itemEnd(src); res(v); }; im.onload = () => fin(im); im.onerror = () => fin(null); setTimeout(() => fin(null), 6000); im.src = src; }); }   /* v228: a hung work image must not hang boot at 'Raising the studio' */
 
 /* the screen: a long page of the studio's own live websites, composed like a site */
 async function screenCanvas(manager) {

@@ -3,8 +3,8 @@
    place, zoom). Adapted from Slop New York's HUD (mrdoob/slop-newyork, MIT): their mode bar,
    time-of-day pills, teleport menu and street-sign minimap, rebuilt for this world's layout.
    No DOM, no three.js: qa/shell.test.mjs runs this in Node. */
-import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=227open1';
-import { PLAN, ROADS_PLAN, planRoadSD } from './plan-a-logic.js?v=227open1';
+import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=228open2';
+import { PLAN, ROADS_PLAN, planRoadSD } from './plan-a-logic.js?v=228open2';
 export { NATURE_POINTS };
 
 export const MODES = [

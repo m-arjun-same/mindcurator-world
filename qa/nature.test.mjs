@@ -103,5 +103,5 @@ assert.ok(DUCK.scale >= 1.5 && DUCK.parts.includes('speculum') && !DUCK.legsInWa
 assert.ok(BOARDWALK.handrail && BOARDWALK.planks >= 100, 'boardwalk continuous + handrail');
 assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap points');
 assert.ok(src('js/ui.js').includes('MARINA') && src('js/ui.js').includes('MOUNTAIN'), 'radar labels Plan A');
-assert.ok(index.includes('MC.V = 227') && index.includes("MC.PIN = '227open1'"), 'v225 pins');
+assert.ok(index.includes('MC.V = 228') && index.includes("MC.PIN = '228open2'"), 'v225 pins');
 console.log('nature v225 ok: mountain/lake west, river/bridge north, beach/marina east');

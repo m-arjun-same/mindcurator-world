@@ -1,9 +1,9 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=227open1';
-import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=227open1';
-import { labelVisible } from './shell-logic.js?v=227open1';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=227open1';
+import { SITE } from './city.js?v=228open2';
+import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=228open2';
+import { labelVisible } from './shell-logic.js?v=228open2';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=228open2';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -334,9 +334,11 @@ export function createUI() {
   api.mapOpen = () => mapOn;
 
   /* ---------- the plain page ---------- */
+  let failMsg = '';
   function pageHTML() {
     const pk = MC.PACKAGES.map(p => '<li><h4>' + esc(p.name) + '</h4>' + (C.SHOW_PRICES && p.inr ? '<p class="price">' + esc(p.inr) + ' <span>' + esc(p.usd) + '</span></p>' : p.quote ? '<p class="price">' + esc(p.quote) + '</p>' : '') + '<p>' + esc(p.sub) + '</p><p>' + esc(p.l) + ' \u00b7 ' + esc(p.r) + '</p></li>').join('');
     return '<div class="pg"><button class="pg-enter" id="pgenter" type="button">Enter World \u2192</button><button class="lnk" id="pgback" type="button">\u2190 Back to the drive</button>' +
+      (failMsg ? '<p class="pg-err" role="alert">World could not start: ' + esc(failMsg) + '</p>' : '') +
       '<p class="kick">Mind Curator Studio \u00b7 Hyderabad</p><h1>How a website gets made.</h1><p class="lead">' + MC.FACTS.map(esc).join(' ') + '</p>' +
       '<h2>The eight steps</h2>' + MC.STEPS.map((s, i) => '<section><p class="kick">' + String(i + 1).padStart(2, '0') + ' \u00b7 ' + esc(s.nick) + '</p><h3>' + esc(s.full) + '</h3>' + s.about.map(a => '<p>' + esc(a) + '</p>').join('') + '</section>').join('') +
       '<h2>Packages</h2><ul class="pk">' + pk + '</ul><p>' + esc(MC.CARE) + '</p>' +
@@ -352,12 +354,14 @@ export function createUI() {
   api.enterWorld = () => { if (window.__mcEnter) { api.page(false); window.__mcEnter(); return; }
     const q = new URLSearchParams(location.search);
     if (!q.has('client')) q.set('ceo', '');
-    q.set('autostart', '1'); q.set('v', (window.MC && (MC.PIN || MC.V)) || '227open1');
+    q.set('autostart', '1'); q.set('v', (window.MC && (MC.PIN || MC.V)) || '228open2');
     try { sessionStorage.removeItem('mc-boot-retry'); } catch (e) {}
     location.assign(location.pathname + '?' + q.toString().replace(/=(?=&|$)/g, '') + location.hash); };
   api.page = (on, canReturn) => { const el = $('page'); if (on) { el.innerHTML = pageHTML(); el.hidden = false; el.scrollTop = 0; const b = $('pgback'); if (canReturn === false) b.hidden = true; else b.onclick = () => api.page(false); const en = $('pgenter'); if (en) en.onclick = () => api.enterWorld(); el.focus(); } else el.hidden = true; body.classList.toggle('paged', on); };
   api.pageOpen = () => !$('page').hidden;
-  api.fail = (msg) => { body.classList.remove('is-loading'); bpOn = false; $('loader').hidden = true; api.page(true, false); };
+  /* v228: the fallback page shows WHY, small under Enter World — a screenshot
+     from Jai's device then carries the exact error instead of hiding it */
+  api.fail = (msg) => { failMsg = String(msg || (window.MCW && MCW.errors && MCW.errors[MCW.errors.length - 1]) || 'unknown error').slice(0, 300); body.classList.remove('is-loading'); bpOn = false; $('loader').hidden = true; api.page(true, false); };
 
   /* ---------- input: keys, and three slim touch controls ---------- */
   api.bindInput = (input, h) => {

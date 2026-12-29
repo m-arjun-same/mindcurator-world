@@ -26,5 +26,5 @@ assert.ok(planRoadSD(-40, -165) < 0, 'bridge road joins River Street');
 assert.ok(planRoadSD(55, -184) < 0, 'beach access joins east boulevard');
 assert.ok(planRoadSD(152, 180) < 0, 'marina access joins Build Street');
 const index = readFileSync(new URL('index.html', root), 'utf8');
-assert.ok(index.includes('MC.V = 227') && index.includes("MC.PIN = '227open1'"), 'v225 pins');
+assert.ok(index.includes('MC.V = 228') && index.includes("MC.PIN = '228open2'"), 'v225 pins');
 console.log('nature drive ok', total, 'points (bridge/beach/marina)');

@@ -1,7 +1,7 @@
 /* v224 Plan A footpaths: west boulevard = grey granite slabs + tactile strip,
    east boulevard = red-brown brick, E-W streets = warm beige concrete,
    beach promenade = sand-stone (nature, v225). Pure layout table for QA. */
-import { PLAN, PLAN_STOPS, planRoadSD } from './plan-a-logic.js?v=227open1';
+import { PLAN, PLAN_STOPS, planRoadSD } from './plan-a-logic.js?v=228open2';
 
 export const FOOTPATH = {
   along: [PLAN.zMin, PLAN.zMax],

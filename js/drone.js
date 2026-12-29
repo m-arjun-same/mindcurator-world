@@ -4,7 +4,7 @@
    The player never moves while droning: Esc/button exit returns exactly to
    the previous mode/position. Pure state lives in js/drone-logic.js. */
 import { dronePlaces, createDroneState, droneEnter, droneExit, droneFlyTo,
-  droneNext, dronePrev, droneStep, droneCameraPos } from './drone-logic.js?v=227open1';
+  droneNext, dronePrev, droneStep, droneCameraPos } from './drone-logic.js?v=228open2';
 
 export function createDrone(ctx) {
   const { camera, canvas, stops, flash } = ctx;
