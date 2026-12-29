@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=211loc1';
-import { fuse } from './env.js?v=211loc1';
-import { windify } from './kit.js?v=211loc1';
+import { solids } from './solids.js?v=212papers1';
+import { fuse } from './env.js?v=212papers1';
+import { windify } from './kit.js?v=212papers1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=211loc1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=211loc1';
+  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=212papers1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=212papers1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
