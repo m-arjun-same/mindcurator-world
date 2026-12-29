@@ -1,6 +1,6 @@
 /* Mind Curator World — Showroom: a long glass gallery under a thin black roof, six screens of the studio's real work on a basalt wall */
-import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js?v=285';
-import { swingDoors } from '../inkit.js?v=285';
+import { THREE, TAU, V, kit, letters, screen, workImg, workItems, rnd } from '../kit.js?v=286';
+import { swingDoors } from '../inkit.js?v=286';
 
 const doors = [];
 /* it has an inside (js/in/showroom.js): the gallery in front of the wall, the reading room behind it; the door swings for whoever walks up */
@@ -15,7 +15,7 @@ async function siteScreen(env, manager, i, w, h, dark, glow) {
     const F = (wt, px) => wt + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif', ink = '#101214', sub = '#5f6468', m = Math.round(W * 0.06);
     g.fillStyle = '#f5f5f2'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
     g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(m + W * 0.02, Math.round(H * 0.045), W * 0.018, 0, 7); g.fill(); g.fillStyle = ink; g.font = F(700, Math.round(W * 0.082)); g.fillText(((it && it.title) || '').toUpperCase(), m, Math.round(H * 0.085), W - 2 * m);
-    g.fillStyle = sub; g.font = F(400, Math.round(W * 0.036)); g.fillText(it && it.url ? it.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '', m, Math.round(H * 0.125), W - 2 * m);
+    g.fillStyle = sub; g.font = F(400, Math.round(W * 0.036)); g.fillText(it && it.live && it.url ? it.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '', m, Math.round(H * 0.125), W - 2 * m);
     const ih = Math.round((W - 2 * m) * 0.625), y0 = Math.round(H * 0.16);
     if (im) g.drawImage(im, m, y0, W - 2 * m, ih); else { g.fillStyle = '#d9d7d1'; g.fillRect(m, y0, W - 2 * m, ih); }
     /* the site's own line, wrapped */

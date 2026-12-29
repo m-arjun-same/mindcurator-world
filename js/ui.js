@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building and the plan (map). Canvas world only, no page/reader mode. It never touches three.js. */
-import { SITE } from './city.js?v=285';
-import { labelVisible } from './shell-logic.js?v=285';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=285';
+import { SITE } from './city.js?v=286';
+import { labelVisible } from './shell-logic.js?v=286';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=286';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -279,6 +279,8 @@ export function createUI() {
     $('hud').classList.toggle('near', near > 0.45 && !docked);
   };
 
+  const workCard = (x) => { const inner = '<img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span>';
+    return x.live ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<span class="card">' + inner + '</span>'; };
   /* ---------- the panel a building opens ---------- */
   function studioHTML() {
     const w = (MC.WORK || []).slice(0, 6);
@@ -287,7 +289,7 @@ export function createUI() {
       '<ul class="facts">' + MC.FACTS.slice(2).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
       '<h3>The eight steps</h3><ol class="steps">' + MC.STEPS.map((s, i) => '<li><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(s.full) + '<i>' + esc(s.nick) + '</i></span></li>').join('') + '</ol>' +
       '<p class="note">' + (S.STOPS.length >= 13 ? 'Every step has its own landmark on these streets, with the showroom, the packages, the papers and the contact pavilion beside them.' : 'Open now: ' + S.STOPS.slice(1).map(q => q.name).join(', ') + '. The other places open as they are built.') + '</p>' +
-      '<h3>Live work</h3><div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
+      '<h3>Live work</h3><div class="work">' + w.map(workCard).join('') + '</div>' +
       '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">Instagram</a></div>';
   }
   function stepHTML(stop) {
@@ -296,14 +298,14 @@ export function createUI() {
       '<p class="lead">' + esc(s.about[0]) + '</p>' + s.about.slice(1).map(a => '<p class="more">' + esc(a) + '</p>').join('') +
       '<ul class="chips">' + s.stops.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       (s.papers ? '<h3>' + esc(s.papersTitle || 'Papers') + '</h3><ul class="facts">' + s.papers.map(p => '<li><b>' + esc(p.name) + '</b> ' + esc(p.text) + '</li>').join('') + '</ul>' : '') +
-      '<h3>Live work</h3><p class="note">' + esc(s.storiesIntro || '') + '</p><div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>' +
+      '<h3>Live work</h3><p class="note">' + esc(s.storiesIntro || '') + '</p><div class="work">' + w.map(workCard).join('') + '</div>' +
       '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a></div>';
   }
   /* the places that are not one of the eight steps */
-  const workGrid = (w) => '<div class="work">' + w.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x.img) + V + '" alt="Screenshot of ' + esc(x.title) + '" width="960" height="600"><span>' + esc(x.title) + '</span></a>').join('') + '</div>';
+  const workGrid = (w) => '<div class="work">' + w.map(workCard).join('') + '</div>';
   const CTA = '<div class="cta"><a class="btn" href="' + WA + '" target="_blank" rel="noopener">WhatsApp ' + esc(C.PHONE_LABEL) + '</a><a class="btn ghost" href="' + MAIL + '">Email</a><a class="btn ghost" href="' + IG + '" target="_blank" rel="noopener">Instagram</a></div>';
   function sideHTML(stop) {
-    if (stop.step === 'showroom') return '<p class="kick">The showroom</p><h2>Live work</h2><p class="lead">Live websites from the studio. Open any of them and see the work for yourself.</p>' + workGrid(MC.WORK || []) + CTA;
+    if (stop.step === 'showroom') return '<p class="kick">The showroom</p><h2>Live work</h2><p class="lead">Websites from the studio. The ones still live open in a new tab.</p>' + workGrid(MC.WORK || []) + CTA;
     if (stop.step === 'packages') return '<p class="kick">Packages</p><h2>Three sizes, and a care plan</h2><p class="lead">' + esc(MC.FACTS[1]) + '</p>' +
       '<ul class="facts">' + MC.PACKAGES.map(p => '<li><b>' + esc(p.name) + (C.SHOW_PRICES && p.inr ? ' \u00b7 ' + esc(p.inr) + ' / ' + esc(p.usd) : p.quote ? ' \u00b7 ' + esc(p.quote) : '') + '</b> ' + esc(p.sub) + '. ' + esc(p.l) + ', ' + esc(p.r).toLowerCase() + '.</li>').join('') + '</ul><p class="note">' + esc(MC.CARE) + '</p>' + CTA;
     if (stop.step === 'papers') return '<p class="kick">Papers</p><h2>Four documents</h2><p class="lead">' + esc(MC.FACTS[4]) + '</p>' +
