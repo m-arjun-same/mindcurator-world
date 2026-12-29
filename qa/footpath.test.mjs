@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { FOOTPATH as F, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_ZONES, footpathGaps, footpathSegments, hexLum, inGap, walkWidth } from '../js/footpath-logic.js';
+import { FOOTPATH as F, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_TOP, FOOTPATH_ZONES, footpathGaps, footpathSegments, hexLum, inGap, walkWidth } from '../js/footpath-logic.js';
 /* v210 footpath to Jai's reference: granite slabs, tactile strip, hedges both sides,
    tree pits + tripod stakes, blue signs; walk clear, doors/crossings unblocked. */
 const root = new URL('../', import.meta.url);
@@ -41,3 +41,17 @@ assert.ok(builder.includes('nearPad') && builder.includes('inNatureZone'), 'heli
 assert.ok(main.includes('buildFootpath(env, street, city.mats)'), 'main builds footpath from street tree spots');
 assert.ok(kit.includes('granite: fine subtle speckle'), 'granite slab speckle in kit');
 console.log('footpath ok: walk', walkWidth().toFixed(1), 'm, segments/side', footpathSegments('S', -1).length);
+
+/* v219 top-surface asserts: zone quads render above forecourt boxes; colours are the
+   specified dark albedos; no off-white ground material in kit/footpath builders */
+assert.ok(FOOTPATH_TOP.quadY > FOOTPATH_TOP.forecourtTop, 'zone quads above forecourt top surface');
+assert.equal(FOOTPATH_ZONES.studioAvenue.hex, '#6f7270', 'Studio granite #6f7270');
+assert.equal(FOOTPATH_ZONES.buildCafePark.hex, '#7e3f2a', 'E arm brick #7e3f2a');
+for (const [k, z] of Object.entries(FOOTPATH_ZONES))
+  assert.ok(hexLum(z.hex) <= FOOTPATH_TOP.maxGroundLum, k + ' ground not off-white: ' + z.hex);
+assert.ok(builder.includes('FOOTPATH_TOP.quadY') && builder.includes('tactileRoadEdge'), 'quads at top Y, tactile on road edge');
+assert.ok(builder.includes("slabDraw('#6f7270'") && builder.includes('[126, 63, 42]'), 'granite + brick albedos in builder');
+assert.ok(kit.includes("granite: slabMat(env, '#6f7270'") && kit.includes("plazaBase: '#7d6a52'") && kit.includes("base: '#86704f'"),
+  'kit top surfaces (granite/plaza/pavers) darkened, no gold grout');
+assert.ok(!kit.includes("'#a8906c'") && !kit.includes("'#9a8468'") && !builder.includes("'#777a76'"), 'old pale ground albedos gone');
+console.log('footpath v219 top surfaces ok');

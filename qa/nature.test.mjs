@@ -98,8 +98,8 @@ assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points in
 assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 218'), 'MC.V=208');
-assert.ok(index.includes('218studio2'), 'pin bumped to 218studio2');
+assert.ok(index.includes('MC.V = 219'), 'MC.V=208');
+assert.ok(index.includes('219foot3'), 'pin bumped to 219foot3');
 for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 
@@ -131,7 +131,7 @@ console.log('nature.test.mjs: all checks passed');
   assert.ok(DUCK.scale >= 1.5 && DUCK.bodyLen >= 1.5 && !DUCK.legsInWater, 'bigger elongated mallards, no legs in water');
   for (const part of ['speculum', 'curledTail', 'greenHead', 'yellowBill', 'whiteRing'])
     assert.ok(DUCK.parts.includes(part), 'duck part ' + part);
-  for (const k of ['speculum patch', 'curled drake tail', 'yellow flat bill', 'wash band', 'curved trunk', 'drooping fronds', 'bow + sail facing sea', 'continuous handrail', 'no dune wedge'])
+  for (const k of ['speculum patch', 'curled drake tail', 'yellow flat bill', 'noise-displaced ribbon', 'curved trunk', 'drooping fronds', 'bow + sail facing sea', 'continuous handrail', 'no dune wedge'])
     assert.ok(nat.includes(k), 'nature v215 has ' + k);
   const arcLen = (BOARDWALK.a1 - BOARDWALK.a0) * BOARDWALK.r;
   assert.ok(arcLen / BOARDWALK.planks <= BOARDWALK.plankDepth, 'boardwalk planks continuous, spacing ' + (arcLen / BOARDWALK.planks).toFixed(2));
@@ -139,6 +139,21 @@ console.log('nature.test.mjs: all checks passed');
   const city = readFileSync(new URL('js/city.js', root), 'utf8');
   assert.ok(!city.includes('0x0f7a3e') && !city.includes('F.cycle'), 'v216 no green cycle lane in road (Jai)');
   const foot = readFileSync(new URL('js/footpath.js', root), 'utf8');
-  assert.ok(foot.includes('#c9a227') && foot.includes('yellow-grey tactile'), 'tactile strip yellow-grey visible');
+  assert.ok(foot.includes('#d9ae1e') && foot.includes('tactile along road edge'), 'tactile strip yellow on road edge visible');
 }
 console.log('nature v215 ok');
+
+/* v219 beach foam irregular + wet sand; ducks spread clear of boardwalk */
+{
+  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
+  assert.ok(nat.includes('shoreNoise') && nat.includes('Wet-sand band') && !nat.includes('rect(-380, -1.6, 90, 1.6'),
+    'foam noise ribbon + wet sand, no straight stripes');
+  assert.ok(nat.includes('spread over open water, clear of SE boardwalk'), 'ducks spread');
+  const cx = [-26, 2, 24, -14, 14, -34], cz = [-18, -26, -6, 8, 16, 4];
+  for (let i = 0; i < 6; i++) {
+    assert.ok(Math.hypot(cx[i], cz[i]) + 16 < 55, 'duck ' + i + ' orbit inside lake, clear of deck ring');
+    for (let j = i + 1; j < 6; j++)
+      assert.ok(Math.hypot(cx[i] - cx[j], cz[i] - cz[j]) >= 18, 'duck centres apart ' + i + '/' + j);
+  }
+}
+console.log('nature v219 ok');

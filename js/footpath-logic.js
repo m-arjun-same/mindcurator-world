@@ -58,13 +58,19 @@ export const FOOTPATH_DESIGNS = {
    procedural colour+normal+roughness set at real scale. hex = mean albedo of the surface. */
 export const FOOTPATH_BAND = [6.5, 11.5];
 export const FOOTPATH_ZONES = {
-  studioAvenue: { hex: '#777a76', label: 'mid-grey granite slabs + tactile + hedges' },
-  buildCafePark: { hex: '#8a4a34', label: 'red-brown brick full width + pits + benches (E arm)' },
+  studioAvenue: { hex: '#6f7270', label: 'mid-grey granite slabs + tactile + hedges' },
+  buildCafePark: { hex: '#7e3f2a', label: 'red-brown brick full width + pits + benches (E arm)' },
   junctions: { hex: '#5f3a2e', label: 'dark brick corner plaza' },
   lake: { hex: '#6e4f30', label: 'brown wooden boardwalk planks' },
-  beach: { hex: '#b08a5e', label: 'warm sand-stone promenade' },
-  residential: { hex: '#9a8468', label: 'warm beige concrete slabs (W/S arms + base ground)' },
+  beach: { hex: '#9a7a52', label: 'warm sand-stone promenade' },
+  residential: { hex: '#86704f', label: 'warm beige concrete slabs (W/S arms + base ground)' },
   papers: { hex: '#6f6a63', label: 'striped wet stone portal plaza' }
 };
 export const hexLum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/* v219 root cause: v214 zone quads sat at y 0.156-0.158, UNDER the street forecourt boxes
+   (top 0.18, pale 'paving') and beside the city pavers slab — proof saw those top surfaces,
+   pale off-white with gold grout, not the zone colours. Zone quads now render at quadY,
+   above every forecourt/plaza slab; tactile runs along the Studio road edge. */
+export const FOOTPATH_TOP = { quadY: 0.195, forecourtTop: 0.18, tactileRoadEdge: [5.35, 6.15],
+  studioPlaza: '#6f7270', eArm: '#7e3f2a', maxGroundLum: 0.52 };

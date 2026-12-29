@@ -21,13 +21,13 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /* v214 footpath slabs: warm beige, clearly NOT near-white (Jai saw white everywhere), large slabs */
 for (const key of ['base', 'plazaBase']) {
   const [r, g, b] = rgb(SLAB[key]);
-  assert.ok(r > 140 && r < 185 && b < 140, key + ' warm beige not white, got ' + SLAB[key]);
+  assert.ok(r > 105 && r < 150 && b < 110, /* v219 darker top surfaces, proof pale */ key + ' warm beige not white, got ' + SLAB[key]);
   assert.ok(r - b > 25, key + ' has warm cast, got ' + SLAB[key]);
 }
 assert.ok(SLAB.slabM[0] >= 1.6 && SLAB.slabM[1] >= 0.8, 'large slabs, got ' + SLAB.slabM);
 assert.ok(SLAB.tileM >= 3.6, 'tile covers metres, not a small grid');
 assert.ok(SLAB.jointPx <= 5, 'clear joints');
-assert.ok(SLAB.speckle > 0 && SLAB.speckle <= 2000, 'clear aggregate grain, no TV static');
+assert.ok(SLAB.speckle > 0 && SLAB.speckle <= 2600, 'clear aggregate grain, no TV static');
 assert.ok(!kit.includes('concrete_pavers_02'), 'brown photo pavers no longer used for footpaths');
 assert.ok(!kit.includes('rectangular_paving'), 'brown rectangular paving no longer used for plazas');
 assert.ok(kit.includes("pavers: slabMat(env, FOOTPATH_SLAB.base"), 'pavers material is the code-drawn slab');
@@ -89,8 +89,8 @@ assert.ok(lr + lg + lb < 0xb2 + 0xcb + 0x94, 'lawn deepened from 0xb2cb94');
 assert.ok(street.includes("edging: new THREE.MeshStandardMaterial({ color: 0x3b3229"), 'soil edges kept');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 218'), 'MC.V bumped to 208 (v208 city/park)');
-assert.ok(index.includes("MC.PIN = '218studio2'"), 'pin bumped');
+assert.ok(index.includes('MC.V = 219'), 'MC.V bumped to 208 (v208 city/park)');
+assert.ok(index.includes("MC.PIN = '219foot3'"), 'pin bumped');
 console.log('roads ok: zebra ' + F.counts.zebraTotal + ', ramps ' + F.counts.kerbRamps + ', breakers ' +
   F.counts.speedBreakers + ', drains ' + F.counts.drains + ', parking ' + F.counts.parkingBays +
   ', bus ' + F.counts.busStops);

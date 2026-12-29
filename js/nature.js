@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=218studio2';
-import { fuse } from './env.js?v=218studio2';
-import { windify } from './kit.js?v=218studio2';
+import { solids } from './solids.js?v=219foot3';
+import { fuse } from './env.js?v=219foot3';
+import { windify } from './kit.js?v=219foot3';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=218studio2';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=218studio2';
+  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=219foot3';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=219foot3';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -33,10 +33,10 @@ export function buildNature(env) {
       x.fillRect(R() * W, R() * H, 1 + R() * sMax, 1 + R() * sMax * 2.2); }
   });
   const grassTex = env.canvasTex(speckle('#4a6b34', ['rgba(46,84,34,0.20)', 'rgba(112,148,66,0.16)', 'rgba(70,104,44,0.5)', 'rgba(140,168,92,0.35)'], 26000, 1.6), true, 1, 1);
-  const sandTex = env.canvasTex(speckle('#dec9a2', ['rgba(198,174,128,0.10)', 'rgba(242,230,198,0.09)', 'rgba(186,162,118,0.14)', 'rgba(250,240,214,0.12)'], 7000, 1.1), true, 1, 1); /* v213 smooth sand, no checker */
+  const sandTex = env.canvasTex(speckle('#d3ba8f', ['rgba(198,174,128,0.10)', 'rgba(242,230,198,0.09)', 'rgba(186,162,118,0.14)', 'rgba(250,240,214,0.12)'], 7000, 1.1), true, 1, 1); /* v213 smooth sand, no checker */
   const asphaltTex = env.canvasTex(speckle('#33363b', ['rgba(20,22,25,0.16)', 'rgba(92,96,102,0.10)', 'rgba(24,26,30,0.4)', 'rgba(112,115,120,0.28)'], 30000, 1.2), true, 1, 1);
   const plazaTex = env.canvasTex(canvas(512, 512, (x, W, H) => {
-    x.fillStyle = '#a89a80'; /* v214 warm stone, not near-white */ x.fillRect(0, 0, W, H);
+    x.fillStyle = '#8a7a5e'; /* v219 darker warm stone, no pale ground */ x.fillRect(0, 0, W, H);
     for (let i = 0; i < 9000; i++) { x.fillStyle = R() < 0.5 ? 'rgba(120,118,110,0.16)' : 'rgba(238,236,228,0.18)'; x.fillRect(R() * W, R() * H, 1.6, 1.6); }
     x.strokeStyle = 'rgba(105,102,94,0.55)'; x.lineWidth = 3;
     for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * W / 4, 0); x.lineTo(i * W / 4, H); x.stroke();
@@ -44,9 +44,9 @@ export function buildNature(env) {
   }), true, 1, 1);
   const M = {
     grass: std({ map: grassTex, roughness: 1, envMapIntensity: 0.35 }),
-    sand: std({ map: sandTex, roughness: 0.96, envMapIntensity: 0.4 }),
+    sand: std({ map: sandTex, roughness: 0.96, envMapIntensity: 0.28 }),
     asphalt: std({ map: asphaltTex, roughness: 0.86, envMapIntensity: 0.32 }),
-    plaza: std({ map: plazaTex, roughness: 0.8, envMapIntensity: 0.45 }),
+    plaza: std({ map: plazaTex, roughness: 0.85, envMapIntensity: 0.28 }),
     paint: std({ color: 0xe6e2d6, roughness: 0.55, emissive: 0x2c2c28, emissiveIntensity: 0.5 }),
     stone: std({ color: 0x9a968c, roughness: 0.9, envMapIntensity: 0.4 }),
     rock: std({ color: 0x6f6a60, roughness: 0.98, flatShading: true, envMapIntensity: 0.35 }),
@@ -197,10 +197,41 @@ export function buildNature(env) {
   { const geo = new THREE.PlaneGeometry(1150, 430, hi ? 110 : 64, hi ? 44 : 26);
     geo.rotateX(-Math.PI / 2); geo.translate(-130, 0, SEA.z - 212);
     flatMesh(geo, waterMat(0x175d7d, 0.13, 0.4, SEA.z), SEA.waterY, 3); }
-  for (let i = 0; i < NATURE_FEATURES.sea.foamStrips; i++) {   /* v215 animated white wash band on the shoreline */
-    const f = flatMesh(rect(-380, -1.6, 90, 1.6, 6), M.foam.clone(), 0.335, 4);
-    f.position.z = -310.6 - i * 3.4; f.material.opacity = 0.88 - i * 0.2;
-    anim.foam.push({ m: f, z: f.position.z, ph: i * 1.7, amp: 1.35 - i * 0.25, wash: true });
+  { /* v219 irregular foam: noise-displaced ribbon edges + blotchy alpha, animated wash;
+       straight parallel stripes (v215 rects) gone. Wet-sand band under the wash. */
+    const foamTex = env.canvasTex(canvas(512, 128, (x, W, H) => {
+      x.clearRect(0, 0, W, H);
+      for (let i = 0; i < 2600; i++) { const gx = R() * W, gy = H / 2 + (R() + R() - 1) * H * 0.42, r = 3 + R() * 15;
+        const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+        gr.addColorStop(0, 'rgba(246,250,248,' + (0.25 + R() * 0.6) + ')'); gr.addColorStop(1, 'rgba(246,250,248,0)');
+        x.fillStyle = gr; x.beginPath(); x.arc(gx, gy, r, 0, 6.283); x.fill(); }
+      const fade = x.createLinearGradient(0, 0, 0, H);
+      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.3, 'rgba(0,0,0,1)'); fade.addColorStop(0.7, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+      x.globalCompositeOperation = 'destination-in'; x.fillStyle = fade; x.fillRect(0, 0, W, H);
+    }), true, 1, 1);
+    const shoreNoise = (x, ph) => Math.sin(x * 0.021 + ph) * 1.7 + Math.sin(x * 0.053 + ph * 2.7) * 0.95 + Math.sin(x * 0.13 + ph * 5.1) * 0.4;
+    const ribbon = (zc, halfW, ph, wob) => {
+      const pos = [], uv = [], idx = [], STEP = 5;
+      for (let x = -380, j = 0; x <= 90; x += STEP, j++) {
+        const c = zc + shoreNoise(x, ph) * wob, w = halfW * (0.72 + 0.28 * Math.sin(x * 0.037 + ph * 3.3));
+        pos.push(x, 0, c - w, x, 0, c + w); uv.push(x / 26, 0, x / 26, 1);
+        if (j > 0) { const a = (j - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(idx);
+      return geo;
+    };
+    const wet = flatMesh(ribbon(-308.6, 3.6, 1.3, 0.8),
+      new THREE.MeshStandardMaterial({ color: 0xa8895e, roughness: 0.55, transparent: true, opacity: 0.6, depthWrite: false, envMapIntensity: 0.5 }), 0.315, 3);
+    wet.material.polygonOffset = true; wet.material.polygonOffsetFactor = -2;
+    for (let i = 0; i < NATURE_FEATURES.sea.foamStrips; i++) {
+      const f = flatMesh(ribbon(-310.4 - i * 3.1, 1.55 - i * 0.3, i * 2.4, 1),
+        new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.9 - i * 0.22, depthWrite: false, side: THREE.DoubleSide }), 0.338 + i * 0.004, 4);
+      anim.foam.push({ m: f, z: 0, ph: i * 1.7, amp: 1.15 - i * 0.25, wash: true });
+    }
   }
   { /* gentle foam where lake meets sand */
     const f = flatMesh(annulus(LAKE.x, LAKE.z, LAKE.r - 1.6, LAKE.r - 0.2, 128, 6), M.foam.clone(), LAKE.waterY + 0.012, 4);
@@ -359,7 +390,7 @@ export function buildNature(env) {
         new THREE.MeshBasicMaterial({ color: 0xeaf6f8, transparent: true, opacity: 0.4, depthWrite: false }));
       wake.rotation.x = -Math.PI / 2; wake.position.y = -0.015; wake.renderOrder = 4; duck.add(wake);
       g.add(duck);
-      anim.ducks.push({ m: duck, wake, r: 13 + i * 4.5, sp: (0.028 + (i % 3) * 0.008) * (i % 2 ? 1 : -1), ph: i * 1.13, cx: LAKE.x + 14 + (i % 3 - 1) * 8, cz: LAKE.z + 18 + ((i / 3) | 0) * 12 });   /* v215 on open water near SE shore, not shore pigeons */
+      anim.ducks.push({ m: duck, wake, r: 9 + (i % 3) * 3.5, sp: (0.024 + (i % 3) * 0.007) * (i % 2 ? 1 : -1), ph: i * 2.35, cx: LAKE.x + [-26, 2, 24, -14, 14, -34][i], cz: LAKE.z + [-18, -26, -6, 8, 16, 4][i] });   /* v219 spread over open water, clear of SE boardwalk/deck, orbits apart */
     }
     /* visible modelled fish just under the surface: body, forked tail, dorsal fin */
     const fishM = std({ color: 0x8a7a4a, roughness: 0.45, metalness: 0.35, envMapIntensity: 0.8 });
@@ -611,7 +642,7 @@ export function buildNature(env) {
     const sandStoneTex = env.canvasTex(canvas(512, 512, (x, W, H) => {
       x.fillStyle = '#7d6242'; x.fillRect(0, 0, W, H);
       for (let r = 0; r < 4; r++) for (let q = -1; q < 3; q++) { const px = q * 256 + (r % 2) * 128, py = r * 128, k = 0.93 + R() * 0.14;
-        x.fillStyle = 'rgb(' + [176, 138, 94].map((v) => Math.round(v * k)).join(',') + ')'; x.fillRect(px + 4, py + 4, 248, 120); }
+        x.fillStyle = 'rgb(' + [154, 122, 82] /* #9a7a52 promenade, no pale ground */.map((v) => Math.round(v * k)).join(',') + ')'; x.fillRect(px + 4, py + 4, 248, 120); }
       for (let i = 0; i < 9000; i++) { x.fillStyle = R() < 0.5 ? 'rgba(96,70,42,0.20)' : 'rgba(240,220,184,0.18)';
         x.fillRect(R() * W, R() * H, 1.7, 1.7); }
     }), true, 1, 1);

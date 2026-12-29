@@ -4,9 +4,9 @@
    a stool at the bench and a bench by the door.
    Same local metres as js/lm/after-care.js. */
 import * as THREE from 'three';
-import { kit, V } from '../kit.js?v=218studio2';
-import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=218studio2';
-import { RM } from '../lm/after-care.js?v=218studio2';
+import { kit, V } from '../kit.js?v=219foot3';
+import { furniture, fittings, roomMats, settle, room, note, tableLamp, workWall } from '../inkit.js?v=219foot3';
+import { RM } from '../lm/after-care.js?v=219foot3';
 
 export default async function ({ env, manager, M: M0 }, host) {
   const G = new THREE.Group(), seats = [], PI = Math.PI, MC = window.MC || {}, ST = (MC.STEPS || []).find((s) => s.slug === 'after-care') || {}, si = (MC.STEPS || []).indexOf(ST);

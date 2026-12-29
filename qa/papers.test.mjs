@@ -16,7 +16,16 @@ assert.ok(P.frontEdge <= P.plotHalfDepth - P.setback, 'portal front edge behind 
 assert.ok(P.z + 0.95 + 0.85 <= P.plotHalfDepth - P.setback, 'basin front clear of footpath/road');
 assert.equal(P.facing, '+z', 'portals face the road');
 assert.ok(Math.max(...P.xs.map(Math.abs)) + P.width / 2 <= 20.5, 'row within plot width');
-assert.ok(P.fountain.basin && P.fountain.splash && P.fountain.jetsPerPortal >= 60, 'fountain jets + basin + splash');
-for (const k of ['PAPERS_PORTALS.xs', 'basinWater', 'splash', 'back-glow', 'facing road'])
+assert.ok(P.fountain.basin && P.fountain.jetsPerPortal >= 60, 'fountain jets + basin');
+for (const k of ['PAPERS_PORTALS.xs', 'basinWater', 'facing road'])
   assert.ok(src.includes(k), 'papers v215 has ' + k);
 console.log('papers v215 portals ok');
+
+/* v219: fountain visible from road — arcs in geometry, animated onBeforeRender,
+   no white oval rings / frozen dot ornaments, soft curtain edges, no pale plaza bands */
+assert.ok(!src.includes('RingGeometry'), 'no white oval splash rings');
+assert.ok(src.includes('onBeforeRender = animateFalls'), 'falls+jets animate whenever visible');
+assert.ok(src.includes('nozzles in front of each portal') && src.includes('lay(0)'), 'jet arcs laid out in geometry');
+assert.ok(src.includes('soft sheet edges'), 'waterfall sheets soft-edged');
+assert.ok(src.includes("'pStripe'") && !src.includes("i % 2 ? 'pJoint' : 'trav'"), 'plaza stripes wet stone, no pale bands');
+console.log('papers v219 fountain ok');

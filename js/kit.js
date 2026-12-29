@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=218studio2';
+import { merge } from './env.js?v=219foot3';
 
 export { THREE, RoundedBoxGeometry, merge };
 /* v209 wind: one shared clock uniform; main.js advances it each frame.
@@ -258,19 +258,19 @@ export function leafCore(cx, cy, cz, rx, ry, rz, seed, detail = 2) {
    replacing the brown photo pavers. Large slabs, subtle neutral joints, no brown, no noise speckle:
    each slab is one flat neutral tone a shade apart from its neighbours, with only very faint broad
    tonal drift across the tile. tileM = metres one canvas tile covers; slabM = one slab. */
-export const FOOTPATH_SLAB = { tileM: 3.6, slabM: [1.8, 0.9], base: '#9a8468', joint: '#6f5f4a', jointPx: 4, speckle: 1400, plazaBase: '#a8906c' }; /* v214 warm beige concrete (residential/base ground) — was near-white #b9b9b5, Jai saw white everywhere */
-function slabTexture(env, base, tileM, slabM) {
+export const FOOTPATH_SLAB = { tileM: 3.6, slabM: [1.8, 0.9], base: '#86704f', joint: '#554636', jointPx: 5, speckle: 2200, plazaBase: '#7d6a52' }; /* v219 darker: v215 proof top surfaces read pale off-white w/ gold grout under sun+env; no off-white ground */
+function slabTexture(env, base, tileM, slabM, joint) {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'), R = rnd(206), cols = Math.round(tileM / slabM[0]), rows = Math.round(tileM / slabM[1]);
   const sw = N / cols, sh = N / rows, rgb = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16));
-  g.fillStyle = FOOTPATH_SLAB.joint; g.fillRect(0, 0, N, N);
+  g.fillStyle = joint || FOOTPATH_SLAB.joint; g.fillRect(0, 0, N, N);
   for (let r = 0; r < rows; r++) for (let q = -1; q <= cols; q++) {
     const off = (r % 2) * sw / 2, x = q * sw + off, y = r * sh, k = 0.965 + R() * 0.055;
     g.fillStyle = 'rgb(' + rgb.map(v => Math.round(v * k)).join(',') + ')';
     g.fillRect(x + FOOTPATH_SLAB.jointPx / 2, y + FOOTPATH_SLAB.jointPx / 2, sw - FOOTPATH_SLAB.jointPx, sh - FOOTPATH_SLAB.jointPx);
   }
   for (let i = 0; i < FOOTPATH_SLAB.speckle; i++) { /* v210 granite: fine subtle speckle, no noise grid */
-    g.fillStyle = R() < 0.5 ? 'rgba(52,44,34,0.16)' : 'rgba(232,220,196,0.14)'; /* v214 clear aggregate grain, subtle not TV static */
+    g.fillStyle = R() < 0.55 ? 'rgba(30,28,26,0.30)' : 'rgba(210,208,198,0.22)'; /* v219 clear aggregate grain, neutral not gold */
     g.fillRect(R() * N, R() * N, 1.3, 1.3); }
   for (let i = 0; i < 14; i++) { const gx = R() * N, gy = R() * N, gr = 60 + R() * 150, dark = R() < 0.5;
     const grad = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
@@ -278,9 +278,9 @@ function slabTexture(env, base, tileM, slabM) {
     g.fillStyle = grad; g.fillRect(gx - gr, gy - gr, gr * 2, gr * 2); }
   return env.canvasTex(c, true, 1 / tileM, 1 / tileM);
 }
-function slabMat(env, base, tileM, slabM) {
-  const t = slabTexture(env, base, tileM, slabM);
-  return env.weather(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.35, roughnessMap: t, roughness: 0.92, metalness: 0, envMapIntensity: 0.32 })); /* v214 PBR set: colour+bump/rough from slab texture, low env so sun does not blow it white; anisotropy = tier max via canvasTex */
+function slabMat(env, base, tileM, slabM, joint) {
+  const t = slabTexture(env, base, tileM, slabM, joint);
+  return env.weather(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.35, roughnessMap: t, roughness: 0.94, metalness: 0, envMapIntensity: 0.2 })); /* v214 PBR set: colour+bump/rough from slab texture, low env so sun does not blow it white; anisotropy = tier max via canvasTex */
 }
 let _M = null, TIER = 2;
 export function materials(env) {
@@ -307,8 +307,8 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35, envMapIntensity: 0.65 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5, envMapIntensity: 0.6 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: slabMat(env, '#777a76', 3.6, [1.8, 0.9]) /* v213 grey granite slabs, brown tile grid gone (Studio forecourt) */, asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: slabMat(env, FOOTPATH_SLAB.base, FOOTPATH_SLAB.tileM, FOOTPATH_SLAB.slabM) /* v206 light grey stone slabs, code-drawn */,
-    cobble: tinted('cobblestone_05', 1.5), paving: slabMat(env, FOOTPATH_SLAB.plazaBase, 6, [3, 1.5]) /* v206 plaza stone, lighter + larger slabs */, basalt: tinted('rock_wall_08', 2.6, 0x77777c),
+    granite: slabMat(env, '#6f7270', 3.6, [1.8, 0.9], '#43464a') /* v219 mid-grey granite, dark neutral joints (was pale + gold grout in proof) */, asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: slabMat(env, FOOTPATH_SLAB.base, FOOTPATH_SLAB.tileM, FOOTPATH_SLAB.slabM) /* v206 light grey stone slabs, code-drawn */,
+    cobble: tinted('cobblestone_05', 1.5), paving: slabMat(env, FOOTPATH_SLAB.plazaBase, 6, [3, 1.5], '#5d4f3c') /* v219 forecourt/plaza top surface darkened — it renders ABOVE footpath quads at landmarks */, basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
     planter: tinted('concrete_wall_008', 2.1, 0x8a8b8c),   /* planter walls and beds: cast concrete, mid grey (they were near-black steel slabs) */

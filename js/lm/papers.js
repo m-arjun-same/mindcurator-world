@@ -1,7 +1,7 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=218studio2';
-import { PAPERS_PORTALS } from '../papers-logic.js?v=218studio2';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=218studio2';
+import { swingDoors } from '../inkit.js?v=219foot3';
+import { PAPERS_PORTALS } from '../papers-logic.js?v=219foot3';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=219foot3';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
@@ -10,7 +10,7 @@ const ST = 0.62 /* a slab's thickness as the concept has it: a thick sheet with 
 const _xa = -8.2 + 5.3 + (0.9 - 1.4) * 0.8605 + _ht - 0.3, _xb = -8.2 + 10.6 + (0.9 - 1.4) * 0.8605 - _ht + 0.5, _b = (_xb - _xa - 0.8) / 3;
 export const RM = { Y: 0.28, GZ: 0.9, da: _xa + 0.4 + _b, db: _xa + 0.4 + 2 * _b, DH: 2.5, px0: -2.75, px1: 0.1, x0: -9.25, x1: 10.45, z0: -3.25, z1: -0.35, C: 5.3, PC: 2.9 };
 const doors = [], falls = [];
-export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); for (const f of falls) { f.tex.offset.y -= dt * f.sp; if (f.jets) { const pos = f.jets.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const u = ((i % 24) / 24 + performance.now() / 900) % 1; pos.setY(i, 0.25 + u * 1.5 - u * u * 1.45); } pos.needsUpdate = true; } } } };
+export const inside = { yMax: 5.6, tick(dt, who, onFoot) { for (const d of doors) d.tick(dt, who, onFoot); for (const f of falls) { f.tex.offset.y -= dt * f.sp; if (f.lay) f.lay(performance.now()); } } };
 
 /* honed travertine, made here: warm beige, fine horizontal bedding streaks, rows of small dark pits. 4 m x 8 m per tile. */
 /* stone turned from the sun is still lit by the whole sky: a fill that fades with the daylight, so nothing glows after dark (51st) */
@@ -63,6 +63,7 @@ export default async function ({ env, manager, M: M0 }, G) {
     pGlassW: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2e2012'); gr.addColorStop(0.3, '#5e4020'); gr.addColorStop(0.44, '#b87c3c'); gr.addColorStop(0.52, '#ffdca0'); gr.addColorStop(0.64, '#f0a858'); gr.addColorStop(0.85, '#e09648'); gr.addColorStop(1, '#d88c40'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0x1a120c, metalness: 0.8, roughness: 0.08, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5 }); })(),
     pJoint: new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.55, envMapIntensity: 0.5 }) /* v214 striped wet stone dark band, clear vs travertine */,
     pBack: new THREE.MeshStandardMaterial({ color: 0x6a563a, metalness: 0.7, roughness: 0.5 }),
+    pStripe: new THREE.MeshStandardMaterial({ color: 0x7a7268, roughness: 0.5, envMapIntensity: 0.5 }),
     pOak: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(0), true, 1 / 0.9, 1 / 2.4), roughness: 0.72, metalness: 0, color: 0xd8c8b4 /* (untinted it stood pale yellow in the sun: the concept's oak is a deeper honey) */ }),
     pDeck: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(8), true, 1 / 1.12, 1 / 2.4), roughness: 0.78, metalness: 0, color: 0xe2d2bd }),
     pGrassA: new THREE.MeshStandardMaterial({ color: 0x77804c, roughness: 0.9, side: THREE.DoubleSide }),
@@ -166,13 +167,28 @@ export default async function ({ env, manager, M: M0 }, G) {
     { const g = fallCanvas.getContext('2d'), R2 = rnd(212); g.clearRect(0, 0, 256, 256);
       for (let i = 0; i < 420; i++) { const x = R2() * 256;
         g.strokeStyle = 'rgba(240,250,255,' + (0.25 + R2() * 0.65) + ')'; g.lineWidth = 0.8 + R2() * 2.2;
-        g.beginPath(); g.moveTo(x, R2() * -30); g.lineTo(x + (R2() - 0.5) * 5, 286); g.stroke(); } }
+        g.beginPath(); g.moveTo(x, R2() * -30); g.lineTo(x + (R2() - 0.5) * 5, 286); g.stroke(); }
+      g.globalCompositeOperation = 'destination-in';   /* v219 soft sheet edges, no hard rectangle */
+      const eg = g.createLinearGradient(0, 0, 256, 0);
+      eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(0.16, 'rgba(0,0,0,1)'); eg.addColorStop(0.84, 'rgba(0,0,0,1)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = eg; g.fillRect(0, 0, 256, 256);
+      const bg2 = g.createLinearGradient(0, 190, 0, 256);
+      bg2.addColorStop(0, 'rgba(0,0,0,1)'); bg2.addColorStop(1, 'rgba(0,0,0,0.25)');
+      g.fillStyle = bg2; g.fillRect(0, 190, 256, 66); g.globalCompositeOperation = 'source-over'; }
     /* striped stone paving bands + shallow wet reflective sheet over the plaza */
-    for (let i = 0; i < 9; i++) K.box(i % 2 ? 'pJoint' : 'trav', 38, 0.05, 0.95, 0, 0.025, 2.9 + i * 0.92);   /* v215 plaza in front of building, inside plot */
+    for (let i = 0; i < 9; i++) K.box(i % 2 ? 'pJoint' : 'pStripe', 38, 0.05, 0.95, 0, 0.025, 2.9 + i * 0.92); /* v219 wet stone stripes, no pale ground bands */   /* v215 plaza in front of building, inside plot */
     const wet = new THREE.Mesh(new THREE.PlaneGeometry(42, 8),
       new THREE.MeshPhysicalMaterial({ color: 0x24333c, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.55, envMapIntensity: 1.6, depthWrite: false }));
     wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.065, 6.7); /* v216 set back: front edge 10.7, clear gap to footpath/road */
     wet.userData.ghost = true; wet.renderOrder = 2; G.add(wet);
+    const dropC = document.createElement('canvas'); dropC.width = dropC.height = 64;
+    { const g = dropC.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 30);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+    const dropTex = env.canvasTex(dropC, true, 1, 1); dropTex.wrapS = dropTex.wrapT = THREE.ClampToEdgeWrapping;
+    let lastFall = 0;
+    const animateFalls = () => { const now = performance.now(); if (now - lastFall < 33) return; const dt = Math.min(0.1, (now - lastFall) / 1000); lastFall = now;
+      for (const f of falls) { f.tex.offset.y -= dt * f.sp; if (f.lay) f.lay(now); } };
     const portalX = PAPERS_PORTALS.xs;   /* v215 row across front plaza, not on footpath edge */
     portalX.forEach((px, i) => {
       const H = PAPERS_PORTALS.height - Math.abs(i - 2) * 0.3, W = PAPERS_PORTALS.width, z = PAPERS_PORTALS.z;
@@ -182,32 +198,32 @@ export default async function ({ env, manager, M: M0 }, G) {
       const tex = env.canvasTex(fallCanvas, true, 1, 1);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2.2, 1.6);
       const curtain = new THREE.Mesh(new THREE.PlaneGeometry(W - 2.1, H - 1.15, 1, 8),
-        new THREE.MeshBasicMaterial({ map: tex, color: cols[i], transparent: true, opacity: 0.94, depthWrite: false, side: THREE.DoubleSide }));
-      curtain.position.set(px, (H - 1.15) / 2 + 0.08, z); curtain.userData.ghost = true; curtain.renderOrder = 5; G.add(curtain);
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.6, 0.5),
-        new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.5, depthWrite: false }));
-      glow.rotation.x = -Math.PI / 2; glow.position.set(px, 0.09, z + 0.9); glow.userData.ghost = true; glow.renderOrder = 3; G.add(glow);
-      /* coloured back-glow so each curtain reads its colour from the road */
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(W - 2.0, H - 1.1),
-        new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }));
-      back.position.set(px, (H - 1.1) / 2 + 0.08, z - 0.32); back.userData.ghost = true; back.renderOrder = 4; G.add(back);
-      /* shallow basin + splash ring at the curtain foot */
+        new THREE.MeshBasicMaterial({ map: tex, color: cols[i], transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide }));
+      curtain.position.set(px, (H - 1.15) / 2 + 0.08, z); curtain.userData.ghost = true; curtain.renderOrder = 5; curtain.onBeforeRender = animateFalls; G.add(curtain); /* v219 falls+jets animate whenever visible, not only inside */
+      /* shallow basin at the curtain foot (v219: white oval splash rings + flat glow removed) */
       if (i !== 2) K.box('pJoint', W - 1.4, 0.22, 1.7, px, 0.11, z + 0.95); /* centre portal walk-through: door path clear */
       const basinWater = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.7, 1.4),
-        new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.55, depthWrite: false }));
+        new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.5, depthWrite: false }));
       basinWater.rotation.x = -Math.PI / 2; basinWater.position.set(px, 0.24, z + 0.95);
       basinWater.userData.ghost = true; basinWater.renderOrder = 3; G.add(basinWater);
-      const splash = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.15, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, depthWrite: false, side: THREE.DoubleSide }));
-      splash.rotation.x = -Math.PI / 2; splash.position.set(px, 0.27, z + 0.95);
-      splash.userData.ghost = true; splash.renderOrder = 4; G.add(splash);
-      /* fountain jets in front of each curtain */
-      const N = PAPERS_PORTALS.fountain.jetsPerPortal, pos = new Float32Array(N * 3);
-      for (let j = 0; j < N; j++) { pos[j * 3] = px - 1.8 + (j % 3) * 1.8 + (R() - 0.5) * 0.2; pos[j * 3 + 1] = 0.4; pos[j * 3 + 2] = z + 1.15 + (R() - 0.5) * 0.25; }
-      const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const jets = new THREE.Points(jg, new THREE.PointsMaterial({ color: cols[i], size: 0.17, transparent: true, opacity: 0.95, depthWrite: false }));
+      /* v219 real fountain: 3 nozzles in front of each portal throwing arcs of droplets
+         up and back into the basin. Root cause of v215 'no fountain': jets only animated in
+         inside.tick, which runs only when the player is at the place — from the road they
+         were frozen coloured dots. Now arcs are laid out in the geometry itself and
+         animated from onBeforeRender, so they show whenever the portals are on screen. */
+      const PER = 44, NOZ = [-1.8, 0, 1.8], N = PER * NOZ.length, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+      for (let j = 0; j < N; j++) seed[j] = R();
+      const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const tint = new THREE.Color(cols[i]).lerp(new THREE.Color(0xffffff), 0.72);
+      const jets = new THREE.Points(jg, new THREE.PointsMaterial({ color: tint, size: 0.15, map: dropTex,
+        transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: true }));
       jets.userData.ghost = true; jets.renderOrder = 6; jets.frustumCulled = false; G.add(jets);
-      falls.push({ tex, sp: 0.9 + i * 0.08, jets });
+      const lay = (now) => { for (let j = 0; j < N; j++) { const noz = NOZ[(j / PER) | 0], u = ((j % PER) / PER + now / 1150 + seed[j] * 0.06) % 1;
+          const vx = noz * 0.16 + (seed[j] - 0.5) * 0.22, vy = 3.35, vz = -1.05, tt = u * 0.72;
+          pos[j * 3] = px + noz + vx * tt; pos[j * 3 + 1] = 0.3 + vy * tt - 4.9 * tt * tt; pos[j * 3 + 2] = z + 2.05 + vz * tt; }
+        jg.attributes.position.needsUpdate = true; };
+      lay(0);
+      falls.push({ tex, sp: 0.9 + i * 0.08, lay });
     });
     const sign = plaque(env, 'PAPERS', 4.6, 0.95, { bg: '#1c1a18', fg: '#ffffff', edge: 0x15120f, size: 0.72, glow: 0.9 });
     sign.position.set(0, PAPERS_PORTALS.height - 0.55, PAPERS_PORTALS.z + 0.72); sign.userData.ghost = true; G.add(sign);   /* v215 PAPERS sign on centre portal, facing road */
