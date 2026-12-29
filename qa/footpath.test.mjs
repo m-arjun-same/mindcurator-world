@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { FOOTPATH as F, FOOTPATH_DESIGNS, footpathGaps, footpathSegments, inGap, walkWidth } from '../js/footpath-logic.js';
+import { FOOTPATH as F, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_ZONES, footpathGaps, footpathSegments, hexLum, inGap, walkWidth } from '../js/footpath-logic.js';
 /* v210 footpath to Jai's reference: granite slabs, tactile strip, hedges both sides,
    tree pits + tripod stakes, blue signs; walk clear, doors/crossings unblocked. */
 const root = new URL('../', import.meta.url);

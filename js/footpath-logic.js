@@ -49,5 +49,22 @@ export const FOOTPATH_DESIGNS = {
   junctions: 'ref3 dark brick semicircle corner plaza + curved bench + raised planter + stop sign + green umbrellas',
   lake: 'wooden boardwalk planks + rail posts (SE shore)',
   beach: 'light promenade slabs along the sand',
-  residential: 'plain concrete slabs (W and S arms, existing pavers, no hedges/tactile/brick)'
+  residential: 'warm beige concrete slabs full width (W and S arms)'
 };
+
+/* v214: Jai saw the same white footpath everywhere — the designs were thin bands/props on one
+   shared near-white base slab. Now the FULL footpath surface (kerb 6.5 to plot edge 11.5) is a
+   different coloured material per location, albedo dark enough to read in sun+env, each with a
+   procedural colour+normal+roughness set at real scale. hex = mean albedo of the surface. */
+export const FOOTPATH_BAND = [6.5, 11.5];
+export const FOOTPATH_ZONES = {
+  studioAvenue: { hex: '#777a76', label: 'mid-grey granite slabs + tactile + hedges' },
+  buildCafePark: { hex: '#8a4a34', label: 'red-brown brick full width + pits + benches (E arm)' },
+  junctions: { hex: '#5f3a2e', label: 'dark brick corner plaza' },
+  lake: { hex: '#6e4f30', label: 'brown wooden boardwalk planks' },
+  beach: { hex: '#b08a5e', label: 'warm sand-stone promenade' },
+  residential: { hex: '#9a8468', label: 'warm beige concrete slabs (W/S arms + base ground)' },
+  papers: { hex: '#6f6a63', label: 'striped wet stone portal plaza' }
+};
+export const hexLum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b; };

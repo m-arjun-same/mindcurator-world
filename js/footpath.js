@@ -5,12 +5,12 @@
    junctions = ref3 brick corner plazas; lake boardwalk + beach promenade in nature.js;
    residential W/S arms = plain concrete slabs (existing pavers, nothing added). */
 import * as THREE from 'three';
-import { FOOTPATH, FOOTPATH_DESIGNS, footpathSegments } from './footpath-logic.js?v=213fix1';
-import { solids } from './solids.js?v=213fix1';
-import { places } from './places.js?v=213fix1';
-import { kit, tree } from './kit.js?v=213fix1';
-import { inNatureZone } from './nature-logic.js?v=213fix1';
-import { nearPad } from './shell-logic.js?v=213fix1';
+import { FOOTPATH, FOOTPATH_BAND, FOOTPATH_DESIGNS, FOOTPATH_ZONES } from './footpath-logic.js?v=214foot2';
+import { solids } from './solids.js?v=214foot2';
+import { places } from './places.js?v=214foot2';
+import { kit, tree } from './kit.js?v=214foot2';
+import { inNatureZone } from './nature-logic.js?v=214foot2';
+import { nearPad } from './shell-logic.js?v=214foot2';
 
 const Y = 0.15;
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
@@ -39,10 +39,10 @@ function brickTex(env, dark) {
 }
 function tactileTex(env) {
   return env.canvasTex(canvas(128, 256, (g, W, H) => {
-    g.fillStyle = '#bdbdb8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#8f8f88'; g.fillRect(0, 0, W, H);
     for (let y = 0; y < H; y += 32) {
-      g.fillStyle = '#a9a9a4'; g.fillRect(6, y + 4, W - 12, 15);
-      g.fillStyle = '#d4d4cf'; g.fillRect(6, y + 4, W - 12, 5);
+      g.fillStyle = '#7c7c76'; g.fillRect(6, y + 4, W - 12, 15);
+      g.fillStyle = '#a8a8a0'; g.fillRect(6, y + 4, W - 12, 5);
       g.fillStyle = '#8f8f8a'; g.fillRect(0, y, W, 3);
     }
     g.fillStyle = '#8f8f8a'; g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H);
@@ -68,12 +68,63 @@ function stopTex(env) {
   }), true, 1, 1); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
 
+
+/* v214 proper PBR set per zone: procedural colour + normal (from height) + roughness,
+   drawn at real scale (tileM metres per tile), anisotropy = tier max via env.canvasTex.
+   Noise is clear grain/joints, subtle — not TV static. */
+function pbrMat(env, tileM, draw, rough = 0.92) {
+  const N = 512, col = canvas(N, N, () => {}), hgt = canvas(N, N, () => {});
+  draw(col.getContext('2d'), hgt.getContext('2d'), N);
+  const hd = hgt.getContext('2d').getImageData(0, 0, N, N).data;
+  const nrm = canvas(N, N, () => {}), rgh = canvas(N, N, () => {});
+  const ng = nrm.getContext('2d'), rg = rgh.getContext('2d');
+  const ni = ng.createImageData(N, N), ri = rg.createImageData(N, N), H = (x, y) => hd[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (H(x - 1, y) - H(x + 1, y)) * 2.2, dy = (H(x, y - 1) - H(x, y + 1)) * 2.2, l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+    ni.data[i] = (dx / l * 0.5 + 0.5) * 255; ni.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; ni.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; ni.data[i + 3] = 255;
+    const r = 245 - H(x, y) * 38; ri.data[i] = ri.data[i + 1] = ri.data[i + 2] = r; ri.data[i + 3] = 255;
+  }
+  ng.putImageData(ni, 0, 0); rg.putImageData(ri, 0, 0);
+  const rep = 1 / tileM;
+  return new THREE.MeshStandardMaterial({ map: env.canvasTex(col, true, rep, rep),
+    normalMap: env.canvasTex(nrm, false, rep, rep), normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: env.canvasTex(rgh, false, rep, rep), roughness: rough, metalness: 0,
+    envMapIntensity: 0.32, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+}
+const slabDraw = (base, joint, speckDark, speckLight, cols, rows) => (g, h, N) => {
+  g.fillStyle = joint; g.fillRect(0, 0, N, N); h.fillStyle = '#3a3a3a'; h.fillRect(0, 0, N, N);
+  const sw = N / cols, sh = N / rows, rgb = [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16));
+  for (let r = 0; r < rows; r++) for (let q = -1; q <= cols; q++) {
+    const x = q * sw + (r % 2) * sw / 2, y = r * sh, k = 0.94 + R() * 0.12;
+    g.fillStyle = 'rgb(' + rgb.map((v) => Math.round(v * k)).join(',') + ')'; g.fillRect(x + 3, y + 3, sw - 6, sh - 6);
+    h.fillStyle = '#c8c8c8'; h.fillRect(x + 3, y + 3, sw - 6, sh - 6);
+  }
+  for (let i = 0; i < 5200; i++) { const x = R() * N, y = R() * N;
+    g.fillStyle = R() < 0.55 ? speckDark : speckLight; g.fillRect(x, y, 1.7, 1.7);
+    h.fillStyle = R() < 0.5 ? 'rgba(90,90,90,0.5)' : 'rgba(230,230,230,0.5)'; h.fillRect(x, y, 1.7, 1.7); }
+};
+const brickDraw = (dark) => (g, h, N) => {
+  g.fillStyle = dark ? '#4c382e' : '#6b5546'; g.fillRect(0, 0, N, N);
+  h.fillStyle = '#2e2e2e'; h.fillRect(0, 0, N, N);
+  const bw = 128, bh = 42;   /* 0.6 x 0.2 m pavers on a 2.4 m tile */
+  for (let r = 0; r < N / bh; r++) for (let q = -1; q < N / bw + 1; q++) {
+    const x = q * bw + (r % 2) * bw / 2, y = r * bh, k = 0.86 + R() * 0.28;
+    const base = dark ? [95, 58, 46] : [138, 74, 52];
+    g.fillStyle = 'rgb(' + base.map((v) => Math.round(v * k)).join(',') + ')'; g.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+    h.fillStyle = '#d2d2d2'; h.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+    for (let i = 0; i < 90; i++) { g.fillStyle = R() < 0.5 ? 'rgba(46,24,16,0.20)' : 'rgba(238,196,160,0.15)';
+      g.fillRect(x + R() * bw, y + R() * bh, 1.8, 1.8); }
+  }
+};
+
 export function buildFootpath(env, streetRoot, M) {
   const F = FOOTPATH, low = env.q && env.q.tier === 0, g = new THREE.Group(); env.scene.add(g);
   const hedgeMat = new THREE.MeshStandardMaterial({ map: leafHedgeTex(env), alphaTest: 0.32, alphaToCoverage: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.35 });
-  const brickMat = new THREE.MeshStandardMaterial({ map: brickTex(env, false), roughness: 0.88, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  const darkBrickMat = new THREE.MeshStandardMaterial({ map: brickTex(env, true), roughness: 0.88, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd6d2c8, roughness: 0.82, metalness: 0, envMapIntensity: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const brickMat = pbrMat(env, 2.4, brickDraw(false));                 /* E arm red-brown brick */
+  const darkBrickMat = pbrMat(env, 2.4, brickDraw(true));              /* junction dark brick */
+  const graniteMat = pbrMat(env, 3.6, slabDraw('#777a76', '#4c4f4c', 'rgba(34,36,34,0.34)', 'rgba(214,216,208,0.30)', 2, 4), 0.86);
+  const beigeMat = pbrMat(env, 3.6, slabDraw('#9a8468', '#6f5f4a', 'rgba(62,50,36,0.26)', 'rgba(236,222,196,0.22)', 2, 4));
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a7a66, roughness: 0.85, metalness: 0, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x9a7a56, roughness: 0.85, metalness: 0 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: 0.45, metalness: 0.8 });
   const hedgeBoxes = [], stakeAt = [];
@@ -105,8 +156,8 @@ export function buildFootpath(env, streetRoot, M) {
   { const K = M ? kit(M) : null;
     for (const sx of [-1, 1]) {
       const cx = sx * 8.3;
-      flatQuad(stoneMat, [[cx - 1.9, -56], [cx + 1.9, -56], [cx + 1.9, -26], [cx - 1.9, -26]],
-        [[0, 0], [1.6, 0], [1.6, 12], [0, 12]], Y + 0.008);                       /* granite slab walk */
+      flatQuad(graniteMat, [[cx - 3.1, -56], [cx + 3.1, -56], [cx + 3.1, -26], [cx - 3.1, -26]],
+        [[0, 0], [6.2 / 3.6, 0], [6.2 / 3.6, 30 / 3.6], [0, 30 / 3.6]], Y + 0.008); /* v214 mid-grey granite FULL footpath width */
       flatQuad(new THREE.MeshStandardMaterial({ map: tactileTex(env), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
         [[cx + sx * 0.55, -56], [cx + sx * 1.15, -56], [cx + sx * 1.15, -26], [cx + sx * 0.55, -26]],
         [[0, 0], [1, 0], [1, 30], [0, 30]], Y + 0.016);                            /* tactile strip */
@@ -122,11 +173,18 @@ export function buildFootpath(env, streetRoot, M) {
   }
 
   /* ===== Ref2: Build/cafe/park street (E arm): brick band + pits + benches ===== */
-  { const f = (a, c) => [a, c];
-    for (const sd of [-1, 1]) for (const [a0, a1] of footpathSegments('E', sd, low)) {
-      const [b0, b1] = F.brickBand;
-      flatQuad(brickMat, [f(a0, sd * b0), f(a1, sd * b0), f(a1, sd * b1), f(a0, sd * b1)],
-        [[a0 / 2.4, 0], [a1 / 2.4, 0], [a1 / 2.4, (b1 - b0) / 2.4], [a0 / 2.4, (b1 - b0) / 2.4]], Y + 0.01);
+  { /* v214 FULL footpath surface per arm (kerb to plot edge), not a band on white base:
+       E = red-brown brick, W/S = warm beige concrete. Split meshes by arm/zone. */
+    const ARMF = { E: (a, c) => [a, c], W: (a, c) => [-a, -c], S: (a, c) => [-c, a] };
+    const [c0, c1] = FOOTPATH_BAND;
+    for (const [arm, f] of Object.entries(ARMF)) {
+      const mat = arm === 'E' ? brickMat : beigeMat, tile = arm === 'E' ? 2.4 : 3.6;
+      for (const sd of [-1, 1]) for (let a0 = 23; a0 < 342; a0 += 16) {
+        const a1 = Math.min(342, a0 + 16), mid = f(a0 + 8, sd * (c0 + c1) / 2);
+        if (inNatureZone(mid[0], mid[1], 3) || nearPad(mid[0], mid[1])) continue;
+        flatQuad(mat, [f(a0, sd * c0), f(a1, sd * c0), f(a1, sd * c1), f(a0, sd * c1)],
+          [[a0 / tile, sd * c0 / tile], [a1 / tile, sd * c0 / tile], [a1 / tile, sd * c1 / tile], [a0 / tile, sd * c1 / tile]], Y + 0.006);
+      }
     }
     const spots = (streetRoot && streetRoot.userData.treeSpots || []).filter(([x, z]) => Math.abs(Math.abs(z) - F.treeAcross) < 0.7 && x > 26);
     spots.forEach(([x, z], i) => {
@@ -221,6 +279,6 @@ export function buildFootpath(env, streetRoot, M) {
       solids.circle(p[0], p[1], 0.18);
     }
   }
-  g.userData.footpath = { designs: FOOTPATH_DESIGNS, hedges: hedgeBoxes.length, benches: benchSeats.length / 2, corners: F.corners.length };
+  g.userData.footpath = { designs: FOOTPATH_DESIGNS, zones: FOOTPATH_ZONES, hedges: hedgeBoxes.length, benches: benchSeats.length / 2, corners: F.corners.length };
   return g;
 }

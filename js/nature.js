@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=213fix1';
-import { fuse } from './env.js?v=213fix1';
-import { windify } from './kit.js?v=213fix1';
+import { solids } from './solids.js?v=214foot2';
+import { fuse } from './env.js?v=214foot2';
+import { windify } from './kit.js?v=214foot2';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=213fix1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=213fix1';
+  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=214foot2';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=214foot2';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -36,7 +36,7 @@ export function buildNature(env) {
   const sandTex = env.canvasTex(speckle('#dec9a2', ['rgba(198,174,128,0.10)', 'rgba(242,230,198,0.09)', 'rgba(186,162,118,0.14)', 'rgba(250,240,214,0.12)'], 7000, 1.1), true, 1, 1); /* v213 smooth sand, no checker */
   const asphaltTex = env.canvasTex(speckle('#33363b', ['rgba(20,22,25,0.16)', 'rgba(92,96,102,0.10)', 'rgba(24,26,30,0.4)', 'rgba(112,115,120,0.28)'], 30000, 1.2), true, 1, 1);
   const plazaTex = env.canvasTex(canvas(512, 512, (x, W, H) => {
-    x.fillStyle = '#c9c6bd'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#a89a80'; /* v214 warm stone, not near-white */ x.fillRect(0, 0, W, H);
     for (let i = 0; i < 9000; i++) { x.fillStyle = R() < 0.5 ? 'rgba(120,118,110,0.16)' : 'rgba(238,236,228,0.18)'; x.fillRect(R() * W, R() * H, 1.6, 1.6); }
     x.strokeStyle = 'rgba(105,102,94,0.55)'; x.lineWidth = 3;
     for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * W / 4, 0); x.lineTo(i * W / 4, H); x.stroke();
@@ -563,8 +563,17 @@ export function buildNature(env) {
 
   /* ---------- v211 lake boardwalk + beach promenade (per-location footpath designs) ---------- */
   {
-    const plankM = std({ color: 0x8a6a48, roughness: 0.88, envMapIntensity: 0.35 });
-    const plankM2 = std({ color: 0x77572f, roughness: 0.9, envMapIntensity: 0.3 });
+    /* v214 brown wood planks with clear grain + bump/roughness (PBR set, real scale) */
+    const woodTex = env.canvasTex(canvas(256, 256, (x, W, H) => {
+      x.fillStyle = '#6e4f30'; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 90; i++) { const y = R() * H; x.strokeStyle = R() < 0.5 ? 'rgba(52,34,18,0.35)' : 'rgba(168,124,78,0.30)';
+        x.lineWidth = 0.8 + R() * 2.4; x.beginPath(); x.moveTo(0, y);
+        x.bezierCurveTo(W * 0.3, y + (R() - 0.5) * 9, W * 0.7, y + (R() - 0.5) * 9, W, y + (R() - 0.5) * 5); x.stroke(); }
+      for (let i = 0; i < 7; i++) { const x0 = R() * W, y0 = R() * H; x.strokeStyle = 'rgba(46,30,16,0.55)'; x.lineWidth = 2;
+        x.beginPath(); x.ellipse(x0, y0, 5 + R() * 7, 3 + R() * 4, 0, 0, 6.283); x.stroke(); }
+    }), true, 1, 1);
+    const plankM = std({ map: woodTex, bumpMap: woodTex, bumpScale: 0.3, roughnessMap: woodTex, roughness: 0.92, envMapIntensity: 0.3 });
+    const plankM2 = std({ color: 0x5d4226, roughness: 0.92, envMapIntensity: 0.28 });
     /* boardwalk: wooden planks on posts along the south-east shore arc */
     const a0 = 0.55, a1 = 1.85, SEG = low ? 34 : 52;
     const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, 0.62), plankM, SEG);
@@ -580,8 +589,16 @@ export function buildNature(env) {
       if (i % 4 === 0) solids.circle(px, pz, 0.12);
     }
     planks.castShadow = planks.receiveShadow = true; posts.castShadow = true; g.add(planks, posts);
-    /* beach promenade: light slabs along the back of the sand */
-    flatMesh(rect(-330, -286.5, 40, -281.5, 5), M.plaza, 0.24);
+    /* v214 beach promenade: warm sand-stone slabs, clear grain + joints (not white) */
+    const sandStoneTex = env.canvasTex(canvas(512, 512, (x, W, H) => {
+      x.fillStyle = '#7d6242'; x.fillRect(0, 0, W, H);
+      for (let r = 0; r < 4; r++) for (let q = -1; q < 3; q++) { const px = q * 256 + (r % 2) * 128, py = r * 128, k = 0.93 + R() * 0.14;
+        x.fillStyle = 'rgb(' + [176, 138, 94].map((v) => Math.round(v * k)).join(',') + ')'; x.fillRect(px + 4, py + 4, 248, 120); }
+      for (let i = 0; i < 9000; i++) { x.fillStyle = R() < 0.5 ? 'rgba(96,70,42,0.20)' : 'rgba(240,220,184,0.18)';
+        x.fillRect(R() * W, R() * H, 1.7, 1.7); }
+    }), true, 1, 1);
+    const sandStoneM = std({ map: sandStoneTex, bumpMap: sandStoneTex, bumpScale: 0.3, roughnessMap: sandStoneTex, roughness: 0.94, envMapIntensity: 0.3 });
+    flatMesh(rect(-330, -286.5, 40, -281.5, 5), sandStoneM, 0.24);
     flatMesh(rect(-330, -281.7, 40, -281.3, 5), M.stone, 0.245);
   }
 

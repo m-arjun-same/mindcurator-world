@@ -12,12 +12,12 @@
          back?: () => { x, y, z } | null  where they go home to, onBack?(): they are home (or out of sight on the way),
          stay?: seconds before they say they must get back (none: they stay until told) } */
 import * as THREE from 'three';
-import { embody } from './mindbody.js?v=213fix1';
-import { lifts } from '../lift.js?v=213fix1';
-import { speak as aloud, bar } from './brain.js?v=213fix1';
-import { HOLD } from './acts.js?v=213fix1';
-import { roadSD } from '../city.js?v=213fix1';
-import { tags } from './tags.js?v=213fix1';
+import { embody } from './mindbody.js?v=214foot2';
+import { lifts } from '../lift.js?v=214foot2';
+import { speak as aloud, bar } from './brain.js?v=214foot2';
+import { HOLD } from './acts.js?v=214foot2';
+import { roadSD } from '../city.js?v=214foot2';
+import { tags } from './tags.js?v=214foot2';
 
 const V = THREE.Vector3;
 

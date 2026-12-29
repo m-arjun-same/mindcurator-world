@@ -1,6 +1,6 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=213fix1';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=213fix1';
+import { swingDoors } from '../inkit.js?v=214foot2';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=214foot2';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
@@ -60,7 +60,7 @@ export default async function ({ env, manager, M: M0 }, G) {
     trav: skyFill(new THREE.MeshStandardMaterial({ map: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissive: 0xfff0dc, emissiveMap: env.canvasTex(tc, true, 1 / 4, 1 / 8), emissiveIntensity: 0.03, bumpMap: env.canvasTex(tb, false, 1 / 4, 1 / 8), bumpScale: 0.9, roughness: 0.74, metalness: 0, color: new THREE.Color(0.75, 0.7, 0.61) /* (was 0.56, 0.485, 0.385: with the sun behind them the slabs stood mud brown; the concept's travertine is pale cream even in shade) */ }), 0.3),
     pBronze: skyFill(new THREE.MeshStandardMaterial({ color: 0x7f6844, metalness: 0.55, roughness: 0.42, envMapIntensity: 1.0 }), 0.2) /* warm satin bronze that still shows its colour turned from the sun (was 0x5e4830 at 0.85 metal: near black in shade) */,
     pGlassW: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2e2012'); gr.addColorStop(0.3, '#5e4020'); gr.addColorStop(0.44, '#b87c3c'); gr.addColorStop(0.52, '#ffdca0'); gr.addColorStop(0.64, '#f0a858'); gr.addColorStop(0.85, '#e09648'); gr.addColorStop(1, '#d88c40'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ color: 0x1a120c, metalness: 0.8, roughness: 0.08, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.5 }); })(),
-    pJoint: new THREE.MeshStandardMaterial({ color: 0xbfae90, roughness: 0.9 }),
+    pJoint: new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.55, envMapIntensity: 0.5 }) /* v214 striped wet stone dark band, clear vs travertine */,
     pBack: new THREE.MeshStandardMaterial({ color: 0x6a563a, metalness: 0.7, roughness: 0.5 }),
     pOak: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(0), true, 1 / 0.9, 1 / 2.4), roughness: 0.72, metalness: 0, color: 0xd8c8b4 /* (untinted it stood pale yellow in the sun: the concept's oak is a deeper honey) */ }),
     pDeck: new THREE.MeshStandardMaterial({ map: env.canvasTex(oakCanvas(8), true, 1 / 1.12, 1 / 2.4), roughness: 0.78, metalness: 0, color: 0xe2d2bd }),

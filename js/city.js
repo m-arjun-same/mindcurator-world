@@ -2,12 +2,12 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=213fix1';
-import { buildBlocks } from './blocks.js?v=213fix1';
+import { merge as mergeGeometries } from './env.js?v=214foot2';
+import { buildBlocks } from './blocks.js?v=214foot2';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=213fix1';
-import { solids } from './solids.js?v=213fix1';
-import { natureRoadSD } from './nature-logic.js?v=213fix1';
+import { boxM, materials } from './kit.js?v=214foot2';
+import { solids } from './solids.js?v=214foot2';
+import { natureRoadSD } from './nature-logic.js?v=214foot2';
 export { boxM };
 
 export const SITE = {
@@ -317,7 +317,7 @@ function roadFeatures(env, g, LIB) {
 export function buildCity(env) {
   const g = new THREE.Group(), tick = []; let roadMat = null;   /* v209: wet-road weather adjusts it */
   const LIB = materials(env), pavers = LIB.pavers, granite = LIB.granite;
-  const kerbMat = env.grade(env.pbr('concrete_wall_008', 2.2, { metalness: 0 }), 0.4); kerbMat.color.set(0xe6e3dc);   /* v206 kerb stone light grey, not brown */
+  const kerbMat = env.grade(env.pbr('concrete_wall_008', 2.2, { metalness: 0 }), 0.4); kerbMat.color.set(0x8f8a80);   /* v214 kerb mid-grey, clear edge against road + footpath (was near-white) */
 
   /* ---- the NEW carriageway (v184): the old photo-asphalt sheet is gone. The road is built as its own
      surface — ring, three arms and the Studio forecourt — in a procedural asphalt (aggregate, oil,
