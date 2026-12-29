@@ -1,7 +1,7 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=220perf1';
-import { PAPERS_PORTALS } from '../papers-logic.js?v=220perf1';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=220perf1';
+import { swingDoors } from '../inkit.js?v=221roadclear1';
+import { PAPERS_PORTALS } from '../papers-logic.js?v=221roadclear1';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=221roadclear1';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */

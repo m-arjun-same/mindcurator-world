@@ -25,7 +25,7 @@ export const bridgeDeckY = (t) => BRIDGE.deckY + BRIDGE.rise * Math.pow(Math.cos
 /* v215 bridge lamps: pole AND head outside the deck edge (deck half-width 4.8) */
 export const bridgeLamps = () => Array.from({ length: BRIDGE.lamps }, (_, i) => {
   const t = -0.21 + i * 0.14, s = i % 2 ? 1 : -1;
-  return { t, side: s, poleR: LOOP.r + s * (BRIDGE.width / 2 + 0.65), headR: LOOP.r + s * (BRIDGE.width / 2 + 0.18) };
+  return { t, side: s, poleR: LOOP.r + s * (BRIDGE.width / 2 + 1.35), headR: LOOP.r + s * (BRIDGE.width / 2 + 0.75) /* v221 clearly outside deck edge */ };
 });
 /* v215 mallard spec: bigger elongated ducks on the water, full part list */
 export const DUCK = { scale: 1.6, bodyLen: 1.55, parts: ['body', 'breast', 'wings', 'speculum', 'curledTail', 'neck', 'greenHead', 'whiteRing', 'yellowBill', 'eyes', 'wake'], legsInWater: false };

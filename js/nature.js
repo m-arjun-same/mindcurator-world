@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=220perf1';
-import { fuse } from './env.js?v=220perf1';
-import { windify } from './kit.js?v=220perf1';
+import { solids } from './solids.js?v=221roadclear1';
+import { fuse } from './env.js?v=221roadclear1';
+import { windify } from './kit.js?v=221roadclear1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=220perf1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=220perf1';
+  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=221roadclear1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=221roadclear1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -488,7 +488,7 @@ export function buildNature(env) {
   }
 
   /* ---------- hills + sparse forest edge ---------- */
-  const hills = [[-308, -208, 74, 36], [-326, -252, 52, 24], [-338, -128, 66, 30], [-352, -330, 60, 22], [86, -286, 58, 20]];   /* v215 no dune wedge in beach spawn / sea view */
+  const hills = [[-308, -208, 74, 36], [-326, -252, 52, 24], [-338, -128, 66, 30], [-352, -330, 60, 22], [118, -262, 58, 20] /* v221 hill inland, out of sea/beach */];   /* v215 no dune wedge in beach spawn / sea view */
   for (const [hx, hz, hr, hh] of hills) {
     const geo = new THREE.ConeGeometry(hr, hh, low ? 28 : 44, 5);
     const p = geo.attributes.position;

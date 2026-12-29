@@ -9,13 +9,13 @@
    js/citylife-logic.js; built once from main.js, tick(dt, night, who,
    trafficClock) animates swings/seesaw, ped heads and night glow. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=220perf1';
-import { places } from './places.js?v=220perf1';
-import { kit, bench, planter, tree } from './kit.js?v=220perf1';
-import { pedWalk } from './traffic-logic.js?v=220perf1';
+import { solids } from './solids.js?v=221roadclear1';
+import { places } from './places.js?v=221roadclear1';
+import { kit, bench, planter, tree } from './kit.js?v=221roadclear1';
+import { pedWalk } from './traffic-logic.js?v=221roadclear1';
 import { BUS_SHELTERS, PARK, CAFE, DIRECTION_SIGNS, STREET_PLATES, DUSTBINS,
   PED_SIGNALS, ATM, VENDING, POST_BOX, PETROL, LAMP_HEADS, CITYLIFE_FEATURES }
-  from './citylife-logic.js?v=220perf1';
+  from './citylife-logic.js?v=221roadclear1';
 export { CITYLIFE_FEATURES };
 
 const std = (o) => new THREE.MeshStandardMaterial(o);

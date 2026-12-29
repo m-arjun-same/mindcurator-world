@@ -1,13 +1,13 @@
 /* Mind Curator World — the surrounding city. Every block is real geometry in scanned materials:
    glass set behind fins or between precast bands, concrete columns on the pavement, canopies, roof plant. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=220perf1';
-import { SITE } from './city.js?v=220perf1';
-import { boxM } from './kit.js?v=220perf1';
-import { solids } from './solids.js?v=220perf1';
-import { ledScreen } from './led.js?v=220perf1';
-import { HOMES } from './npc/days.js?v=220perf1';
-import { inNatureZone } from './nature-logic.js?v=220perf1';
+import { merge } from './env.js?v=221roadclear1';
+import { SITE } from './city.js?v=221roadclear1';
+import { boxM } from './kit.js?v=221roadclear1';
+import { solids } from './solids.js?v=221roadclear1';
+import { ledScreen } from './led.js?v=221roadclear1';
+import { HOMES } from './npc/days.js?v=221roadclear1';
+import { inNatureZone } from './nature-logic.js?v=221roadclear1';
 
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -48,7 +48,7 @@ export function buildBlocks(env, g, mats, KERB) {
   row((a, c) => [a, c, 0], S.R_OUT + 62, 320, -1, 22); row((a, c) => [-a, c, 0], S.R_OUT + 62, 320, -1, 22);
   for (let i = 0; i < 46; i++) { const an = R() * Math.PI * 2, rr = 360 + R() * 520, x = Math.cos(an) * rr, z = Math.sin(an) * rr; if (Math.abs(x) < 60 && z < 0 && z > -300) continue; if (inNatureZone(x, z, 26)) continue; lots.push({ x, z, w: 26 + R() * 30, d: 26 + R() * 30, dist: rr, far: 1, face: [0, 1] }); }
   const kept = [];
-  for (const l of lots) { if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
+  for (const l of lots) { if (l.z - l.d / 2 < -282) continue; /* v221 no towers in the sea (sea plane z<-309, beach band from -282) */ if (Math.abs(l.x) < S.A + 4 || Math.abs(l.z) < S.A + 4) continue; if (S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 7, ed = (sw ? t.w : t.d) / 2 + 7; return Math.abs(l.x - t.lm.x) < ew + l.w / 2 && Math.abs(l.z - t.lm.z) < ed + l.d / 2; })) continue; if (kept.some(k => Math.abs(k.x - l.x) < (k.w + l.w) / 2 + 3 && Math.abs(k.z - l.z) < (k.d + l.d) / 2 + 3)) continue; kept.push(l); }
 
   /* across the road from the Build building: the block of flats stands on this lot instead of an office block */
   if (HOMES) { let best = null, bd = 1e9; for (const l of kept) { if (l.far || l.w < 24 || l.d < 20) continue; const d = Math.hypot(l.x - 78, l.z - 30); if (d < bd) { bd = d; best = l; } } resLot = best; if (best) best.res = true;

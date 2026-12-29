@@ -30,12 +30,12 @@ assert.ok(builder.includes('alphaTest'), 'alpha-cut hedge foliage');
 assert.ok(builder.includes('tactileTex'), 'ribbed tactile texture');
 for (const k of ['studioAvenue','buildCafePark','junctions','lake','beach','residential'])
   assert.ok(FOOTPATH_DESIGNS[k], 'design assigned: ' + k);
-assert.ok(builder.includes('Ref1: Studio Avenue') && builder.includes('Ref2: Build/cafe/park') && builder.includes('Ref3: junction corner'),
+assert.ok(builder.includes('Ref1: Studio Avenue') && builder.includes('Ref2: Build/cafe/park') && builder.includes('junction corner extras REMOVED'),
   'per-location designs, not combined everywhere');
 assert.ok(builder.includes('brickMat') && builder.includes('bench(') && builder.includes('places.extra'),
   'brick band + sit-able benches');
 assert.ok(F.benchAcross < F.walk[0], 'benches clear of walk line/tactile');
-assert.equal(F.corners.length, 4, 'four corner plazas');
+assert.ok(!builder.includes('CircleGeometry(F.cornerR'), 'v221 corner plazas removed from roundabout');
 assert.ok(builder.includes('blueSignTex') && builder.includes('#1450a0'), 'blue direction signs');
 assert.ok(builder.includes('nearPad') && builder.includes('inNatureZone'), 'helipad/nature clear');
 assert.ok(main.includes('buildFootpath(env, street, city.mats)'), 'main builds footpath from street tree spots');

@@ -74,3 +74,17 @@ export const hexLum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt
    above every forecourt/plaza slab; tactile runs along the Studio road edge. */
 export const FOOTPATH_TOP = { quadY: 0.195, forecourtTop: 0.18, tactileRoadEdge: [5.35, 6.15],
   studioPlaza: '#6f7270', eArm: '#7e3f2a', maxGroundLum: 0.52 };
+
+/* v221 road-clear: carriageway = roundabout annulus r12..23, arms |across|<6.5,
+   Studio forecourt |x|<4.6 z -57..-20. Nothing but white paint/speed breakers on it.
+   Corner plaza extras (disc/benches/planter/stop/lamp/umbrellas at +-15,+-15) sat
+   INSIDE the annulus — removed entirely (Jai: remove all extras on circle). */
+export const ROAD_CLEAR = { rIn: 12, rOut: 23, armHalf: 6.5, foreHalf: 4.6, studioQuadZ: [-57.5, -24.5], armQuadFrom: 23 };
+export function onCarriageway(x, z, m = 0) {
+  const r = Math.hypot(x, z);
+  if (r > ROAD_CLEAR.rIn - m && r < ROAD_CLEAR.rOut + m) return true;
+  if (Math.abs(z) < ROAD_CLEAR.armHalf + m && Math.abs(x) > 20) return true;
+  if (Math.abs(x) < ROAD_CLEAR.armHalf + m && z > 20) return true;
+  if (Math.abs(x) < ROAD_CLEAR.foreHalf + m && z < -20 && z > -58) return true;
+  return false;
+}

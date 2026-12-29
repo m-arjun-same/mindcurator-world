@@ -2,24 +2,26 @@
    Camera orbits a target: yaw/pitch/dist. Enter saves nothing here — the
    player never moves while droning, so exit returns exactly to the
    previous mode/position by construction. */
-export const DRONE_LIMITS = { distMin: 18, distMax: 1100, pitchMin: 0.12, pitchMax: 1.45, yMin: 4, yMax: 620 };
+export const DRONE_LIMITS = { distMin: 18, distMax: 1350, pitchMin: 0.12, pitchMax: 1.45, yMin: 4, yMax: 620 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* Whole World frames the entire map incl. lake/beach (x -360..345, z -316..345);
    portrait phones pull further back so the width still fits. */
 export function wholeWorld(aspect = 1.6) {
   const fit = clamp(aspect / 1.5, 0.55, 1);
-  return { id: 'world', name: 'Whole World', x: -10, z: 0, y: 0, dist: Math.round(760 / fit), pitch: 0.92, yaw: 0.6 };
+  return { id: 'world', name: 'Whole World', x: -20, z: -10, y: 0, dist: Math.round(1010 / fit), pitch: 1.02, yaw: 0.6 }; /* v221 was 760: cropped all edges */
 }
 export function dronePlaces(stops, extra = {}) {
   const out = [wholeWorld(extra.aspect)];
   for (const s of stops) {
     const p = s.lm || { x: 0, z: -98 };
-    out.push({ id: s.id, name: s.name, x: p.x, z: p.z, y: 8, dist: 105, pitch: 0.62, yaw: 0.7 });
+    out.push(s.id === 'papers'
+      ? { id: s.id, name: s.name, x: p.x, z: p.z, y: 6, dist: 88, pitch: 0.42, yaw: Math.PI } /* v221 front-on from road side: all 5 portals + fountain */
+      : { id: s.id, name: s.name, x: p.x, z: p.z, y: 8, dist: 105, pitch: 0.62, yaw: 0.7 });
   }
   out.push(
-    { id: 'lake', name: 'Lake', x: -150, z: -170, y: 0, dist: 200, pitch: 0.7, yaw: 0.6 },
-    { id: 'beach', name: 'Beach', x: -205, z: -300, y: 0, dist: 230, pitch: 0.62, yaw: 0.4 },
+    { id: 'lake', name: 'Lake', x: -150, z: -170, y: 0, dist: 118, pitch: 0.55, yaw: 0.6 }, /* v221 closer: ducks readable */
+    { id: 'beach', name: 'Beach', x: -205, z: -302, y: 0, dist: 128, pitch: 0.5, yaw: 0.25 }, /* v221 closer: foam readable */
     { id: 'bridge', name: 'Bridge', x: -150, z: -238, y: 2, dist: 125, pitch: 0.6, yaw: 0.8 },
     { id: 'park', name: 'Park', x: -29, z: -40.5, y: 0, dist: 85, pitch: 0.65, yaw: 0.7 },
     { id: 'helipad', name: 'Helipad', x: 30, z: -40.5, y: 0, dist: 75, pitch: 0.65, yaw: 0.7 },
