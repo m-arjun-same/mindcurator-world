@@ -8,7 +8,7 @@
    a photo-mode depth-of-field fake on the high tier. Expensive parts are tier-gated and
    the reflection switches itself off if frames run slow. No new buildings, cars or trees. */
 import * as THREE from 'three';
-import { merge } from './env.js?v=288';
+import { merge } from './env.js?v=289';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

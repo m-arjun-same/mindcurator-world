@@ -570,3 +570,6 @@ body.clean #tourscreen{display:none!important}
   #whereami{max-width:92px}
   #tour{left:10px;top:48px;width:216px}
 }
+
+/* v289 drone view: no car controls, drone panel only */
+body.drone #touch,body.drone #hud .hd-speed,body.drone #hud .hd-wheel,body.drone #hud .hd-keys,body.drone #hud .hd-next{opacity:0!important;pointer-events:none!important;visibility:hidden}
