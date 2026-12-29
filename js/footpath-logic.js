@@ -1,0 +1,42 @@
+/* v210 footpath to Jai's reference: wide light-grey granite slabs, a continuous ribbed tactile
+   strip offset from centre, dense hedge rows both sides (tall building side, low kerb side),
+   street trees in square hedge pits with wooden tripod stakes, blue direction signs.
+   Pure layout table so qa/footpath.test.mjs asserts the same numbers the builder lays.
+   Arm terms (along, across) match js/city.js: road edge |across| = 6.5, landmark side
+   across is negative on every arm, footpath trees stand at |across| = 8.9. */
+export const FOOTPATH = {
+  along: [28, 332],
+  kerbHedge: { across: 7.25, w: 0.7, h: 0.55 },      /* low hedge, kerb side */
+  tallHedge: { across: 11.05, w: 0.8, h: 1.15 },     /* hedge wall, building side */
+  walk: [7.7, 10.6],                                  /* clear walk between hedges: 2.9 m */
+  tactile: { across: 10.05, w: 0.6 },                 /* ribbed strip, offset toward buildings */
+  treeAcross: 8.9, pit: 1.7, pitH: 0.35, stakesPerTree: 3,
+  segM: 4, segMLow: 8,
+  signsAlong: [40, 170, 300],
+  crossings: { W: [94, 152, 170, 212, 268], E: [94, 138, 170, 220, 282], S: [124, 170, 210, 272, 324] },
+  doors: { W: [80, 138, 198, 254], E: [80, 206, 268], S: [110, 196, 258, 310] },  /* landmark door centres, sd -1 */
+  gate: { E: [124] },                                                              /* Approval gate over the street */
+  busStops: { W: [100, 112], E: [152, 164], S: [142, 154] }
+};
+/* stretches of one footpath side where hedge + tactile must break: crossings/ramps both sides,
+   landmark doors, the gate and bus stops on the landmark side */
+export function footpathGaps(arm, sd) {
+  const F = FOOTPATH, gaps = F.crossings[arm].map((a) => [a - 2.4, a + 2.4]);
+  if (sd < 0) {
+    for (const a of F.doors[arm]) gaps.push([a - 4.5, a + 4.5]);
+    for (const a of F.gate[arm] || []) gaps.push([a - 9, a + 9]);
+    gaps.push([F.busStops[arm][0] - 1, F.busStops[arm][1] + 1]);
+  }
+  return gaps;
+}
+export const inGap = (gaps, a0, a1) => gaps.some(([g0, g1]) => a0 < g1 && a1 > g0);
+/* hedge/tactile segments for one side, tier-capped length */
+export function footpathSegments(arm, sd, lowTier = false) {
+  const F = FOOTPATH, seg = lowTier ? F.segMLow : F.segM, gaps = footpathGaps(arm, sd), out = [];
+  for (let a = F.along[0]; a < F.along[1]; a += seg) {
+    const b = Math.min(F.along[1], a + seg);
+    if (!inGap(gaps, a, b)) out.push([a, b]);
+  }
+  return out;
+}
+export const walkWidth = () => FOOTPATH.walk[1] - FOOTPATH.walk[0];

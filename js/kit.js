@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=209phys1';
+import { merge } from './env.js?v=210foot1';
 
 export { THREE, RoundedBoxGeometry, merge };
 /* v209 wind: one shared clock uniform; main.js advances it each frame.
@@ -258,7 +258,7 @@ export function leafCore(cx, cy, cz, rx, ry, rz, seed, detail = 2) {
    replacing the brown photo pavers. Large slabs, subtle neutral joints, no brown, no noise speckle:
    each slab is one flat neutral tone a shade apart from its neighbours, with only very faint broad
    tonal drift across the tile. tileM = metres one canvas tile covers; slabM = one slab. */
-export const FOOTPATH_SLAB = { tileM: 4.8, slabM: [2.4, 1.2], base: '#c9c9c6', joint: '#9b9b97', jointPx: 3, speckle: 0, plazaBase: '#d2d2ce' };
+export const FOOTPATH_SLAB = { tileM: 4.8, slabM: [2.4, 1.2], base: '#c9c9c6', joint: '#9b9b97', jointPx: 3, speckle: 900, plazaBase: '#d2d2ce' };
 function slabTexture(env, base, tileM, slabM) {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'), R = rnd(206), cols = Math.round(tileM / slabM[0]), rows = Math.round(tileM / slabM[1]);
@@ -269,6 +269,9 @@ function slabTexture(env, base, tileM, slabM) {
     g.fillStyle = 'rgb(' + rgb.map(v => Math.round(v * k)).join(',') + ')';
     g.fillRect(x + FOOTPATH_SLAB.jointPx / 2, y + FOOTPATH_SLAB.jointPx / 2, sw - FOOTPATH_SLAB.jointPx, sh - FOOTPATH_SLAB.jointPx);
   }
+  for (let i = 0; i < FOOTPATH_SLAB.speckle; i++) { /* v210 granite: fine subtle speckle, no noise grid */
+    g.fillStyle = R() < 0.5 ? 'rgba(90,90,88,0.10)' : 'rgba(245,245,240,0.12)';
+    g.fillRect(R() * N, R() * N, 1.3, 1.3); }
   for (let i = 0; i < 14; i++) { const gx = R() * N, gy = R() * N, gr = 60 + R() * 150, dark = R() < 0.5;
     const grad = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
     grad.addColorStop(0, dark ? 'rgba(105,105,102,0.05)' : 'rgba(240,240,236,0.05)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
