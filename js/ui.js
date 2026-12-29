@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=206roads1';
-import { labelVisible } from './shell-logic.js?v=206roads1';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=206roads1';
+import { SITE } from './city.js?v=207nature1';
+import { labelVisible } from './shell-logic.js?v=207nature1';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=207nature1';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,7 +82,7 @@ const anchor = (s) => s.lm || S.STUDIO;
    site is drawn once; each redraw blits the window onto it and adds labels, the destination
    marker and the player arrow with its view cone. The full map (M) is the same drawing fitted
    to the screen. North is up: +z (Launch Road) is down the page. ---------- */
-const MW = { x0: -360, x1: 360, z0: -200, z1: 360, sc: 2 };
+const MW = { x0: -360, x1: 360, z0: -350, z1: 360, sc: 2 };   /* v207: north to the sea */
 let mapLayer = null;
 function radarLayer() {
   if (mapLayer) return mapLayer;
@@ -98,6 +98,12 @@ function radarLayer() {
   lawn(182, 27, 318, 30); lawn(182, -27, 318, 30); lawn(-182, 27, 318, 30); lawn(-182, -27, 318, 30);
   lawn(27, 182, 30, 318); lawn(-27, 182, 30, 318);
   g.beginPath(); g.arc(0, 0, S.R_IN, 0, 7); g.fill();
+  /* v207 nature: meadow, lake, river, beach, sea */
+  g.fillStyle = 'rgba(32,66,44,0.55)'; g.fillRect(-360, -332, 300, 234);
+  g.fillStyle = '#123a52'; g.fillRect(-360, -350, 450, 38);                    /* sea */
+  g.fillStyle = '#8a7a56'; g.fillRect(-360, -316, 430, 34);                    /* beach sand */
+  g.fillStyle = '#175d7d'; g.beginPath(); g.arc(-150, -170, 55, 0, 7); g.fill();   /* lake */
+  g.fillRect(-157, -316, 14, 102);                                             /* river */
   /* roads: a pale edge under a darker carriageway */
   const road = (draw, w) => {
     g.lineCap = 'butt';
@@ -109,6 +115,9 @@ function radarLayer() {
   road(() => { g.moveTo(0, 16); g.lineTo(0, 400); }, S.A * 2);
   road(() => { g.moveTo(0, -14); g.lineTo(0, S.FORE_END); }, S.F * 2);
   road(() => { g.arc(0, 0, (S.R_IN + S.R_OUT) / 2, 0, 7); }, S.R_OUT - S.R_IN);
+  road(() => { g.arc(-150, -170, 68, 0, 7); }, 9);                             /* lake loop + bridge */
+  road(() => { g.moveTo(-76, 0); g.lineTo(-76, -170); }, 9);                   /* connector */
+  road(() => { g.moveTo(-205, -196); g.lineTo(-205, -290); }, 8);              /* beach spur */
   g.strokeStyle = 'rgba(230,226,214,0.4)'; g.lineWidth = 0.35; g.setLineDash([3, 9]);
   for (const [x1, z1, x2, z2] of [[30, 0, 400, 0], [-30, 0, -400, 0], [0, 30, 0, 400], [0, -24, 0, -54]]) {
     g.beginPath(); g.moveTo(x1, z1); g.lineTo(x2, z2); g.stroke();
@@ -144,7 +153,8 @@ function radarLabels(g, X, Y, span, target, dpr, full) {
   if (full || labelVisible(span, 'place')) S.STOPS.forEach((s, i) => {
     const a = anchor(s); put(s.name.toUpperCase(), X(a.x), Y(a.z), target === i);
   });
-  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false); }
+  if (full || labelVisible(span, 'place')) { put('HOME', X(-58), Y(-21.5), false); put('HELIPAD', X(30), Y(-52), false);
+    put('LAKE', X(-150), Y(-170), false); put('BEACH', X(-205), Y(-300), false); put('BRIDGE', X(-150), Y(-248), false); }
 }
 function radarArrow(g, x, y, th, dpr) {
   g.save(); g.translate(x, y); g.rotate(-th + Math.PI);
@@ -186,7 +196,7 @@ function drawMini(g, px, dpr, car, target, visited, t, span) {
 }
 /* the full map: the same radar drawing, the whole site fitted to the screen */
 function drawMapRadar(g, w, h, dpr, car, info) {
-  const scale = Math.min(w / 700, h / 580), cx = w / 2, cy = h / 2 - 74 * scale;
+  const scale = Math.min(w / 740, h / 740), cx = w / 2, cy = h / 2 - 5 * scale;
   const X = (x) => cx + x * scale, Y = (z) => cy + z * scale;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
   g.fillStyle = '#0a1220'; g.fillRect(0, 0, w, h);

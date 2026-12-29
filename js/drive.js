@@ -1,6 +1,7 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=206roads1';
+import { SITE, roadSD } from './city.js?v=207nature1';
+import { natureGroundAt } from './nature-logic.js?v=207nature1';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -33,7 +34,7 @@ function routeTo(stop, x, z) {
 }
 
 export function createDrive(env, car, city, looks) {
-  const st = { x: S.START.x, z: S.START.z, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, brake: false, lights: false };
+  const st = { x: S.START.x, z: S.START.z, y: 0, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, brake: false, lights: false };
   const inputHis = { steer: 0, gas: 0, brake: 0 }, input = inputHis;
   const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
@@ -67,9 +68,15 @@ export function createDrive(env, car, city, looks) {
     rg.attributes.position.needsUpdate = true; rg.attributes.uv.needsUpdate = true; rg.setDrawRange(0, (n - 1) * 6); ribbon.uniforms.uLen.value = total;
   }
 
+  /* v207: the car rides the nature ground too — loop road, beach spur and the bridge arch.
+     Height and slope come from nature-logic, sampled at the axles; city streets stay y 0. */
+  const groundY = (x, z) => { const n = natureGroundAt(x, z); return n != null ? n : 0; };
   function place() {
-    car.group.position.set(st.x, 0, st.z); car.group.rotation.y = st.th;
-    car.pose({ lights: st.lights, brake: st.brake, steer: st.steer, spin: st.spin, pitch: st.pitch, roll: st.roll, heave: st.heave }, 1 / 60);
+    st.y = groundY(st.x, st.z);
+    const fx = Math.sin(st.th), fz = Math.cos(st.th);
+    const slope = Math.atan2(groundY(st.x + fx * 1.45, st.z + fz * 1.45) - groundY(st.x - fx * 1.45, st.z - fz * 1.45), 2.9);
+    car.group.position.set(st.x, st.y, st.z); car.group.rotation.y = st.th;
+    car.pose({ lights: st.lights, brake: st.brake, steer: st.steer, spin: st.spin, pitch: st.pitch - slope, roll: st.roll, heave: st.heave }, 1 / 60);
   }
   const docked = () => at >= 0;
 
@@ -170,8 +177,8 @@ export function createDrive(env, car, city, looks) {
       const sp = Math.abs(st.v), back = 6.6 + sp * 0.07, f = Math.sin(st.th), g = Math.cos(st.th);
       /* the camera leans into the turn and looks where the car is heading, not only where it points */
       const lat = st.steer * sp * 0.16;
-      _p.set(st.x - f * back - g * lat, 2.25 + sp * 0.014, st.z - g * back + f * lat);
-      _l.set(st.x + f * (4 + sp * 0.22) + g * lat * 1.6, 1.25 + (p ? 1.2 : 0.6), st.z + g * (4 + sp * 0.22) - f * lat * 1.6);
+      _p.set(st.x - f * back - g * lat, st.y + 2.25 + sp * 0.014, st.z - g * back + f * lat);
+      _l.set(st.x + f * (4 + sp * 0.22) + g * lat * 1.6, st.y + 1.25 + (p ? 1.2 : 0.6), st.z + g * (4 + sp * 0.22) - f * lat * 1.6);
       fov = (p ? 64 : 52) + Math.min(9, sp * 0.32); k = 4.2;
     }
     if (cam.t < 0.02 && cam.mode === 'orbit') { cam.pos.copy(_p); cam.look.copy(_l); }

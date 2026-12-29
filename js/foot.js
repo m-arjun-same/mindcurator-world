@@ -4,11 +4,12 @@
    and is turned by dragging; the same damped camera the car uses is handed the new target, so the change from car to person
    and back is one smooth move. */
 import * as THREE from 'three';
-import { lifts } from './lift.js?v=206roads1';
-import { solids } from './solids.js?v=206roads1';
-import { places } from './places.js?v=206roads1';
-import { roadSD } from './city.js?v=206roads1';
-import { createCharacter } from './character.js?v=206roads1';
+import { lifts } from './lift.js?v=207nature1';
+import { solids } from './solids.js?v=207nature1';
+import { places } from './places.js?v=207nature1';
+import { roadSD } from './city.js?v=207nature1';
+import { natureGroundAt } from './nature-logic.js?v=207nature1';
+import { createCharacter } from './character.js?v=207nature1';
 
 const WALK = 1.75, RUN = 4.6, R = 0.28, EYE = 1.5;
 const SKATE = 4.4, SKATE_IN = 2.2;   /* the client on his board (who.skate): about two and a half times a walk out of doors, half that under a roof */
@@ -25,7 +26,7 @@ export async function createFoot(env, drive, car) {
   const SEAT = { side: 0.38, back: 0.15, h: 0.45 };   /* where the driver sits in our car: metres left of centre, behind centre, hip height */
   const sun = Math.atan2(-env.sunDir.x, -env.sunDir.z), sunLen = Math.min(1.1, Math.hypot(env.sunDir.x, env.sunDir.z) / Math.max(0.2, env.sunDir.y));
 
-  const baseY = (x, z) => (roadSD(x, z) > 0 ? 0.15 : 0);
+  const baseY = (x, z) => { const n = natureGroundAt(x, z); return n != null ? n : roadSD(x, z) > 0 ? 0.15 : 0; };
   /* can a body stand at (x, z) coming from the floor at height y? returns that floor's height, or NaN */
   function stand(x, z, y) {
     const g = places.ground(x, z, y); if (g !== g) return NaN;

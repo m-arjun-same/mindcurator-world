@@ -2,11 +2,12 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=206roads1';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=206roads1';
-import { solids } from './solids.js?v=206roads1';
-import { cityLots } from './blocks.js?v=206roads1';
-import { nearPad } from './shell-logic.js?v=206roads1';
+import { SITE } from './city.js?v=207nature1';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=207nature1';
+import { solids } from './solids.js?v=207nature1';
+import { cityLots } from './blocks.js?v=207nature1';
+import { inNatureZone } from './nature-logic.js?v=207nature1';
+import { nearPad } from './shell-logic.js?v=207nature1';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -40,7 +41,7 @@ export function buildStreet(env, M) {
   { const K = kit(M), R = rnd(77), busyF = (x, z) => S.ALL.some(t => { if (!t.lm || t.gate) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + (sw ? 5.2 : 5), ed = (sw ? t.w : t.d) / 2 + (sw ? 5 : 5.2); return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; }), busy = (x, z) => S.ALL.some(t => { if (!t.lm) return false; const sw = t.arm === 'S', ew = (sw ? t.d : t.w) / 2 + 9, ed = (sw ? t.w : t.d) / 2 + 9; return Math.abs(x - t.lm.x) < ew && Math.abs(z - t.lm.z) < ed; });
     const lowTier = env.q && env.q.tier === 0, gap = lowTier ? 34 : 17;
     for (let a = S.R_OUT + 16 + 8.5; a < 330; a += gap) for (const sd of [-1, 1]) for (const f of [(a, c) => [c, a], (a, c) => [a, c], (a, c) => [-a, c]]) {
-      const p = f(a, sd * (S.A + 2.4)); if (busy(p[0], p[1]) || nearPad(p[0], p[1])) continue;
+      const p = f(a, sd * (S.A + 2.4)); if (busy(p[0], p[1]) || nearPad(p[0], p[1]) || inNatureZone(p[0], p[1], 2)) continue;
       K.box('soil', 1.5, 0.04, 1.5, p[0], Y + 0.005, p[1]); for (const [bw, bd, bx, bz] of [[1.8, 0.14, 0, 0.82], [1.8, 0.14, 0, -0.82], [0.14, 1.5, 0.82, 0], [0.14, 1.5, -0.82, 0]]) K.box('granite', bw, 0.1, bd, p[0] + bx, Y + 0.05, p[1] + bz);
       if (plant(treeKit(p[0], p[1]), p[0], Y, p[1], 6 + R() * 3, Math.round(R() * 9999))) solids.circle(p[0], p[1], 0.2); }
     /* v191: kerbside paving strip removed — plain sidewalk to the kerb */
@@ -72,14 +73,14 @@ export function buildStreet(env, M) {
     { const F = S.FAR, E = 65.3, yy = Y + 0.035, Q = rnd(5151), parks = [];
       for (const [x0, x1, z0, z1] of [[-F, -E, E, F], [E, F, E, F], [-F, -70, -F, -E], [70, F, -F, -E], [-70, 70, -F, -335]]) K.box('asphalt', x1 - x0, 0.035, z1 - z0, (x0 + x1) / 2, Y + 0.0175, (z0 + z1) / 2);
       for (let i = 0; i < 400 && parks.length < (lowTier ? 16 : 34); i++) { const x = (Q() * 2 - 1) * 380, z = (Q() * 2 - 1) * 380, w = 22 + Q() * 22, d = 22 + Q() * 22;
-        if (Math.abs(x) - w / 2 < 74 || Math.abs(z) - d / 2 < 74) continue;
+        if (Math.abs(x) - w / 2 < 74 || Math.abs(z) - d / 2 < 74) continue; if (inNatureZone(x, z, Math.max(w, d) / 2)) continue;
         if (cityLots.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 9 && Math.abs(k.z - z) < (k.d + d) / 2 + 9) || parks.some(k => Math.abs(k.x - x) < (k.w + w) / 2 + 8 && Math.abs(k.z - z) < (k.d + d) / 2 + 8)) continue;
         parks.push({ x, z, w, d }); K.box('granite', w + 0.5, 0.14, d + 0.5, x, yy + 0.07, z); K.box('paving', w, 0.16, d, x, yy + 0.08, z); lawnBox(K, w - 4, 0.19, d - 4, x, yy + 0.095, z, 1);
         if (!lowTier && Math.hypot(x, z) < 240) for (let j = 0; j < 2; j++) { const tx = x + (Q() - 0.5) * (w - 9), tz = z + (Q() - 0.5) * (d - 9); if (plant(treeKit(tx, tz), tx, yy + 0.19, tz, 7 + Q() * 4, Math.round(Q() * 9999), 1)) solids.circle(tx, tz, 0.22); } } }
     /* along the streets, wherever neither a block nor a landmark stands, the open paving becomes a small park: a kerbed lawn
        with a stone path across it and trees, so no stop looks out over an empty square */
     { const Q = rnd(7373), C0 = S.A + 7.5, C1 = 52.5, yy = Y;
-      const taken = (x, z) => foot(x, z, 7.5) || (Math.abs(x + 58) < 19 && Math.abs(z + 21.5) < 17) || (z < 0 && Math.abs(x) < 62) || cityLots.some(k => !k.mid && Math.abs(k.x - x) < k.w / 2 + 5 && Math.abs(k.z - z) < k.d / 2 + 5);
+      const taken = (x, z) => foot(x, z, 7.5) || inNatureZone(x, z, 4) || (Math.abs(x + 58) < 19 && Math.abs(z + 21.5) < 17) || (z < 0 && Math.abs(x) < 62) || cityLots.some(k => !k.mid && Math.abs(k.x - x) < k.w / 2 + 5 && Math.abs(k.z - z) < k.d / 2 + 5);
       for (const f of [(a, c) => [c, a, 1], (a, c) => [a, c, 0], (a, c) => [-a, c, 0]]) for (const sd of [-1, 1]) {
         let run = null; for (let a = S.R_OUT + 20; a <= 334; a += 3) { const ok = a < 331 && ![C0, 22, 32, 42, C1].some(c => { const p = f(a, sd * c); return taken(p[0], p[1]); });
           if (ok) { run = run || [a, a]; run[1] = a; continue; } if (!run) continue; const a0 = run[0] + 1, a1 = run[1] - 1; run = null; if (a1 - a0 < 10) continue;

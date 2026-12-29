@@ -3,6 +3,8 @@
    place, zoom). Adapted from Slop New York's HUD (mrdoob/slop-newyork, MIT): their mode bar,
    time-of-day pills, teleport menu and street-sign minimap, rebuilt for this world's layout.
    No DOM, no three.js: qa/shell.test.mjs runs this in Node. */
+import { NATURE_DESTS, NATURE_POINTS, natureRoadSD } from './nature-logic.js?v=207nature1';
+export { NATURE_POINTS };
 
 export const MODES = [
   { id: 'walk', label: 'Walk', key: '1' },
@@ -69,7 +71,9 @@ export const ROADS = [
   { name: "Maker's Row", sd: (x, z) => sdBox(x, z, -210, 0, 190, 6.5),
     heading: (x, z, face) => along(face, [Math.PI / 2, -Math.PI / 2]) },
   { name: 'Launch Road', sd: (x, z) => sdBox(x, z, 0, 210, 6.5, 190),
-    heading: (x, z, face) => along(face, [0, Math.PI]) }
+    heading: (x, z, face) => along(face, [0, Math.PI]) },
+  { name: 'Lake Loop', sd: (x, z) => natureRoadSD(x, z),
+    heading: (x, z, face) => { const a = Math.atan2(x + 150, -(z + 170)); return along(face, [Math.PI / 2 - a, -Math.PI / 2 - a, Math.PI, 0]); } }
 ];
 /* the road he is on (or nearest), and the nearest other road as the cross street */
 export function roadAt(x, z) {
@@ -115,6 +119,7 @@ export function destinations(stops) {
   out.push({ id: 'home', name: 'Home', kind: 'extra', car: { x: -46, z: -4.9, th: -Math.PI / 2 }, foot: { x: -58, z: -12.5, th: Math.PI } });
   out.push({ id: 'helipad', name: 'Helipad', kind: 'extra', car: { x: 24, z: -30, th: Math.PI }, foot: { x: PAD.x - 8.5, z: PAD.z, th: Math.PI / 2 } });
   out.push({ id: 'roundabout', name: 'Roundabout', kind: 'extra', car: { x: 0, z: 17.5, th: Math.PI / 2 }, foot: { x: 17, z: 17, th: Math.atan2(-17, -17) } });
+  for (const d of NATURE_DESTS) out.push(d);   /* v207 Lake / Beach / Bridge */
   return out;
 }
 /* the nearest point properly on the carriageway, for bringing the car to him or a map click.

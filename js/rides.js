@@ -3,10 +3,11 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=206roads1';
-import { places } from './places.js?v=206roads1';
-import { roadSD } from './city.js?v=206roads1';
-import { stepSpeed } from './rides-logic.js?v=206roads1';
+import { solids } from './solids.js?v=207nature1';
+import { places } from './places.js?v=207nature1';
+import { roadSD } from './city.js?v=207nature1';
+import { natureGroundAt } from './nature-logic.js?v=207nature1';
+import { stepSpeed } from './rides-logic.js?v=207nature1';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -345,7 +346,7 @@ export function createRides(env) {
     heli: { model: heli, x: heliHome.x, z: heliHome.z, y: PAD.y, th: heliHome.th, v: 0, vx: 0, vz: 0, vy: 0, steer: 0, lean: 0, spool: 0, air: false }
   };
   let active = null, pin = null, clock = 0;
-  const groundY = (x, z) => { const g = places.ground(x, z, 1); return g === g && g < 3 ? g : roadSD(x, z) > 0 ? 0.15 : 0; };
+  const groundY = (x, z) => { const n = natureGroundAt(x, z); if (n != null) return n; const g = places.ground(x, z, 1); return g === g && g < 3 ? g : roadSD(x, z) > 0 ? 0.15 : 0; };
   const near = (foot) => { let best = null, bd = 2.2;
     if (Math.hypot(foot.st.x - rides.heli.x, foot.st.z - rides.heli.z) < 4.6 && Math.abs(foot.st.y - rides.heli.y) < 2.5) return 'heli';
     for (const [k, r] of Object.entries(rides)) { const d = Math.hypot(foot.st.x - r.x, foot.st.z - r.z); if (d < bd) { bd = d; best = k; } }
@@ -385,6 +386,7 @@ export function createRides(env) {
   addEventListener('keyup', (e) => { heliKeys[e.code] = 0; });
   function surfaceY(x, z, y) {
     if (Math.hypot(x - PAD.x, z - PAD.z) < PAD.r) return PAD.y;
+    const n = natureGroundAt(x, z); if (n != null && n <= y + 0.4) return n;
     const g = places.ground(x, z, y);
     if (g === g) return g;
     return roadSD(x, z) > 0 ? 0.15 : 0;

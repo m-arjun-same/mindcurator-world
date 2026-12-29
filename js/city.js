@@ -2,11 +2,12 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=206roads1';
-import { buildBlocks } from './blocks.js?v=206roads1';
+import { merge as mergeGeometries } from './env.js?v=207nature1';
+import { buildBlocks } from './blocks.js?v=207nature1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=206roads1';
-import { solids } from './solids.js?v=206roads1';
+import { boxM, materials } from './kit.js?v=207nature1';
+import { solids } from './solids.js?v=207nature1';
+import { natureRoadSD } from './nature-logic.js?v=207nature1';
 export { boxM };
 
 export const SITE = {
@@ -78,6 +79,7 @@ export function roadSD(x, z) {
   d = Math.min(d, sdBox(x, z, m + L / 2, 0, L / 2, S.A));            // east arm
   d = Math.min(d, sdBox(x, z, -m - L / 2, 0, L / 2, S.A));           // west arm
   d = Math.min(d, sdBox(x, z, 0, (-m + S.FORE_END) / 2, S.F, (S.FORE_END + m) / -2)); // forecourt
+  d = Math.min(d, natureRoadSD(x, z));   /* v207: lake loop, connector and beach spur are carriageway too */
   return d;
 }
 

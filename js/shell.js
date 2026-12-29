@@ -4,7 +4,7 @@
    teleport, map, sound, clean view) and the street-sign minimap cluster. Pure decisions live in
    js/shell-logic.js; this file owns the DOM and the switching itself. */
 import { MODES, HINTS, modeFor, keyMode, canSwitch, roadAt, safeRoadPoint, TIMES, nearestTime,
-  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD } from './shell-logic.js?v=206roads1';
+  destinations, nearestPlace, zoomSpan, readMuted, writeMuted, toggleClean, HOME, PAD, NATURE_POINTS } from './shell-logic.js?v=207nature1';
 
 const ICONS = {
   walk: '<circle cx="13" cy="4.6" r="2.1"/><path d="M13 8v5.2M13 10.2l-3.4 2M13 10.2l3.2 1.6M13 13.2l-3 6.3M13 13.2l3.4 5.6"/>',
@@ -325,7 +325,7 @@ export function createShell(ctx) {
   cluster.append(whereEl, signsEl, miniWrap);
   document.body.appendChild(cluster);
   const placePoints = SITE.STOPS.map((s) => ({ name: s.name, x: (s.lm || SITE.STUDIO).x, z: (s.lm || SITE.STUDIO).z }))
-    .concat([{ name: 'Home', x: HOME.x, z: HOME.z }, { name: 'Helipad', x: PAD.x, z: PAD.z }]);
+    .concat([{ name: 'Home', x: HOME.x, z: HOME.z }, { name: 'Helipad', x: PAD.x, z: PAD.z }], NATURE_POINTS);
   let clusterAt = 0, whereShown = '', signsShown = '';
   function paintCluster(now) {
     if (now - clusterAt < 240) return; clusterAt = now;

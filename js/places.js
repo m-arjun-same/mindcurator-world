@@ -3,13 +3,14 @@
    what is solid (vox.js); when they have gone, both are thrown away. One place is prepared at a time, so a phone only ever
    holds one interior. The controller on foot asks here for the floor under a point and whether a body fits there. */
 import * as THREE from 'three';
-import { roadSD } from './city.js?v=206roads1';
-import { createVox } from './vox.js?v=206roads1';
-import { fuse } from './env.js?v=206roads1';
+import { roadSD } from './city.js?v=207nature1';
+import { createVox } from './vox.js?v=207nature1';
+import { fuse } from './env.js?v=207nature1';
+import { natureGroundAt } from './nature-logic.js?v=207nature1';
 
 const STEP = 0.36, DROP = 0.7, TALL = 1.72, NEAR = 30, FAR = 64;
 const list = [], extra = [];
-const base = (x, z) => (roadSD(x, z) > 0 ? 0.15 : 0);
+const base = (x, z) => { const n = natureGroundAt(x, z); return n != null ? n : roadSD(x, z) > 0 ? 0.15 : 0; };   /* v207: lake shore, bridge deck, beach */
 const out = (p, x, z) => Math.hypot(Math.max(p.box.x0 - x, 0, x - p.box.x1), Math.max(p.box.z0 - z, 0, z - p.box.z1));
 const at = (x, z) => { for (const p of list) if (x >= p.box.x0 && x < p.box.x1 && z >= p.box.z0 && z < p.box.z1) return p; return null; };
 
