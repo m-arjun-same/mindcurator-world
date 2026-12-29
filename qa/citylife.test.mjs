@@ -139,8 +139,8 @@ assert.deepEqual(destinations([]).map((d) => d.id),
   ['home', 'helipad', 'roundabout', 'lake', 'beach', 'bridge'], 'teleport destinations unchanged');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 210'), 'MC.V=208');
-assert.ok(index.includes("MC.PIN = '210foot1'"), 'pin 210foot1 in index');
+assert.ok(index.includes('MC.V = 211'), 'MC.V=208');
+assert.ok(index.includes("MC.PIN = '211loc1'"), 'pin 211loc1 in index');
 for (const p of ['js/main.js', 'js/citylife.js', 'js/city.js', 'index.html'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 

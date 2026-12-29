@@ -7,9 +7,11 @@
 export const FOOTPATH = {
   along: [28, 332],
   kerbHedge: { across: 7.25, w: 0.7, h: 0.55 },      /* low hedge, kerb side */
-  tallHedge: { across: 11.05, w: 0.8, h: 1.15 },     /* hedge wall, building side */
-  walk: [7.7, 10.6],                                  /* clear walk between hedges: 2.9 m */
-  tactile: { across: 10.05, w: 0.6 },                 /* ribbed strip, offset toward buildings */
+  tallHedge: { across: 11.3, w: 0.8, h: 1.15 },     /* hedge wall, building side */
+  walk: [8.6, 10.9],                                  /* clear granite walk: 2.3 m, brick band kerb side */
+  brickBand: [6.6, 8.6], benchAcross: 8.05,           /* ref2 red-brown brick band + benches facing road */
+  corners: [[15, 15], [-15, 15], [15, -15], [-15, -15]], cornerR: 6,
+  tactile: { across: 10.35, w: 0.6 },                 /* ribbed strip, offset toward buildings */
   treeAcross: 8.9, pit: 1.7, pitH: 0.35, stakesPerTree: 3,
   segM: 4, segMLow: 8,
   signsAlong: [40, 170, 300],
@@ -40,3 +42,12 @@ export function footpathSegments(arm, sd, lowTier = false) {
   return out;
 }
 export const walkWidth = () => FOOTPATH.walk[1] - FOOTPATH.walk[0];
+/* Jai correction: a DIFFERENT design per location, references are not combined everywhere */
+export const FOOTPATH_DESIGNS = {
+  studioAvenue: 'ref1 granite slabs + tactile strip + hedges both sides + staked trees in hedge pits',
+  buildCafePark: 'ref2 red-brown brick band + groundcover tree pits + slatted benches facing road (E arm)',
+  junctions: 'ref3 dark brick semicircle corner plaza + curved bench + raised planter + stop sign + green umbrellas',
+  lake: 'wooden boardwalk planks + rail posts (SE shore)',
+  beach: 'light promenade slabs along the sand',
+  residential: 'plain concrete slabs (W and S arms, existing pavers, no hedges/tactile/brick)'
+};

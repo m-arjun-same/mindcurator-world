@@ -98,9 +98,16 @@ assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points in
 assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 210'), 'MC.V=208');
-assert.ok(index.includes('210foot1'), 'pin bumped to 210foot1');
+assert.ok(index.includes('MC.V = 211'), 'MC.V=208');
+assert.ok(index.includes('211loc1'), 'pin bumped to 211loc1');
 for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 
 console.log('nature.test.mjs: all checks passed');
+/* v211 real ducks/fish/lake + per-location footpaths */
+{
+  const nat = readFileSync(new URL('js/nature.js', root), 'utf8');
+  for (const k of ['featherTex', 'greenHead', 'chestnut', 'wake', 'lily', 'boardwalk', 'promenade', 'SphereGeometry(r, 28, 20)'])
+    assert.ok(nat.includes(k), 'nature has ' + k);
+  assert.ok(!nat.includes('fishShadows ----------'), 'old fish-shadow block gone');
+}

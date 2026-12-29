@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=210foot1';
-import { fuse } from './env.js?v=210foot1';
-import { windify } from './kit.js?v=210foot1';
+import { solids } from './solids.js?v=211loc1';
+import { fuse } from './env.js?v=211loc1';
+import { windify } from './kit.js?v=211loc1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=210foot1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=210foot1';
+  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=211loc1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=211loc1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -317,29 +317,82 @@ export function buildNature(env) {
     anim.jets = { pos, geo, JETS, PER };
   }
 
-  /* ---------- ducks, fish shadows ---------- */
+  /* ---------- v211 real ducks + visible fish + lily pads (Jai: exact, no pixel things) ---------- */
   {
-    const bodyM = std({ color: 0xf2ede2, roughness: 0.85 }), headM = std({ color: 0x1e6b4a, roughness: 0.7 }),
-      beakM = std({ color: 0xe8a33a, roughness: 0.6 }), wingM = std({ color: 0xb9a98e, roughness: 0.9 });
+    const featherTex = (base, cols) => env.canvasTex(canvas(256, 256, (x, W, H) => {
+      x.fillStyle = base; x.fillRect(0, 0, W, H);
+      for (let r = 0; r < 18; r++) for (let q = 0; q < 12; q++) {
+        x.fillStyle = cols[(r + q) % cols.length];
+        x.beginPath(); x.ellipse(q * 22 + (r % 2) * 11, r * 15, 13, 8, 0.3, 0, 6.283); x.fill(); }
+    }), true, 1, 1);
+    const drakeBody = std({ map: featherTex('#9aa0a4', ['rgba(120,126,132,0.55)', 'rgba(190,194,198,0.5)', 'rgba(80,86,92,0.45)']), roughness: 0.82, envMapIntensity: 0.45 });
+    const henBody = std({ map: featherTex('#8a6f4d', ['rgba(104,78,48,0.6)', 'rgba(170,140,100,0.55)', 'rgba(70,50,30,0.5)']), roughness: 0.88, envMapIntensity: 0.4 });
+    const greenHead = std({ color: 0x0e6b46, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.9 });
+    const chestnut = std({ color: 0x6e3423, roughness: 0.8 }), whiteM = std({ color: 0xf4f1e8, roughness: 0.8 });
+    const beakM = std({ color: 0xe8a33a, roughness: 0.5 }), eyeM = std({ color: 0x14100c, roughness: 0.25 });
+    const wingM = std({ map: featherTex('#7d7468', ['rgba(90,80,66,0.6)', 'rgba(160,150,132,0.5)', 'rgba(52,72,120,0.55)']), roughness: 0.85 });
+    const sph = (mat, r, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), mat);
+      m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; return m; };
     for (let i = 0; i < NATURE_FEATURES.lake.ducks; i++) {
-      const duck = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 12), i % 3 ? bodyM : wingM);
-      body.scale.set(0.82, 0.62, 1.25); body.position.y = 0.1; body.castShadow = true; duck.add(body);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 10), wingM);
-      tail.position.set(0, 0.24, -0.44); tail.rotation.x = -1.9; duck.add(tail);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), i % 3 ? headM : bodyM);
-      head.position.set(0, 0.42, 0.36); head.castShadow = true; duck.add(head);
-      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 10), beakM);
-      beak.scale.y = 1; beak.position.set(0, 0.4, 0.58); beak.rotation.x = Math.PI / 2; beak.scale.set(1.15, 1, 0.45); duck.add(beak);
+      const drake = i % 2 === 0, duck = new THREE.Group();
+      duck.add(sph(drake ? drakeBody : henBody, 0.34, 0.84, 0.64, 1.3, 0, 0.1, 0));                 /* body */
+      duck.add(sph(drake ? chestnut : henBody, 0.27, 0.8, 0.72, 0.85, 0, 0.13, 0.3));               /* breast */
+      for (const sd of [-1, 1]) { const w = sph(wingM, 0.3, 0.32, 0.42, 1.25, sd * 0.26, 0.17, -0.06); /* folded wings */
+        w.rotation.z = sd * 0.18; duck.add(w); }
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 14), drake ? whiteM : henBody);
+      tail.scale.set(1.15, 1, 0.42); tail.position.set(0, 0.27, -0.46); tail.rotation.x = -2.05; tail.castShadow = true; duck.add(tail);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.34, 14), drake ? greenHead : henBody);
+      neck.position.set(0, 0.34, 0.42); neck.rotation.x = 0.35; neck.castShadow = true; duck.add(neck);
+      if (drake) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.032, 10, 20), whiteM);
+        ring.position.set(0, 0.27, 0.4); ring.rotation.x = Math.PI / 2 - 0.35; duck.add(ring); }
+      duck.add(sph(drake ? greenHead : henBody, 0.165, 0.92, 0.95, 1.08, 0, 0.52, 0.5));            /* head */
+      const beak = sph(beakM, 0.11, 0.95, 0.34, 1.45, 0, 0.49, 0.7); duck.add(beak);                 /* flat bill */
+      for (const sd of [-1, 1]) duck.add(sph(eyeM, 0.026, 1, 1, 1, sd * 0.125, 0.57, 0.56));        /* eyes */
+      const wake = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 36),
+        new THREE.MeshBasicMaterial({ color: 0xeaf6f8, transparent: true, opacity: 0.4, depthWrite: false }));
+      wake.rotation.x = -Math.PI / 2; wake.position.y = -0.015; wake.renderOrder = 4; duck.add(wake);
       g.add(duck);
-      anim.ducks.push({ m: duck, r: 16 + i * 5.5, sp: (0.028 + (i % 3) * 0.008) * (i % 2 ? 1 : -1), ph: i * 1.13, cx: LAKE.x + (i % 3 - 1) * 9, cz: LAKE.z + ((i / 3) | 0) * 14 - 7 });
+      anim.ducks.push({ m: duck, wake, r: 16 + i * 5.5, sp: (0.028 + (i % 3) * 0.008) * (i % 2 ? 1 : -1), ph: i * 1.13, cx: LAKE.x + (i % 3 - 1) * 9, cz: LAKE.z + ((i / 3) | 0) * 14 - 7 });
     }
-    const fishM = new THREE.MeshBasicMaterial({ color: 0x14333a, transparent: true, opacity: 0.55, depthWrite: false });
+    /* visible modelled fish just under the surface: body, forked tail, dorsal fin */
+    const fishM = std({ color: 0x8a7a4a, roughness: 0.45, metalness: 0.35, envMapIntensity: 0.8 });
+    const finM = std({ color: 0xc47a3a, roughness: 0.6, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
     for (let i = 0; i < NATURE_FEATURES.lake.fishShadows; i++) {
-      const fish = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), fishM);
-      fish.scale.set(0.42, 0.08, 1.15); fish.renderOrder = 2; g.add(fish);
-      anim.fish.push({ m: fish, r: 10 + R() * 34, sp: (0.05 + R() * 0.06) * (R() < 0.5 ? 1 : -1), ph: R() * 6.3 });
+      const fish = new THREE.Group();
+      fish.add(sph(fishM, 0.3, 0.42, 0.62, 1.5, 0, 0, 0));
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 10), finM);
+      tail.scale.set(0.16, 1, 1); tail.position.set(0, 0, -0.52); tail.rotation.x = Math.PI / 2; fish.add(tail);
+      const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 8), finM);
+      dorsal.scale.set(0.14, 1, 1.4); dorsal.position.set(0, 0.2, -0.05); fish.add(dorsal);
+      fish.renderOrder = 2; g.add(fish);
+      anim.fish.push({ m: fish, tail, r: 10 + R() * 34, sp: (0.05 + R() * 0.06) * (R() < 0.5 ? 1 : -1), ph: R() * 6.3 });
     }
+    /* lily pads with flowers, smooth discs near the shore */
+    const lilyM = std({ color: 0x2f6b34, roughness: 0.65, envMapIntensity: 0.5, side: THREE.DoubleSide });
+    const flowerM = std({ color: 0xf2c9d8, roughness: 0.6 });
+    for (let i = 0; i < (low ? 14 : 28); i++) {
+      const a = R() * Math.PI * 2, rr = LAKE.r - 6 - R() * 16;
+      const x = LAKE.x + Math.cos(a) * rr, z = LAKE.z + Math.sin(a) * rr;
+      if (Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r + 2) continue;
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.45 + R() * 0.55, 22, 0.35, 5.6), lilyM);
+      pad.rotation.x = -Math.PI / 2; pad.rotation.z = R() * 6.3;
+      pad.position.set(x, LAKE.waterY + 0.015, z); pad.receiveShadow = true; g.add(pad);
+      if (i % 4 === 0) { const fl = sph(flowerM, 0.13, 1, 0.72, 1, x + 0.3, LAKE.waterY + 0.09, z + 0.2); g.add(fl); }
+    }
+    /* shore stones: smooth rounded boulders at the waterline */
+    const stoneM = std({ color: 0x8d8a80, roughness: 0.92, envMapIntensity: 0.35 });
+    const stones = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), stoneM, low ? 40 : 80);
+    { const d = new THREE.Object3D(); let placed = 0;
+      for (let i = 0; i < 240 && placed < stones.count; i++) {
+        const a = R() * Math.PI * 2, rr = LAKE.r - 0.6 + R() * 2.4;
+        const x = LAKE.x + Math.cos(a) * rr, z = LAKE.z + Math.sin(a) * rr;
+        if (Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r + 1.5) continue;
+        const s = 0.3 + R() * 0.75;
+        d.position.set(x, 0.22 + s * 0.28, z); d.rotation.set(0, R() * 3, 0);
+        d.scale.set(s, s * 0.62, s * (0.75 + R() * 0.4)); d.updateMatrix();
+        stones.setMatrixAt(placed++, d.matrix);
+      }
+      stones.count = placed; stones.castShadow = stones.receiveShadow = true; g.add(stones); }
   }
 
   /* ---------- reeds, rocks, flowers (instanced, sparse) ---------- */
@@ -502,6 +555,30 @@ export function buildNature(env) {
     }
   }
 
+  /* ---------- v211 lake boardwalk + beach promenade (per-location footpath designs) ---------- */
+  {
+    const plankM = std({ color: 0x8a6a48, roughness: 0.88, envMapIntensity: 0.35 });
+    const plankM2 = std({ color: 0x77572f, roughness: 0.9, envMapIntensity: 0.3 });
+    /* boardwalk: wooden planks on posts along the south-east shore arc */
+    const a0 = 0.55, a1 = 1.85, SEG = low ? 34 : 52;
+    const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, 0.62), plankM, SEG);
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 8), plankM2, SEG);
+    const d = new THREE.Object3D();
+    for (let i = 0; i < SEG; i++) {
+      const a = a0 + (a1 - a0) * i / (SEG - 1), rr = LAKE.r + 3.4;
+      const x = LAKE.x + Math.cos(a) * rr, z = LAKE.z + Math.sin(a) * rr;
+      d.position.set(x, 0.52, z); d.rotation.set(0, -a, 0); d.scale.set(1, 1, 1); d.updateMatrix();
+      planks.setMatrixAt(i, d.matrix);
+      const px = LAKE.x + Math.cos(a) * (rr - 1.15), pz = LAKE.z + Math.sin(a) * (rr - 1.15);
+      d.position.set(px, 0.95, pz); d.updateMatrix(); posts.setMatrixAt(i, d.matrix);
+      if (i % 4 === 0) solids.circle(px, pz, 0.12);
+    }
+    planks.castShadow = planks.receiveShadow = true; posts.castShadow = true; g.add(planks, posts);
+    /* beach promenade: light slabs along the back of the sand */
+    flatMesh(rect(-330, -286.5, 40, -281.5, 5), M.plaza, 0.24);
+    flatMesh(rect(-330, -281.7, 40, -281.3, 5), M.stone, 0.245);
+  }
+
   /* fuse the still parts by material (bridge, palms, rocks, plaza...) so the zone
      costs a handful of draw calls; anything that moves keeps its own mesh */
   for (const d of anim.ducks) d.m.userData.natAnim = true;
@@ -544,12 +621,16 @@ export function buildNature(env) {
       d.m.position.set(x, LAKE.waterY + 0.02 + Math.sin(t * 1.7 + d.ph * 4) * 0.035, z);
       const dir = Math.sign(d.sp);
       d.m.rotation.y = Math.atan2(-Math.sin(a) * dir, Math.cos(a) * 0.78 * dir);
-      d.m.rotation.z = Math.sin(t * 1.3 + d.ph * 3) * 0.05;
+      d.m.rotation.z = Math.sin(t * 2.6 + d.ph * 3) * 0.045;   /* paddle roll */
+      d.m.rotation.x = Math.sin(t * 1.7 + d.ph * 4) * 0.03;    /* bob pitch */
+      if (d.wake) { const wk = 1 + ((t * 0.55 + d.ph) % 1) * 1.7;
+        d.wake.scale.set(wk, wk * 1.5, 1); d.wake.material.opacity = 0.42 * (1 - ((t * 0.55 + d.ph) % 1)); }
     }
     for (const f of anim.fish) {
       const a = f.ph + t * f.sp;
       f.m.position.set(LAKE.x + Math.cos(a) * f.r, LAKE.waterY - 0.13, LAKE.z + Math.sin(a) * f.r * 0.85);
       f.m.rotation.y = Math.atan2(-Math.sin(a) * Math.sign(f.sp), Math.cos(a) * Math.sign(f.sp));
+      if (f.tail) f.tail.rotation.y = Math.sin(t * 6 + f.ph * 5) * 0.45;
     }
     if (anim.jets) {
       const { pos, geo, JETS, PER } = anim.jets;

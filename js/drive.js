@@ -1,8 +1,8 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=210foot1';
-import { natureGroundAt } from './nature-logic.js?v=210foot1';
-import { brakeDecel, steerLimit, gripYaw, driftTarget, breakerHeight, suspensionStep, newSuspension } from './physics-logic.js?v=210foot1';
+import { SITE, roadSD } from './city.js?v=211loc1';
+import { natureGroundAt } from './nature-logic.js?v=211loc1';
+import { brakeDecel, steerLimit, gripYaw, driftTarget, breakerHeight, suspensionStep, newSuspension } from './physics-logic.js?v=211loc1';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { FOOTPATH as F, footpathGaps, footpathSegments, inGap, walkWidth } from '../js/footpath-logic.js';
+import { FOOTPATH as F, FOOTPATH_DESIGNS, footpathGaps, footpathSegments, inGap, walkWidth } from '../js/footpath-logic.js';
 /* v210 footpath to Jai's reference: granite slabs, tactile strip, hedges both sides,
    tree pits + tripod stakes, blue signs; walk clear, doors/crossings unblocked. */
 const root = new URL('../', import.meta.url);
@@ -28,8 +28,16 @@ for (const arm of ['W', 'E', 'S']) for (const sd of [-1, 1]) {
 assert.ok(builder.includes('InstancedMesh'), 'hedges/pits/stakes instanced');
 assert.ok(builder.includes('alphaTest'), 'alpha-cut hedge foliage');
 assert.ok(builder.includes('tactileTex'), 'ribbed tactile texture');
+for (const k of ['studioAvenue','buildCafePark','junctions','lake','beach','residential'])
+  assert.ok(FOOTPATH_DESIGNS[k], 'design assigned: ' + k);
+assert.ok(builder.includes('Ref1: Studio Avenue') && builder.includes('Ref2: Build/cafe/park') && builder.includes('Ref3: junction corner'),
+  'per-location designs, not combined everywhere');
+assert.ok(builder.includes('brickMat') && builder.includes('bench(') && builder.includes('places.extra'),
+  'brick band + sit-able benches');
+assert.ok(F.benchAcross < F.walk[0], 'benches clear of walk line/tactile');
+assert.equal(F.corners.length, 4, 'four corner plazas');
 assert.ok(builder.includes('blueSignTex') && builder.includes('#1450a0'), 'blue direction signs');
 assert.ok(builder.includes('nearPad') && builder.includes('inNatureZone'), 'helipad/nature clear');
-assert.ok(main.includes('buildFootpath(env, street)'), 'main builds footpath from street tree spots');
+assert.ok(main.includes('buildFootpath(env, street, city.mats)'), 'main builds footpath from street tree spots');
 assert.ok(kit.includes('granite: fine subtle speckle'), 'granite slab speckle in kit');
 console.log('footpath ok: walk', walkWidth().toFixed(1), 'm, segments/side', footpathSegments('S', -1).length);
