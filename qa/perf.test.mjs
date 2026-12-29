@@ -1,0 +1,25 @@
+/* v220 performance pass: caps, gates, watchdog. */
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { PERF, nearGate, watchdogStep } from '../js/perf-logic.js';
+const root = new URL('../', import.meta.url);
+const src = (p) => readFileSync(new URL(p, root), 'utf8');
+assert.ok(PERF.dprCap.phone <= 1.5 && PERF.dprCap.laptop <= 1.75, 'DPR caps');
+assert.ok(PERF.shadow.high <= 2048 && PERF.shadow.highSpan <= 100, 'high shadow capped');
+assert.ok(PERF.composerSamples <= 2 && PERF.gtaoSamples <= 8, 'post samples capped');
+assert.equal(PERF.shadowEvery, 2, 'shadow every 2nd frame');
+assert.ok(PERF.natureAnimM <= 160 && PERF.animalM <= 120, 'anim gates');
+assert.equal(nearGate(false, 100, 110), true); assert.equal(nearGate(false, 120, 110), false);
+assert.equal(nearGate(true, 120, 110), true, 'hysteresis holds');
+const st = { slow: 0, fast: 0, level: 0 };
+let act = null; for (let i = 0; i < 90; i++) act = watchdogStep(st, 1 / 20, 20) || act;
+assert.equal(act, 'down', 'watchdog steps down under 30fps');
+act = null; for (let i = 0; i < 600; i++) act = watchdogStep(st, 1 / 60, 60) || act;
+assert.equal(act, 'up', 'watchdog recovers over 55fps');
+const env = src('js/env.js'), main = src('js/main.js'), index = src('index.html');
+assert.ok(env.includes('PERF.shadow.high') && env.includes('stepUp') && env.includes('shadowEvery'), 'env wired');
+assert.ok(main.includes('watchdogStep') && main.includes('groupCullM'), 'main watchdog + culling');
+assert.ok(src('js/nature.js').includes('< 150'), 'nature gate');
+assert.ok(src('js/animals.js').includes('110'), 'animal gate');
+assert.ok(index.includes('MC.V = 220') && index.includes("MC.PIN = '220perf1'"), 'v220 pins');
+console.log('perf ok');

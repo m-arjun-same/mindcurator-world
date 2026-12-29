@@ -5,8 +5,8 @@
    wind, and animated caustics on the roundabout pool floor and the
    lake shallows. State machine is pure (js/weather-logic.js). */
 import * as THREE from 'three';
-import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=219foot3';
-import { LAKE } from './nature-logic.js?v=219foot3';
+import { createWeather, toggleRain, stepWeather, fogFactor, WEATHER_FEATURES } from './weather-logic.js?v=220perf1';
+import { LAKE } from './nature-logic.js?v=220perf1';
 export { WEATHER_FEATURES };
 
 export function buildWeather(env, wetMats = []) {
@@ -94,7 +94,7 @@ export function buildWeather(env, wetMats = []) {
     const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85,
       side: THREE.DoubleSide, envMapIntensity: 0.45 }));
     cloth.position.set(x, y + h - 0.62, z); cloth.castShadow = true; g.add(cloth);
-    flags.push({ cloth, base: geo.attributes.position.array.slice(), ph: R() * 9 });
+    flags.push({ cloth, x, z, base: geo.attributes.position.array.slice(), ph: R() * 9 });
   }
   flag(186.4, 0.15, 12.6, 0xe86a17); flag(197.6, 0.15, 12.6, 0x177e7a);      /* petrol pump forecourt */
   flag(-44.5, 0.29, -33.2, 0x2e7a4a, 5.2); flag(-13.5, 0.29, -33.2, 0xf2f0ea, 5.2);   /* park corners */
@@ -160,6 +160,7 @@ export function buildWeather(env, wetMats = []) {
     /* flags ripple (stronger while it rains: the wind picks up) */
     const windAmp = 0.075 + w.rain * 0.09, windHz = 6.5 + w.rain * 4;
     for (const f of flags) {
+      if (who && Math.hypot(who.x - f.x, who.z - f.z) > 130) continue; /* v220: no per-frame normals far away */
       const p = f.cloth.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const bx = f.base[i * 3], by = f.base[i * 3 + 1], u = bx / 1.75;

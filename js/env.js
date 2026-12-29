@@ -2,8 +2,9 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=219foot3';
-import { gpuTier } from './shell-logic.js?v=219foot3';
+import AVG from './texavg.js?v=220perf1';
+import { gpuTier } from './shell-logic.js?v=220perf1';
+import { PERF } from './perf-logic.js?v=220perf1';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -31,9 +32,9 @@ export function pickQuality() {
 }
 function tierValues(tier, o) {
   const dpr = o.dpr;
-  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, 1.5), shadow: 4096, span: 150, composer: true, ao: true, sky: '4k', aniso: 16 };
-  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? 1.75 : 1.5), shadow: 2048, span: 85 /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
-  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, 1.5), shadow: o.soft ? 1024 : 2048, span: 90, composer: false, ao: false, sky: '2k', aniso: 8 };
+  if (tier === 2) return { name: 'high', dpr: Math.min(dpr, PERF.dprCap.laptop), shadow: PERF.shadow.high, span: PERF.shadow.highSpan, composer: true, ao: true, sky: '4k', aniso: 16 }; /* v220 was 4096/span150: shadow pass alone lagged */
+  if (tier === 1) return { name: 'mid', dpr: Math.min(dpr, o.mobile ? PERF.dprCap.phone : PERF.dprCap.laptop), shadow: PERF.shadow.mid, span: PERF.shadow.midSpan /* (was 130: the sun's shadows were drawn for a square 260 m across, far past where one is told from the street) */, composer: true, ao: false, sky: '2k', aniso: 16 };
+  return { name: 'low', dpr: o.soft ? 1 : Math.min(dpr, PERF.dprCap.phone), shadow: PERF.shadow.low, span: PERF.shadow.lowSpan, composer: false, ao: false, sky: '2k', aniso: 8 };
 }
 
 export async function createEnv(canvas, q, manager) {
@@ -89,14 +90,14 @@ export async function createEnv(canvas, q, manager) {
   /* ---- image pipeline ---- */
   let composer = null, aoPass = null;
   function buildComposer() {
-    const rt = new THREE.WebGLRenderTarget(innerWidth * q.dpr, innerHeight * q.dpr, { type: THREE.HalfFloatType, samples: q.soft ? 0 : 4 });
+    const rt = new THREE.WebGLRenderTarget(innerWidth * q.dpr, innerHeight * q.dpr, { type: THREE.HalfFloatType, samples: q.soft ? 0 : PERF.composerSamples });
     composer = new EffectComposer(renderer, rt);
     composer.setPixelRatio(q.dpr); composer.setSize(innerWidth, innerHeight);
     composer.addPass(new RenderPass(scene, camera));
     if (q.ao) {
       aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight);
-      aoPass.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
-      aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 2, rings: 2, samples: 12 });
+      aoPass.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: PERF.gtaoSamples, distanceFallOff: 1, screenSpaceRadius: false });
+      aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 2, rings: 2, samples: PERF.gtaoSamples });
       /* cut-out foliage stays out of the occlusion pass: there a leaf card is a whole square, and it came out as black squares in the crowns */
       { const ov = aoPass._overrideVisibility.bind(aoPass); aoPass._overrideVisibility = function () { ov(); const cache = this._visibilityCache;
           this.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && (o.material.alphaTest > 0 || o.material.transparent && o.material.depthWrite === false && o.userData.ghost)) {   /* nor steam, smoke, flames and stains: they have no body to shade and showed as dark squares */ o.visible = false; cache.push(o); } }); }; }
@@ -121,17 +122,28 @@ export async function createEnv(canvas, q, manager) {
      whoever walks, which is not seen, and the rest of the town stands still */
   /* (stir: someone is walking near him just now. Then it is drawn as often as every second frame, so their shadow keeps step) */
   const hold = { indoor: false, night: false, stir: false, t: 0 };
-  function render() { for (const f of pre) f(camera);
-    if (hold.indoor || hold.night) { const now = performance.now(); sun.shadow.autoUpdate = false; if (now - hold.t > (hold.stir ? 30 : hold.indoor ? 1400 : 160)) { hold.t = now; sun.shadow.needsUpdate = true; } } else if (!sun.shadow.autoUpdate) { sun.shadow.autoUpdate = true; hold.t = 0; }
+  let frameNo = 0;
+  function render() { for (const f of pre) f(camera); frameNo++;
+    if (hold.indoor || hold.night) { const now = performance.now(); sun.shadow.autoUpdate = false; if (now - hold.t > (hold.stir ? 30 : hold.indoor ? 1400 : 160)) { hold.t = now; sun.shadow.needsUpdate = true; } }
+    else { /* v220: outdoors the shadow map redraws every 2nd frame (30 Hz) — a 1-frame-old shadow is invisible, the pass is not */ sun.shadow.autoUpdate = false; if (frameNo % PERF.shadowEvery === 0) sun.shadow.needsUpdate = true; }
     if (composer) composer.render(); else renderer.render(scene, camera); }
   /* step down when a device cannot hold the frame rate: depth shading first, then the post chain, then resolution */
+  const dropped = [];   /* v220 watchdog can recover what it dropped, in reverse */
   function stepDown() {
     if (q.lock) return false;
-    if (q.ao && aoPass) { q.ao = false; aoPass.enabled = false; return true; }
-    if (q.shadow > 2048) { q.shadow = 2048; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; return true; }
-    if (composer) { composer.dispose(); composer = null; q.composer = false; return true; }
-    if (q.dpr > 1) { q.dpr = Math.max(1, q.dpr - 0.25); resize(); return true; }
+    if (q.ao && aoPass) { q.ao = false; aoPass.enabled = false; dropped.push('ao'); return true; }
+    if (q.shadow > 1024) { q.shadow = 1024; sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; dropped.push('shadow'); return true; }
+    if (composer) { composer.dispose(); composer = null; q.composer = false; dropped.push('composer'); return true; }
+    if (q.dpr > 1) { q.dpr = Math.max(1, q.dpr - 0.25); resize(); dropped.push('dpr'); return true; }
     return false;
+  }
+  function stepUp() {
+    const k = dropped.pop(); if (!k) return false;
+    if (k === 'ao' && aoPass) { q.ao = true; aoPass.enabled = true; }
+    else if (k === 'shadow') { q.shadow = PERF.shadow[q.name] || 2048; sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; }
+    else if (k === 'composer') { q.composer = true; buildComposer(); }
+    else if (k === 'dpr') { q.dpr = Math.min(PERF.dprCap.phone, q.dpr + 0.25); resize(); }
+    return true;
   }
 
   /* ---- materials ---- */
@@ -220,7 +232,7 @@ export async function createEnv(canvas, q, manager) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rx) t.repeat.set(rx, ry || rx); return t;
   }
-  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
+  return { hold, pre, renderer, scene, camera, sun, sunDir, aimSun, render, resize, stepDown, stepUp, tex, pbr, weather, panelize, grade, pending, canvasTex, aniso, q, HAZE };
 }
 
 /* A sky-only HDR is black below the horizon, which leaves every downward-facing surface unlit. Paint the lower half

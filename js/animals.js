@@ -200,6 +200,9 @@ export function buildAnimals(env) {
   }
 
   function tick(dt, who) {
+    /* v220: animals only animate within 110 m of a patch (was: always, world-wide) */
+    if (who && !anim.dogs.concat(anim.cats).some((a) => Math.hypot(who.x - a.patch.cx, who.z - a.patch.cz) < 110)
+      && Math.hypot(who.x + 112, who.z + 124) >= 110) return;
     anim.t += dt; const t = anim.t;
     for (const d of anim.dogs) {
       stepWander(d, dt, false);

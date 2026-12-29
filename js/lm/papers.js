@@ -1,7 +1,7 @@
 /* Mind Curator World — Papers: four tall travertine slabs standing like files on a shelf, a low oak porch along the front */
-import { swingDoors } from '../inkit.js?v=219foot3';
-import { PAPERS_PORTALS } from '../papers-logic.js?v=219foot3';
-import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=219foot3';
+import { swingDoors } from '../inkit.js?v=220perf1';
+import { PAPERS_PORTALS } from '../papers-logic.js?v=220perf1';
+import { THREE, TAU, V, boxM, kit, plaque, tree, bench, bikeRack, rnd } from '../kit.js?v=220perf1';
 
 export const plot = { w: 32, d: 20 };
 /* it is walked into (js/in/papers.js): a glass door between the second and third slab, a short passage, and the long room behind */
@@ -187,7 +187,7 @@ export default async function ({ env, manager, M: M0 }, G) {
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
     const dropTex = env.canvasTex(dropC, true, 1, 1); dropTex.wrapS = dropTex.wrapT = THREE.ClampToEdgeWrapping;
     let lastFall = 0;
-    const animateFalls = () => { const now = performance.now(); if (now - lastFall < 33) return; const dt = Math.min(0.1, (now - lastFall) / 1000); lastFall = now;
+    const animateFalls = (r, s, cam) => { if (cam && Math.hypot(cam.position.x - G.matrixWorld.elements[12], cam.position.z - G.matrixWorld.elements[14]) > 110) return; /* v220 fountain/falls only near */ const now = performance.now(); if (now - lastFall < 33) return; const dt = Math.min(0.1, (now - lastFall) / 1000); lastFall = now;
       for (const f of falls) { f.tex.offset.y -= dt * f.sp; if (f.lay) f.lay(now); } };
     const portalX = PAPERS_PORTALS.xs;   /* v215 row across front plaza, not on footpath edge */
     portalX.forEach((px, i) => {

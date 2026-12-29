@@ -5,12 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=219foot3';
-import { fuse } from './env.js?v=219foot3';
-import { windify } from './kit.js?v=219foot3';
+import { solids } from './solids.js?v=220perf1';
+import { fuse } from './env.js?v=220perf1';
+import { windify } from './kit.js?v=220perf1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=219foot3';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=219foot3';
+  BRIDGE, bridgePoint, bridgeDeckY, bridgeLamps, DUCK, BOARDWALK, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=220perf1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=220perf1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -677,13 +677,14 @@ export function buildNature(env) {
     }
     anim.t += dt; const t = anim.t;
     for (const u of anim.water) u.uT.value = t;
-    const near = !who || Math.hypot(who.x - LAKE.x, who.z - LAKE.z) < 330;
-    for (const f of anim.foam) {
+    const near = !who || Math.hypot(who.x - LAKE.x, who.z - LAKE.z) < 150; /* v220 was 330: ducks/fish/jets/birds paused far away */
+    const foamNear = !who || Math.hypot(who.x + 150, who.z + 285) < 260;
+    for (const f of foamNear ? anim.foam : []) {
       if (f.pulse) f.m.material.opacity = 0.3 + 0.22 * Math.sin(t * 1.4 + f.ph);
       else { f.m.position.z = f.z + Math.sin(t * 0.55 + f.ph) * f.amp;
         f.m.material.opacity = (f.wash ? 0.68 : 0.34) + 0.24 * Math.sin(t * 0.55 + f.ph + 1.2); }
     }
-    for (const f of anim.falls) f.tex.offset.y -= dt * f.sp;
+    if (foamNear) for (const f of anim.falls) f.tex.offset.y -= dt * f.sp;
     if (anim.boat) { anim.boat.position.y = SEA.waterY + Math.sin(t * 0.9) * 0.14;
       anim.boat.rotation.z = Math.sin(t * 0.7) * 0.05; anim.boat.rotation.x = Math.sin(t * 0.55 + 1) * 0.035; }
     if (!near) return;

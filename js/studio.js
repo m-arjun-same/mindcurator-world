@@ -2,11 +2,11 @@
    Every black volume is a convex crystal cut from a handful of points, so the planes stay large and clean. */
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { merge as mergeGeometries } from './env.js?v=219foot3';
-import { SITE, boxM } from './city.js?v=219foot3';
-import { places } from './places.js?v=219foot3';
-import { ledScreen } from './led.js?v=219foot3';
-import { makeLift } from './lift.js?v=219foot3';
+import { merge as mergeGeometries } from './env.js?v=220perf1';
+import { SITE, boxM } from './city.js?v=220perf1';
+import { places } from './places.js?v=220perf1';
+import { ledScreen } from './led.js?v=220perf1';
+import { makeLift } from './lift.js?v=220perf1';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -229,7 +229,7 @@ export async function buildStudio(env, manager, mats) {
 
   const ox = SITE.STUDIO.x, oz = SITE.STUDIO.z;
   /* the lobby's own lamps: made once and left dark, so switching them on never recompiles a shader */
-  const lamps = env.q.tier > 0 ? [[-5, 8.4, 4], [9, 8.4, 2]].map((p) => { const l = new THREE.PointLight(0xffe6c8, 0, 40, 1.5); l.position.set(p[0], p[1], p[2]); B.add(l); return l; }) : [];
+  const lamps = env.q.tier > 0 ? [[-5, 8.4, 4], [9, 8.4, 2]].map((p) => { const l = new THREE.PointLight(0xffe6c8, 0, 40, 1.5); l.position.set(p[0], p[1], p[2]); l.visible = false; B.add(l); return l; }) : [];
   let open = 0, inner = false;
   /* the doors slide apart for anyone on foot who comes up to them */
   function door(on, dt) { open += ((on && inner ? 1 : 0) - open) * Math.min(1, dt * 3.2); const e = open * open * (3 - 2 * open); leaves[0].position.x = 3 - 0.7875 - e * 1.5; leaves[1].position.x = 3 + 0.7875 + e * 1.5; }
@@ -241,7 +241,7 @@ export async function buildStudio(env, manager, mats) {
   /* the Studio as a place: the lobby is built when someone comes near and thrown away when they have gone; what is solid is read from the building */
   places.add({ id: 'studio', name: 'Studio', box: { x0: ox - 43.6, x1: ox + 43.6, z0: oz - 44.6, z1: oz + 39.6 }, roots: [g], yMax: 12.5,
     inner: { host: B, load: () => import('./interior-studio.js?v=' + (window.MC && (MC.PIN || MC.V) || 1)).then((m) => m.buildInterior(env, manager, { black, granite, DX0, DX1, DH, WIN, ROOM, LIFT })) },
-    onInner(on) { inner = on; backdrop.visible = !on; for (const l of lamps) l.intensity = on ? 60 : 0; },
+    onInner(on) { inner = on; backdrop.visible = !on; for (const l of lamps) { l.visible = on; l.intensity = on ? 60 : 0; } }, /* v220 lamps out of every shader when away */
     tick(dt, who, onFoot) { const lx = who.x - ox, lz = who.z - oz; door(onFoot && (Math.hypot(who.x - doorAt.x, who.z - doorAt.z) < 6.5 || (lx > ROOM.x0 && lx < ROOM.x1 && lz > ROOM.z0 && lz < 19.5 && lz > 13)), dt); } });
 
   let k = 0;

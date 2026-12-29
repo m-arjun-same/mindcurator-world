@@ -9,13 +9,13 @@
    js/citylife-logic.js; built once from main.js, tick(dt, night, who,
    trafficClock) animates swings/seesaw, ped heads and night glow. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=219foot3';
-import { places } from './places.js?v=219foot3';
-import { kit, bench, planter, tree } from './kit.js?v=219foot3';
-import { pedWalk } from './traffic-logic.js?v=219foot3';
+import { solids } from './solids.js?v=220perf1';
+import { places } from './places.js?v=220perf1';
+import { kit, bench, planter, tree } from './kit.js?v=220perf1';
+import { pedWalk } from './traffic-logic.js?v=220perf1';
 import { BUS_SHELTERS, PARK, CAFE, DIRECTION_SIGNS, STREET_PLATES, DUSTBINS,
   PED_SIGNALS, ATM, VENDING, POST_BOX, PETROL, LAMP_HEADS, CITYLIFE_FEATURES }
-  from './citylife-logic.js?v=219foot3';
+  from './citylife-logic.js?v=220perf1';
 export { CITYLIFE_FEATURES };
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -423,7 +423,7 @@ export function buildCityLife(env, M) {
 
   function tick(dt, night = 0, who, trafficClock = 0) {
     anim.t += dt; const t = anim.t, n = Math.max(0, Math.min(1, night || 0));
-    for (const s of anim.swings) s.piv.rotation.x = Math.sin(t * 1.35 + s.ph) * 0.3;
+    if (!who || Math.hypot(who.x + 29, who.z + 40) < 140) for (const s of anim.swings) s.piv.rotation.x = Math.sin(t * 1.35 + s.ph) * 0.3; /* v220 park-only */
     if (anim.seesaw) anim.seesaw.rotation.z = Math.sin(t * 0.65) * 0.065;
     for (const p of anim.ped) { const walk = pedWalk(trafficClock, p.arm);
       p.mats[0].opacity = walk ? 0.1 : 1; p.mats[1].opacity = walk ? 1 : 0.08; }

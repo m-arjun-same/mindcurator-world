@@ -16,11 +16,11 @@
      blob             a soft shadow kept under his feet by the controller
      dispose()
 */
-import { calm, SIT_PACE } from './still.js?v=219foot3';
+import { calm, SIT_PACE } from './still.js?v=220perf1';
 import * as THREE from 'three';
-import { OUTFITS, BARE } from './outfits.js?v=219foot3';
-import { legsOut } from './npc/people.js?v=219foot3';
-import { who as WHO } from './who.js?v=219foot3';
+import { OUTFITS, BARE } from './outfits.js?v=220perf1';
+import { legsOut } from './npc/people.js?v=220perf1';
+import { who as WHO } from './who.js?v=220perf1';
 
 const FILE = 'assets/char/driver.glb';
 const HEIGHT = 1.77;                       /* metres: the model is scaled to this */
