@@ -2,12 +2,12 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=208city1';
-import { buildBlocks } from './blocks.js?v=208city1';
+import { merge as mergeGeometries } from './env.js?v=209phys1';
+import { buildBlocks } from './blocks.js?v=209phys1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=208city1';
-import { solids } from './solids.js?v=208city1';
-import { natureRoadSD } from './nature-logic.js?v=208city1';
+import { boxM, materials } from './kit.js?v=209phys1';
+import { solids } from './solids.js?v=209phys1';
+import { natureRoadSD } from './nature-logic.js?v=209phys1';
 export { boxM };
 
 export const SITE = {
@@ -191,6 +191,9 @@ function roadDetail(env, g) {
     x.fillStyle = 'rgba(42,44,47,0.84)'; x.beginPath(); x.arc(cx, cy, 118, 0, 7); x.fill();
     for (let i = 0; i < 5200; i++) { const t = R() * 6.283, r = Math.sqrt(R()) * 112; x.fillStyle = R() < 0.5 ? 'rgba(12,12,14,0.4)' : 'rgba(140,142,148,0.20)';
       x.fillRect(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1.6, 1.6); }
+    for (let i = 0; i < 900; i++) { const t = R() * 6.283, r = 40 + Math.sqrt(R()) * 76;   /* v209 rust bloom on the iron */
+      x.fillStyle = R() < 0.6 ? 'rgba(154,92,52,0.34)' : 'rgba(190,120,64,0.26)';
+      x.fillRect(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 2.2, 2.2); }
     for (const r of [112, 92, 58]) { x.strokeStyle = 'rgba(16,16,18,0.85)'; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
       x.strokeStyle = 'rgba(150,152,158,0.28)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r - 4, 0, 7); x.stroke(); }
     x.fillStyle = 'rgba(18,18,20,0.9)'; for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; x.beginPath(); x.arc(cx + Math.cos(t) * 102, cy + Math.sin(t) * 102, 6, 0, 7); x.fill(); }
@@ -204,7 +207,7 @@ function roadDetail(env, g) {
     quad(holes, [f(a - r, c - r), f(a + r, c - r), f(a + r, c + r), f(a - r, c + r)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   for (const [ai, a, c] of ROAD_FEATURES.manholesExtra) { const f = arms[ai], r = 0.54;   /* v206: a few more covers, clear of the crossings */
     quad(holes, [f(a - r, c - r), f(a + r, c - r), f(a + r, c + r), f(a - r, c + r)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
-  const holeMesh = new THREE.Mesh(geo(holes, 0.01), new THREE.MeshStandardMaterial({ map: holeTex, transparent: true, depthWrite: false, roughness: 0.52, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  const holeMesh = new THREE.Mesh(geo(holes, 0.01), new THREE.MeshStandardMaterial({ map: holeTex, transparent: true, depthWrite: false, roughness: 0.72, metalness: 0.4,   /* v209 rusted: rougher, less metal */ polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   holeMesh.receiveShadow = true; holeMesh.renderOrder = 1; g.add(holeMesh);
 }
 
@@ -300,7 +303,7 @@ function roadFeatures(env, g, LIB) {
 }
 
 export function buildCity(env) {
-  const g = new THREE.Group(), tick = [];
+  const g = new THREE.Group(), tick = []; let roadMat = null;   /* v209: wet-road weather adjusts it */
   const LIB = materials(env), pavers = LIB.pavers, granite = LIB.granite;
   const kerbMat = env.grade(env.pbr('concrete_wall_008', 2.2, { metalness: 0 }), 0.4); kerbMat.color.set(0xe6e3dc);   /* v206 kerb stone light grey, not brown */
 
@@ -321,7 +324,7 @@ export function buildCity(env) {
       x.fillRect(R() * 1024, R() * 1024, 1, 1); }
     /* v190: no cracks, oil stains or tile joints baked in — clean asphalt only */
     const tex = env.canvasTex(c, true, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.22, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
+    const mat = roadMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.22, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 /* v189: less env sheen washing the asphalt pale at Midday */ });
     const pos = [], uv = [], nor = [];
     const quad = (pts, y) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / 8, pts[i][1] / 8); nor.push(0, 1, 0); } };
     const rect = (x0, z0, x1, z1, y) => quad([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y);
@@ -481,5 +484,5 @@ export function buildCity(env) {
   /* ---- the surrounding city: glazed office blocks on stone bases ---- */
   buildBlocks(env, g, LIB, KERB);
 
-  return { group: g, tick, bays, mats: LIB };
+  return { group: g, tick, bays, mats: LIB, roadMat };
 }

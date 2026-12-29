@@ -3,11 +3,11 @@
    left with F like the car. He is pinned to the seat (foot.pin) so his body, camera and the NPC world
    keep working; sounds are procedural Web Audio, no files. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=208city1';
-import { places } from './places.js?v=208city1';
-import { roadSD } from './city.js?v=208city1';
-import { natureGroundAt } from './nature-logic.js?v=208city1';
-import { stepSpeed } from './rides-logic.js?v=208city1';
+import { solids } from './solids.js?v=209phys1';
+import { places } from './places.js?v=209phys1';
+import { roadSD } from './city.js?v=209phys1';
+import { natureGroundAt } from './nature-logic.js?v=209phys1';
+import { stepSpeed } from './rides-logic.js?v=209phys1';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = THREE.MathUtils.clamp;
@@ -330,6 +330,35 @@ export function createRides(env) {
   const wash = new THREE.Mesh(new THREE.RingGeometry(2.2, 5.6, 48),
     new THREE.MeshBasicMaterial({ color: 0xd8d2c4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   wash.rotation.x = -Math.PI / 2; root.add(wash);
+  /* v209 rotor wash: expanding dust rings + grass tufts round the pad that
+     bend away from a low helicopter (reeds bend too, js/nature.js) */
+  const washRings = [];
+  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0xe2dccb, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    r.rotation.x = -Math.PI / 2; r.renderOrder = 3; root.add(r); washRings.push(r); }
+  const washState = { x: PAD.x, z: PAD.z, strength: 0 };
+  const tuftN = env.q && env.q.tier === 0 ? 80 : 160, tuftData = [];
+  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.17, 0.58, 6),
+    new THREE.MeshStandardMaterial({ color: 0x4d7038, roughness: 1 }), tuftN);
+  { const d = new THREE.Object3D(); let seed = 20909;
+    const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < tuftN; i++) { const a = R() * Math.PI * 2, rr = PAD.r + 0.7 + R() * 6.5;
+      const x = PAD.x + Math.cos(a) * rr, z = PAD.z + Math.sin(a) * rr, sc = 0.7 + R() * 0.9;
+      tuftData.push({ x, z, sc, ph: R() * 6.3 });
+      d.position.set(x, 0.15 + 0.26 * sc, z); d.rotation.set(0, R() * 3, 0); d.scale.set(sc, sc, sc);
+      d.updateMatrix(); tufts.setMatrixAt(i, d.matrix); } }
+  root.add(tufts);
+  let tuftsBent = false;
+  function bendTufts() {
+    const on = washState.strength > 0.02; if (!on && !tuftsBent) return;
+    const d = new THREE.Object3D();
+    tuftData.forEach((t, i) => { const dx = t.x - washState.x, dz = t.z - washState.z, dist = Math.hypot(dx, dz);
+      const b = on && dist < 17 ? washState.strength * 1.05 * (1 - dist / 17) : 0;
+      d.position.set(t.x, 0.15 + 0.26 * t.sc * (1 - b * 0.35), t.z);
+      d.rotation.set(dz / (dist || 1) * b, t.ph, -dx / (dist || 1) * b);
+      d.scale.set(t.sc, t.sc * (1 - b * 0.3), t.sc); d.updateMatrix(); tufts.setMatrixAt(i, d.matrix); });
+    tufts.instanceMatrix.needsUpdate = true; tuftsBent = on;
+  }
 
   const SPEC = {
     bike: { label: 'Bicycle', hint: 'Ride the bicycle', off: 'Get off \u00b7 B for the bell',
@@ -433,6 +462,13 @@ export function createRides(env) {
     wash.position.set(r.x, surf + 0.06, r.z);
     wash.scale.setScalar(1 + hgt * 0.22 + Math.sin(clock * 7) * 0.06);
     wash.material.opacity = r.air && hgt < 14 ? (1 - hgt / 14) * 0.2 * r.spool : 0;
+    washState.x = r.x; washState.z = r.z;
+    washState.strength = r.spool > 0.3 && hgt < 15 ? r.spool * (1 - hgt / 15) : 0;
+    washRings.forEach((ring, i) => { const u = (clock * 0.7 + i / 3) % 1;
+      ring.position.set(r.x, surf + 0.07 + i * 0.012, r.z);
+      ring.scale.setScalar(2.5 + u * (9 + hgt * 0.5));
+      ring.material.opacity = washState.strength * (1 - u) * 0.34; });
+    bendTufts();
     const sx = r.x + Math.sin(r.th) * 0.35, sz = r.z + Math.cos(r.th) * 0.35;
     pin.x = sx; pin.z = sz; pin.th = r.th; pin.y = r.y + 1.32; pin.speed = 0;
     foot.st.x = sx; foot.st.z = sz; foot.st.th = r.th; foot.st.g = foot.st.y = pin.y;
@@ -449,7 +485,8 @@ export function createRides(env) {
     sock.rotation.y = Math.sin(clock * 0.13) * 0.9 + 0.6;
     sockCone.rotation.z = Math.PI / 2 - 0.16 - (active === 'heli' ? rides.heli.spool * 0.35 : 0) + Math.sin(clock * 2.7) * 0.05;
     if (active !== 'heli') { const h = rides.heli; h.spool = damp(h.spool, 0, 0.7, dt);
-      heli.pose(h.spool, 0, 0, night, dt, clock); wash.material.opacity = 0; }
+      heli.pose(h.spool, 0, 0, night, dt, clock); wash.material.opacity = 0;
+      washState.strength = 0; for (const ring of washRings) ring.material.opacity = 0; bendTufts(); }
     if (!active) return;
     if (active === 'heli') { updateHeli(dt, o, night); return; }
     const r = rides[active], sp = SPEC[active], inp = o.input;
@@ -492,7 +529,7 @@ export function createRides(env) {
     if (ok && pin) { const r = rides[k]; pin.x = r.x; pin.z = r.z; pin.th = r.th; pin.y = r.y + SPEC[k].seatY; }
     return ok;
   }
-  return { group: root, hint, tryAct, update, mount, place, moveActive,
+  return { group: root, hint, tryAct, update, mount, place, moveActive, get wash() { return washState; },
     dismount: (foot) => active ? tryAct(foot) : false,
     pos: (k) => { const r = rides[k]; return { x: r.x, z: r.z, y: r.y, th: r.th, v: r.v, air: !!r.air }; },
     get pad() { return { x: PAD.x, z: PAD.z, y: PAD.y }; },

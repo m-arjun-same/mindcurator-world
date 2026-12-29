@@ -5,11 +5,12 @@
    ground heights come from js/nature-logic.js, so the picture, the walker and the car
    all agree on where the deck is. Built once from main.js; tick(dt, who) animates. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=208city1';
-import { fuse } from './env.js?v=208city1';
+import { solids } from './solids.js?v=209phys1';
+import { fuse } from './env.js?v=209phys1';
+import { windify } from './kit.js?v=209phys1';
 import { LAKE, LOOP, CONNECTOR, SPUR, RIVER, BEACH, SEA, PLAZA, FOUNTAIN, WATERFALL, BOAT,
-  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=208city1';
-export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=208city1';
+  BRIDGE, bridgePoint, bridgeDeckY, natureRoadSD, NATURE_FEATURES } from './nature-logic.js?v=209phys1';
+export { NATURE_FEATURES, BRIDGE, bridgePoint, bridgeDeckY } from './nature-logic.js?v=209phys1';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -18,7 +19,7 @@ export function buildNature(env) {
   const tier = env.q ? env.q.tier : 1, low = tier === 0, hi = tier === 2;
   const g = new THREE.Group(); env.scene.add(g);
   const R = rnd(20707);
-  const anim = { water: [], ducks: [], fish: [], birds: [], foam: [], falls: [], jets: null, boat: null, t: 0 };
+  const anim = { water: [], ducks: [], fish: [], birds: [], foam: [], falls: [], jets: null, boat: null, t: 0, reeds: null, reedBent: false };
 
   /* ---------- code-drawn ground textures ---------- */
   const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
@@ -55,11 +56,13 @@ export function buildNature(env) {
     leaf2: std({ color: 0x527a36, roughness: 1, flatShading: true, envMapIntensity: 0.35 }),
     reed: std({ color: 0x4d7a38, roughness: 1 }),
     steel: std({ color: 0x3a3e44, roughness: 0.42, metalness: 0.85 }),
-    rail: std({ color: 0xb9bcc0, roughness: 0.28, metalness: 1 }),
+    rail: std({ color: 0x9a6a48, roughness: 0.68, metalness: 0.55, envMapIntensity: 0.6 }),   /* v209 weathering: bridge rails rusted corten-brown */
     lampHead: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.42, 1.22) }),
     foam: new THREE.MeshBasicMaterial({ color: 0xf4f8f6, transparent: true, opacity: 0.55, depthWrite: false }),
     bed: std({ color: 0x2e4a3e, roughness: 1 })
   };
+  /* v209 wind in the forest canopy + reeds (tier-gated, shader sway) */
+  windify(M.leaf, low ? 0 : 0.06); windify(M.leaf2, low ? 0 : 0.06); windify(M.reed, low ? 0 : 0.05, [0.2, 1.4]);
   /* water: physical material (sky reflection from the scene env) with a small wave
      displacement + animated normal ripple injected; geometry is baked in world
      metres so position.x/z drive the waves. fadeZ calms the sea at the shoreline. */
@@ -246,7 +249,7 @@ export function buildNature(env) {
         prev = { x: p.x, z: p.z, y };
       }
     }
-    const pim = new THREE.InstancedMesh(postG, M.steel, posts.length), d = new THREE.Object3D();
+    const pim = new THREE.InstancedMesh(postG, M.rail, posts.length)   /* v209 rusted posts too */, d = new THREE.Object3D();
     posts.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, 0, 0); d.updateMatrix(); pim.setMatrixAt(i, d.matrix); });
     pim.castShadow = true; g.add(pim);
     for (let i = 0; i < BRIDGE.lamps; i++) { /* lamps at the quarter points, alternating sides */
@@ -345,7 +348,7 @@ export function buildNature(env) {
   {
     const n = Math.round(NATURE_FEATURES.lake.reeds * (low ? 0.55 : 1));
     const reed = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 1.5, 5), M.reed, n);
-    const d = new THREE.Object3D(); let placed = 0;
+    const d = new THREE.Object3D(); let placed = 0; const reedData = [];
     for (let i = 0; i < n * 3 && placed < n; i++) {
       const a = R() * Math.PI * 2, rr = LAKE.r - 2.5 + R() * 4.5;
       const x = LAKE.x + Math.cos(a) * rr, z = LAKE.z + Math.sin(a) * rr;
@@ -354,8 +357,9 @@ export function buildNature(env) {
       const h = 0.8 + R() * 0.9;
       d.position.set(x, 0.18 + h * 0.42, z); d.rotation.set((R() - 0.5) * 0.22, R() * 3, (R() - 0.5) * 0.22);
       d.scale.set(1, h, 1); d.updateMatrix(); reed.setMatrixAt(placed++, d.matrix);
+      reedData.push({ x, y: d.position.y, z, rx: d.rotation.x, ry: d.rotation.y, rz: d.rotation.z, h });
     }
-    reed.count = placed; g.add(reed);
+    reed.count = placed; g.add(reed); anim.reeds = { mesh: reed, data: reedData };   /* v209 rotor wash bends these */
   }
   {
     const n = NATURE_FEATURES.rocks;
@@ -509,7 +513,19 @@ export function buildNature(env) {
   fuse(g, (o) => o.userData.natAnim);
 
   /* ---------- animation ---------- */
-  function tick(dt, who) {
+  function tick(dt, who, wash) {
+    /* v209 rotor wash: reeds near a low helicopter bend away from it */
+    if (anim.reeds && ((wash && wash.strength > 0.02) || anim.reedBent)) {
+      const d = new THREE.Object3D(), on = wash && wash.strength > 0.02;
+      anim.reeds.data.forEach((r, i) => {
+        let bx = 0, bz = 0;
+        if (on) { const dx = r.x - wash.x, dz = r.z - wash.z, dist = Math.hypot(dx, dz);
+          if (dist < 18) { const b = wash.strength * 0.85 * (1 - dist / 18); bx = dz / (dist || 1) * b; bz = -dx / (dist || 1) * b; } }
+        d.position.set(r.x, r.y, r.z); d.rotation.set(r.rx + bx, r.ry, r.rz + bz);
+        d.scale.set(1, r.h, 1); d.updateMatrix(); anim.reeds.mesh.setMatrixAt(i, d.matrix);
+      });
+      anim.reeds.mesh.instanceMatrix.needsUpdate = true; anim.reedBent = !!on;
+    }
     anim.t += dt; const t = anim.t;
     for (const u of anim.water) u.uT.value = t;
     const near = !who || Math.hypot(who.x - LAKE.x, who.z - LAKE.z) < 330;
@@ -563,5 +579,5 @@ export function buildNature(env) {
       }
     }
   }
-  return { group: g, tick, features: NATURE_FEATURES };
+  return { group: g, tick, features: NATURE_FEATURES, mats: M };   /* mats: wet-road weather reaches the nature asphalt */
 }

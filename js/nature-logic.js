@@ -90,3 +90,19 @@ export function inNatureZone(x, z, m = 0) {
   if (z < -250 + m && x > -380 - m && x < 90 + m) return true;           /* beach / sea band */
   return false;
 }
+
+/* v209: where the water is and how deep, for the swimmer (js/foot.js).
+   Depth grows away from the shore so he wades, then swims; null on land.
+   The fountain basin and the bridge deck are not water to swim in: the
+   plaza is paved over the lake edge, and foot.js also checks his floor
+   is down at the waterline before it calls him swimming. */
+export function waterAt(x, z) {
+  const dLake = Math.hypot(x - LAKE.x, z - LAKE.z);
+  if (dLake < LAKE.r && Math.hypot(x - PLAZA.x, z - PLAZA.z) > PLAZA.r)
+    return { kind: 'lake', y: LAKE.waterY, depth: 0.15 + 1.5 * Math.min(1, (LAKE.r - dLake) / 18) };
+  if (Math.abs(x - RIVER.x) < RIVER.half && z < RIVER.z0 + 4 && z > SEA.z - 2)
+    return { kind: 'river', y: RIVER.waterY, depth: 0.2 + 1.05 * (1 - Math.abs(x - RIVER.x) / RIVER.half) };
+  if (z <= SEA.z && x > -420 && x < 160)
+    return { kind: 'sea', y: SEA.waterY, depth: 0.2 + 1.8 * Math.min(1, (SEA.z - z) / 14) };
+  return null;
+}

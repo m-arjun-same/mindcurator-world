@@ -2,9 +2,34 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=208city1';
+import { merge } from './env.js?v=209phys1';
 
 export { THREE, RoundedBoxGeometry, merge };
+/* v209 wind: one shared clock uniform; main.js advances it each frame.
+   windify() bends a material's vertices in the vertex shader by world
+   position + time (trees, reeds, tufts) — cheap, no CPU per leaf. */
+export const WIND = { uTime: { value: 0 } };
+export function windify(mat, amp, gate = [1.2, 5]) {
+  if (!amp) return mat;
+  const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { if (base) base(sh, r);
+    sh.uniforms.uWindT = WIND.uTime;
+    sh.vertexShader = 'uniform float uWindT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+      { vec4 wp4 = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wp4 = instanceMatrix * wp4;
+        #endif
+        wp4 = modelMatrix * wp4;
+        float hf = smoothstep(${gate[0].toFixed(2)}, ${gate[1].toFixed(2)}, wp4.y);
+        float ph = wp4.x * 0.35 + wp4.z * 0.27;
+        transformed.x += sin(uWindT * 1.6 + ph) * ${amp.toFixed(3)} * hf;
+        transformed.z += cos(uWindT * 1.23 + ph * 1.3) * ${(amp * 0.7).toFixed(3)} * hf;
+        transformed.y += sin(uWindT * 2.1 + ph * 0.7) * ${(amp * 0.25).toFixed(3)} * hf; }`); };
+  const key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.customProgramCacheKey = () => key + '-wind' + amp;
+  return mat;
+}
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
 export function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
@@ -300,6 +325,7 @@ export function materials(env) {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.11;')
     /* a leaf card is not a sheet of plastic: the sun's sheen off the flat of the cards was what turned the lit side of every crown pale grey */
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.06; reflectedLight.indirectSpecular *= 0.06;'); };
+  windify(M.leaf, [0, 0.035, 0.05][TIER] || 0);   /* v209 tree crowns sway; low tier still */
   M.pavers.userData.stain = 0.7; M.paving.userData.stain = 0.6;   /* v206: gentle weathering only on the light slabs; the old darker bay grid is gone */
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');

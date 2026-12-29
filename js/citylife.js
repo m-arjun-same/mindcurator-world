@@ -9,13 +9,13 @@
    js/citylife-logic.js; built once from main.js, tick(dt, night, who,
    trafficClock) animates swings/seesaw, ped heads and night glow. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=208city1';
-import { places } from './places.js?v=208city1';
-import { kit, bench, planter, tree } from './kit.js?v=208city1';
-import { pedWalk } from './traffic-logic.js?v=208city1';
+import { solids } from './solids.js?v=209phys1';
+import { places } from './places.js?v=209phys1';
+import { kit, bench, planter, tree } from './kit.js?v=209phys1';
+import { pedWalk } from './traffic-logic.js?v=209phys1';
 import { BUS_SHELTERS, PARK, CAFE, DIRECTION_SIGNS, STREET_PLATES, DUSTBINS,
   PED_SIGNALS, ATM, VENDING, POST_BOX, PETROL, LAMP_HEADS, CITYLIFE_FEATURES }
-  from './citylife-logic.js?v=208city1';
+  from './citylife-logic.js?v=209phys1';
 export { CITYLIFE_FEATURES };
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -331,6 +331,10 @@ export function buildCityLife(env, M) {
       solids.circle(P.canopy.x + sx * (P.canopy.w / 2 - 0.7), P.canopy.z + sz * (P.canopy.d / 2 - 0.7), 0.2); }
     box(G, mat.white, P.canopy.w, 0.32, P.canopy.d, P.canopy.x, Y + P.canopy.h + 0.16, P.canopy.z);
     box(G, mat.orange, P.canopy.w + 0.06, 0.34, 0.08, P.canopy.x, Y + P.canopy.h + 0.16, P.canopy.z - P.canopy.d / 2 - 0.02);
+    /* v209 weathering: corten/rust drip edge under the canopy fascia, rust collars at the column feet */
+    for (const sz of [-1, 1]) box(G, M.corten, P.canopy.w + 0.1, 0.09, 0.1, P.canopy.x, Y + P.canopy.h - 0.04, P.canopy.z + sz * (P.canopy.d / 2 + 0.01));
+    for (const sx of [-1, 1]) { box(G, M.corten, 0.1, 0.09, P.canopy.d + 0.1, P.canopy.x + sx * (P.canopy.w / 2 + 0.01), Y + P.canopy.h - 0.04, P.canopy.z);
+      for (const sz of [-1, 1]) cyl(G, M.corten, 0.21, 0.24, 0.34, P.canopy.x + sx * (P.canopy.w / 2 - 0.7), Y + 0.17, P.canopy.z + sz * (P.canopy.d / 2 - 0.7), 14); }
     const cname = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.32),
       signMat(['MIND CURATOR PETROL'], { w: 4.6, h: 0.32, bg: '#e86a17' }));
     cname.position.set(P.canopy.x, Y + P.canopy.h + 0.16, P.canopy.z - P.canopy.d / 2 - 0.07);

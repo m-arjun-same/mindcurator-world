@@ -1,8 +1,8 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=208city1';
-import { labelVisible } from './shell-logic.js?v=208city1';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=208city1';
+import { SITE } from './city.js?v=209phys1';
+import { labelVisible } from './shell-logic.js?v=209phys1';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=209phys1';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -336,7 +336,7 @@ export function createUI() {
     for (const a of list || []) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + esc(a.key) + '</kbd><span>' + esc(a.label) + '</span>'; b.onclick = () => run(a.key); el.appendChild(b); } };
   /* the line of keys at the bottom left says what the keys do now: it said "to drive" while he stood on foot (v170) */
   let keysOn = null; const keysEl = document.querySelector('#hud .hd-keys'), keysCar = keysEl ? keysEl.innerHTML : '';
-  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); if (keysEl && on !== keysOn) { keysOn = on; keysEl.innerHTML = on ? 'W A S D to walk<span> \u00b7 shift to run \u00b7 F at the car to get in \u00b7 M for the plan</span>' : keysCar; } const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up', lift: 'Call lift' }[k] || k; };
+  api.foot = (on, hint) => { body.classList.toggle('onfoot', on); if (keysEl && on !== keysOn) { keysOn = on; keysEl.innerHTML = on ? 'W A S D to walk<span> \u00b7 shift to run \u00b7 space to jump \u00b7 R for rain \u00b7 F at the car \u00b7 M for the plan</span>' : keysCar; } const k = hint || ''; if (k === lastF) return; lastF = k; const b = $('fact'); b.hidden = !k; if (k) $('factt').textContent = { out: 'Step out', in: 'Get in', sit: 'Sit', stand: 'Stand up', lift: 'Call lift' }[k] || k; };
   api.mapOpen = () => mapOn;
 
   /* ---------- the plain page ---------- */

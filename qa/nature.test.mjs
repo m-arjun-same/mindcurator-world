@@ -98,8 +98,8 @@ assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points in
 assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 208'), 'MC.V=208');
-assert.ok(index.includes('208city1'), 'pin bumped to 208city1');
+assert.ok(index.includes('MC.V = 209'), 'MC.V=208');
+assert.ok(index.includes('209phys1'), 'pin bumped to 209phys1');
 for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 

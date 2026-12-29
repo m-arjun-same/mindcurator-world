@@ -1,7 +1,8 @@
 /* Mind Curator World — driving: the car's motion, the cameras, the route line and docking at a bay. */
 import * as THREE from 'three';
-import { SITE, roadSD } from './city.js?v=208city1';
-import { natureGroundAt } from './nature-logic.js?v=208city1';
+import { SITE, roadSD } from './city.js?v=209phys1';
+import { natureGroundAt } from './nature-logic.js?v=209phys1';
+import { brakeDecel, steerLimit, gripYaw, driftTarget, breakerHeight, suspensionStep, newSuspension } from './physics-logic.js?v=209phys1';
 
 const S = SITE, TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -34,7 +35,8 @@ function routeTo(stop, x, z) {
 }
 
 export function createDrive(env, car, city, looks) {
-  const st = { x: S.START.x, z: S.START.z, y: 0, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, brake: false, lights: false };
+  const st = { x: S.START.x, z: S.START.z, y: 0, th: S.START.th, v: 0, steer: 0, spin: 0, pitch: 0, roll: 0, heave: 0, slip: 0, brake: false, lights: false };
+  const susp = newSuspension();   /* v209 body spring-dampers (physics-logic) */
   const inputHis = { steer: 0, gas: 0, brake: 0 }, input = inputHis;
   const cam = { mode: 'orbit', t: 0, pos: new THREE.Vector3(0, 6, 120), look: new THREE.Vector3(0, 20, -60), fov: 50, free: null, ext: null };
   const stops = S.STOPS, visited = stops.map(() => false), nears = stops.map(() => 0);
@@ -85,7 +87,7 @@ export function createDrive(env, car, city, looks) {
     if (parked) {
       /* it starts only when the driver, seated, first touches the throttle (or reverse) */
       if (!locked && driving && (input.gas > 0 || input.brake > 0)) { parked = false; st.lights = true; }
-      else { st.v = 0; st.brake = false; st.steer = damp(st.steer, 0, 7, dt); st.pitch = damp(st.pitch, 0, 6, dt); st.roll = damp(st.roll, 0, 6, dt); for (let i = 0; i < stops.length; i++) city.bays[i].set(at === i ? 1 : 0, at === i, clock); return; }
+      else { st.v = 0; st.brake = false; st.steer = damp(st.steer, 0, 7, dt); st.slip = damp(st.slip, 0, 6, dt); suspensionStep(susp, { acc: 0, lat: 0, bump: 0, bumpPitch: 0 }, dt); st.pitch = susp.pitch; st.roll = susp.roll; st.heave = susp.heave; for (let i = 0; i < stops.length; i++) city.bays[i].set(at === i ? 1 : 0, at === i, clock); return; }
     }
     const live = driving && !docked();
     gasS = damp(gasS, live ? input.gas : 0, 9, dt); brkS = damp(brkS, live ? input.brake : 0, 14, dt);
@@ -94,7 +96,7 @@ export function createDrive(env, car, city, looks) {
        then reverse once stopped. After Slop New York's cab: 36 m/s top, grip-limited cornering below. */
     let acc = 0; st.brake = false;
     if (gas > 0.01) acc += (st.v >= -0.2 ? Math.min(7.6, 190 / (Math.abs(st.v) + 14)) * (1 - Math.min(1, Math.max(st.v, 0) / 36)) : 13) * gas;
-    if (brk > 0.01) { if (st.v > 0.4) { acc -= 15 * brk; st.brake = brk > 0.25; } else acc -= 4.2 * brk * (1 - Math.min(1, -st.v / 8)); }
+    if (brk > 0.01) { if (st.v > 0.4) { acc -= brakeDecel(st.v) * brk; st.brake = brk > 0.25; }   /* v209 realistic decel curve: longer stops from speed */ else acc -= 4.2 * brk * (1 - Math.min(1, -st.v / 8)); }
     acc -= st.v * 0.045 + Math.sign(st.v) * (Math.abs(st.v) > 0.05 ? 0.35 : 0);
     if (!live) { acc = -st.v * 4; st.brake = Math.abs(st.v) > 0.3; }
     /* each bay: how near, whether the car is inside it, and a gentle hand on the brake when rolling in with the foot off */
@@ -108,10 +110,11 @@ export function createDrive(env, car, city, looks) {
     }
     const v0 = st.v; st.v += acc * dt; if (v0 * st.v < 0 && gas === 0 && brk === 0) st.v = 0; if (Math.abs(st.v) < 0.03 && gas === 0 && brk === 0) st.v = 0;
     /* steering: quick at parking speed, calm at speed, and the tyres' grip caps how fast the nose can swing */
-    const lim = 0.58 / (1 + Math.abs(st.v) * 0.075); st.steer = damp(st.steer, sIn * lim, sIn ? 8 : 10, dt);
-    let yaw = st.v / 2.86 * Math.tan(st.steer);
-    const grip = 9.5 / Math.max(Math.abs(st.v), 1); if (Math.abs(yaw) > grip) yaw = Math.sign(yaw) * grip;
-    st.th += yaw * dt; st.x += Math.sin(st.th) * st.v * dt; st.z += Math.cos(st.th) * st.v * dt;
+    st.steer = damp(st.steer, sIn * steerLimit(st.v), sIn ? 8 : 10, dt);   /* v209: less lock at speed */
+    const yaw = gripYaw(st.v, st.steer);                                   /* v209: tyres cap the yaw */
+    st.th += yaw * dt;
+    st.slip = damp(st.slip, driftTarget(st.v, yaw), 3.5, dt);               /* v209: slight drift, velocity lags the nose */
+    st.x += Math.sin(st.th + st.slip) * st.v * dt; st.z += Math.cos(st.th + st.slip) * st.v * dt;
     /* kerbs: keep the car on the carriageway */
     const M = 1.05, d = roadSD(st.x, st.z);
     if (d > -M) {
@@ -121,8 +124,13 @@ export function createDrive(env, car, city, looks) {
       if (into > 0) { st.v *= 1 - Math.min(1, into * 6 * dt); st.th -= Math.sign(Math.sin(st.th) * gz - Math.cos(st.th) * gx) * into * 1.6 * dt * Math.sign(st.v || 1); }
     }
     st.spin += st.v * dt / car.wheelR;
-    st.pitch = damp(st.pitch, THREE.MathUtils.clamp(acc * 0.0035, -0.03, 0.03), 6, dt);
-    st.roll = damp(st.roll, THREE.MathUtils.clamp(-yaw * st.v * 0.0045, -0.045, 0.045), 6, dt);
+    /* v209 suspension: accel/brake pitch, corner roll, and the bounce over
+       the v206 speed breakers sampled at each axle (front first, then rear) */
+    { const bfx = Math.sin(st.th), bfz = Math.cos(st.th);
+      const bumpF = breakerHeight(st.x + bfx * 1.45, st.z + bfz * 1.45), bumpR = breakerHeight(st.x - bfx * 1.45, st.z - bfz * 1.45);
+      const amp = Math.min(2.6, 0.9 + Math.abs(st.v) * 0.14);
+      suspensionStep(susp, { acc, lat: yaw * st.v, bump: (bumpF + bumpR) / 2 * amp, bumpPitch: Math.atan2(bumpR - bumpF, 2.9) * amp }, dt);
+      st.pitch = susp.pitch; st.roll = susp.roll; st.heave = susp.heave; }
 
     /* progress along the route */
     if (pts.length) {
