@@ -8,7 +8,7 @@ import { natureGroundAt } from './nature-logic.js?v=225plana2';
 function furify(mat, kind) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = 'varying vec2 vFurUv;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n vFurUv = uv;');
+      '#include <begin_vertex>\n #ifdef USE_UV\n vFurUv = uv;\n #else\n vFurUv = position.xy * 2.0;\n #endif');
     sh.fragmentShader = 'varying vec2 vFurUv;\n' + sh.fragmentShader.replace('#include <color_fragment>',
       `#include <color_fragment>
        float strand = sin(vFurUv.x*${kind === 'fox' ? '120.' : '90.'} + sin(vFurUv.y*22.)*2.4);

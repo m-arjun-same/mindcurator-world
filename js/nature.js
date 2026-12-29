@@ -67,7 +67,12 @@ export function buildNature(env) {
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = 'varying vec3 vNatW; varying vec3 vNatN; varying vec2 vNatUv;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vNatUv=uv; vNatN=normal; vec4 natWp=vec4(transformed,1.0);
+          #ifdef USE_UV
+            vNatUv=uv;
+          #else
+            vNatUv=position.xz*0.08;
+          #endif
+          vNatN=normal; vec4 natWp=vec4(transformed,1.0);
           #ifdef USE_INSTANCING
             natWp=instanceMatrix*natWp;
           #endif
