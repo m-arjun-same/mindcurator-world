@@ -2,11 +2,11 @@
    stone-edged pits, benches, bollards along the kerb either side of the bay, planted beds down the sides, and street trees
    along the pavements between the lamps. */
 import * as THREE from 'three';
-import { SITE } from './city.js?v=205climb1';
-import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=205climb1';
-import { solids } from './solids.js?v=205climb1';
-import { cityLots } from './blocks.js?v=205climb1';
-import { nearPad } from './shell-logic.js?v=205climb1';
+import { SITE } from './city.js?v=206roads1';
+import { kit, V, tree, shrubs, bench, bollard, rnd } from './kit.js?v=206roads1';
+import { solids } from './solids.js?v=206roads1';
+import { cityLots } from './blocks.js?v=206roads1';
+import { nearPad } from './shell-logic.js?v=206roads1';
 
 export function buildStreet(env, M) {
   const S = SITE, Y = 0.15, root = new THREE.Group(); env.scene.add(root);
@@ -113,7 +113,7 @@ export function buildStreet(env, M) {
 let _tuft = null;
 function tuftMat(env) { if (_tuft) return _tuft;
   const W = 256, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rnd(41);
-  for (let i = 0; i < 170; i++) { const x = R() * W, h = H * (0.3 + R() * R() * 0.68), lean = (R() - 0.5) * 16, w = 2.2 + R() * 2.6; g.fillStyle = 'hsl(' + (76 + R() * 22) + ',' + (34 + R() * 14) + '%,' + (22 + R() * 14) + '%)';
+  for (let i = 0; i < 170; i++) { const x = R() * W, h = H * (0.3 + R() * R() * 0.68), lean = (R() - 0.5) * 16, w = 2.2 + R() * 2.6; g.fillStyle = 'hsl(' + (76 + R() * 22) + ',' + (34 + R() * 14) + '%,' + (17 + R() * 12) + '%)' /* v206 tufts deepen with the lawn */;
     for (const dx of [0, W, -W]) { g.beginPath(); g.moveTo(x + dx - w / 2, H); g.quadraticCurveTo(x + dx - w * 0.2 + lean * 0.35, H - h * 0.6, x + dx + lean, H - h); g.quadraticCurveTo(x + dx + w * 0.3 + lean * 0.35, H - h * 0.6, x + dx + w / 2, H); g.fill(); } }
   const im = g.getImageData(0, 0, W, H), px = im.data; for (let i = 0; i < px.length; i += 4) if (px[i + 3] < 10) { px[i] = 74; px[i + 1] = 98; px[i + 2] = 44; }
   const t = new THREE.DataTexture(new Uint8Array(px.buffer), W, H, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = env.aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -132,7 +132,7 @@ function tufts(cx, y, cz, w, d, seed, gap) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
 let _lawn = null;
 function lawnMat(env) { if (_lawn) return _lawn;
-  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0xb2cb94, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }));
+  _lawn = env.weather(new THREE.MeshStandardMaterial({ map: env.tex('leafy_grass_diff.jpg', true, 2.2), normalMap: env.tex('leafy_grass_nor.jpg', false, 2.2), normalScale: new THREE.Vector2(1.5, 1.5), color: 0x7f9c58 /* v206 deeper, less mint */, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }));
   /* a lawn is never one green: lusher and drier patches metres across, finer mottling within them, and the faint bands a mower leaves */
-  { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.1, 1.03, 0.78 ), vec3( 0.8, 0.95, 0.88 ), smoothstep( 0.25, 0.75, lq ) ) * ( 0.9 + 0.2 * lp ) * ( 0.965 + 0.07 * band ); }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
+  { const base = _lawn.onBeforeCompile; _lawn.onBeforeCompile = (sh, r) => { base(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{ float lp = mcwV( vMcwW.xz * 0.9 + 11.0 ), lq = mcwV( vMcwW.xz * 0.075 + 4.0 ), band = smoothstep( 0.46, 0.54, abs( fract( vMcwW.x / 2.6 ) - 0.5 ) * 2.0 );\n\tdiffuseColor.rgb *= mix( vec3( 1.02, 0.98, 0.72 ), vec3( 0.72, 0.92, 0.78 ), smoothstep( 0.25, 0.75, lq ) ) * ( 0.9 + 0.2 * lp ) * ( 0.965 + 0.07 * band ); }'); }; _lawn.customProgramCacheKey = () => 'mcw-lawn'; }
   return _lawn; }

@@ -2,11 +2,11 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=205climb1';
-import { buildBlocks } from './blocks.js?v=205climb1';
+import { merge as mergeGeometries } from './env.js?v=206roads1';
+import { buildBlocks } from './blocks.js?v=206roads1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=205climb1';
-import { solids } from './solids.js?v=205climb1';
+import { boxM, materials } from './kit.js?v=206roads1';
+import { solids } from './solids.js?v=206roads1';
 export { boxM };
 
 export const SITE = {
@@ -48,6 +48,24 @@ SITE.STOPS = [
 /* only the places whose building is finished are open; the rest join as they are built */
 SITE.OPEN = ['studio', 'understand', 'free-sample', 'quote', 'papers', 'build', 'approval', 'showroom', 'packages', 'go-live', 'handover', 'after-care', 'contact'];
 SITE.ALL = SITE.STOPS; SITE.STOPS = SITE.STOPS.filter(s => SITE.OPEN.includes(s.id));
+/* v206 roads/footpaths (Jai: footpath tiles colour change, roads fix). Every new road feature is laid
+   from this one table, so qa/roads.test.mjs can assert the counts against the same numbers the world
+   is built from. Positions are (along, across) metres on an arm: across -3.25 = outbound lane (the
+   landmark side), +3.25 = entry lane. Markings stay white only (Jai), except the yellow/white
+   chevrons on the speed breakers he asked for. crossings = zebra centres: one at each arm's middle
+   (170) and one 14 m past every landmark bay, on top of the three roundabout-entry crossings. */
+export const ROAD_FEATURES = {
+  crossings: { W: [94, 152, 170, 212, 268], E: [94, 138, 170, 220, 282], S: [124, 170, 210, 272, 324] },
+  existingCrossings: 3,
+  breakers: [60, 185, 290],
+  drains: [50, 74, 98, 118, 146, 194, 226, 242, 262, 314],
+  parking: { W: [[112, 134], [228, 250]], E: [[104, 126], [186, 208]], S: [[140, 162], [228, 250]] },
+  parkingBayM: 5.5, parkingSide: 1,
+  busStops: { W: [100, 112], E: [152, 164], S: [142, 154] },
+  cycle: { lineAcross: 4.85, symbolAcross: 5.45, symbolAlong: [62, 98, 134, 206, 242, 278, 314] },
+  manholesExtra: [[0, 150, -5.2], [1, 180, 5.2], [2, 150, 5.2], [0, 300, 5.2], [1, 300, -5.2], [2, 300, -5.2]],
+  counts: { zebraNew: 15, zebraTotal: 18, stopLinesNew: 30, kerbRamps: 30, speedBreakers: 9, drains: 60, parkingBays: 24, busStops: 3, bikeSymbols: 31, manholesExtra: 6 }
+};
 const S = SITE, KERB = 0.15;
 
 /* ---------- where the car may be: signed distance to the edge of the carriageway (negative = on the road) ---------- */
@@ -182,14 +200,107 @@ function roadDetail(env, g) {
     quad(holes, [f(a - r, c - r), f(a + r, c - r), f(a + r, c + r), f(a - r, c + r)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   for (const [a, c] of [[90, 5.0]]) { const f = arms[0], r = 0.56;
     quad(holes, [f(a - r, c - r), f(a + r, c - r), f(a + r, c + r), f(a - r, c + r)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  for (const [ai, a, c] of ROAD_FEATURES.manholesExtra) { const f = arms[ai], r = 0.54;   /* v206: a few more covers, clear of the crossings */
+    quad(holes, [f(a - r, c - r), f(a + r, c - r), f(a + r, c + r), f(a - r, c + r)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   const holeMesh = new THREE.Mesh(geo(holes, 0.01), new THREE.MeshStandardMaterial({ map: holeTex, transparent: true, depthWrite: false, roughness: 0.52, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   holeMesh.receiveShadow = true; holeMesh.renderOrder = 1; g.add(holeMesh);
+}
+
+/* ---------- v206 road furniture in geometry: kerb ramps at every new crossing, speed breakers,
+   kerbside drain grates, and the painted bike symbols / BUS STOP words. Merged meshes, procedural
+   canvas, no downloads; everything laid from ROAD_FEATURES. Visual only: the breakers and ramps do
+   not change how the car or walker moves. ---------- */
+function roadFeatures(env, g, LIB) {
+  const F = ROAD_FEATURES, A = S.A;
+  const ARMS = [['S', (a, c) => [-c, a]], ['E', (a, c) => [a, c]], ['W', (a, c) => [-a, -c]]];
+  const mk = () => ({ pos: [], uv: [] });
+  const tri = (o, p1, p2, p3, u1, u2, u3) => { o.pos.push(...p1, ...p2, ...p3); o.uv.push(...u1, ...u2, ...u3); };
+  const quad = (o, p, u) => { tri(o, p[0], p[1], p[2], u[0], u[1], u[2]); tri(o, p[0], p[2], p[3], u[0], u[2], u[3]); };
+  const geo = (o) => { const gm = new THREE.BufferGeometry();
+    gm.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
+    gm.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2)); gm.computeVertexNormals(); return gm; };
+  const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+  const flat = (o, tex, y, rough = 0.6) => { const m = new THREE.Mesh(geo(o), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: rough, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    m.receiveShadow = true; m.renderOrder = 2; g.add(m); return m; };
+  const at = (f, a, c, y) => { const p = f(a, c); return [p[0], y, p[1]]; };
+
+  /* kerb ramps: a stone wedge from the road up to the footpath at both ends of every new zebra,
+     with white edge paint down its sides */
+  { const wedge = mk(), edge = mk();
+    for (const [key, f] of ARMS) for (const a of F.crossings[key]) for (const sd of [-1, 1]) {
+      const c0 = sd * A, c1 = sd * (A + 1.1), a0 = a - 1.2, a1 = a + 1.2;
+      const P = (aa, cc, y) => at(f, aa, cc, y), U = (aa, cc) => [aa, cc];
+      /* the shared pavers material is front-side only, and which way is outward flips with the side of
+         the road, so each face is wound per side (checked: slope normal up, cheeks facing out) */
+      const face = (pts, uvs) => { if (sd > 0) { pts = [pts[0], pts[3], pts[2], pts[1]]; uvs = [uvs[0], uvs[3], uvs[2], uvs[1]]; } quad(wedge, pts, uvs); };
+      const cheek = (pts, uvs) => { if (sd > 0) { pts = [pts[0], pts[2], pts[1]]; uvs = [uvs[0], uvs[2], uvs[1]]; } tri(wedge, pts[0], pts[1], pts[2], uvs[0], uvs[1], uvs[2]); };
+      face([P(a0, c0, 0.005), P(a1, c0, 0.005), P(a1, c1, KERB + 0.005), P(a0, c1, KERB + 0.005)], [U(a0, c0), U(a1, c0), U(a1, c1), U(a0, c1)]);   /* the slope */
+      cheek([P(a0, c0, 0.005), P(a0, c1, KERB + 0.005), P(a0, c1, 0.005)], [U(a0, c0), U(a0, c1), U(a0, c1)]);
+      cheek([P(a1, c0, 0.005), P(a1, c1, 0.005), P(a1, c1, KERB + 0.005)], [U(a1, c0), U(a1, c1), U(a1, c1)]);
+      for (const aa of [a0 + 0.06, a1 - 0.06]) quad(edge, [P(aa - 0.06, c0, 0.012), P(aa + 0.06, c0, 0.012), P(aa + 0.06, c1, KERB + 0.012), P(aa - 0.06, c1, KERB + 0.012)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    }
+    const wm = new THREE.Mesh(geo(wedge), LIB.pavers); wm.receiveShadow = true; wm.castShadow = false; g.add(wm);
+    const em = new THREE.Mesh(geo(edge), new THREE.MeshStandardMaterial({ color: 0xe6e2d6, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    em.receiveShadow = true; g.add(em); }
+
+  /* speed breakers: low rounded strips across each arm, yellow/white chevron stripes */
+  { const tex = env.canvasTex(canvas(256, 256, (x, W, H) => {
+      x.fillStyle = '#e8e4da'; x.fillRect(0, 0, W, H); x.fillStyle = '#e0a81c';
+      for (let i = -2; i < 5; i++) { x.beginPath(); x.moveTo(i * 128, H); x.lineTo(i * 128 + 64, H); x.lineTo(i * 128 + 64 + H / 2, 0); x.lineTo(i * 128 + H / 2, 0); x.closePath(); x.fill(); }
+    }), true, 1, 1);
+    const o = mk(), SEG = 10;
+    for (const [key, f] of ARMS) for (const a of F.breakers) for (let i = 0; i < SEG; i++) {
+      const t0 = i / SEG, t1 = (i + 1) / SEG, prof = (t) => [a - 0.45 + 0.9 * t, 0.055 * Math.pow(Math.sin(Math.PI * t), 0.8)];
+      const [aa0, y0] = prof(t0), [aa1, y1] = prof(t1);
+      quad(o, [at(f, aa0, -6.05, y0), at(f, aa1, -6.05, y1), at(f, aa1, 6.05, y1), at(f, aa0, 6.05, y0)],
+        [[0, t0], [0, t1], [12.1 / 1.2, t1], [12.1 / 1.2, t0]]); }
+    const m = new THREE.Mesh(geo(o), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0, side: THREE.DoubleSide }));
+    m.receiveShadow = true; m.castShadow = false; g.add(m); }
+
+  /* drain grates at the kerb, both sides of every arm */
+  { const tex = env.canvasTex(canvas(256, 96, (x, W, H) => {
+      x.clearRect(0, 0, W, H); x.fillStyle = '#26282c'; x.beginPath(); x.roundRect(2, 2, W - 4, H - 4, 8); x.fill();
+      x.strokeStyle = 'rgba(170,172,178,0.5)'; x.lineWidth = 3; x.beginPath(); x.roundRect(5, 5, W - 10, H - 10, 6); x.stroke();
+      for (let i = 0; i < 6; i++) { const sx = 22 + i * 38; x.fillStyle = '#0c0d0f'; x.beginPath(); x.roundRect(sx, 16, 20, H - 32, 9); x.fill();
+        x.strokeStyle = 'rgba(150,152,158,0.35)'; x.lineWidth = 2; x.beginPath(); x.roundRect(sx, 16, 20, H - 32, 9); x.stroke(); }
+    }), true, 1, 1); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    const o = mk();
+    for (const [key, f] of ARMS) for (const sd of [-1, 1]) for (const a of F.drains)
+      quad(o, [at(f, a - 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.46, 0.014), at(f, a - 0.6, sd * 6.46, 0.014)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    flat(o, tex, 0.014, 0.5); }
+
+  /* bike symbols in the cycle lane, facing the way that side travels; paused at crossings,
+     breakers, the parking stretches and the bus stop, exactly as qa/roads.test.mjs recounts */
+  { const tex = env.canvasTex(canvas(256, 160, (x, W, H) => {
+      x.clearRect(0, 0, W, H); x.strokeStyle = '#ece8de'; x.lineWidth = 11; x.lineCap = 'round'; x.lineJoin = 'round';
+      for (const cx of [54, 202]) { x.beginPath(); x.arc(cx, 112, 36, 0, 7); x.stroke(); }
+      x.beginPath(); x.moveTo(54, 112); x.lineTo(104, 58); x.lineTo(168, 58); x.lineTo(202, 112); x.lineTo(118, 112); x.lineTo(104, 58);
+      x.moveTo(118, 112); x.lineTo(150, 52); x.moveTo(88, 48); x.lineTo(118, 48); x.moveTo(150, 52); x.lineTo(140, 38); x.lineTo(166, 38); x.stroke();
+    }), true, 1, 1); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    const o = mk();
+    for (const [key, f] of ARMS) for (const sd of [-1, 1]) for (const a of F.cycle.symbolAlong) {
+      if (F.crossings[key].some(c => Math.abs(a - c) < 4) || F.breakers.some(b => Math.abs(a - b) < 4)) continue;
+      if (sd > 0 && F.parking[key].some(([p0, p1]) => a >= p0 - 2 && a <= p1 + 2)) continue;
+      if (sd < 0 && a >= F.busStops[key][0] - 2 && a <= F.busStops[key][1] + 2) continue;
+      const c = sd * F.cycle.symbolAcross, u = sd < 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]];
+      quad(o, [at(f, a - 0.85, c - 0.45, 0.016), at(f, a + 0.85, c - 0.45, 0.016), at(f, a + 0.85, c + 0.45, 0.016), at(f, a - 0.85, c + 0.45, 0.016)], u); }
+    flat(o, tex, 0.016); }
+
+  /* BUS STOP words inside each bus-stop box, reading in the outbound direction of travel */
+  { const tex = env.canvasTex(canvas(1024, 192, (x, W, H) => {
+      x.clearRect(0, 0, W, H); x.fillStyle = '#ece8de'; x.font = '700 138px Arial, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BUS STOP', W / 2, H / 2 + 6);
+    }), true, 1, 1); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    const o = mk();
+    for (const [key, f] of ARMS) { const [b0, b1] = F.busStops[key], a = (b0 + b1) / 2;
+      quad(o, [at(f, a - 5.2, -6.15, 0.016), at(f, a + 5.2, -6.15, 0.016), at(f, a + 5.2, -4.55, 0.016), at(f, a - 5.2, -4.55, 0.016)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+    flat(o, tex, 0.016); }
 }
 
 export function buildCity(env) {
   const g = new THREE.Group(), tick = [];
   const LIB = materials(env), pavers = LIB.pavers, granite = LIB.granite;
-  const kerbMat = env.pbr('concrete_wall_008', 2.2, { metalness: 0 }); kerbMat.color.set(0xcac7be);
+  const kerbMat = env.grade(env.pbr('concrete_wall_008', 2.2, { metalness: 0 }), 0.4); kerbMat.color.set(0xe6e3dc);   /* v206 kerb stone light grey, not brown */
 
   /* ---- the NEW carriageway (v184): the old photo-asphalt sheet is gone. The road is built as its own
      surface — ring, three arms and the Studio forecourt — in a procedural asphalt (aggregate, oil,
@@ -254,12 +365,13 @@ export function buildCity(env) {
   }
 
   roadDetail(env, g);
+  roadFeatures(env, g, LIB);   /* v206 ramps, breakers, drains, bike + bus-stop paint */
 
   /* ---- road paint ---- */
   {
     const q = [], y = 0.012, A = S.A, R0 = S.R_OUT;
     const tri = (p1, p2, p3) => q.push(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
-    const arm = (f) => { /* f maps (along, across) to world x,z; across -3.25 = outbound lane, +3.25 = entry lane */
+    const arm = (f, key) => { /* f maps (along, across) to world x,z; across -3.25 = outbound lane, +3.25 = entry lane */
       for (let a = R0 + 12; a < 330; a += 12) { const p1 = f(a, 0), p2 = f(a + 3, 0); strip(q, p1[0], p1[1], p2[0], p2[1], 0.13); }   // centre dashes: upstream 0.13 wide, 3 m dash / 9 m gap
       for (const s of [-1, 1]) { const p1 = f(R0 + 9.5, s * (A - 0.45)), p2 = f(330, s * (A - 0.45)); strip(q, p1[0], p1[1], p2[0], p2[1], 0.13); } // edge lines
       for (let c = -A + 0.6; c <= A - 0.55; c += 1.2) { const p1 = f(R0 + 6.2, c), p2 = f(R0 + 8.4, c); strip(q, p1[0], p1[1], p2[0], p2[1], 0.6); } // continental crossing: 0.6 bars, 0.6 gaps, 2.2 deep (upstream period 1.2, duty 0.5)
@@ -273,8 +385,28 @@ export function buildCity(env) {
         tri(f(a + dir * 2.2, c), f(a + dir * 0.55, c - 0.85), f(a + dir * 0.55, c + 0.85)); };
       for (const a of [52, 84, 126, 216, 296]) arrow(a, -3.25, 1);
       for (const a of [44, 64, 96, 158, 248]) arrow(a, 3.25, -1);
+      /* ---- v206: zebra + stop lines at the arm middle and past every landmark, kerb-ramp foot lines,
+         a white dashed cycle lane both sides (no green: Jai's white markings only), roadside parking
+         bays on the entry side and a bus-stop box on the landmark side. All from ROAD_FEATURES. ---- */
+      const F = ROAD_FEATURES, line = (a1, c1, a2, c2, w) => { const p1 = f(a1, c1), p2 = f(a2, c2); strip(q, p1[0], p1[1], p2[0], p2[1], w); };
+      for (const a of F.crossings[key]) {
+        for (let c = -A + 0.6; c <= A - 0.55; c += 1.2) line(a - 1.1, c, a + 1.1, c, 0.6);   /* zebra bars, same pattern as the roundabout entries */
+        line(a - 2.3, -A + 0.5, a - 2.3, -0.35, 0.45); line(a + 2.3, 0.35, a + 2.3, A - 0.5, 0.45);   /* stop lines, one per direction */
+        for (const sd of [-1, 1]) line(a - 1.2, sd * 6.32, a + 1.2, sd * 6.32, 0.12);   /* white foot line where each kerb ramp meets the road */
+      }
+      const nearCross = (a, m) => F.crossings[key].some(c => Math.abs(a - c) < m);
+      for (const sd of [-1, 1]) for (let a = 40; a < 326; a += 4) {   /* cycle lane boundary: 2 m white dash, 2 m gap, paused at crossings, breakers, parking and the bus stop */
+        if (nearCross(a + 1, 3.4) || F.breakers.some(b => Math.abs(a + 1 - b) < 2)) continue;
+        if (sd > 0 && F.parking[key].some(([p0, p1]) => a + 2 > p0 - 1 && a < p1 + 1)) continue;
+        if (sd < 0 && a + 2 > F.busStops[key][0] - 1 && a < F.busStops[key][1] + 1) continue;
+        line(a, sd * F.cycle.lineAcross, a + 2, sd * F.cycle.lineAcross, 0.12); }
+      for (const [p0, p1] of F.parking[key]) {   /* roadside parking bays, entry side: outline + a tick per bay */
+        line(p0, 4.35, p1, 4.35, 0.12); line(p0, 6.35, p1, 6.35, 0.12);
+        for (let a = p0; a <= p1 + 0.01; a += F.parkingBayM) line(a, 4.35, a, 6.35, 0.12); }
+      { const [b0, b1] = F.busStops[key];   /* bus-stop box, landmark side (the words are painted in roadFeatures) */
+        line(b0, -6.35, b1, -6.35, 0.15); line(b0, -4.35, b1, -4.35, 0.15); line(b0, -6.35, b0, -4.35, 0.15); line(b1, -6.35, b1, -4.35, 0.15); }
     };
-    arm((a, c) => [-c, a]); arm((a, c) => [a, c]); arm((a, c) => [-a, -c]);
+    arm((a, c) => [-c, a], 'S'); arm((a, c) => [a, c], 'E'); arm((a, c) => [-a, -c], 'W');
     const ring = (r, w, dash, gap) => { const n = Math.round(Math.PI * 2 * r / (dash + gap)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = a0 + dash / r, k = 4; for (let j = 0; j < k; j++) { const b0 = a0 + (a1 - a0) * j / k, b1 = a0 + (a1 - a0) * (j + 1) / k; strip(q, Math.cos(b0) * r, Math.sin(b0) * r, Math.cos(b1) * r, Math.sin(b1) * r, w); } } };
     ring(S.R_IN + 0.55, 0.12, 1.2, 0.0001); ring((S.R_IN + S.R_OUT) / 2, 0.12, 2, 4);
     const paint = new THREE.MeshStandardMaterial({ color: 0xe6e2d6 /* upstream road-paint WHITE */, emissive: 0x35352f, emissiveIntensity: 0.55 /* keep zebra contrast through shadow bands */, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });

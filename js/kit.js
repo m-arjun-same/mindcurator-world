@@ -2,7 +2,7 @@
    signs, screens that show the studio's real work, planting and street furniture. Every landmark is built from this. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { merge } from './env.js?v=205climb1';
+import { merge } from './env.js?v=206roads1';
 
 export { THREE, RoundedBoxGeometry, merge };
 export const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -229,6 +229,31 @@ export function leafCore(cx, cy, cz, rx, ry, rz, seed, detail = 2) {
     p.setXYZ(i, cx + x * rx * k, cy + y * ry * k, cz + z * rz * k); nr[i * 3] = x / rx; nr[i * 3 + 1] = y / ry + 0.25; nr[i * 3 + 2] = z / rz; { const l = Math.hypot(nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]); nr[i * 3] /= l; nr[i * 3 + 1] /= l; nr[i * 3 + 2] /= l; } uv[i * 2] = (Math.atan2(z, x) / TAU) * Math.max(1, Math.round(rx * 5)); uv[i * 2 + 1] = y * ry * 1.2; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); return g.index ? g.toNonIndexed() : g;
 }
+/* v206 footpath/plaza stone (Jai: footpath tiles colour change): light grey stone slabs drawn in code,
+   replacing the brown photo pavers. Large slabs, subtle neutral joints, no brown, no noise speckle:
+   each slab is one flat neutral tone a shade apart from its neighbours, with only very faint broad
+   tonal drift across the tile. tileM = metres one canvas tile covers; slabM = one slab. */
+export const FOOTPATH_SLAB = { tileM: 4.8, slabM: [2.4, 1.2], base: '#c9c9c6', joint: '#9b9b97', jointPx: 3, speckle: 0, plazaBase: '#d2d2ce' };
+function slabTexture(env, base, tileM, slabM) {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), R = rnd(206), cols = Math.round(tileM / slabM[0]), rows = Math.round(tileM / slabM[1]);
+  const sw = N / cols, sh = N / rows, rgb = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16));
+  g.fillStyle = FOOTPATH_SLAB.joint; g.fillRect(0, 0, N, N);
+  for (let r = 0; r < rows; r++) for (let q = -1; q <= cols; q++) {
+    const off = (r % 2) * sw / 2, x = q * sw + off, y = r * sh, k = 0.965 + R() * 0.055;
+    g.fillStyle = 'rgb(' + rgb.map(v => Math.round(v * k)).join(',') + ')';
+    g.fillRect(x + FOOTPATH_SLAB.jointPx / 2, y + FOOTPATH_SLAB.jointPx / 2, sw - FOOTPATH_SLAB.jointPx, sh - FOOTPATH_SLAB.jointPx);
+  }
+  for (let i = 0; i < 14; i++) { const gx = R() * N, gy = R() * N, gr = 60 + R() * 150, dark = R() < 0.5;
+    const grad = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    grad.addColorStop(0, dark ? 'rgba(105,105,102,0.05)' : 'rgba(240,240,236,0.05)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad; g.fillRect(gx - gr, gy - gr, gr * 2, gr * 2); }
+  return env.canvasTex(c, true, 1 / tileM, 1 / tileM);
+}
+function slabMat(env, base, tileM, slabM) {
+  const t = slabTexture(env, base, tileM, slabM);
+  return env.weather(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.12, roughness: 0.84, metalness: 0, envMapIntensity: 0.5 }));
+}
 let _M = null, TIER = 2;
 export function materials(env) {
   if (_M) return _M;
@@ -254,8 +279,8 @@ export function materials(env) {
     corten: tinted('rusty_metal_04', 3.2, 0xd08a5c, { metalness: 0.35, envMapIntensity: 0.65 }), yellow: std({ color: 0xd8a013, metalness: 0.35, roughness: 0.5, envMapIntensity: 0.6 }),
     /* stone, concrete, brick */
     panels: tinted('concrete_panels', 3.6), wall: tinted('concrete_wall_008', 3.2), tiles: tinted('rectangular_facade_tiles', 2.4), stone: tinted('marble_01', 3),
-    granite: tinted('granite_tile_04', 3), asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: tinted('concrete_pavers_02', 1.3, 0xbdb6aa /* toward upstream sidewalk concrete 0xa7a197..0x8e887e */ /* (was untinted: the open pavements came out pale pink in the sun and washed the whole street) */),
-    cobble: tinted('cobblestone_05', 1.5), paving: tinted('rectangular_paving', 2.6, 0xb9b7b2), basalt: tinted('rock_wall_08', 2.6, 0x77777c),
+    granite: env.grade(tinted('granite_tile_04', 3, 0xe8e5df), 0.35) /* v206 desaturated + lightened to grey stone (tint alone left the brown scan brown) */, asphalt: std({ color: 0x2e3136, roughness: 0.84, metalness: 0, envMapIntensity: 0.32 }) /* v189 darkened with carriageway */ /* back lanes/far ground; v184 deleted this with the photo textures but street.js still builds with it — boot died to the plain page */, pavers: slabMat(env, FOOTPATH_SLAB.base, FOOTPATH_SLAB.tileM, FOOTPATH_SLAB.slabM) /* v206 light grey stone slabs, code-drawn */,
+    cobble: tinted('cobblestone_05', 1.5), paving: slabMat(env, FOOTPATH_SLAB.plazaBase, 6, [3, 1.5]) /* v206 plaza stone, lighter + larger slabs */, basalt: tinted('rock_wall_08', 2.6, 0x77777c),
     limestone: tinted('stone_tile_wall', 2.8, 0xe6dccb), brick: tinted('white_sandstone_bricks_03', 1.25, 0xfff6ea),
     white: tinted('white_plaster_02', 3, 0xe3e0d9, { map: null }), concreteD: tinted('concrete_wall_008', 3.2, 0x6f7072),
     planter: tinted('concrete_wall_008', 2.1, 0x8a8b8c),   /* planter walls and beds: cast concrete, mid grey (they were near-black steel slabs) */
@@ -275,7 +300,7 @@ export function materials(env) {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.11;')
     /* a leaf card is not a sheet of plastic: the sun's sheen off the flat of the cards was what turned the lit side of every crown pale grey */
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.06; reflectedLight.indirectSpecular *= 0.06;'); };
-  M.pavers.userData.stain = 1.9; M.pavers.userData.bays = 4.8; M.paving.userData.stain = 1.7;   /* (env.js weather(): broader, deeper stains and a metre-scale mottle on the open brick and stone paving) */
+  M.pavers.userData.stain = 0.7; M.paving.userData.stain = 0.6;   /* v206: gentle weathering only on the light slabs; the old darker bay grid is gone */
   const cont = (v) => env.pbr('container_side', 2.6, { map: env.tex('container_side_' + v + '_diff.jpg', true, 2.6) });
   M.cTeal = cont('teal'); M.cOrange = cont('orange'); M.cChar = cont('char'); M.cGrey = cont('grey');
   /* glass with no pane lines of its own: how wide a pane and how high a storey the rooms behind it are, for the lights after dark */
