@@ -1,12 +1,12 @@
 /* MindCurator World v225 Plan A city life: bus shelters, park pond+paths+playground centre-west, Build cafe, signs, bins, ATM/vending/post, ped signals, lamp glow (spheres only, no cones). */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=226enter1';
-import { places } from './places.js?v=226enter1';
-import { kit, bench, planter, tree } from './kit.js?v=226enter1';
-import { pedWalk } from './traffic-logic.js?v=226enter1';
+import { solids } from './solids.js?v=227open1';
+import { places } from './places.js?v=227open1';
+import { kit, bench, planter, tree } from './kit.js?v=227open1';
+import { pedWalk } from './traffic-logic.js?v=227open1';
 import { BUS_SHELTERS, PARK, CAFE, DIRECTION_SIGNS, STREET_PLATES, DUSTBINS,
   PED_SIGNALS, ATM, VENDING, POST_BOX, LAMP_HEADS, CITYLIFE_FEATURES }
-  from './citylife-logic.js?v=226enter1';
+  from './citylife-logic.js?v=227open1';
 export { CITYLIFE_FEATURES };
 
 const std = (o) => new THREE.MeshStandardMaterial(o);

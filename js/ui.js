@@ -1,9 +1,9 @@
 /* Mind Curator World — everything on the page side: the blueprint loader, the start screen, the HUD,
    the panel that opens from a building, the plan (map) and the plain page. It never touches three.js. */
-import { SITE } from './city.js?v=226enter1';
-import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=226enter1';
-import { labelVisible } from './shell-logic.js?v=226enter1';
-import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=226enter1';
+import { SITE } from './city.js?v=227open1';
+import { PLAN, ROADS_PLAN, plotHalf } from './plan-a-logic.js?v=227open1';
+import { labelVisible } from './shell-logic.js?v=227open1';
+import { steerFromDrag, mergeDriveInput, PEDAL_LABELS, joystickVector } from './touch-logic.js?v=227open1';
 
 const $ = (id) => document.getElementById(id), S = SITE;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -228,7 +228,10 @@ export function createUI() {
   /* the drawing gives way to the built thing */
   api.reveal = () => new Promise((res) => {
     if (revealed) return res(); revealed = true; target = 1;
-    const wait = () => { if (shown < 0.985) return setTimeout(wait, 60); body.classList.add('is-revealing'); setTimeout(() => { body.classList.remove('is-loading', 'is-revealing'); bpOn = false; $('loader').hidden = true; res(); }, 1500); };
+    /* v227: 4 s cap — if the loader clock never reaches 98.5% (rAF starved),
+       reveal anyway instead of hanging on the drawing forever */
+    const t0 = performance.now();
+    const wait = () => { if (shown < 0.985 && performance.now() - t0 < 4000) return setTimeout(wait, 60); body.classList.add('is-revealing'); setTimeout(() => { body.classList.remove('is-loading', 'is-revealing'); bpOn = false; $('loader').hidden = true; res(); }, 1500); };
     wait();
   });
 
@@ -349,7 +352,7 @@ export function createUI() {
   api.enterWorld = () => { if (window.__mcEnter) { api.page(false); window.__mcEnter(); return; }
     const q = new URLSearchParams(location.search);
     if (!q.has('client')) q.set('ceo', '');
-    q.set('autostart', '1'); q.set('v', (window.MC && (MC.PIN || MC.V)) || '226enter1');
+    q.set('autostart', '1'); q.set('v', (window.MC && (MC.PIN || MC.V)) || '227open1');
     try { sessionStorage.removeItem('mc-boot-retry'); } catch (e) {}
     location.assign(location.pathname + '?' + q.toString().replace(/=(?=&|$)/g, '') + location.hash); };
   api.page = (on, canReturn) => { const el = $('page'); if (on) { el.innerHTML = pageHTML(); el.hidden = false; el.scrollTop = 0; const b = $('pgback'); if (canReturn === false) b.hidden = true; else b.onclick = () => api.page(false); const en = $('pgenter'); if (en) en.onclick = () => api.enterWorld(); el.focus(); } else el.hidden = true; body.classList.toggle('paged', on); };

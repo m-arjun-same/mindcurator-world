@@ -21,5 +21,5 @@ assert.ok(env.includes('PERF.shadow.high') && env.includes('stepUp') && env.incl
 assert.ok(main.includes('watchdogStep') && main.includes('groupCullM'), 'main watchdog + culling');
 assert.ok(src('js/nature.js').includes('< 170'), 'nature gate v225');
 assert.ok(src('js/animals.js').includes('120'), 'animal gate v225');
-assert.ok(index.includes('MC.V = 226') && index.includes("MC.PIN = '226enter1'"), 'v220 pins');
+assert.ok(index.includes('MC.V = 227') && index.includes("MC.PIN = '227open1'"), 'v220 pins');
 console.log('perf ok');

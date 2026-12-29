@@ -14,13 +14,13 @@
    07_tactile_paving_truncated_domes, 08_cast_iron_manhole_tread_pattern.
    Tier-gated HD detail (low skips). Ground/geometry: js/nature-logic.js. */
 import * as THREE from 'three';
-import { solids } from './solids.js?v=226enter1';
-import { fuse, merge } from './env.js?v=226enter1';
-import { windify } from './kit.js?v=226enter1';
+import { solids } from './solids.js?v=227open1';
+import { fuse, merge } from './env.js?v=227open1';
+import { windify } from './kit.js?v=227open1';
 import { LAKE, POND, RIVER, RIVER_LINE, BEACH, SEA, MARINA, BOAT, BRIDGE, bridgeDeckY,
   bridgeLamps, DUCK, BOARDWALK, NATURE_FEATURES, NATURE_ROADS, shorePoint, lakeSD, pondSD,
-  riverSD, marinaSD, shoreX, terrainHeight, natureRoadSD } from './nature-logic.js?v=226enter1';
-export { NATURE_FEATURES, BRIDGE, bridgeDeckY } from './nature-logic.js?v=226enter1';
+  riverSD, marinaSD, shoreX, terrainHeight, natureRoadSD } from './nature-logic.js?v=227open1';
+export { NATURE_FEATURES, BRIDGE, bridgeDeckY } from './nature-logic.js?v=227open1';
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const GLSL_HASH = `float natHash(vec2 p){ vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));

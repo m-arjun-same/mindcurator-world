@@ -4,7 +4,7 @@
    the next place, progress kept in this browser. It only guides: free roam,
    teleport and the mode bar keep working, arriving by any means counts. */
 import * as THREE from 'three';
-import { TOUR_STEPS, cleanDone, currentStep, currentIndex, arrive, isComplete } from './tour-logic.js?v=226enter1';
+import { TOUR_STEPS, cleanDone, currentStep, currentIndex, arrive, isComplete } from './tour-logic.js?v=227open1';
 
 const KEY = 'mcw-tour-v1';
 export function createTour(env, stops, onAdvance) {
@@ -32,6 +32,15 @@ export function createTour(env, stops, onAdvance) {
   pillar.position.y = 21;
   const arrow = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.22, 12, 40), new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.92, depthWrite: false }));
   arrow.rotation.x = Math.PI / 2; arrow.position.y = 15;
+  /* v227 ROOT CAUSE of "not opening": the v224 cone-arrow removal deleted this
+     ring's definition but left beacon.add(..., ring) + ring.scale in tick, so
+     createTour threw ReferenceError on every boot -> page fallback, Enter
+     World looped. Ring restored (flat ring, no cone). */
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(4.6, 5.6, 40),
+    new THREE.MeshBasicMaterial({ color: 0xf5c518, transparent: true, opacity: 0.75,
+      side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.25;
   beacon.add(pillar, arrow, ring); beacon.renderOrder = 20;
   env.scene.add(beacon);
 

@@ -7,6 +7,12 @@ export function createResume({ drive, foot, day, life, places, lifts, vehicles }
   let saved = null, on = false, acc = 0, hold = null, veil = null, how = null;
   try { if (/[?&]fresh\b/.test(location.search)) localStorage.removeItem(KEY); else saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
   if (saved && (saved.v !== VER || !Array.isArray(saved.car) || saved.car.some((n) => typeof n !== 'number' || n !== n))) saved = null;
+  /* v227: Plan A moved every place — a save from the old map (or corrupt:
+     out-of-world / non-finite / bad hour) is forgotten, never restored */
+  if (saved) { const fin = (a) => Array.isArray(a) && a.every((n) => typeof n === 'number' && isFinite(n));
+    const inWorld = (x, z) => Math.abs(x) <= 420 && Math.abs(z) <= 420;
+    if (!inWorld(saved.car[0], saved.car[1]) || (saved.me && (!fin(saved.me) || !inWorld(saved.me[0], saved.me[2]) || saved.me[1] < -2 || saved.me[1] > 90))
+      || (saved.hour != null && !(saved.hour >= 0 && saved.hour <= 24))) { saved = null; try { localStorage.removeItem(KEY); } catch (e) {} } }
   function snap() {
     const s = drive.st, f = foot.st, c = life.carry, o = { v: VER, at: Date.now(), car: [r2(s.x), r2(s.z), r2(s.th)], foot: false, me: null, inside: false, hour: r2(day.hour), visited: drive.visited.map((b) => (b ? 1 : 0)), target: drive.stops.indexOf(drive.target), carry: null, wear: (foot.who && foot.who.outfit) || null, veh: vehicles ? vehicles.snap(drive) : null };
     if (foot.active && foot.mode !== 'in' && foot.mode !== 'out') { o.foot = true; o.inside = !!foot.inside; let x = f.x, y = f.g, z = f.z;

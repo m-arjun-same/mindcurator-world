@@ -2,9 +2,9 @@
    Physically based throughout: an HDRI lights the scene and feeds reflections, a sun light matched to the
    HDRI casts soft shadows, and the image is graded with filmic tone mapping. */
 import * as THREE from 'three';
-import AVG from './texavg.js?v=226enter1';
-import { gpuTier } from './shell-logic.js?v=226enter1';
-import { PERF } from './perf-logic.js?v=226enter1';
+import AVG from './texavg.js?v=227open1';
+import { gpuTier } from './shell-logic.js?v=227open1';
+import { PERF } from './perf-logic.js?v=227open1';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -56,20 +56,28 @@ export async function createEnv(canvas, q, manager) {
   const HAZE = new THREE.Color(0x9fa6b6);
   scene.fog = new THREE.Fog(HAZE, 260, 1500);
 
-  /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ---- */
-  const hdr = await new HDRLoader(manager).loadAsync('assets/sky_env.hdr' + V);
-  hdr.mapping = THREE.EquirectangularReflectionMapping;
-  hdr.colorSpace = THREE.NoColorSpace;   /* keyword 1/34 IBL: an HDR is linear light, not an sRGB picture — PMREM must read it raw or every reflection is double-gamma washed */
-  groundBounce(hdr);
-  const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromEquirectangular(hdr).texture;
-  scene.environmentIntensity = 0.85;
-  const sunDir = findSun(hdr);
-  hdr.dispose(); pm.dispose();
-  const bg = await new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V);
-  bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.anisotropy = aniso;
-  bg.minFilter = THREE.LinearFilter; bg.generateMipmaps = false;
-  scene.background = bg; scene.backgroundIntensity = 1.08;   /* IBL: the seen sky now matches the light the HDR gives (was 1.25 against env 0.85: sky blown, shade faces black by contrast) */
+  /* ---- sky: the HDR lights the scene, the sharp 4k picture of the same sky is what you see ----
+     v227: both loads capped at 12 s with a plain-sky fallback — a hung/failed
+     sky file must never hang or crash boot (it was awaited with no escape) */
+  const capped = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('sky load timeout')), 12000))]);
+  let sunDir = new THREE.Vector3(0.45, 0.75, 0.35).normalize();
+  try {
+    const hdr = await capped(new HDRLoader(manager).loadAsync('assets/sky_env.hdr' + V));
+    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    hdr.colorSpace = THREE.NoColorSpace;   /* keyword 1/34 IBL: an HDR is linear light, not an sRGB picture — PMREM must read it raw or every reflection is double-gamma washed */
+    groundBounce(hdr);
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromEquirectangular(hdr).texture;
+    scene.environmentIntensity = 0.85;
+    sunDir = findSun(hdr);
+    hdr.dispose(); pm.dispose();
+  } catch (e) { console.warn('sky HDR unavailable, plain light', e); scene.environmentIntensity = 0.85; }
+  try {
+    const bg = await capped(new THREE.TextureLoader(manager).loadAsync('assets/sky_' + q.sky + '.jpg' + V));
+    bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.anisotropy = aniso;
+    bg.minFilter = THREE.LinearFilter; bg.generateMipmaps = false;
+    scene.background = bg; scene.backgroundIntensity = 1.08;   /* IBL: the seen sky now matches the light the HDR gives (was 1.25 against env 0.85: sky blown, shade faces black by contrast) */
+  } catch (e) { console.warn('sky picture unavailable, plain sky', e); scene.background = new THREE.Color(0x9db8d6); }
 
   /* ---- sun: direction read from the HDR so cast shadows agree with the lighting ---- */
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.4);
