@@ -98,8 +98,8 @@ assert.ok(src('js/shell.js').includes('NATURE_POINTS'), 'minimap place points in
 assert.ok(src('js/ui.js').includes('LAKE') && src('js/ui.js').includes('BEACH'), 'radar draws/labels nature');
 
 /* version pins */
-assert.ok(index.includes('MC.V = 215'), 'MC.V=208');
-assert.ok(index.includes('215fix2'), 'pin bumped to 215fix2');
+assert.ok(index.includes('MC.V = 216'), 'MC.V=208');
+assert.ok(index.includes('216road1'), 'pin bumped to 216road1');
 for (const p of ['js/main.js', 'js/nature.js', 'js/city.js', 'js/shell-logic.js'])
   assert.ok(!src(p).includes('207' + 'nature1'), 'no old pin in ' + p);
 
@@ -137,7 +137,7 @@ console.log('nature.test.mjs: all checks passed');
   assert.ok(arcLen / BOARDWALK.planks <= BOARDWALK.plankDepth, 'boardwalk planks continuous, spacing ' + (arcLen / BOARDWALK.planks).toFixed(2));
   assert.ok(BOARDWALK.handrail, 'boardwalk handrail');
   const city = readFileSync(new URL('js/city.js', root), 'utf8');
-  assert.ok(city.includes('continuous green') && city.includes('0x0f7a3e') && city.includes('opacity: 0.94'), 'cycle lane clear continuous green');
+  assert.ok(!city.includes('0x0f7a3e') && !city.includes('F.cycle'), 'v216 no green cycle lane in road (Jai)');
   const foot = readFileSync(new URL('js/footpath.js', root), 'utf8');
   assert.ok(foot.includes('#c9a227') && foot.includes('yellow-grey tactile'), 'tactile strip yellow-grey visible');
 }

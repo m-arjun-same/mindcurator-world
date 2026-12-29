@@ -2,12 +2,12 @@
    street lighting and the surrounding buildings. Flat site, real-world metres, world-space UVs so the
    photo textures keep their true scale everywhere. */
 import * as THREE from 'three';
-import { merge as mergeGeometries } from './env.js?v=215fix2';
-import { buildBlocks } from './blocks.js?v=215fix2';
+import { merge as mergeGeometries } from './env.js?v=216road1';
+import { buildBlocks } from './blocks.js?v=216road1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boxM, materials } from './kit.js?v=215fix2';
-import { solids } from './solids.js?v=215fix2';
-import { natureRoadSD } from './nature-logic.js?v=215fix2';
+import { boxM, materials } from './kit.js?v=216road1';
+import { solids } from './solids.js?v=216road1';
+import { natureRoadSD } from './nature-logic.js?v=216road1';
 export { boxM };
 
 export const SITE = {
@@ -63,9 +63,8 @@ export const ROAD_FEATURES = {
   parking: { W: [[112, 134], [228, 250]], E: [[104, 126], [186, 208]], S: [[140, 162], [228, 250]] },
   parkingBayM: 5.5, parkingSide: 1,
   busStops: { W: [100, 112], E: [152, 164], S: [142, 154] },
-  cycle: { lineAcross: 4.85, symbolAcross: 5.45, symbolAlong: [62, 98, 134, 206, 242, 278, 314] },
   manholesExtra: [[0, 150, -5.2], [1, 180, 5.2], [2, 150, 5.2], [0, 300, 5.2], [1, 300, -5.2], [2, 300, -5.2]],
-  counts: { zebraNew: 15, zebraTotal: 18, stopLinesNew: 30, kerbRamps: 30, speedBreakers: 9, drains: 60, parkingBays: 24, busStops: 3, bikeSymbols: 31, manholesExtra: 6 }
+  counts: { zebraNew: 15, zebraTotal: 18, stopLinesNew: 30, kerbRamps: 30, speedBreakers: 9, drains: 60, parkingBays: 24, busStops: 3, manholesExtra: 6 }
 };
 const S = SITE, KERB = 0.15;
 
@@ -212,7 +211,7 @@ function roadDetail(env, g) {
 }
 
 /* ---------- v206 road furniture in geometry: kerb ramps at every new crossing, speed breakers,
-   kerbside drain grates, and the painted bike symbols / BUS STOP words. Merged meshes, procedural
+   kerbside drain grates, and the painted BUS STOP words. Merged meshes, procedural
    canvas, no downloads; everything laid from ROAD_FEATURES. Visual only: the breakers and ramps do
    not change how the car or walker moves. ---------- */
 function roadFeatures(env, g, LIB) {
@@ -274,32 +273,7 @@ function roadFeatures(env, g, LIB) {
       quad(o, [at(f, a - 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.10, 0.014), at(f, a + 0.6, sd * 6.46, 0.014), at(f, a - 0.6, sd * 6.46, 0.014)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
     flat(o, tex, 0.014, 0.5); }
 
-  /* v215 cycle lane: clear continuous green (not mint, not segmented) + bike symbols */
-  { const o = mk();
-    for (const [key, f] of ARMS) for (const sd of [-1, 1])
-      quad(o, [at(f, 30, sd * 4.95, 0.013), at(f, 330, sd * 4.95, 0.013), at(f, 330, sd * 6.28, 0.013), at(f, 30, sd * 6.28, 0.013)],
-        [[0, 0], [1, 0], [1, 1], [0, 1]]);
-    const m = new THREE.Mesh(geo(o), new THREE.MeshStandardMaterial({ color: 0x0f7a3e, roughness: 0.8, metalness: 0,
-      transparent: true, opacity: 0.94, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    m.receiveShadow = true; m.renderOrder = 1; g.add(m); }
-
-  /* bike symbols in the cycle lane, facing the way that side travels; paused at crossings,
-     breakers, the parking stretches and the bus stop, exactly as qa/roads.test.mjs recounts */
-  { const tex = env.canvasTex(canvas(256, 160, (x, W, H) => {
-      x.clearRect(0, 0, W, H); x.strokeStyle = '#ece8de'; x.lineWidth = 11; x.lineCap = 'round'; x.lineJoin = 'round';
-      for (const cx of [54, 202]) { x.beginPath(); x.arc(cx, 112, 36, 0, 7); x.stroke(); }
-      x.beginPath(); x.moveTo(54, 112); x.lineTo(104, 58); x.lineTo(168, 58); x.lineTo(202, 112); x.lineTo(118, 112); x.lineTo(104, 58);
-      x.moveTo(118, 112); x.lineTo(150, 52); x.moveTo(88, 48); x.lineTo(118, 48); x.moveTo(150, 52); x.lineTo(140, 38); x.lineTo(166, 38); x.stroke();
-    }), true, 1, 1); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    const o = mk();
-    for (const [key, f] of ARMS) for (const sd of [-1, 1]) for (const a of F.cycle.symbolAlong) {
-      if (F.crossings[key].some(c => Math.abs(a - c) < 4) || F.breakers.some(b => Math.abs(a - b) < 4)) continue;
-      if (sd > 0 && F.parking[key].some(([p0, p1]) => a >= p0 - 2 && a <= p1 + 2)) continue;
-      if (sd < 0 && a >= F.busStops[key][0] - 2 && a <= F.busStops[key][1] + 2) continue;
-      const c = sd * F.cycle.symbolAcross, u = sd < 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]];
-      quad(o, [at(f, a - 1.15, c - 0.58, 0.017), at(f, a + 1.15, c - 0.58, 0.017), at(f, a + 1.15, c + 0.58, 0.017), at(f, a - 1.15, c + 0.58, 0.017)], u); /* v213 bigger symbols */ }
-    flat(o, tex, 0.016); }
-
+  /* v216: NO cycle lane - Jai: no green in road. Clean charcoal asphalt, white markings only. */
   /* BUS STOP words inside each bus-stop box, reading in the outbound direction of travel */
   { const tex = env.canvasTex(canvas(1024, 192, (x, W, H) => {
       x.clearRect(0, 0, W, H); x.fillStyle = '#ece8de'; x.font = '700 138px Arial, sans-serif';
@@ -400,7 +374,7 @@ export function buildCity(env) {
       for (const a of [52, 84, 126, 216, 296]) arrow(a, -3.25, 1);
       for (const a of [44, 64, 96, 158, 248]) arrow(a, 3.25, -1);
       /* ---- v206: zebra + stop lines at the arm middle and past every landmark, kerb-ramp foot lines,
-         a white dashed cycle lane both sides (no green: Jai's white markings only), roadside parking
+         roadside parking
          bays on the entry side and a bus-stop box on the landmark side. All from ROAD_FEATURES. ---- */
       const F = ROAD_FEATURES, line = (a1, c1, a2, c2, w) => { const p1 = f(a1, c1), p2 = f(a2, c2); strip(q, p1[0], p1[1], p2[0], p2[1], w); };
       for (const a of F.crossings[key]) {
@@ -408,12 +382,6 @@ export function buildCity(env) {
         line(a - 2.3, -A + 0.5, a - 2.3, -0.35, 0.45); line(a + 2.3, 0.35, a + 2.3, A - 0.5, 0.45);   /* stop lines, one per direction */
         for (const sd of [-1, 1]) line(a - 1.2, sd * 6.32, a + 1.2, sd * 6.32, 0.12);   /* white foot line where each kerb ramp meets the road */
       }
-      const nearCross = (a, m) => F.crossings[key].some(c => Math.abs(a - c) < m);
-      for (const sd of [-1, 1]) for (let a = 40; a < 326; a += 4) {   /* cycle lane boundary: 2 m white dash, 2 m gap, paused at crossings, breakers, parking and the bus stop */
-        if (nearCross(a + 1, 3.4) || F.breakers.some(b => Math.abs(a + 1 - b) < 2)) continue;
-        if (sd > 0 && F.parking[key].some(([p0, p1]) => a + 2 > p0 - 1 && a < p1 + 1)) continue;
-        if (sd < 0 && a + 2 > F.busStops[key][0] - 1 && a < F.busStops[key][1] + 1) continue;
-        line(a, sd * F.cycle.lineAcross, a + 2, sd * F.cycle.lineAcross, 0.12); }
       for (const [p0, p1] of F.parking[key]) {   /* roadside parking bays, entry side: outline + a tick per bay */
         line(p0, 4.35, p1, 4.35, 0.12); line(p0, 6.35, p1, 6.35, 0.12);
         for (let a = p0; a <= p1 + 0.01; a += F.parkingBayM) line(a, 4.35, a, 6.35, 0.12); }
