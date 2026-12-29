@@ -2,9 +2,9 @@
    Built by Kai, own three.js code. Elliptical bowl 150x110, twisted translucent
    petal roof open centre, woven silver facade, glass concourse, pitch+seats. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=289';
-import { places } from './places.js?v=289';
-import { lawnMat } from './street.js?v=289';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=290';
+import { places } from './places.js?v=290';
+import { lawnMat } from './street.js?v=290';
 export const STADIUM_AT = { x: 185, z: 165, w: 150, d: 110 };
 export function buildStadium(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);

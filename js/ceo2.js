@@ -1,9 +1,9 @@
 /* CEO BUILDING rebuilt measured from image-ed6b7e14, plan approved Jai 2026-12-27.
    Wide base, wave ribbons, sail back-left open front, warm glass under waves. */
 import * as THREE from 'three';
-import { kit, materials, plaque, leafBlob } from './kit.js?v=289';
-import { places } from './places.js?v=289';
-import { lawnMat } from './street.js?v=289';
+import { kit, materials, plaque, leafBlob } from './kit.js?v=290';
+import { places } from './places.js?v=290';
+import { lawnMat } from './street.js?v=290';
 export const CEO2_AT = { x: -112, z: -78, w: 120, d: 88 };
 export function buildCEO2(env) {
   const M0 = materials(env), std = o => new THREE.MeshStandardMaterial(o);
