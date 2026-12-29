@@ -143,8 +143,8 @@ assert.ok(weather.includes('caustic(new THREE.CircleGeometry(7.4'), 'pool causti
 assert.ok(weather.includes('RingGeometry(45, 54.6'), 'lake shore caustics');
 
 assert.ok(PHYSICS_FEATURES.breakers === 9, 'nine breakers');
-assert.ok(index.includes('MC.V = 216'), 'MC.V=209');
-assert.ok(index.includes("MC.PIN = '216road1'"), 'pin 216road1');
+assert.ok(index.includes('MC.V = 217'), 'MC.V=209');
+assert.ok(index.includes("MC.PIN = '217drone1'"), 'pin 217drone1');
 console.log('physics ok: brake 30km/h ' + PHYSICS_FEATURES.brakeDist30kmh + ' m, 100km/h ' +
   PHYSICS_FEATURES.brakeDist100kmh + ' m, jump ' + PHYSICS_FEATURES.jumpHeight +
   ' m, swim x' + SWIM.speed + ', rain->rainbow cycle, animals/wind/wash/rust/caustics wired');

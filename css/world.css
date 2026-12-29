@@ -334,3 +334,19 @@ body.clean #tour{display:none!important}
   #tour .tr-name{font-size:16px;margin:2px 0 3px}
   #tour .tr-task{display:none}
 }
+/* v217 drone bar + touch controls: below toolbar, no overlap */
+#dronebar{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 16px);padding:6px;border-radius:14px;background:rgba(13,15,19,.88);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#dronebar[hidden]{display:none!important}
+#dronebar button{padding:8px 11px;border-radius:10px;color:rgba(240,238,232,.9);font-size:14px;font-weight:600}
+#dronebar button:hover{background:rgba(255,255,255,.1);color:#fff}
+#dronebar select{max-width:42vw;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:600}
+#dronebar .dhint{color:rgba(240,238,232,.65);font-size:12px;white-space:nowrap}
+#dronebar .dexit{background:#f5c518;color:#17130a}
+body.droning #modebar,body.droning #modehints,body.droning #touch{display:none!important}
+#dronetouch{position:fixed;inset:auto 0 0 0;z-index:15;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 86px;pointer-events:none}
+#dronetouch[hidden]{display:none!important}
+#dronetouch .djoy{position:relative;width:112px;height:112px;border-radius:50%;background:rgba(13,15,19,.45);border:1.5px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
+#dronetouch .djoy i{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.85);transform:translate(-50%,-50%)}
+#dronetouch .dupdn{display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#dronetouch .dupdn button{padding:14px 18px;border-radius:14px;background:rgba(13,15,19,.72);border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700}
+@media (max-width:760px){#dronebar{top:96px}#dronebar .dhint{display:none}}
