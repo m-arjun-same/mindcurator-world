@@ -4,12 +4,12 @@
    he takes what was made, he leaves the cup. The page asks here, as it asks a room, for hint() (what the one key would
    do), act() and alts(). Everything is made in code on the spot: no files are fetched but the person's body. */
 import * as THREE from 'three';
-import { kit, materials, plaque, metreUV } from '../kit.js?v=201ibl1';
-import { CANCEL, armTo, holdIn, palmOf } from './people.js?v=201ibl1';
-import { menu as cards } from './menu.js?v=201ibl1';
-import { brain, caption, bar, speak as aloud, mind, noAnswer } from './brain.js?v=201ibl1';
-import { tags } from './tags.js?v=201ibl1';
-import { roadSD } from '../city.js?v=201ibl1';
+import { kit, materials, plaque, metreUV } from '../kit.js?v=202pad1';
+import { CANCEL, armTo, holdIn, palmOf } from './people.js?v=202pad1';
+import { menu as cards } from './menu.js?v=202pad1';
+import { brain, caption, bar, speak as aloud, mind, noAnswer } from './brain.js?v=202pad1';
+import { tags } from './tags.js?v=202pad1';
+import { roadSD } from '../city.js?v=202pad1';
 
 const V = THREE.Vector3, PI = Math.PI, NEAR = 62, FAR = 96;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -163,11 +163,12 @@ export function createOut(env, ctx) {       /* ctx: { life, people, player, plac
 
 
   /* ===================================== a bench in the park =====================================
-     On the lawn east of the Studio's approach, by the stone path: a slatted bench with a back, for two. He sits on it like any seat;
+     On the lawn west of the Studio's approach, by the stone path (moved off the east lawn in v202: it stood 2.7 m
+     from the helipad centre, in the helicopter's way): a slatted bench with a back, for two. He sits on it like any seat;
      whoever is out walking with him sits beside him. When they have sat a while their phone goes: they excuse themselves, walk a few
      paces off, take the call, and come back to the bench. */
   function parkSite() {
-    const S = { id: 'park', x: 29, z: -38.05, th: 0, live: null, loading: false };
+    const S = { id: 'park', x: -29, z: -38.05, th: 0, live: null, loading: false };
     S.make = async () => {
       const y0 = (() => { const g = places.ground(S.x, S.z + 0.9, 0.5); return g === g ? g : 0.3; })();
       const G = new THREE.Group(); G.position.set(S.x, y0, S.z); G.rotation.y = S.th; root.add(G);

@@ -99,6 +99,9 @@ export function labelVisible(span, kind) {
 /* ---------- teleport destinations: every stop's parking bay for the car and the pavement in
    front of its landmark for him on foot, plus Home, the Helipad and the Roundabout ---------- */
 export const HOME = { x: -58, z: -21.5 }, PAD = { x: 30, z: -40.5 };
+/* nothing tall stands within 18 m of the helipad centre: rotor, takeoff and landing stay clear (Jai, v202) */
+export const PAD_CLEAR = 18;
+export function nearPad(x, z, r = PAD_CLEAR) { return Math.hypot(x - PAD.x, z - PAD.z) < r; }
 export function destinations(stops) {
   const out = stops.map((s, i) => {
     let foot;
